@@ -60,7 +60,7 @@ tools/pipeline/
   test/*.test.ts, test/fixtures/*
 packages/human-body/
   package.json, bob config, tsconfig.json, ATTRIBUTION.md, README.md
-  data/skeleton.json             generated catalog
+  src/data/skeleton.json         generated catalog (moved from data/ in Task 11 ruling; bob copies it to lib/module/data/)
   assets/male/skeleton.glb       generated model
   src/index.ts                   public exports
   src/version.ts                 VERSION constant
@@ -590,10 +590,10 @@ test('hide selected removes the part from taps', async ({ page }) => { /* focus 
 ### Task 13: Package build, docs, attribution
 
 **Files:**
-- Modify: `packages/human-body/package.json` (bob targets `module` + `typescript`; `files`: `lib`, `src`, `data`, `assets`, `ATTRIBUTION.md`; `exports` with `types`, `react-native` → `./src/index.ts`, `default` → `./lib/module/index.js`; `./assets/*` and `./data/*` exported; peer deps `react >=19 <19.4`, `three >=0.187`, `@react-three/fiber ^9.8`; optional peers `react-dom`, `react-native >=0.78`, `expo-gl`, `expo-asset`, `expo-file-system`)
+- Modify: `packages/human-body/package.json` (bob targets `module` + `typescript`; `files`: `lib`, `src`, `assets`, `ATTRIBUTION.md` (catalog lives in `src/data`, built to `lib/module/data`); `exports` with `types`, `react-native` → `./src/index.ts`, `default` → `./lib/module/index.js`; `./assets/*` and `./data/*` (→ `./lib/module/data/*`) exported; peer deps `react >=19 <19.4`, `three >=0.187`, `@react-three/fiber ^9.8`; optional peers `react-dom`, `react-native >=0.78`, `expo-gl`, `expo-asset`, `expo-file-system`)
 - Create: `packages/human-body/ATTRIBUTION.md` (BodyParts3D CC BY 4.0 with licence and dataset links and the list of adaptations: units/axes, placement, simplification at 0.2%, quantisation, curated grouping; Uberon CC BY 3.0; NCI Thesaurus OBO Edition CC BY 4.0), `packages/human-body/README.md` (install for web, for Expo, for bare React Native via `npx install-expo-modules`; Next.js `'use client'` / `dynamic(..., { ssr: false })`; every prop, event, handle method, data function; asset hosting: jsDelivr default and self-hosting; attribution duty)
 - Test: `packages/human-body/test/pack.test.ts`
 
-- [ ] **Step 1: Write failing test:** `npm pack --dry-run --json` lists `lib/module/index.js`, `lib/module/HumanBody.native.js`, `data/skeleton.json`, `assets/male/skeleton.glb`, `ATTRIBUTION.md`; total unpacked size < 12 MB; no `.cache` or test files.
+- [ ] **Step 1: Write failing test:** `npm pack --dry-run --json` lists `lib/module/index.js`, `lib/module/HumanBody.native.js`, `lib/module/data/skeleton.json`, `assets/male/skeleton.glb`, `ATTRIBUTION.md`; total unpacked size < 12 MB; no `.cache` or test files.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Configure and write docs. **Step 4:** Run `pnpm -r test`, `pnpm --filter web-demo exec playwright test`, `pnpm --filter native-demo exec expo export` → all PASS.
 - [ ] **Step 5:** Commit `chore(package): build config, README, attribution`.
