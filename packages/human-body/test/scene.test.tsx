@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton.json';
 import { createCatalog, getPart } from '../src/core/catalog';
-import type { CatalogData } from '../src/core/types';
+import type { CatalogData, SystemId } from '../src/core/types';
 import { HumanBodyError } from '../src/core/validate';
 import type { HumanBodyHandle } from '../src/props';
 import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
@@ -135,6 +135,33 @@ describe('Scene picking', () => {
     await r.update(<Scene sex="male" xray selectedIds={['FMA24475']} onPartPress={onPartPress} />);
     await tap(r, [hit(r, 'FMA24474', 1), hit(r, 'FMA24475', 2)]);
     expect(onPartPress.mock.calls[0]![0].id).toBe('FMA24475');
+  });
+
+  test('Scene: a model hidden by a pending load (Suspense) is neither tapped nor hovered', async () => {
+    const base = data as unknown as CatalogData;
+    const catalog = createCatalog({
+      ...base,
+      models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+    });
+    const onPartPress = vi.fn();
+    const onPartHover = vi.fn();
+    const el = (systems: SystemId[]) => (
+      <Scene catalog={catalog} sex="male" systems={systems} onPartPress={onPartPress} onPartHover={onPartHover} />
+    );
+    const r = await mount(el(['skeleton']));
+    await settle(MALE);
+    const femur = mesh(r, 'FMA24474');
+    await r.update(el(['muscles'])); // suspends: the skeleton stays mounted but hidden until muscles load
+    expect(mesh(r, 'FMA24474')).toBe(femur);
+    expect(femur.visible).toBe(true); // the mesh itself; an ancestor is hidden
+    await tap(r, [hit(r, 'FMA24474')]);
+    await r.fireEvent(eventTarget(r), 'pointerMove', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] });
+    expect(onPartPress).not.toHaveBeenCalled();
+    expect(onPartHover).not.toHaveBeenCalled();
+
+    await r.update(el(['skeleton'])); // shown again: the same tap reports the femur
+    await tap(r, [hit(r, 'FMA24474')]);
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
   });
 
   test('Scene: hover reports parts for mouse pointers only, and null on leaving', async () => {

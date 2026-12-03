@@ -1,7 +1,7 @@
 // The one React Three Fiber scene shared by the web and React Native <HumanBody>.
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box3, type DirectionalLight, type Intersection, type Vector3 } from 'three';
+import { Box3, type DirectionalLight, type Intersection, type Object3D, type Vector3 } from 'three';
 import { catalog as bundledCatalog, type Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo, Sex, SystemId, View } from '../core/types';
 import { validateProps, type HumanBodyError } from '../core/validate';
@@ -23,9 +23,17 @@ export interface SceneProps extends Omit<HumanBodyProps, 'style' | 'className'> 
 
 type Hit = { partId: string; distance: number; point: Vector3; sex: Sex; system: SystemId };
 
+/** False when the object or any ancestor is hidden, e.g. a model Suspense hides while another set loads. */
+function shown(object: Object3D | null): boolean {
+  for (let o = object; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+
+/** Part hits among R3F's intersections, which include hidden objects (three's raycaster ignores `visible`). */
 function hitsOf(intersections: Intersection[]): Hit[] {
   const hits: Hit[] = [];
   for (const i of intersections) {
+    if (!shown(i.object)) continue;
     const { partId, sex, system } = i.object.userData as Partial<Hit>;
     if (typeof partId === 'string' && sex && system) hits.push({ partId, distance: i.distance, point: i.point, sex, system });
   }
