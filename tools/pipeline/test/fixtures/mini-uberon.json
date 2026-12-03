@@ -206,6 +206,136 @@
       ],
       "synonyms": []
      }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0001105",
+     "lbl": "clavicle bone",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:13321"
+       },
+       {
+        "val": "NCIT:C12695"
+       }
+      ],
+      "definition": {
+       "val": "A paired dermal or endochondral bone that is part of the pectoral girdle. The clavicle may be in contact with the interclavicle or coracoid and forms an attachment site for pectoral musculature. [PHENOSCAPE:ad].",
+       "xrefs": [
+        "PHENOSCAPE:ad",
+        "https://github.com/obophenotype/uberon/issues/103"
+       ]
+      },
+      "synonyms": [
+       {
+        "pred": "hasExactSynonym",
+        "val": "clavicle"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "collarbone"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0008255",
+     "lbl": "right clavicle",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:13322"
+       }
+      ],
+      "definition": {
+       "val": "A clavicle that is in the right side of a entire appendicular skeleton.",
+       "xrefs": [
+        "OBOL:automatic"
+       ]
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000010",
+     "lbl": "templated widget",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: template-style definition (matches the generated pattern) without the OBOL:automatic tag",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88010"
+       }
+      ],
+      "definition": {
+       "val": "A widget that is part of a gadget region. Curator text follows.",
+       "xrefs": [
+        "https://orcid.org/0000-0000-0000-0000"
+       ]
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000011",
+     "lbl": "inline tagged widget",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: definition carrying Uberon's inline [Automatically generated definition] tag, no xref",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88011"
+       }
+      ],
+      "definition": {
+       "val": "Any widget organ that is part of a gizmo [Automatically generated definition]."
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000012",
+     "lbl": "generated only",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: only a generated definition and no FMA parents, so the part gets synonyms but no description",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88012"
+       }
+      ],
+      "definition": {
+       "val": "A gadget that is in_the_lateral_side_of a gizmo.",
+       "xrefs": [
+        "OBOL:automatic"
+       ]
+      },
+      "synonyms": [
+       {
+        "pred": "hasExactSynonym",
+        "val": "generated-only synonym"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000020",
+     "lbl": "bare chain node",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: no definition or NCIT; the first match for the FMA chains that test the description hop bound",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88020"
+       },
+       {
+        "val": "FMA:88030"
+       }
+      ]
+     }
     }
    ]
   }

@@ -13,6 +13,7 @@ import {
 } from '../src/build.js';
 import type { Curation } from '../src/curation.js';
 import { inspectGlb } from '../src/glb.js';
+import { isGeneratedDefinition } from '../src/text.js';
 
 const readReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
 const readCatalog = (): CatalogData => parseCatalogModule(readFileSync(CATALOG_PATH, 'utf8'));
@@ -112,9 +113,15 @@ test('committed report: counts and budgets', () => {
   expect(r.glbBytes).toBeLessThan(5_000_000);
   expect(r.missingMale.sort()).toEqual(['FMA20229', 'FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053']);
   expect(r.curationWarnings).toBe(32);
-  expect(r.withoutDescription).toHaveLength(20);
-  expect(r.descriptionSources.ncit + r.descriptionSources.uberon).toBe(255);
+  expect(r.withoutDescription).toEqual([]);
+  expect(r.descriptionSources).toEqual({ ncit: 270, uberon: 5, none: 0 });
   expect(r.simplification).toMatchObject({ ratio: 0.22, error: 0.002 });
+});
+
+// The CI guard for spec §9.2's plain wording: no Uberon text generated from logical axioms ships.
+test('committed catalog: no generated description ships', () => {
+  const generated = readCatalog().parts.filter((p) => p.description && isGeneratedDefinition(p.description));
+  expect(generated.map((p) => `${p.name}: ${p.description}`)).toEqual([]);
 });
 
 test('committed catalog, GLB and report agree', async () => {

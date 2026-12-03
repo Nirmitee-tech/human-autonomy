@@ -2,7 +2,18 @@ import { existsSync } from 'node:fs';
 import { beforeAll, expect, test } from 'vitest';
 import { loadCuration, CURATION_DIR } from '../src/curation.js';
 import type { FmaIndex } from '../src/fma.js';
-import { buildTextSources, cleanUberonDefinition, loadTextSources, parseNcitDefinitions, resolveText, type TextSources } from '../src/text.js';
+import {
+  buildTextSources,
+  cleanUberonDefinition,
+  isGeneratedDefinition,
+  loadTextSources,
+  MAX_DESCRIPTION_HOPS,
+  parseNcitDefinitions,
+  parseTextIndex,
+  resolveText,
+  TEXT_INDEX_VERSION,
+  type TextSources,
+} from '../src/text.js';
 
 const fixture = (n: string) => new URL(`./fixtures/${n}`, import.meta.url).pathname;
 const hasCache =
@@ -20,7 +31,21 @@ const fma: FmaIndex = {
   FMA7486: { label: 'Manubrium of sternum', isA: [] },
   FMA1: { label: 'Nothing', isA: ['FMA2'] },
   FMA2: { label: 'Nothing parent', isA: [] },
+  FMA13322: { label: 'Right clavicle', isA: ['FMA13321'] },
+  FMA13321: { label: 'Clavicle', isA: [] },
+  // Synthetic ids (see the `_synthetic` fixture nodes): generated definitions, and the description hop bound.
+  FMA88010: { label: 'Templated widget', isA: ['FMA9611'] },
+  FMA88011: { label: 'Inline tagged widget', isA: ['FMA9611'] },
+  FMA88012: { label: 'Generated only', isA: [] },
+  FMA88020: { label: 'Chain, femur 3 hops up', isA: ['FMA88021'] },
+  FMA88021: { label: 'Chain 1', isA: ['FMA88022'] },
+  FMA88022: { label: 'Chain 2', isA: ['FMA9611'] },
+  FMA88030: { label: 'Chain, femur 4 hops up', isA: ['FMA88031'] },
+  FMA88031: { label: 'Chain 1', isA: ['FMA88032'] },
+  FMA88032: { label: 'Chain 2', isA: ['FMA88033'] },
+  FMA88033: { label: 'Chain 3', isA: ['FMA9611'] },
 };
+const FEMUR_NCIT = 'The upper leg bone positioned between the pelvis and the knee.';
 
 let ctx: TextSources;
 beforeAll(async () => {
@@ -73,6 +98,51 @@ test('equal-rank Uberon nodes for one FMA id: the lowest UBERON id wins', () => 
   expect(r.description).toBe('Synthetic definition for tie node low id.');
 });
 
+// Uberon generates some definitions from its logical axioms ("A clavicle that is in the right side of a entire
+// appendicular skeleton."). They read badly, so they count as missing (spec §9.2: plain clinical wording).
+test('isGeneratedDefinition: the OBOL:automatic tag, the inline tag, or the template sentence', () => {
+  expect(isGeneratedDefinition('A distal carpal bone that proximally_connected_to a forelimb.', ['OBOL:automatic'])).toBe(true);
+  expect(isGeneratedDefinition('Any muscle organ that is part of a pes [Automatically generated definition].')).toBe(true);
+  expect(isGeneratedDefinition('A distal phalanx that is part of a hand digit 2.')).toBe(true);
+  expect(isGeneratedDefinition('A clavicle that is in the right side of a entire appendicular skeleton.')).toBe(true);
+  expect(isGeneratedDefinition('An intervertebral disk that is part of a thoracic region of vertebral column. More.', ['ORCID'])).toBe(true);
+  expect(isGeneratedDefinition('The quadrilateral bone that forms the prominence of the cheek.', ['UBERON:cjm'])).toBe(false);
+  expect(isGeneratedDefinition('A fused bone consisting of the ilium, ischium and pubis.')).toBe(false);
+});
+
+test('a generated Uberon definition is skipped: the description comes from an FMA parent (NCIt); synonyms from the closest node', () => {
+  const r = resolveText('FMA13322', ctx); // right clavicle: its own Uberon node only has a generated definition
+  expect(r.description).toBe('One of a pair of bones linking the scapula and the sternum. The clavicle is part of the pectoral girdle.');
+  expect(r.sources).toEqual(['uberon', 'ncit']);
+  expect(r.synonyms).toEqual([]); // 'right clavicle' equals the FMA label; the parent's synonyms are not borrowed
+  expect(resolveText('FMA13321', ctx).synonyms).toEqual(['collarbone', 'clavicle bone']); // 'clavicle' is the FMA label
+});
+
+test('template-style and inline-tagged definitions are skipped too, in favour of a parent', () => {
+  for (const id of ['FMA88010', 'FMA88011']) {
+    const r = resolveText(id, ctx);
+    expect(r.description).toBe(FEMUR_NCIT);
+    expect(r.sources).toEqual(['uberon', 'ncit']);
+  }
+});
+
+test('with only generated text in reach, a part keeps its synonyms but gets no description', () => {
+  expect(resolveText('FMA88012', ctx)).toEqual({ synonyms: ['generated-only synonym'], sources: ['uberon'] });
+});
+
+test(`the description search goes at most ${MAX_DESCRIPTION_HOPS} is_a hops beyond the first Uberon match`, () => {
+  expect(MAX_DESCRIPTION_HOPS).toBe(3);
+  expect(resolveText('FMA88020', ctx)).toMatchObject({ description: FEMUR_NCIT, sources: ['uberon', 'ncit'] });
+  expect(resolveText('FMA88030', ctx)).toEqual({ synonyms: ['bare chain node'], sources: ['uberon'] });
+});
+
+test('the cached text index is used only when its version matches', () => {
+  const index = { uberon: {}, ncit: { 'NCIT:C1': 'x' } };
+  expect(parseTextIndex(JSON.stringify({ version: TEXT_INDEX_VERSION, ...index }))).toEqual(index);
+  expect(parseTextIndex(JSON.stringify(index))).toBeUndefined(); // written before generated definitions were dropped
+  expect(parseTextIndex(JSON.stringify({ version: TEXT_INDEX_VERSION - 1, ...index }))).toBeUndefined();
+});
+
 test('cleanUberonDefinition', () => {
   expect(cleanUberonDefinition('Endochondral longbone.[VSAO, modified].')).toBe('Endochondral longbone.');
   expect(cleanUberonDefinition('It articulates with ribs[MP,WP].')).toBe('It articulates with ribs.');
@@ -94,5 +164,8 @@ test.skipIf(!hasCache)('real data: description coverage over the 275 curated par
   const withDesc = ids.filter((id) => resolveText(id, real).description);
   const viaNcit = ids.filter((id) => resolveText(id, real).sources.includes('ncit'));
   console.log(`description coverage: ${withDesc.length}/${ids.length} (${viaNcit.length} from NCIt)`);
-  expect(withDesc.length).toBeGreaterThanOrEqual(248);
+  expect(withDesc.length).toBe(275);
+  // No generated text survives: the descriptions come from NCIt or human-written Uberon definitions.
+  const generated = withDesc.filter((id) => isGeneratedDefinition(resolveText(id, real).description!));
+  expect(generated).toEqual([]);
 }, 600_000);

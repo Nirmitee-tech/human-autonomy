@@ -14,6 +14,11 @@ def: "A carpal bone on the thumb side of the hand that articulates with the 1st 
 synonym: "Trapezium" EXACT [] {NCIT:P383="SY", NCIT:P384="CDISC"}
 
 [Term]
+id: NCIT:C12695
+name: Clavicle
+def: "One of a pair of bones linking the scapula and the sternum. The clavicle is part of the pectoral girdle." [] {NCIT:P378="NCI"}
+
+[Term]
 ! SYNTHETIC (invented distractor, not a real NCIt term)
 id: NCIT:C99999
 name: Unreferenced distractor

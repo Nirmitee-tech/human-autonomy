@@ -9,7 +9,8 @@ import { loadFmaIndex, type FmaIndex } from './fma.js';
 export interface UberonEntry {
   uberonId: string; // e.g. UBERON_0000981
   label: string;
-  definition?: string; // raw Uberon definition (source tags not yet stripped)
+  /** Raw human-written Uberon definition (source tags not yet stripped); generated ones are left out. */
+  definition?: string;
   ncit?: string; // e.g. NCIT:C12717
   exact: string[]; // hasExactSynonym values
 }
@@ -30,7 +31,25 @@ export interface ResolvedText {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE_PATH = join(ROOT, '.cache', 'text-index.json');
+/** Bumped whenever indexUberon changes what it keeps, so an older cached index is rebuilt. */
+export const TEXT_INDEX_VERSION = 2;
+/** FMA is_a hops from a part to its first Uberon match. */
 const MAX_HOPS = 3;
+/** Further is_a hops, beyond the first Uberon match, to look for a description when the match has none. */
+export const MAX_DESCRIPTION_HOPS = 3;
+
+/** Uberon's template sentence for definitions generated from logical axioms ("A distal phalanx that is part of a hand digit 2."). */
+const GENERATED_SENTENCE = /^An? .+ that is (?:part of|in the) /;
+
+/**
+ * True for a definition Uberon generated from its logical axioms rather than one a curator wrote: tagged
+ * `OBOL:automatic`, carrying the inline "[Automatically generated definition]" tag, or in the template form
+ * (which curators sometimes copy, typos included). They read badly ("…in the right side of a entire
+ * appendicular skeleton."), so the pipeline treats them as missing (spec §9.2: plain clinical wording).
+ */
+export function isGeneratedDefinition(definition: string, xrefs: string[] = []): boolean {
+  return xrefs.includes('OBOL:automatic') || /Automatically generated definition/i.test(definition) || GENERATED_SENTENCE.test(definition);
+}
 
 const rank = (e: UberonEntry) => (e.ncit || e.definition ? 1 : 0);
 
@@ -44,7 +63,7 @@ interface RawNode {
   id?: string;
   lbl?: string;
   meta?: {
-    definition?: { val?: string };
+    definition?: { val?: string; xrefs?: string[] };
     xrefs?: { val?: string }[];
     synonyms?: { pred?: string; val?: string }[];
   };
@@ -63,8 +82,8 @@ function indexUberon(nodes: RawNode[]): Record<string, UberonEntry> {
       label: n.lbl,
       exact: (n.meta?.synonyms ?? []).filter((s) => s.pred === 'hasExactSynonym' && s.val).map((s) => s.val!),
     };
-    const def = n.meta?.definition?.val;
-    if (def) entry.definition = def;
+    const def = n.meta?.definition;
+    if (def?.val && !isGeneratedDefinition(def.val, def.xrefs)) entry.definition = def.val;
     const ncit = xrefs.find((x) => /^NCIT:C\d+$/.test(x));
     if (ncit) entry.ncit = ncit;
     for (const id of fmaIds) {
@@ -116,34 +135,36 @@ export async function buildTextSources(uberonPath: string, ncitPath: string, fma
   return { fma, uberon, ncit: await parseNcitDefinitions(ncitPath, wanted) };
 }
 
+/** The Uberon/NCIt part of a cached text index, or undefined when it was written by another index version. */
+export function parseTextIndex(json: string): Pick<TextSources, 'uberon' | 'ncit'> | undefined {
+  const c = JSON.parse(json) as { version?: number } & Pick<TextSources, 'uberon' | 'ncit'>;
+  return c.version === TEXT_INDEX_VERSION ? { uberon: c.uberon, ncit: c.ncit } : undefined;
+}
+
 /** Loads the FMA index plus a compact Uberon/NCIt text index (cached in `.cache/text-index.json`). */
 export async function loadTextSources(): Promise<TextSources> {
   const fma = await loadFmaIndex();
   try {
-    const c = JSON.parse(await readFile(CACHE_PATH, 'utf8')) as Pick<TextSources, 'uberon' | 'ncit'>;
-    return { fma, ...c };
+    const cached = parseTextIndex(await readFile(CACHE_PATH, 'utf8'));
+    if (cached) return { fma, ...cached };
+    console.log(`text index: ${CACHE_PATH} is from another index version; rebuilding`);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
   }
   const built = await buildTextSources(await fetchSource('uberon-basic'), await fetchSource('ncit-obo'), fma);
   await mkdir(dirname(CACHE_PATH), { recursive: true });
   const tmp = `${CACHE_PATH}.tmp`;
-  await writeFile(tmp, JSON.stringify({ uberon: built.uberon, ncit: built.ncit }));
+  await writeFile(tmp, JSON.stringify({ version: TEXT_INDEX_VERSION, uberon: built.uberon, ncit: built.ncit }));
   await rename(tmp, CACHE_PATH);
   return built;
 }
 
-/** Breadth-first over FMA is_a (up to 3 hops); the first level with any Uberon match wins. */
-function findUberon(fmaId: string, ctx: TextSources): UberonEntry | undefined {
+/** The Uberon matches of `fmaId` and its FMA is_a ancestors, level by level (breadth-first; level 0 is the part). */
+function* uberonLevels(fmaId: string, ctx: TextSources): Generator<UberonEntry[]> {
   const seen = new Set([fmaId]);
   let level = [fmaId];
-  for (let hop = 0; hop <= MAX_HOPS && level.length > 0; hop++) {
-    let best: UberonEntry | undefined;
-    for (const id of level) {
-      const e = ctx.uberon[id];
-      if (e && (!best || better(e, best))) best = e;
-    }
-    if (best) return best;
+  while (level.length > 0) {
+    yield level.flatMap((id) => (ctx.uberon[id] ? [ctx.uberon[id]] : []));
     const next: string[] = [];
     for (const id of level) {
       for (const p of ctx.fma[id]?.isA ?? []) {
@@ -155,11 +176,45 @@ function findUberon(fmaId: string, ctx: TextSources): UberonEntry | undefined {
     }
     level = next;
   }
-  return undefined;
 }
 
+const bestOf = (entries: UberonEntry[]) => entries.reduce<UberonEntry | undefined>((b, e) => (!b || better(e, b) ? e : b), undefined);
+
+/** A node's description: its NCIt definition (plain clinical wording), else its own human-written one. */
+function describe(e: UberonEntry, ctx: TextSources): { text: string; source: 'ncit' | 'uberon' } | undefined {
+  const ncit = e.ncit ? ctx.ncit[e.ncit] : undefined;
+  if (ncit) return { text: ncit, source: 'ncit' };
+  const own = e.definition ? cleanUberonDefinition(e.definition) : '';
+  return own ? { text: own, source: 'uberon' } : undefined;
+}
+
+/**
+ * Synonyms come from the closest Uberon match (the first is_a level with one, at most MAX_HOPS up). The
+ * description comes from the closest level, starting there and at most MAX_DESCRIPTION_HOPS further up, with
+ * a node that has one: e.g. "Right clavicle" (whose own Uberon definition is generated) is described by
+ * "Clavicle"'s NCIt text.
+ */
 export function resolveText(fmaId: string, ctx: TextSources): ResolvedText {
-  const node = findUberon(fmaId, ctx);
+  let node: UberonEntry | undefined;
+  let description: ReturnType<typeof describe>;
+  let hop = 0;
+  let firstHop = 0;
+  for (const level of uberonLevels(fmaId, ctx)) {
+    if (!node) {
+      if (hop > MAX_HOPS) break;
+      node = bestOf(level);
+      firstHop = hop;
+    }
+    if (node) {
+      if (hop > firstHop + MAX_DESCRIPTION_HOPS) break;
+      const described = bestOf(level.filter((e) => describe(e, ctx)));
+      if (described) {
+        description = describe(described, ctx);
+        break;
+      }
+    }
+    hop++;
+  }
   if (!node) return { synonyms: [], sources: [] };
 
   const synonyms: string[] = [];
@@ -175,8 +230,6 @@ export function resolveText(fmaId: string, ctx: TextSources): ResolvedText {
   for (const s of node.exact) add(s);
   add(node.label); // skipped automatically when it equals the part's FMA label
 
-  const ncitDef = node.ncit ? ctx.ncit[node.ncit] : undefined;
-  if (ncitDef) return { description: ncitDef, synonyms, sources: ['uberon', 'ncit'] };
-  const description = node.definition ? cleanUberonDefinition(node.definition) : undefined;
-  return description ? { description, synonyms, sources: ['uberon'] } : { synonyms, sources: ['uberon'] };
+  if (!description) return { synonyms, sources: ['uberon'] };
+  return { description: description.text, synonyms, sources: description.source === 'ncit' ? ['uberon', 'ncit'] : ['uberon'] };
 }

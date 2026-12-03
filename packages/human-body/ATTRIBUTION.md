@@ -54,6 +54,10 @@ The Database Center for Life Science does not endorse this package or any use of
 - **Changes:** synonyms are Uberon's exact synonyms and label, without those equal to the part's name;
   definitions lost their trailing source tags (such as `[VSAO, modified]`). A part with no Uberon term of its
   own takes the term of its nearest more general FMA class (for example *femur* for *Right femur*).
+  Definitions Uberon generates from its logical axioms (tagged `OBOL:automatic` or "Automatically generated
+  definition", or in the form "A … that is part of …") are not used; such a part is described by the
+  nearest more general FMA class that has a written definition, at most three classes further up (for
+  example NCIt's *clavicle* text for *Right clavicle*).
 
 ## NCI Thesaurus OBO Edition: definitions
 

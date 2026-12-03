@@ -29,92 +29,11 @@
     "FMA74049",
     "FMA20229"
   ],
-  "withoutDescription": [
-    {
-      "id": "FMA55682",
-      "name": "Left upper central secondary incisor tooth"
-    },
-    {
-      "id": "FMA55699",
-      "name": "Left upper first secondary molar tooth"
-    },
-    {
-      "id": "FMA55690",
-      "name": "Left upper first secondary premolar tooth"
-    },
-    {
-      "id": "FMA55683",
-      "name": "Left upper lateral secondary incisor tooth"
-    },
-    {
-      "id": "FMA55700",
-      "name": "Left upper second secondary molar tooth"
-    },
-    {
-      "id": "FMA55691",
-      "name": "Left upper second secondary premolar tooth"
-    },
-    {
-      "id": "FMA55681",
-      "name": "Right upper central secondary incisor tooth"
-    },
-    {
-      "id": "FMA55698",
-      "name": "Right upper first secondary molar tooth"
-    },
-    {
-      "id": "FMA55689",
-      "name": "Right upper first secondary premolar tooth"
-    },
-    {
-      "id": "FMA55680",
-      "name": "Right upper lateral secondary incisor tooth"
-    },
-    {
-      "id": "FMA55697",
-      "name": "Right upper second secondary molar tooth"
-    },
-    {
-      "id": "FMA55688",
-      "name": "Right upper second secondary premolar tooth"
-    },
-    {
-      "id": "FMA55704",
-      "name": "Left lower first secondary molar tooth"
-    },
-    {
-      "id": "FMA55693",
-      "name": "Left lower first secondary premolar tooth"
-    },
-    {
-      "id": "FMA55703",
-      "name": "Left lower second secondary molar tooth"
-    },
-    {
-      "id": "FMA55692",
-      "name": "Left lower second secondary premolar tooth"
-    },
-    {
-      "id": "FMA55705",
-      "name": "Right lower first secondary molar tooth"
-    },
-    {
-      "id": "FMA55694",
-      "name": "Right lower first secondary premolar tooth"
-    },
-    {
-      "id": "FMA55706",
-      "name": "Right lower second secondary molar tooth"
-    },
-    {
-      "id": "FMA55695",
-      "name": "Right lower second secondary premolar tooth"
-    }
-  ],
+  "withoutDescription": [],
   "descriptionSources": {
-    "ncit": 159,
-    "uberon": 96,
-    "none": 20
+    "ncit": 270,
+    "uberon": 5,
+    "none": 0
   },
   "curationWarnings": 32,
   "simplification": {
