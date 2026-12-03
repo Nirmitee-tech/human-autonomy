@@ -9,7 +9,7 @@ import type { CatalogData } from '../src/core/types';
 import { HumanBodyError } from '../src/core/validate';
 import type { HumanBodyHandle } from '../src/props';
 import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
-import { fitDistance } from '../src/scene/camera-math';
+import { cameraPoseFor, fitDistance } from '../src/scene/camera-math';
 import { Scene } from '../src/scene/Scene';
 import { eventTarget, mesh, meshes, mount, onScreen, three } from './r3f';
 
@@ -53,6 +53,13 @@ vi.mock('../src/scene/controls-platform', () => ({
   },
   controlSpeedScale: () => 2,
 }));
+
+// Spies on the camera maths: every framing, setView, resetCamera and focus computes a pose with
+// cameraPoseFor; the orbit limits are recomputed with fitDistance whenever the body bounds change.
+vi.mock('../src/scene/camera-math', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/scene/camera-math')>();
+  return { ...actual, cameraPoseFor: vi.fn(actual.cameraPoseFor), fitDistance: vi.fn(actual.fitDistance) };
+});
 
 const MALE = `${DEFAULT_ASSET_BASE}/male/skeleton.glb`;
 const MUSCLES = `${DEFAULT_ASSET_BASE}/male/muscles.glb`;
@@ -378,6 +385,51 @@ describe('Scene camera', () => {
     const r2 = await mount(<Scene ref={ref2} sex="male" onReady={() => ref2.current!.setView('left')} />);
     await r2.advanceFrames(40, 0.02);
     expect(three().camera.position.x).toBeGreaterThan(0.5);
+  });
+
+  test('Scene: props recreated with equal contents do not reset the camera', async () => {
+    const connect = vi.spyOn(OrbitControls.prototype, 'connect');
+    const ref = createRef<HumanBodyHandle>();
+    const el = () => (
+      <Scene
+        ref={ref}
+        sex="male"
+        age={30}
+        systems={['skeleton']}
+        selectedIds={['FMA24474']}
+        highlightedIds={['FMA24475']}
+        hiddenIds={[]}
+        isolateIds={[]}
+        partColors={{ FMA7486: '#00ff00' }}
+        modelUrls={{}}
+        initialView="front"
+        onReady={() => {}}
+        onError={() => {}}
+        onPartPress={() => {}}
+      />
+    );
+    const r = await mount(el());
+    await settle(MALE);
+    await r.advanceFrames(1, 0.02); // frames the body from the front
+    expect(three().camera.position.z).toBeGreaterThan(0.5);
+    await act(async () => ref.current!.setView('left')); // move away from the initial framing
+    await r.advanceFrames(40, 0.02);
+    const controls = connect.mock.contexts.at(-1) as OrbitControls;
+    const position = three().camera.position.clone();
+    const target = controls.target.clone();
+    expect(position.x).toBeGreaterThan(0.5);
+    const poses = vi.mocked(cameraPoseFor).mock.calls.length;
+    const fits = vi.mocked(fitDistance).mock.calls.length;
+
+    await r.update(el()); // fresh arrays, objects and callbacks; same values
+    await r.update(el());
+    await r.advanceFrames(40, 0.02);
+
+    expect(three().camera.position.distanceTo(position)).toBeLessThan(1e-9);
+    expect(controls.target.distanceTo(target)).toBeLessThan(1e-9);
+    expect(vi.mocked(cameraPoseFor).mock.calls.length).toBe(poses); // no framing, setView or reset ran
+    expect(vi.mocked(fitDistance).mock.calls.length).toBe(fits); // same bounds object: limits not recomputed
+    expect(connect).toHaveBeenCalledTimes(1); // controls not recreated
   });
 
   test('Scene: orbit limits and platform speed scale', async () => {
