@@ -256,7 +256,9 @@ const body = useRef<HumanBodyHandle>(null);
 
 ## Data API
 
-The catalog ships inside the package, so these work offline and without rendering anything.
+The catalog ships inside the package, so these work offline and without rendering anything. The parts,
+groups and models they return are frozen (read-only; writing to them throws in strict mode), so one
+caller cannot change what another sees: copy one (`{ ...part }`) before changing it.
 
 | Export | What it does |
 |---|---|
@@ -272,7 +274,7 @@ The catalog ships inside the package, so these work offline and without renderin
 | `VERSION` | This package's version, e.g. `'0.1.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
 | `modelUrl(model, { assetBaseUrl?, modelUrls? })` | The URL `<HumanBody>` would load for a `ModelInfo`. |
-| `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`. The exported functions use the bundled data. |
+| `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
 | `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
 | `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, translucent) for the selection props, plus their unknown IDs. |
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |

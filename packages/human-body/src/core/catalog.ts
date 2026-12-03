@@ -20,7 +20,21 @@ export interface Catalog {
   expandIds(ids: string[]): { partIds: string[]; unknownIds: string[] };
 }
 
-export function createCatalog(catalogData: CatalogData): Catalog {
+/** A deep copy of plain data (objects, arrays, primitives), frozen at every level. */
+function frozenCopy<T>(value: T): T {
+  if (typeof value !== 'object' || value === null) return value;
+  const copy = Array.isArray(value)
+    ? value.map(frozenCopy)
+    : Object.fromEntries(Object.entries(value).map(([key, v]) => [key, frozenCopy(v)]));
+  return Object.freeze(copy) as T;
+}
+
+/**
+ * A catalog over `data`. It keeps a frozen copy, so the parts, groups and models it hands out cannot be
+ * changed by a host (writes throw in strict mode), and later changes to `data` do not reach it.
+ */
+export function createCatalog(data: CatalogData): Catalog {
+  const catalogData = frozenCopy(data);
   const parts = new Map<string, BodyPart>();
   const groups = new Map<string, BodyGroup>();
   for (const p of catalogData.parts) parts.set(p.id, p);
@@ -71,7 +85,7 @@ export function createCatalog(catalogData: CatalogData): Catalog {
       );
     },
     searchParts: (query, limit = 20) => index.search(query, limit),
-    getAvailableModels: () => catalogData.models.map((m) => ({ ...m })),
+    getAvailableModels: () => [...catalogData.models],
     expandIds(ids) {
       const partIds: string[] = [];
       const unknownIds: string[] = [];

@@ -1,5 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { Groups, expandIds, getAncestors, getAvailableModels, getChildren, getPart, listParts } from '../src/index';
+import data from '../src/data/skeleton.json';
+import {
+  Groups,
+  createCatalog,
+  expandIds,
+  getAncestors,
+  getAvailableModels,
+  getChildren,
+  getPart,
+  listParts,
+  searchParts,
+  type BodyPart,
+  type CatalogData,
+} from '../src/index';
 
 describe('catalog', () => {
   test('getPart returns the right femur', () =>
@@ -60,5 +73,32 @@ describe('catalog', () => {
     const r = expandIds(['FMA7487', 'FMA7485', 'FMA7487', 'x', 'x']);
     expect(r.partIds).toEqual(['FMA7487', ...expandIds(['FMA7485']).partIds.filter((id) => id !== 'FMA7487')]);
     expect(r.unknownIds).toEqual(['x']);
+  });
+
+  // Test files are ES modules (strict mode), so writing to a frozen object throws.
+  test('returned parts, groups and models are frozen: mutation throws and never leaks', () => {
+    const femur = getPart('FMA24474') as BodyPart;
+    const before = structuredClone(femur);
+    expect(() => void (femur.name = 'Changed')).toThrow(TypeError);
+    expect(() => femur.path.push('FMA1')).toThrow(TypeError);
+    expect(() => void (femur.models.male!.sourceIds[0] = 'x')).toThrow(TypeError);
+    expect(() => void (femur.synonyms![0] = 'x')).toThrow(TypeError);
+    expect(() => void ((getPart('FMA7485') as { childIds: string[] }).childIds.length = 0)).toThrow(TypeError);
+    const [model] = getAvailableModels();
+    expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
+    expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
+    expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
+    expect(getAvailableModels()).toHaveLength(1);
+    expect(getPart('FMA24474')).toEqual(before);
+    expect(searchParts('right femur')[0]).toEqual(before);
+    expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);
+  });
+  test('createCatalog freezes its own copy and leaves the data it was given alone', () => {
+    const own = structuredClone(data) as unknown as CatalogData;
+    const c = createCatalog(own);
+    expect(Object.isFrozen(own.parts[0])).toBe(false);
+    own.parts[0]!.name = 'Changed';
+    expect(c.getPart(own.parts[0]!.id)!.name).not.toBe('Changed');
+    expect(Object.isFrozen(c.getPart(own.parts[0]!.id))).toBe(true);
   });
 });

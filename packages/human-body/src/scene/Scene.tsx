@@ -68,7 +68,7 @@ export function Scene(props: SceneProps) {
   const get = useThree((s) => s.get);
 
   const { issues: propIssues, toLoad } = useMemo(() => validateProps({ sex, age, systems }, catalog), [catalog, sex, age, systems]);
-  // Content-stable too: validateProps returns fresh ModelInfo copies (e.g. when only `age` changes).
+  // Content-stable too: validateProps returns a fresh list (e.g. when only `age` changes).
   const sources = useStableContent(
     useMemo(() => toLoad.map((info) => ({ info, url: modelUrl(info, { assetBaseUrl, modelUrls }) })), [toLoad, assetBaseUrl, modelUrls]),
   );
