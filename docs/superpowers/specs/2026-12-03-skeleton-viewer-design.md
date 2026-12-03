@@ -72,7 +72,7 @@ info panels). Their app's own UI decides what the end user can choose.
 | Male data | BodyParts3D 4.0 (DBCLS), CC BY 4.0 | Claude's call |
 | Female data | Assemble a real female skeleton from open scan data (option 2 in §11) | User (B) |
 | Order of work | Package + male skeleton first; female track runs alongside and lands when ready | Claude's call |
-| Target versions | No existing host app named: React 19 (< 19.4), React Native ≥ 0.78 / latest Expo SDK, Vite; Next.js as a client-only component | Claude's call |
+| Target versions | No existing host app named: React 19 (< 19.4), React Native ≥ 0.79 / latest Expo SDK, Vite; Next.js as a client-only component | Claude's call |
 | Descriptions | NCI Thesaurus wording, Uberon for mapping, synonyms and fallback | Claude's call |
 | Default age | 30 | User |
 
@@ -93,7 +93,8 @@ info panels). Their app's own UI decides what the end user can choose.
     used.
   - Uberon (CC BY 3.0), NCI Thesaurus OBO (CC BY 4.0), Wikidata (CC0) for text.
 - **React Native runtime.** R3F 9.x needs React 19 (< 19.4), React Native
-  ≥ 0.78, and the Expo modules `expo-gl`, `expo-asset`, `expo-file-system`.
+  ≥ 0.79 (package exports in Metro, needed for `three/addons`; raised from
+  0.78 in the final review), and the Expo modules `expo-gl`, `expo-asset`, `expo-file-system`.
   These work in bare React Native via `expo install`. Hermes has **no
   WebAssembly**, so geometry must not need Draco or meshopt decoders.
 - **Performance.** Skeleton: ~300 meshes, ~340k triangles after
@@ -272,8 +273,12 @@ API that takes IDs (selecting the skull group selects all its bones).
 - Simplification: meshoptimizer at build time, max 0.2% relative error per
   part (human-atlas's setting).
 - Coordinates: metres, Y-up, feet on y = 0, facing +Z.
-- Part metadata (§9.3) ships as JSON inside the package, so the data API
-  works offline and without loading any 3D.
+- Part metadata (§9.3) ships inside the package as a generated, typed data
+  module (`src/data/skeleton.ts`), so the data API works offline, without
+  loading any 3D, and in plain Node (a JSON import would need an import
+  attribute Node requires and bundlers don't all accept). A 3D-free entry,
+  `@nirmitee/human-body/core`, exposes the data API alone. (Changed from
+  "ships as JSON" in the final review.)
 - **Delivery:** models load from a configurable `assetBaseUrl`. The default
   is the package's own files on a public npm CDN (jsDelivr) for the installed
   version; apps can self-host, or point React Native at bundled local files
