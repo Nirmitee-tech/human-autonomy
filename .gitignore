@@ -8,3 +8,7 @@ dist/
 coverage/
 .vitest/
 lib/
+
+apps/web-demo/public/assets
+test-results/
+playwright-report/
