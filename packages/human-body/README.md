@@ -181,7 +181,7 @@ render does not reset anything.
 | `hiddenIds` | `string[]` | none | Parts or groups to hide. Hidden parts cannot be tapped. |
 | `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array, or one holding only unknown IDs, isolates nothing. |
 | `xray` | `boolean` | `false` | Everything not selected or highlighted becomes translucent. Translucent parts can still be tapped, but an opaque part behind them wins. |
-| `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. |
+| `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. Any other value means `'front'` (with a console warning in development builds). |
 | `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/male/skeleton.glb`. See [hosting](#model-files-and-hosting). |
 | `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |
 | `onPartPress` | `(part, info) => void` | none | A tap on a part. See [Events](#events). |
@@ -251,7 +251,7 @@ const body = useRef<HumanBodyHandle>(null);
 | Method | What it does |
 |---|---|
 | `focus(id)` | Animates the camera to fit a part or group (for example `Groups.skull`). Unknown IDs call `onError` with `unknown-id`; IDs without a mesh (the coccyx) do nothing. |
-| `setView(view)` | Animates the camera to frame the whole body from `'front'`, `'back'`, `'left'`, `'right'` or `'top'`. |
+| `setView(view)` | Animates the camera to frame the whole body from `'front'`, `'back'`, `'left'`, `'right'` or `'top'`. Any other value is ignored (with a console warning in development builds). |
 | `resetCamera()` | Animates back to the whole body from `initialView`. |
 
 ## Data API

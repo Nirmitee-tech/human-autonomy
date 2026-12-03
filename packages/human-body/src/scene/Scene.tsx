@@ -11,6 +11,7 @@ import { modelUrl } from './assets';
 import { BodyModel, LoadBoundary, type LoadedModel } from './BodyModel';
 import { VIEW_DIRECTIONS } from './camera-math';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
+import { devWarn, shownValue } from './dev';
 import { useLatest, useStableContent } from './content';
 import { freshIssues, loadFailedIssue, unknownIdIssue } from './issues';
 import { pickPart, TAP_MOVE_TOLERANCE_PX, toPressInfo } from './picking';
@@ -41,6 +42,8 @@ function hitsOf(intersections: Intersection[]): Hit[] {
 }
 
 const isView = (v: unknown): v is View => typeof v === 'string' && Object.hasOwn(VIEW_DIRECTIONS, v);
+const unknownView = (where: string, view: unknown) =>
+  devWarn(`${where} ${shownValue(view)} is not a view ('front', 'back', 'left', 'right' or 'top'); ignored.`);
 
 /** The <Canvas> camera of both entries: 40° vertical field of view; the scene frames the body from `initialView` once it loads. */
 export const CANVAS_CAMERA = { fov: 40, near: 0.01, far: 100, position: [0, 0.85, 4] as [number, number, number] };
@@ -63,7 +66,11 @@ function ReadySignal({ readyKey, onReady }: { readyKey: string; onReady: (key: s
 
 export function Scene(props: SceneProps) {
   const { ref, catalog = bundledCatalog, sex, age, xray = false, assetBaseUrl } = props;
+  // Unknown views (from untyped code) are ignored, as everywhere a view is taken.
   const initialView = isView(props.initialView) ? props.initialView : 'front';
+  useEffect(() => {
+    if (props.initialView !== undefined && !isView(props.initialView)) unknownView('initialView', props.initialView);
+  }, [props.initialView]);
   // Hosts may pass fresh arrays and objects every render: work is keyed by their contents.
   const systems = useStableContent(props.systems);
   const selectedIds = useStableContent(props.selectedIds);
@@ -183,7 +190,10 @@ export function Scene(props: SceneProps) {
         }
         if (!box.isEmpty()) rig.current?.focusBox(box);
       },
-      setView: (view) => rig.current?.setView(view),
+      setView(view) {
+        if (isView(view)) rig.current?.setView(view);
+        else unknownView('setView', view);
+      },
       resetCamera: () => rig.current?.reset(),
     }),
     [catalog, latest],

@@ -8,7 +8,7 @@ import type { PartPressInfo } from './scene/picking';
 export interface HumanBodyHandle {
   /** Animates the camera to fit a part or group. Unknown IDs call onError; IDs without a mesh do nothing. */
   focus(id: string): void;
-  /** Animates the camera to frame the whole body from `view`. */
+  /** Animates the camera to frame the whole body from `view`. Unknown views are ignored (with a warning in development). */
   setView(view: View): void;
   /** Frames the whole body from `initialView`. */
   resetCamera(): void;
@@ -32,7 +32,7 @@ export interface HumanBodyProps<Style = CSSProperties> {
   isolateIds?: string[];
   /** Everything not selected or highlighted becomes translucent. */
   xray?: boolean;
-  /** Default 'front'. */
+  /** Default 'front'. An unknown view falls back to 'front' (with a warning in development). */
   initialView?: View;
   /** Where `male/skeleton.glb` etc. live. Default: this version's files on jsDelivr. */
   assetBaseUrl?: string;

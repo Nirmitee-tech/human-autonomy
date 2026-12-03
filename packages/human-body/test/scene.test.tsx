@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton.json';
 import { createCatalog, getPart } from '../src/core/catalog';
-import type { CatalogData, SystemId } from '../src/core/types';
+import type { CatalogData, SystemId, View } from '../src/core/types';
 import { HumanBodyError } from '../src/core/validate';
 import type { HumanBodyHandle } from '../src/props';
 import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
@@ -373,6 +373,29 @@ describe('Scene camera', () => {
     expect(three().camera.position.z).toBeLessThan(-0.5);
     expect(Math.abs(three().camera.position.x - centre.x)).toBeLessThan(1e-3);
     for (const c of corners()) expect(Math.max(Math.abs(c.x), Math.abs(c.y))).toBeLessThanOrEqual(1);
+  });
+
+  test('Scene: unknown views (setView from untyped code, initialView) are ignored with a dev warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ours = () => warn.mock.calls.map(([m]) => String(m)).filter((m) => m.startsWith('[@nirmitee/human-body]')); // three warns too
+    const ref = createRef<HumanBodyHandle>();
+    const r = await mount(<Scene ref={ref} sex="male" initialView={'side' as View} />);
+    await settle(MALE);
+    await r.advanceFrames(1, 0.02);
+    expect(three().camera.position.z).toBeGreaterThan(0.5); // framed from the front instead
+    expect(ours()).toHaveLength(1);
+    expect(ours()[0]).toContain('initialView "side"');
+
+    const before = three().camera.position.clone();
+    for (const bad of ['toString', 'constructor', 'LEFT', undefined, 7]) await act(async () => ref.current!.setView(bad as View));
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.distanceTo(before)).toBeLessThan(1e-9);
+    expect(ours()).toHaveLength(6);
+    expect(ours()[1]).toContain('setView "toString"');
+
+    await act(async () => ref.current!.setView('left')); // a known view still works afterwards
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.x).toBeGreaterThan(0.5);
   });
 
   test('Scene: focus frames a part or group; unknown id reports; id without a mesh does nothing', async () => {
