@@ -92,6 +92,16 @@ importers:
         version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15)
 
   packages/human-body:
+    dependencies:
+      expo-asset:
+        specifier: '>=8.4'
+        version: 58.0.21(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      expo-file-system:
+        specifier: '>=11.0'
+        version: 58.0.16(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))
+      expo-gl:
+        specifier: '>=11.0'
+        version: 58.0.4(expo@58.1.1)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@react-three/fiber':
         specifier: ~9.8.2
@@ -111,6 +121,9 @@ importers:
       '@types/three':
         specifier: ~0.187.0
         version: 0.187.0
+      es-module-lexer:
+        specifier: ^2.3.2
+        version: 2.3.2
       react:
         specifier: 19.3.0
         version: 19.3.0

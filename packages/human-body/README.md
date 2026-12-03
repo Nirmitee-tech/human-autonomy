@@ -1,0 +1,426 @@
+# @nirmitee/human-body
+
+An interactive 3D human body for React and React Native. Tap a bone and your app gets the part (FMA ID, name,
+side, region, description); select, highlight, colour, hide or isolate parts and groups through props; and
+look parts up through a data API that needs no 3D at all.
+
+One component, `<HumanBody>`, works on the web (React DOM) and on iOS and Android (React Native through
+Expo modules). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
+
+```tsx
+import { useState } from 'react';
+import { HumanBody, attribution, Groups } from '@nirmitee/human-body';
+
+export function Viewer() {
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <div style={{ height: 600 }}>
+      <HumanBody
+        sex="male"
+        selectedIds={selected}
+        highlightedIds={[Groups.rightHand]}
+        onPartPress={(part) => setSelected([part.id])}
+      />
+      <small>{attribution}</small>
+    </div>
+  );
+}
+```
+
+## Contents
+
+- [What is in this version](#what-is-in-this-version)
+- [Install](#install): [web](#web-react), [Expo](#expo), [bare React Native](#bare-react-native),
+  [Metro setup](#metro-setup-react-native), [Next.js](#nextjs)
+- [`<HumanBody>` props](#humanbody-props)
+- [Events](#events)
+- [Handle methods](#handle-methods)
+- [Data API](#data-api)
+- [Model files and hosting](#model-files-and-hosting)
+- [Attribution](#attribution)
+- [How the package resolves](#how-the-package-resolves)
+- [Developing this package](#developing-this-package)
+
+## What is in this version
+
+Phase 1 ships the **male skeleton** only:
+
+- 275 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups; 268 of them have a mesh. The
+  coccyx and the six ear ossicles are in the catalog but have no mesh in this model.
+- `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
+  the male model instead.
+- `age` is accepted (1–100) but the adult model renders for every age.
+- No muscles, organs or other systems yet: only `skeleton` has a model. `muscles`, `organs`, `skin`,
+  `nervous`, `vascular` and `lymphatic` are valid names that report `model-unavailable`; the skeleton still
+  renders beside them.
+
+## Install
+
+The package has peer dependencies, so your app installs React, three.js and React Three Fiber itself:
+`react` (>=19 <19.4), `three` (>=0.187) and `@react-three/fiber` (^9.8).
+
+### Web (React)
+
+```sh
+npm install @nirmitee/human-body react react-dom three @react-three/fiber
+```
+
+`<HumanBody>` fills its parent (`width: 100%; height: 100%`), so give the parent a height.
+
+### Expo
+
+```sh
+npx expo install @nirmitee/human-body three @react-three/fiber expo-gl expo-asset expo-file-system
+```
+
+React and React Native come with Expo (React Native >= 0.78 is required). Then
+[set up Metro](#metro-setup-react-native).
+
+### Bare React Native
+
+React Three Fiber's native renderer runs on the Expo modules `expo-gl`, `expo-asset` and `expo-file-system`.
+A bare React Native app can use them after adding Expo modules support once:
+
+```sh
+npx install-expo-modules@latest
+npx expo install @nirmitee/human-body three @react-three/fiber expo-gl expo-asset expo-file-system
+cd ios && pod install
+```
+
+Then [set up Metro](#metro-setup-react-native).
+
+### Metro setup (React Native)
+
+Every React Native host app needs two Metro changes:
+
+1. **`glb` as an asset type**, so the model file can be bundled (see
+   [offline models](#offline-models-on-react-native)).
+2. **One copy of three.js.** React Three Fiber's native build is CommonJS, so Metro resolves its
+   `require('three')` to three's CommonJS build, while ES imports (this package, `three/addons`) get the ES
+   module build. Two copies of three in one bundle break `instanceof` checks and waste memory. Pin every
+   bare `three` import to the ES module build.
+
+`metro.config.js` for Expo (this is the native demo's working config):
+
+```js
+const path = require('path');
+const { getDefaultConfig } = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+
+// 1. The skeleton model ships as a GLB asset inside the package.
+config.resolver.assetExts.push('glb');
+
+// 2. One copy of three: pin every bare 'three' request to the ES module build.
+const threeModule = path.join(path.dirname(require.resolve('three')), 'three.module.js');
+const upstreamResolve = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'three') return { type: 'sourceFile', filePath: threeModule };
+  return (upstreamResolve ?? context.resolveRequest)(context, moduleName, platform);
+};
+
+module.exports = config;
+```
+
+In a bare React Native app whose `metro.config.js` uses `@react-native/metro-config`, make the same two
+changes to the config object it builds (`getDefaultConfig(__dirname)` returns one with `resolver.assetExts`
+and an optional `resolver.resolveRequest`).
+
+Metro compiles the package's TypeScript source (see [How the package resolves](#how-the-package-resolves));
+the Babel preset your app already uses handles it, so there is nothing else to set up.
+
+**TypeScript on React Native.** The package's types describe the web `style` (CSS properties) unless
+TypeScript looks for `.native` files first. Add this to your app's `tsconfig.json` to type `style` as a
+React Native `StyleProp<ViewStyle>`:
+
+```json
+{ "compilerOptions": { "moduleSuffixes": [".native", ""] } }
+```
+
+### Next.js
+
+`<HumanBody>` uses React state, effects and WebGL, so render it from a Client Component:
+
+```tsx
+'use client';
+import { HumanBody } from '@nirmitee/human-body';
+
+export default function Viewer() {
+  return <HumanBody sex="male" />;
+}
+```
+
+On the server it renders only its wrapper `<div>` and an empty `<canvas>`; the model loads in the browser. To
+skip server rendering of the viewer altogether, load it with `next/dynamic` (also from a Client Component):
+
+```tsx
+'use client';
+import dynamic from 'next/dynamic';
+
+const HumanBody = dynamic(() => import('@nirmitee/human-body').then((m) => m.HumanBody), { ssr: false });
+```
+
+The App Router bundles the package for the server as it is: the web build is plain ES modules with fully
+specified imports. The Pages Router leaves `node_modules` packages to Node on the server, and Node cannot load
+this package directly yet (see [Bundlers only](#bundlers-only)); there, list it in `transpilePackages` in
+`next.config.js` so Next bundles it, or load the viewer with `ssr: false` as above.
+
+## `<HumanBody>` props
+
+Only `sex` is required. Array and object props are compared by content, so passing a fresh array on every
+render does not reset anything.
+
+| Prop | Type | Default | What it does |
+|---|---|---|---|
+| `sex` | `'male' \| 'female'` | (required) | Which body. `'female'` reports `model-unavailable` in this version. |
+| `age` | `number` | `30` | 1–100. Phase 1 renders the adult model for any value; outside 1–100 reports `age-out-of-range`. |
+| `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
+| `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
+| `highlightedIds` | `string[]` | none | Softer emphasis than selection (amber tint). Selection wins where both apply. |
+| `partColors` | `Record<string, string>` | none | Colour per part or group ID, as a CSS colour string (`'#e4572e'`, `'rgb(…)'`, `'red'`). A part's own colour beats its nearest group's. |
+| `hiddenIds` | `string[]` | none | Parts or groups to hide. Hidden parts cannot be tapped. |
+| `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array isolates nothing. |
+| `xray` | `boolean` | `false` | Everything not selected or highlighted becomes translucent. Translucent parts can still be tapped, but an opaque part behind them wins. |
+| `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. |
+| `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/male/skeleton.glb`. See [hosting](#model-files-and-hosting). |
+| `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |
+| `onPartPress` | `(part, info) => void` | none | A tap on a part. See [Events](#events). |
+| `onPartHover` | `(part \| null) => void` | none | The part under the mouse changed. Web only. |
+| `onReady` | `() => void` | none | The requested models have loaded. |
+| `onError` | `(error: HumanBodyError) => void` | none | A problem with the props or a model. |
+| `style` | web: `CSSProperties`; native: `StyleProp<ViewStyle>` | fills the parent | Style of the wrapper (`<div>` on the web, `<View>` on React Native). |
+| `className` | `string` | none | Class of the wrapper `<div>`. Web only; ignored on React Native. |
+| `ref` | `Ref<HumanBodyHandle>` | none | Camera controls; see [Handle methods](#handle-methods). |
+
+Unknown IDs in `selectedIds`, `highlightedIds`, `hiddenIds`, `isolateIds` and the keys of `partColors` are
+skipped and reported as `unknown-id`.
+
+The camera orbits with one finger or the left mouse button, zooms with a pinch or the wheel, and pans with two
+fingers or the right mouse button. Zoom and pan are limited so the body cannot be lost off-screen.
+
+## Events
+
+**`onPartPress(part, info)`** fires for a tap or click on a visible part. `part` is the `BodyPart`; `info` is
+a `PartPressInfo`:
+
+```ts
+type PartPressInfo = {
+  point: [number, number, number]; // world-space hit point, metres (Y up, feet at y = 0)
+  screen: { x: number; y: number }; // canvas pixels from the top-left corner
+  sex: Sex;
+  system: SystemId;
+};
+```
+
+- A tap that hits nothing fires nothing; there is no "deselect" event, so your app decides what an empty tap
+  means.
+- A drag (more than 6 px of movement) rotates the camera and is not a tap.
+- The nearest opaque part wins. In x-ray mode a selected or highlighted (opaque) part wins over translucent
+  parts in front of it; with no opaque part under the pointer, the nearest translucent one is picked.
+- `onPartPress` does not change the selection by itself: set `selectedIds` from it if you want tap-to-select.
+
+**`onPartHover(part | null)`** fires on the web when the part under the mouse changes, and with `null` when the
+mouse leaves the body. It never fires on React Native (there is no mouse); leaving it out also saves the
+per-move hit test.
+
+**`onReady()`** fires once per distinct set of loaded models, after they load. The ref is attached by then, so
+calling `focus` from it works. It also fires when there is nothing to load (for example `sex="female"`),
+together with `onError`, so loading spinners can stop.
+
+**`onError(error)`** receives a `HumanBodyError` (an `Error` with `code` and `details`). Each problem is
+reported once, until it goes away and comes back.
+
+| `code` | When | `details` |
+|---|---|---|
+| `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
+| `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
+| `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
+| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`). Nothing renders for that combination. | `{ sex, system }` |
+| `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
+| `model-load-failed` | A model file could not be downloaded or parsed. Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
+
+## Handle methods
+
+Pass a ref to control the camera:
+
+```tsx
+const body = useRef<HumanBodyHandle>(null);
+<HumanBody ref={body} sex="male" onReady={() => body.current?.focus('FMA24474')} />;
+```
+
+| Method | What it does |
+|---|---|
+| `focus(id)` | Animates the camera to fit a part or group (for example `Groups.skull`). Unknown IDs call `onError` with `unknown-id`; IDs without a mesh (the coccyx) do nothing. |
+| `setView(view)` | Animates the camera to frame the whole body from `'front'`, `'back'`, `'left'`, `'right'` or `'top'`. |
+| `resetCamera()` | Animates back to the whole body from `initialView`. |
+
+## Data API
+
+The catalog ships inside the package, so these work offline and without rendering anything.
+
+| Export | What it does |
+|---|---|
+| `getPart(id)` | The `BodyPart` or `BodyGroup` with this FMA ID, or `undefined`. |
+| `listParts(filter?)` | Parts matching a `PartFilter`: `{ sex?, system?, kind?, region?, side? }`. `sex` keeps parts that have a mesh for that sex. |
+| `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
+| `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
+| `getAncestors(id)` | The groups above a part or group, from the root (`Groups.skeleton`) down. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version only `male/skeleton.glb`. |
+| `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
+| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`. |
+| `attribution` | The credit line you must show; see [Attribution](#attribution). |
+| `VERSION` | This package's version, e.g. `'0.1.0'`. |
+| `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
+| `modelUrl(model, { assetBaseUrl?, modelUrls? })` | The URL `<HumanBody>` would load for a `ModelInfo`. |
+| `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`. The exported functions use the bundled data. |
+| `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
+| `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, translucent) for the selection props, plus their unknown IDs. |
+| `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
+| `HumanBody` | The component. |
+
+A part looks like this:
+
+```ts
+getPart('FMA24474');
+// {
+//   id: 'FMA24474', name: 'Right femur', system: 'skeleton', kind: 'bone', side: 'right',
+//   region: 'Lower limb', path: ['FMA23881', 'FMA71222', 'FMA24169', 'FMA24174'],
+//   models: { male: { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0', sourceIds: [...] } },
+//   description: 'The upper leg bone positioned between the pelvis and the knee.',
+//   synonyms: ['thigh bone', 'femur'],
+// }
+```
+
+- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth'`. `side`: `'left' | 'right' | 'midline'`.
+- `region`: `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`, `'Pectoral girdle'`,
+  `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`.
+- `path`: group IDs from the system root down to the part's own group.
+- `models`: one entry per sex that has a mesh for the part, with its source dataset and licence.
+
+The catalog JSON itself is importable as `@nirmitee/human-body/data/skeleton.json`.
+
+Exported types: `BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`, `Sex`, `SystemId`, `View`,
+`Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`, `HumanBodyProps`, `HumanBodyHandle`,
+`PartPressInfo`, `ModelUrls`.
+
+## Model files and hosting
+
+The 3D model is a separate file, `assets/male/skeleton.glb` (4.4 MB, about 3 MB gzipped), so it does not
+bloat your JavaScript bundle. `<HumanBody>` loads it from one of three places.
+
+**Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
+which is this exact package version's files on the jsDelivr npm CDN:
+
+```
+https://cdn.jsdelivr.net/npm/@nirmitee/human-body@<installed version>/assets/male/skeleton.glb
+```
+
+The URL is pinned to the installed version, so the model always matches the catalog. This needs the version to
+be published on the public npm registry; for a private registry or a build you have not published, host the
+files yourself.
+
+**Self-hosting.** Copy the package's `assets` folder to your static files and point `assetBaseUrl` at it:
+
+```sh
+cp -R node_modules/@nirmitee/human-body/assets public/assets
+```
+
+```tsx
+<HumanBody sex="male" assetBaseUrl="/assets" />
+```
+
+The viewer loads `<assetBaseUrl>/<sex>/<system>.glb`. Copy the folder again when you upgrade the package. If
+the files live on another origin, that server must send CORS headers, because the model is fetched by script.
+
+**Exact URLs.** `modelUrls` sets the URL of single models and beats `assetBaseUrl`:
+
+```tsx
+<HumanBody sex="male" modelUrls={{ 'male/skeleton': 'https://cdn.example.com/skeleton-v1.glb' }} />
+```
+
+### Offline models on React Native
+
+To ship the model inside the app instead of downloading it, require the GLB (this needs `glb` in Metro's
+`assetExts`, see [Metro setup](#metro-setup-react-native)), turn it into a local file with `expo-asset`, and
+pass that file through `modelUrls`. This is what the native demo does:
+
+```tsx
+import { HumanBody } from '@nirmitee/human-body';
+import { Asset } from 'expo-asset';
+import { useEffect, useState } from 'react';
+
+const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
+
+export function OfflineBody() {
+  const [uri, setUri] = useState<string | null>(null);
+  useEffect(() => {
+    Asset.fromModule(SKELETON)
+      .downloadAsync()
+      .then((asset) => setUri(asset.localUri));
+  }, []);
+  // Mount only once the local file exists, so the viewer never tries the CDN.
+  return uri ? <HumanBody sex="male" modelUrls={{ 'male/skeleton': uri }} /> : null;
+}
+```
+
+This adds the 4.4 MB model to your app. In Expo Go and development builds, `downloadAsync` fetches it from the
+dev server once; release builds take it from the app binary without a network request.
+
+## Attribution
+
+The anatomy comes from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and the definitions from
+Uberon (CC BY 3.0) and the NCI Thesaurus OBO Edition (CC BY 4.0). These licences allow commercial use **on the
+condition that you credit them**, and that duty passes to your app. Show the exported `attribution` string
+where your users can find it, for example in a footer or an About screen:
+
+```tsx
+import { attribution } from '@nirmitee/human-body';
+
+<footer>{attribution}</footer>;
+```
+
+[`ATTRIBUTION.md`](./ATTRIBUTION.md) lists every source, its licence and links, and the changes made to the
+data. The package's own code is MIT-licensed.
+
+## How the package resolves
+
+You do not need this to use the package; it helps when something resolves unexpectedly.
+
+| Consumer | Loads | Why |
+|---|---|---|
+| Web bundlers (Vite, webpack 5 and the bundlers built on them) | `lib/module/index.js` | Compiled ES modules. Every relative import names its file (`./HumanBody.js`), as strict ESM resolution requires. |
+| React Native (Metro) | `src/index.ts` | The `react-native` export condition (and `react-native` field). Metro compiles the TypeScript source and picks the `.native.tsx` files (React Native canvas, touch handling). |
+| TypeScript | `lib/typescript/src/index.d.ts` | The `types` condition. |
+
+The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
+`searchParts`, ...) can leave out the 3D code. The catalog JSON is always included (about 175 KB, about 15 KB
+gzipped).
+
+### Bundlers only
+
+The package is meant to be loaded through a bundler (Vite, webpack, Metro, ...). Node's own ES module loader
+cannot load it yet: the build imports the catalog JSON without an import attribute, which Node rejects with
+`ERR_IMPORT_ATTRIBUTE_MISSING`. Tools that hand `node_modules` packages to Node, such as a test runner that
+does not transform dependencies or a server that does not bundle them, need to be set up to bundle or transform
+`@nirmitee/human-body`.
+
+## Developing this package
+
+This package lives in a pnpm monorepo with a web demo (`apps/web-demo`) and an Expo demo (`apps/native-demo`).
+From the repository root:
+
+```sh
+pnpm install
+pnpm test                                    # unit tests of every workspace package
+pnpm --filter @nirmitee/human-body build     # lib/ (bob, then fully specified ESM imports)
+
+# Browser tests of the web demo. Install the Playwright browser once first:
+pnpm --filter web-demo exec playwright install chromium
+pnpm test:e2e                                # builds the package, then runs the Playwright tests
+
+pnpm web-demo                                # Vite dev server on http://localhost:5199
+pnpm native-demo                             # Expo dev server (scan the QR code with Expo Go)
+```
+
+`npm pack` builds the package first (`prepack`) and publishes `lib`, `src`, `assets`, `README.md` and
+`ATTRIBUTION.md`.

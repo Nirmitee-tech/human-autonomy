@@ -1,0 +1,71 @@
+# Attribution
+
+`@nirmitee/human-body` contains data from the sources below. Their licences allow commercial use but require
+attribution, and that duty passes to anything you build with this package. Show the exported `attribution`
+string somewhere in your app where users can find it (an About screen, a footer or a credits page):
+
+```ts
+import { attribution } from '@nirmitee/human-body';
+// "Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Definitions: Uberon (CC BY 3.0)
+//  and NCI Thesaurus OBO Edition (CC BY 4.0)."
+```
+
+The package's own code is MIT-licensed. The data keeps the licences listed here.
+
+## BodyParts3D: the 3D model
+
+- **What:** the meshes in `assets/male/skeleton.glb`, and the part names and part-to-mesh mapping in the catalog
+  (`src/data/skeleton.json`, built to `lib/module/data/skeleton.json`).
+- **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
+- **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
+  under CC Attribution 4.0 International".
+- **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0).
+  - Licence terms for this database: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+  - Dataset: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+  - Licence text: https://creativecommons.org/licenses/by/4.0/
+- **Publication:** Mitsuhashi N, et al. BodyParts3D: 3D structure database for anatomical concepts. *Nucleic
+  Acids Research* 37 (Database issue), D782–D785 (2009). doi:10.1093/nar/gkn613
+  (https://doi.org/10.1093/nar/gkn613).
+
+**Changes made to the data.** CC BY 4.0 asks that adaptations be indicated. The model is an adaptation of
+BodyParts3D, changed as follows:
+
+1. **Units and axes.** Millimetres with Z up became metres with Y up: (x, y, z) mm → (x, z, −y) / 1000 m.
+2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0).
+3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
+   size.
+4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
+   (`KHR_mesh_quantization`).
+5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one mesh per
+   part.
+6. **Curated grouping.** Meshes were selected and arranged into a curated skeleton hierarchy (skull, vertebral
+   column, limbs, hands, feet and so on), keyed by FMA IDs, with a side, region and kind for every part.
+7. **One duplicate removed.** Mesh FJ2772 (hyoid bone), a byte-identical duplicate of FJ3201, was dropped.
+
+The Database Center for Life Science does not endorse this package or any use of it.
+
+## Uberon: mapping, synonyms and fallback definitions
+
+- **What:** the mapping from FMA IDs to anatomy terms, the part synonyms in the catalog, and part descriptions
+  where NCIt has none.
+- **Source:** Uberon multi-species anatomy ontology, `uberon-basic` release v2026-11-05.
+- **Licence:** Creative Commons Attribution 3.0 Unported (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+- **Project:** https://github.com/obophenotype/uberon
+- **Changes:** synonyms are Uberon's exact synonyms and label, without those equal to the part's name;
+  definitions lost their trailing source tags (such as `[VSAO, modified]`). A part with no Uberon term of its
+  own takes the term of its nearest more general FMA class (for example *femur* for *Right femur*).
+
+## NCI Thesaurus OBO Edition: definitions
+
+- **What:** most part descriptions in the catalog.
+- **Source:** NCI Thesaurus OBO Edition, release v2026-03-19.
+- **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- **Project:** https://github.com/ncit-obo-org/ncit-obo-edition
+
+## Foundational Model of Anatomy (FMA): identifiers
+
+- **What:** part and group IDs (for example `FMA24474`, the right femur), and the FMA English labels used as
+  names for most groups and for the seven bones that have no mesh (the coccyx and the ear ossicles). No FMA
+  data files ship in the package.
+- **Project:** Structural Informatics Group, University of Washington,
+  http://sig.biostr.washington.edu/projects/fm/

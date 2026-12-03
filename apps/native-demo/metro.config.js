@@ -1,7 +1,8 @@
-// Expo's default config detects the pnpm workspace: it watches the workspace packages (so a rebuilt
-// @nirmitee/human-body reaches a running dev server) and resolves from the root node_modules.
-// The app uses the package's built files (lib/module); Metro picks the `.native.js` files there
-// (HumanBody.native.js, scene/controls-platform.native.js) by platform extension.
+// Expo's default config detects the pnpm workspace: it watches the workspace packages (so edits to
+// @nirmitee/human-body reach a running dev server) and resolves from the root node_modules.
+// The package's "react-native" export condition points Metro at its TypeScript source (src/index.ts);
+// Metro compiles it and picks the `.native` files there (HumanBody.native.tsx,
+// scene/controls-platform.native.ts) by platform extension. The package README copies this config.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 

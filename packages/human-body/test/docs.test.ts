@@ -1,0 +1,47 @@
+// README and ATTRIBUTION stay in step with the code: every runtime export, prop and handle method is
+// documented, and ATTRIBUTION.md names every source and licence the exported `attribution` credits.
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import * as api from '../src/index';
+
+const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
+const readme = read('../README.md');
+const attributionFile = read('../ATTRIBUTION.md');
+
+/** Member names of an interface in props.ts (two-space indented `name:`, `name?:` or `name(`). */
+function members(name: string): string[] {
+  const body = read('../src/props.ts').match(new RegExp(`interface ${name}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`))?.[1];
+  if (body === undefined) throw new Error(`interface ${name} not found in props.ts`);
+  return [...body.matchAll(/^ {2}(\w+)\??[(:]/gm)].map((m) => m[1]!);
+}
+const undocumented = (names: string[]) => names.filter((n) => !readme.includes(`\`${n}`));
+
+describe('README', () => {
+  test('documents every runtime export', () => {
+    expect(Object.keys(api).length).toBeGreaterThan(10);
+    expect(undocumented(Object.keys(api))).toEqual([]);
+  });
+  test('documents every prop and handle method', () => {
+    expect(members('HumanBodyProps')).toContain('onPartPress');
+    expect(members('HumanBodyHandle')).toEqual(['focus', 'setView', 'resetCamera']);
+    expect(undocumented([...members('HumanBodyProps'), ...members('HumanBodyHandle')])).toEqual([]);
+  });
+});
+
+describe('ATTRIBUTION.md', () => {
+  test('names every source and licence the attribution string credits', () => {
+    for (const credit of ['BodyParts3D', 'The Database Center for Life Science', 'Uberon', 'NCI Thesaurus OBO Edition', 'CC BY 4.0', 'CC BY 3.0']) {
+      expect(api.attribution).toContain(credit);
+      expect(attributionFile).toContain(credit);
+    }
+  });
+  test('links the BodyParts3D licence, dataset and publication', () => {
+    for (const link of [
+      'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html',
+      'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html',
+      'doi:10.1093/nar/gkn613',
+    ]) {
+      expect(attributionFile).toContain(link);
+    }
+  });
+});
