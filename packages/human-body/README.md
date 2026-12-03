@@ -87,13 +87,15 @@ npm install @nirmitee/human-body react react-dom three @react-three/fiber
 npx expo install @nirmitee/human-body three @react-three/fiber expo-gl expo-asset expo-file-system
 ```
 
-React and React Native come with Expo (React Native >= 0.78 is required). Then
+React and React Native come with Expo. **React Native 0.79 or later** (Expo SDK 53 or later) is required: the
+package imports `three/addons/...`, which Metro resolves through the `exports` field of three's
+`package.json`, and Metro does that by default from React Native 0.79. Then
 [set up Metro](#metro-setup-react-native).
 
 ### Bare React Native
 
 React Three Fiber's native renderer runs on the Expo modules `expo-gl`, `expo-asset` and `expo-file-system`.
-A bare React Native app can use them after adding Expo modules support once:
+A bare React Native app (0.79 or later, as above) can use them after adding Expo modules support once:
 
 ```sh
 npx install-expo-modules@latest

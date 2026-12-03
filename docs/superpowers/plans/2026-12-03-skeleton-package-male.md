@@ -16,7 +16,7 @@
 
 - Code licence MIT; every data source must allow commercial use; attribution ships as `ATTRIBUTION.md` and the exported `attribution` string.
 - Body-part and group IDs are FMA IDs (`/^FMA\d+$/`). The only allowed exception is a documented `variant:` ID (none in this plan).
-- React 19 (< 19.4), React Native ≥ 0.78, Expo modules `expo-gl`, `expo-asset`, `expo-file-system` on native. Next.js supported as a client-only component.
+- React 19 (< 19.4), React Native ≥ 0.79 (raised from 0.78 in the final review: `three/addons` needs Metro package exports, default from 0.79), Expo modules `expo-gl`, `expo-asset`, `expo-file-system` on native. Next.js supported as a client-only component.
 - Hermes has no WebAssembly: the shipped GLB must not need Draco or meshopt decoders. Only `KHR_mesh_quantization`.
 - Geometry: metres, Y-up, feet on y = 0, body facing +Z, the person's left at +X.
 - Simplification: meshoptimizer, max 0.2% relative error per part; the limit is a pipeline parameter.
