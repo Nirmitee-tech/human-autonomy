@@ -1,0 +1,22 @@
+{
+  "bp3d-isa-obj": {
+    "url": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip",
+    "sha256": "ac7d9ab0b3d75b4c75445f0f39e3782f309bbb321d2191f449773107ae504793",
+    "unzip": true
+  },
+  "fma-owl": {
+    "url": "http://sig.biostr.washington.edu/share/downloads/fma/release/latest/fma.owl",
+    "sha256": "beb3dc47979ad5434ef70fd02af4307f147f2023f7d8c2c57103b995191194c3",
+    "unzip": false
+  },
+  "uberon-basic": {
+    "url": "https://github.com/obophenotype/uberon/releases/download/v2026-11-05/uberon-basic.json",
+    "sha256": "48619cf803af48db7855e93f4ed2da6c7a7af147c3325fcefcd5b4af3eb425c1",
+    "unzip": false
+  },
+  "ncit-obo": {
+    "url": "https://github.com/ncit-obo-org/ncit-obo-edition/releases/download/v2026-03-19/ncit.obo",
+    "sha256": "8fdc2d29c9ebd91ada8330ed023b0c56ae787a31e6aedff453ee9bfef6fc18f6",
+    "unzip": false
+  }
+}

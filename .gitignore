@@ -2,3 +2,7 @@ node_modules/
 .superpowers/
 .worktrees/
 .DS_Store
+.cache/
+dist/
+*.tsbuildinfo
+coverage/

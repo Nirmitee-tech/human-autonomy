@@ -1,0 +1,10 @@
+{
+  "name": "human-body-monorepo",
+  "private": true,
+  "packageManager": "pnpm@11.0.0",
+  "scripts": {
+    "pipeline:fetch": "pnpm --filter pipeline exec tsx src/fetch.ts",
+    "pipeline:build": "pnpm --filter pipeline exec tsx src/build.ts",
+    "test": "pnpm -r test"
+  }
+}
