@@ -167,6 +167,11 @@ export async function fetchSource(id: SourceId): Promise<string> {
   return outDir;
 }
 
+/** Directory of BodyParts3D is-a OBJ files (the zip wraps them in a folder of the same name). */
+export async function bp3dObjDir(): Promise<string> {
+  return join(await fetchSource('bp3d-isa-obj'), 'isa_BP3D_4.0_obj_99');
+}
+
 const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo'];
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

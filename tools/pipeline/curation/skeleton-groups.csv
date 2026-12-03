@@ -1,0 +1,53 @@
+id,name,parent_id
+FMA23881,Skeleton,
+FMA71221,Axial skeleton,FMA23881
+FMA46565,Skull,FMA71221
+FMA53672,Neurocranium,FMA46565
+FMA53673,Viscerocranium,FMA46565
+FMA71330,Set of auditory ossicles,FMA71221
+FMA270181,Set of auditory ossicles of right ear,FMA71330
+FMA270185,Set of auditory ossicles of left ear,FMA71330
+FMA13478,Vertebral column,FMA71221
+FMA24138,Cervical vertebral column,FMA13478
+FMA9140,Thoracic vertebral column,FMA13478
+FMA16203,Lumbar vertebral column,FMA13478
+FMA7480,Rib cage,FMA71221
+FMA7485,Sternum,FMA7480
+FMA264792,Set of right ribs,FMA7480
+FMA264793,Set of left ribs,FMA7480
+FMA85214,Set of right costal cartilages,FMA7480
+FMA85215,Set of left costal cartilages,FMA7480
+FMA71222,Appendicular skeleton,FMA23881
+FMA24160,Skeleton of right upper limb,FMA71222
+FMA24163,Skeleton of right pectoral girdle,FMA24160
+FMA24165,Skeleton of right free upper limb,FMA24160
+FMA71200,Skeleton of right forearm,FMA24165
+FMA24167,Skeleton of right hand,FMA24165
+FMA71894,Set of carpal bones of right hand,FMA24167
+FMA71896,Set of metacarpal bones of right hand,FMA24167
+FMA71898,Set of phalanges of right hand,FMA24167
+FMA24161,Skeleton of left upper limb,FMA71222
+FMA24164,Skeleton of left pectoral girdle,FMA24161
+FMA24166,Skeleton of left free upper limb,FMA24161
+FMA71201,Skeleton of left forearm,FMA24166
+FMA24168,Skeleton of left hand,FMA24166
+FMA71895,Set of carpal bones of left hand,FMA24168
+FMA71897,Set of metacarpal bones of left hand,FMA24168
+FMA71899,Set of phalanges of left hand,FMA24168
+FMA24169,Skeleton of right lower limb,FMA71222
+FMA24174,Skeleton of right free lower limb,FMA24169
+FMA281876,Skeleton of right leg,FMA24174
+FMA24224,Skeleton of right foot,FMA24174
+FMA78508,Set of right tarsal bones,FMA24224
+FMA78510,Set of right metatarsal bones,FMA24224
+FMA231317,Set of phalanges of right foot,FMA24224
+FMA24170,Skeleton of left lower limb,FMA71222
+FMA24175,Skeleton of left free lower limb,FMA24170
+FMA281878,Skeleton of left leg,FMA24175
+FMA24225,Skeleton of left foot,FMA24175
+FMA78509,Set of left tarsal bones,FMA24225
+FMA78511,Set of left metatarsal bones,FMA24225
+FMA231319,Set of phalanges of left foot,FMA24225
+FMA75152,Teeth,FMA23881
+FMA269582,Upper teeth,FMA75152
+FMA269584,Lower teeth,FMA75152

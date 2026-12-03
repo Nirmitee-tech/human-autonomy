@@ -1,3 +1,7 @@
+import { open, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
+
 export interface ObjMesh {
   fileId: string;
   conceptId: string;
@@ -34,6 +38,45 @@ export function readHeader(text: string): ObjHeader {
     parseHeaderLine(line, h);
   }
   return h;
+}
+
+/** A complete line that does not start with `#` ends the header block. */
+const HEADER_END = /(?:^|\n)(?!#)[^\n]*\n/;
+
+/** Reads just enough of an OBJ file to parse its header (files run to tens of MB). */
+async function readHeaderOfFile(path: string): Promise<ObjHeader> {
+  const file = await open(path, 'r');
+  try {
+    const buf = Buffer.alloc(4096);
+    const decoder = new StringDecoder('utf8');
+    let text = '';
+    for (;;) {
+      const { bytesRead } = await file.read(buf, 0, buf.length, null);
+      if (bytesRead === 0) break;
+      text += decoder.write(buf.subarray(0, bytesRead));
+      if (HEADER_END.test(text)) break;
+    }
+    return readHeader(text);
+  } finally {
+    await file.close();
+  }
+}
+
+/** Headers of every `.obj` in `dir`, keyed by the header's File ID. */
+export async function readMeshHeaders(dir: string): Promise<Map<string, ObjHeader>> {
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.obj')).sort();
+  const headers = new Map<string, ObjHeader>();
+  const BATCH = 64;
+  for (let i = 0; i < files.length; i += BATCH) {
+    const batch = files.slice(i, i + BATCH);
+    const read = await Promise.all(batch.map((f) => readHeaderOfFile(join(dir, f))));
+    read.forEach((h, k) => {
+      if (!h.fileId) throw new Error(`${batch[k]}: no File ID in header`);
+      if (headers.has(h.fileId)) throw new Error(`${batch[k]}: duplicate File ID ${h.fileId}`);
+      headers.set(h.fileId, h);
+    });
+  }
+  return headers;
 }
 
 export function parseObj(text: string): ObjMesh {
