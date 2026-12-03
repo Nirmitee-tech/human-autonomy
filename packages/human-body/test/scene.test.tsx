@@ -1,0 +1,401 @@
+import { act, type ReactThreeTest } from '@react-three/test-renderer';
+import { createRef, StrictMode } from 'react';
+import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import data from '../data/skeleton.json';
+import { createCatalog, getPart } from '../src/core/catalog';
+import type { CatalogData } from '../src/core/types';
+import { HumanBodyError } from '../src/core/validate';
+import type { HumanBodyHandle } from '../src/props';
+import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
+import { fitDistance } from '../src/scene/camera-math';
+import { Scene } from '../src/scene/Scene';
+import { eventTarget, mesh, meshes, mount, onScreen, three } from './r3f';
+
+// A deferred loader: each distinct url is one load request; the test resolves or rejects it.
+const loader = vi.hoisted(() => ({
+  pending: new Map<string, { promise: Promise<unknown>; resolve(v: unknown): void; reject(e: unknown): void }>(),
+  requests: [] as string[],
+  released: [] as string[],
+}));
+vi.mock('../src/scene/useModelScene', async () => {
+  const { use } = await import('react');
+  return {
+    useModelScene(url: string) {
+      let entry = loader.pending.get(url);
+      if (!entry) {
+        let resolve!: (v: unknown) => void;
+        let reject!: (e: unknown) => void;
+        const promise = new Promise((res, rej) => {
+          resolve = res;
+          reject = rej;
+        });
+        entry = { promise, resolve, reject };
+        loader.pending.set(url, entry);
+        loader.requests.push(url);
+      }
+      return use(entry.promise);
+    },
+    releaseModel(url: string) {
+      loader.released.push(url);
+      loader.pending.delete(url);
+    },
+  };
+});
+
+// Platform control tweaks are a seam for React Native; spy on them here.
+const platform = vi.hoisted(() => ({ adapted: 0, released: 0 }));
+vi.mock('../src/scene/controls-platform', () => ({
+  adaptControls: () => {
+    platform.adapted++;
+    return () => void platform.released++;
+  },
+  controlSpeedScale: () => 2,
+}));
+
+const MALE = `${DEFAULT_ASSET_BASE}/male/skeleton.glb`;
+const MUSCLES = `${DEFAULT_ASSET_BASE}/male/muscles.glb`;
+const PLACES: Record<string, [number, number, number]> = {
+  FMA24474: [-0.09, 0.45, 0], // right femur
+  FMA24475: [0.09, 0.45, 0], // left femur
+  FMA7486: [0, 1.3, 0.08], // sternum parts
+  FMA7487: [0, 1.2, 0.09],
+  FMA7488: [0, 1.1, 0.08],
+};
+
+function fakeModel(ids = Object.keys(PLACES)) {
+  const group = new Group();
+  for (const id of ids) {
+    const mesh = new Mesh(new BoxGeometry(0.05, 0.3, 0.05));
+    mesh.name = id;
+    mesh.position.set(...PLACES[id]!);
+    group.add(mesh);
+  }
+  return group;
+}
+
+const settle = (url: string, model: unknown = fakeModel()) => act(async () => loader.pending.get(url)!.resolve(model));
+const hit = (r: ReactThreeTest.Renderer, id: string, distance = 2) => ({ object: mesh(r, id), distance, point: new Vector3(0.1, 0.2, 0.3) });
+const tap = (r: ReactThreeTest.Renderer, hits: ReturnType<typeof hit>[], extra: Record<string, unknown> = {}) =>
+  r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0.5, -0.5), intersections: hits, ...extra });
+const centreOf = (r: ReactThreeTest.Renderer, ...ids: string[]) => {
+  const box = new Box3();
+  for (const id of ids) box.expandByObject(mesh(r, id));
+  return box.getCenter(new Vector3());
+};
+
+beforeEach(() => {
+  loader.pending.clear();
+  loader.requests.length = 0;
+  loader.released.length = 0;
+  platform.adapted = 0;
+  platform.released = 0;
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('Scene picking', () => {
+  test('Scene: tap fires onPartPress with part data', async () => {
+    const onPartPress = vi.fn();
+    const r = await mount(<Scene sex="male" onPartPress={(...a) => onPartPress(...a)} />);
+    await settle(MALE);
+    const stopPropagation = vi.fn();
+    await tap(r, [hit(r, 'FMA24474')], { stopPropagation });
+    expect(onPartPress).toHaveBeenCalledTimes(1);
+    const [part, info] = onPartPress.mock.calls[0]!;
+    expect(part).toEqual(getPart('FMA24474'));
+    expect(info).toEqual({ point: [0.1, 0.2, 0.3], screen: { x: 960, y: 600 }, sex: 'male', system: 'skeleton' });
+    expect(stopPropagation).toHaveBeenCalled();
+  });
+
+  test('Scene: drag does not fire onPartPress', async () => {
+    const onPartPress = vi.fn();
+    const r = await mount(<Scene sex="male" onPartPress={onPartPress} />);
+    await settle(MALE);
+    await tap(r, [hit(r, 'FMA24474')], { delta: 20 });
+    expect(onPartPress).not.toHaveBeenCalled();
+    await tap(r, [hit(r, 'FMA24474')], { delta: 6 });
+    expect(onPartPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('Scene: a miss or a hidden part fires nothing; opaque beats nearer x-ray part', async () => {
+    const onPartPress = vi.fn();
+    const r = await mount(<Scene sex="male" hiddenIds={['FMA24474']} onPartPress={onPartPress} />);
+    await settle(MALE);
+    await tap(r, []);
+    await tap(r, [hit(r, 'FMA24474', 1)]);
+    expect(onPartPress).not.toHaveBeenCalled();
+    await r.update(<Scene sex="male" xray selectedIds={['FMA24475']} onPartPress={onPartPress} />);
+    await tap(r, [hit(r, 'FMA24474', 1), hit(r, 'FMA24475', 2)]);
+    expect(onPartPress.mock.calls[0]![0].id).toBe('FMA24475');
+  });
+
+  test('Scene: hover reports parts for mouse pointers only, and null on leaving', async () => {
+    const onPartHover = vi.fn();
+    const r = await mount(<Scene sex="male" onPartHover={onPartHover} />);
+    await settle(MALE);
+    const target = eventTarget(r);
+    await r.fireEvent(target, 'pointerMove', { pointerType: 'touch', intersections: [hit(r, 'FMA24474')] });
+    expect(onPartHover).not.toHaveBeenCalled();
+    await r.fireEvent(target, 'pointerMove', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] });
+    await r.fireEvent(target, 'pointerMove', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] });
+    expect(onPartHover.mock.calls.map(([p]) => p?.id ?? null)).toEqual(['FMA24474']);
+    await r.fireEvent(target, 'pointerOut', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] }); // moved to another face
+    await r.fireEvent(target, 'pointerOut', { pointerType: 'mouse', intersections: [] });
+    expect(onPartHover.mock.calls.map(([p]) => p?.id ?? null)).toEqual(['FMA24474', null]);
+  });
+});
+
+describe('Scene state', () => {
+  test('Scene: stable when props are recreated with equal contents', async () => {
+    const onError = vi.fn();
+    const onReady = vi.fn();
+    const el = () => (
+      <Scene
+        sex="male"
+        systems={['skeleton']}
+        selectedIds={['FMA24474', 'x']}
+        partColors={{ FMA24475: '#ff0000' }}
+        hiddenIds={[]}
+        modelUrls={{}}
+        onError={(e) => onError(e)}
+        onReady={() => onReady()}
+      />
+    );
+    const r = await mount(el());
+    await settle(MALE);
+    const roots = meshes(r).map((m) => m.parent);
+    const materials = meshes(r).map((m) => m.material);
+    expect(onError).toHaveBeenCalledTimes(1);
+    await r.update(el());
+    await r.update(el());
+    await r.update(<Scene sex="male" age={31} systems={['skeleton']} selectedIds={['FMA24474', 'x']} partColors={{ FMA24475: '#ff0000' }} />);
+    expect(loader.requests).toEqual([MALE]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    meshes(r).forEach((m, i) => {
+      expect(m.parent).toBe(roots[i]);
+      expect(m.material).toBe(materials[i]);
+    });
+  });
+
+  test('Scene: unknown ids reported once', async () => {
+    const onError = vi.fn();
+    const r = await mount(<Scene sex="male" selectedIds={['x']} onError={onError} />);
+    await r.update(<Scene sex="male" selectedIds={['x']} onError={onError} />);
+    await settle(MALE);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toBeInstanceOf(HumanBodyError);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'x' } });
+    await r.update(<Scene sex="male" selectedIds={['x']} hiddenIds={['x', 'y']} onError={onError} />);
+    expect(onError).toHaveBeenCalledTimes(2);
+    expect(onError.mock.calls[1]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'y' } });
+  });
+
+  test('Scene: female reports model-unavailable and renders nothing', async () => {
+    const onError = vi.fn();
+    const r = await mount(<Scene sex="female" onError={onError} />);
+    expect(meshes(r)).toHaveLength(0);
+    expect(loader.requests).toEqual([]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-unavailable', details: { sex: 'female', system: 'skeleton' } });
+  });
+
+  test('Scene: discards stale model loads', async () => {
+    const base = data as unknown as CatalogData;
+    const catalog = createCatalog({
+      ...base,
+      models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+    });
+    const onReady = vi.fn();
+    const r = await mount(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />);
+    await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />);
+    expect(loader.requests).toEqual([MALE, MUSCLES]);
+    await settle(MALE, fakeModel(['FMA24474']));
+    expect(onReady).not.toHaveBeenCalled();
+    expect(meshes(r)).toHaveLength(0);
+    await settle(MUSCLES, fakeModel(['FMA24475']));
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(meshes(r).map((m) => m.name)).toEqual(['FMA24475']);
+    await tap(r, [hit(r, 'FMA24475')]);
+  });
+
+  test('Scene: toggling away and back mid-load does not repeat onReady for the same models', async () => {
+    const base = data as unknown as CatalogData;
+    const catalog = createCatalog({
+      ...base,
+      models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+    });
+    const onReady = vi.fn();
+    const r = await mount(<Scene catalog={catalog} sex="male" onReady={onReady} />);
+    await settle(MALE);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />); // suspends, hides the skeleton
+    await r.update(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />); // shown again, unchanged
+    expect(meshes(r)).toHaveLength(5);
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  test('Scene: two viewers of one cached model each get their own copy', async () => {
+    const a = await mount(<Scene sex="male" selectedIds={['FMA24474']} />);
+    await settle(MALE);
+    const b = await mount(<Scene sex="male" />);
+    expect(meshes(a)).toHaveLength(5);
+    expect(meshes(b)).toHaveLength(5);
+    expect(mesh(a, 'FMA24474')).not.toBe(mesh(b, 'FMA24474'));
+    expect(mesh(a, 'FMA24474').material).not.toBe(mesh(b, 'FMA24474').material);
+    expect(loader.requests).toEqual([MALE]);
+  });
+
+  test('Scene: a failed load reports model-load-failed once and frees the loader cache', async () => {
+    const onError = vi.fn();
+    const onReady = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs caught errors
+    const r = await mount(<Scene sex="male" onError={onError} onReady={onReady} />);
+    await act(async () => loader.pending.get(MALE)!.reject(new Error('404')));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', system: 'skeleton', url: MALE } });
+    expect(onError.mock.calls[0]![0].message).toContain('404');
+    expect(loader.released).toEqual([MALE]);
+    expect(meshes(r)).toHaveLength(0);
+    await r.update(<Scene sex="male" selectedIds={['FMA24474']} onError={onError} onReady={onReady} />);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  test('Scene: selection, colour, x-ray and hiding reach the materials', async () => {
+    const r = await mount(<Scene sex="male" />);
+    await settle(MALE);
+    const material = (id: string) => mesh(r, id).material as MeshStandardMaterial;
+    const plain = material('FMA24474').color.getHex();
+    await r.update(<Scene sex="male" selectedIds={['FMA24474']} partColors={{ FMA7486: '#00ff00' }} xray hiddenIds={['FMA7488']} />);
+    expect(material('FMA24474').color.getHex()).not.toBe(plain);
+    expect(material('FMA24474').transparent).toBe(false);
+    expect(material('FMA7486').color.getHexString()).toBe('00ff00');
+    expect(material('FMA24475').transparent).toBe(true);
+    expect(material('FMA24475').opacity).toBe(0.15);
+    expect(mesh(r, 'FMA7488').visible).toBe(false);
+  });
+
+  test('Scene: StrictMode mount/unmount is clean', async () => {
+    const connect = vi.spyOn(OrbitControls.prototype, 'connect');
+    const dispose = vi.spyOn(OrbitControls.prototype, 'dispose');
+    const onReady = vi.fn();
+    const onError = vi.fn();
+    const r = await mount(
+      <StrictMode>
+        <Scene sex="male" selectedIds={['FMA24474']} onReady={onReady} onError={onError} />
+      </StrictMode>,
+    );
+    await settle(MALE);
+    expect(meshes(r)).toHaveLength(5);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    await r.unmount();
+    expect(connect.mock.calls.length).toBeGreaterThan(0);
+    expect(dispose).toHaveBeenCalledTimes(connect.mock.calls.length);
+    expect(platform.adapted).toBeGreaterThan(0);
+    expect(platform.released).toBe(platform.adapted);
+  });
+});
+
+describe('Scene camera', () => {
+  test('Scene: frames the body from initialView; setView and resetCamera', async () => {
+    const ref = createRef<HumanBodyHandle>();
+    const r = await mount(<Scene ref={ref} sex="male" initialView="back" />);
+    await settle(MALE);
+    const body = new Box3().setFromObject(r.scene.instance);
+    const centre = body.getCenter(new Vector3());
+    const corners = () => [body.min, body.max].map(onScreen);
+    await r.advanceFrames(1, 0.02); // framing happens on the first frame with the body
+    expect(three().camera.position.z).toBeLessThan(-0.5);
+    for (const c of corners()) expect(Math.max(Math.abs(c.x), Math.abs(c.y))).toBeLessThanOrEqual(1);
+
+    await act(async () => ref.current!.setView('left'));
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.x).toBeGreaterThan(0.5);
+    expect(Math.abs(three().camera.position.z - centre.z)).toBeLessThan(1e-3);
+
+    await act(async () => ref.current!.setView('top'));
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.y).toBeGreaterThan(body.max.y);
+    const screenUp = new Vector3(0, 1, 0).applyQuaternion(three().camera.quaternion);
+    expect(screenUp.z).toBeCloseTo(-1, 3);
+
+    await act(async () => ref.current!.resetCamera());
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.z).toBeLessThan(-0.5);
+    expect(Math.abs(three().camera.position.x - centre.x)).toBeLessThan(1e-3);
+    for (const c of corners()) expect(Math.max(Math.abs(c.x), Math.abs(c.y))).toBeLessThanOrEqual(1);
+  });
+
+  test('Scene: focus frames a part or group; unknown id reports; id without a mesh does nothing', async () => {
+    const ref = createRef<HumanBodyHandle>();
+    const onError = vi.fn();
+    const r = await mount(<Scene ref={ref} sex="male" onError={onError} />);
+    await settle(MALE);
+
+    await act(async () => ref.current!.focus('FMA24474'));
+    await r.advanceFrames(20, 0.02); // mid-animation
+    expect(Math.abs(onScreen(centreOf(r, 'FMA24474')).x)).toBeGreaterThan(1e-3);
+    await r.advanceFrames(20, 0.02);
+    const femur = onScreen(centreOf(r, 'FMA24474'));
+    expect(Math.abs(femur.x)).toBeLessThan(1e-3);
+    expect(Math.abs(femur.y)).toBeLessThan(1e-3);
+
+    await act(async () => ref.current!.focus('FMA7485')); // sternum group
+    await r.advanceFrames(40, 0.02);
+    const sternum = onScreen(centreOf(r, 'FMA7486', 'FMA7487', 'FMA7488'));
+    expect(Math.abs(sternum.x)).toBeLessThan(1e-3);
+    expect(Math.abs(sternum.y)).toBeLessThan(1e-3);
+
+    const before = three().camera.position.clone();
+    await act(async () => ref.current!.focus('FMA20229')); // coccyx: known, no mesh in the male model
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.distanceTo(before)).toBeLessThan(1e-9);
+    expect(onError).not.toHaveBeenCalled();
+
+    await act(async () => ref.current!.focus('nope'));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'nope' } });
+  });
+
+  test('Scene: focus or setView called from onReady animates from the framed view', async () => {
+    const ref = createRef<HumanBodyHandle>();
+    const r = await mount(<Scene ref={ref} sex="male" initialView="back" onReady={() => ref.current!.focus('FMA24474')} />);
+    await settle(MALE);
+    await r.advanceFrames(1, 0.001);
+    expect(three().camera.position.z).toBeLessThan(-0.5); // framed from the back first, before any animation
+    await r.advanceFrames(40, 0.02);
+    const femur = onScreen(centreOf(r, 'FMA24474'));
+    expect(Math.abs(femur.x)).toBeLessThan(1e-3);
+    expect(Math.abs(femur.y)).toBeLessThan(1e-3);
+    expect(three().camera.position.z).toBeLessThan(0); // still looking from the back
+
+    await r.unmount();
+
+    // The model is cached now, so it is ready in the very commit that mounts the scene.
+    const ref2 = createRef<HumanBodyHandle>();
+    const r2 = await mount(<Scene ref={ref2} sex="male" onReady={() => ref2.current!.setView('left')} />);
+    await r2.advanceFrames(40, 0.02);
+    expect(three().camera.position.x).toBeGreaterThan(0.5);
+  });
+
+  test('Scene: orbit limits and platform speed scale', async () => {
+    const connect = vi.spyOn(OrbitControls.prototype, 'connect');
+    const r = await mount(<Scene sex="male" />);
+    await settle(MALE);
+    const controls = connect.mock.contexts.at(-1) as OrbitControls;
+    const body = new Box3().setFromObject(r.scene.instance);
+    const camera = three().camera as PerspectiveCamera;
+    const radius = body.getSize(new Vector3()).length() / 2;
+    expect(controls.minDistance).toBe(0.1);
+    expect(controls.maxDistance).toBeCloseTo(3 * fitDistance(radius, camera.fov, 1280 / 800), 9);
+    expect(controls.rotateSpeed).toBe(2);
+    expect(controls.panSpeed).toBe(2);
+    await r.advanceFrames(1, 0.02); // first frame frames the body
+    controls.target.set(5, -5, 0);
+    await r.advanceFrames(1, 0.02);
+    expect(controls.target.x).toBeCloseTo(body.max.x + 0.25, 9);
+    expect(controls.target.y).toBeCloseTo(body.min.y - 0.25, 9);
+  });
+});

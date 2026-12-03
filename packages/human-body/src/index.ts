@@ -17,3 +17,8 @@ export { validateProps, HumanBodyError } from './core/validate';
 export type { IssueCode } from './core/validate';
 export { resolveVisuals } from './core/visuals';
 export type { ViewInputs, PartVisual } from './core/visuals';
+export { HumanBody } from './HumanBody';
+export type { HumanBodyProps, HumanBodyHandle } from './props';
+export type { PartPressInfo } from './scene/picking';
+export { DEFAULT_ASSET_BASE, modelUrl } from './scene/assets';
+export type { ModelUrls } from './scene/assets';

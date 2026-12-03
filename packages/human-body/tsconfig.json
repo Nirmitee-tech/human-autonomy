@@ -7,6 +7,7 @@
     "noEmit": true,
     "rootDir": ".",
     "verbatimModuleSyntax": true,
+    "jsx": "react-jsx",
     "types": ["node"]
   },
   "include": ["src", "test"]

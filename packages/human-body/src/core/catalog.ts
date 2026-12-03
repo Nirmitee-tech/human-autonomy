@@ -103,7 +103,8 @@ export function createCatalog(catalogData: CatalogData): Catalog {
   };
 }
 
-const catalog = createCatalog(data as unknown as CatalogData);
+/** The catalog of the bundled data (used by the scene; the functions below are bound to it). */
+export const catalog = createCatalog(data as unknown as CatalogData);
 
 export const getPart = catalog.getPart;
 export const listParts = catalog.listParts;
