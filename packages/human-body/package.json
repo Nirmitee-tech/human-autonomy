@@ -12,6 +12,7 @@
       "default": "./lib/module/index.js"
     },
     "./data/*": "./lib/module/data/*",
+    "./assets/*": "./assets/*",
     "./package.json": "./package.json"
   },
   "files": [
@@ -50,6 +51,7 @@
     "@types/three": "~0.187.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-native": "0.88.1",
     "react-native-builder-bob": "^0.40.0",
     "three": "~0.187.0",
     "typescript": "~6.0.3",

@@ -34,6 +34,9 @@ function hitsOf(intersections: Intersection[]): Hit[] {
 
 const isView = (v: unknown): v is View => typeof v === 'string' && Object.hasOwn(VIEW_DIRECTIONS, v);
 
+/** The <Canvas> camera of both entries: 40° vertical field of view; the scene frames the body from `initialView` once it loads. */
+export const CANVAS_CAMERA = { fov: 40, near: 0.01, far: 100, position: [0, 0.85, 4] as [number, number, number] };
+
 /** A directional light that turns with the camera, so the side facing the viewer is always lit. */
 function HeadLight() {
   const light = useRef<DirectionalLight>(null);

@@ -6,7 +6,7 @@
     "pipeline:fetch": "pnpm --filter pipeline exec tsx src/fetch.ts",
     "pipeline:build": "pnpm --filter pipeline exec tsx src/build.ts",
     "test": "pnpm -r test",
-    "native-demo": "pnpm --filter native-demo start",
+    "native-demo": "pnpm --filter @nirmitee/human-body build && pnpm --filter native-demo start",
     "web-demo": "pnpm --filter @nirmitee/human-body build && pnpm --filter web-demo dev",
     "test:e2e": "pnpm --filter @nirmitee/human-body build && pnpm --filter web-demo exec playwright test"
   }

@@ -1,238 +1,276 @@
-// THROWAWAY SPIKE (Task 7) — replaced by the real native demo in Task 12.
-// Proves on a real phone that R3F native (expo-gl) loads the skeleton GLB,
-// three's OrbitControls work through R3F's pseudo-DOM canvas, and a tap
-// reports the tapped bone.
-import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber/native';
+// Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
+// the skeleton GLB bundled as an app asset, and a frame-time readout for device checks.
+import {
+  HumanBody,
+  attribution,
+  getAvailableModels,
+  searchParts,
+  type BodyPart,
+  type HumanBodyError,
+  type HumanBodyHandle,
+  type ModelUrls,
+  type PartPressInfo,
+  type Sex,
+  type SystemId,
+  type View as BodyView,
+} from '@nirmitee/human-body';
 import { Asset } from 'expo-asset';
 import { StatusBar } from 'expo-status-bar';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Alert, PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar as RNStatusBar,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
-const MODEL = require('../../packages/human-body/assets/male/skeleton.glb');
-const BONE = new THREE.MeshStandardMaterial({ color: '#e8dcc2', roughness: 0.6, metalness: 0 });
-const TAP_MAX_DELTA = 6; // px between pointer down and up that still counts as a tap
-const FOV = 35;
+const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
+const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
+const SYSTEMS: SystemId[] = ['skeleton', 'muscles'];
+const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 54;
 const SLOW_FRAME_MS = 33.3; // slower than 30 fps
-const DPR = PixelRatio.get();
 
-type Stats = { fps: number; worstMs: number; slowFrames: number; draws: number; triangles: number };
-type StatsSink = RefObject<((stats: Stats) => void) | null>;
-type RNTouch = { identifier: number; pageX: number; pageY: number; locationX: number; locationY: number };
-
-// R3F native turns each RN touch event into one pointer event built from the
-// first changed touch only (RN's Fabric TouchEventEmitter puts just that touch
-// on the event). OrbitControls then misses the other finger's moves (pinch and
-// pan at about half speed) and a two-finger down/up that arrives as one RN event
-// leaves it with the wrong pointer count, which can break rotate after a pinch.
-// Re-emit every other changed touch as its own pointer event.
-function fanOutTouches(canvas: HTMLCanvasElement): () => void {
-  const types = ['pointerdown', 'pointermove', 'pointerup'] as const;
-  const removers = types.map((type) => {
-    const listener = (event: Event) => {
-      const { pointerId, changedTouches } = event as unknown as { pointerId: number; changedTouches?: RNTouch[] };
-      if (!Array.isArray(changedTouches)) return; // a re-emitted event: one touch already
-      for (const touch of changedTouches) {
-        if (touch.identifier === pointerId) continue;
-        const single = {
-          type,
-          pointerId: touch.identifier,
-          pointerType: 'touch',
-          pageX: touch.pageX,
-          pageY: touch.pageY,
-          offsetX: touch.locationX,
-          offsetY: touch.locationY,
-        };
-        canvas.dispatchEvent(single as unknown as Event);
-      }
-    };
-    canvas.addEventListener(type, listener);
-    return () => canvas.removeEventListener(type, listener);
-  });
-  return () => removers.forEach((remove) => remove());
-}
-
-type SkeletonProps = {
-  uri: string;
-  fanOut: boolean; // re-emit extra touches (see fanOutTouches)
-  speed: number; // OrbitControls rotate/pan speed
-  onReady: (meshes: number) => void;
-  statsSink: StatsSink;
-};
-
-function Skeleton({ uri, fanOut, speed, onReady, statsSink }: SkeletonProps) {
-  const gltf = useLoader(GLTFLoader, uri);
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const gl = useThree((s) => s.gl);
-  const controls = useRef<OrbitControls | null>(null);
-
-  const meshCount = useMemo(() => {
-    let count = 0;
-    gltf.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.material = BONE; // the GLB has no materials
-        count++;
-      }
-    });
-    return count;
-  }, [gltf]);
-
-  useEffect(() => {
-    // gl.domElement is R3F native's pseudo-element: it has addEventListener and
-    // receives pointer events from a PanResponder. This is the thing under test.
-    const orbit = new OrbitControls(camera, gl.domElement);
-    orbit.enableDamping = true;
-
-    // Frame with world-space bounds: node transforms carry the dequantization
-    // scale/offset, so local geometry bounds are meaningless.
-    const box = new THREE.Box3().setFromObject(gltf.scene);
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const fit = Math.max(size.y / 2 / tanHalf, size.x / 2 / tanHalf / camera.aspect);
-    const distance = fit * 1.1 + size.z / 2;
-    camera.position.set(center.x, center.y, center.z + distance); // body faces +Z
-    camera.near = distance / 100;
-    camera.far = distance * 10;
-    camera.updateProjectionMatrix();
-    orbit.target.copy(center);
-    orbit.minDistance = 0.1;
-    orbit.maxDistance = distance * 3;
-    orbit.update();
-
-    controls.current = orbit;
-    onReady(meshCount);
-    return () => {
-      orbit.dispose();
-      controls.current = null;
-    };
-  }, [camera, gl, gltf, meshCount, onReady]);
-
-  // Toggled from the on-screen button; detaching removes all three listeners.
-  useEffect(() => (fanOut ? fanOutTouches(gl.domElement) : undefined), [fanOut, gl]);
-
-  // Per-second window of JS frame ticks: average fps, worst gap, gaps > 33 ms.
-  const frameWindow = useRef({ start: performance.now(), last: performance.now(), frames: 0, worst: 0, slow: 0 });
-  useFrame(() => {
-    const orbit = controls.current;
-    if (orbit) {
-      orbit.rotateSpeed = speed;
-      orbit.panSpeed = speed;
-      orbit.update();
-    }
-    const w = frameWindow.current;
-    const now = performance.now();
-    const gap = now - w.last;
-    w.last = now;
-    w.frames++;
-    w.worst = Math.max(w.worst, gap);
-    if (gap > SLOW_FRAME_MS) w.slow++;
-    if (now - w.start >= 1000) {
-      const { calls, triangles } = gl.info.render; // previous frame
-      const fps = (w.frames * 1000) / (now - w.start);
-      statsSink.current?.({ fps, worstMs: w.worst, slowFrames: w.slow, draws: calls, triangles });
-      Object.assign(w, { start: now, frames: 0, worst: 0, slow: 0 });
-    }
-  });
-
-  const onClick = useCallback((e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation(); // nearest hit only
-    if (e.delta > TAP_MAX_DELTA) return;
-    Alert.alert(e.object.name || '(unnamed)');
-  }, []);
-
-  return <primitive object={gltf.scene} onClick={onClick} />;
-}
-
-function StatsLine({ sink }: { sink: StatsSink }) {
-  const [stats, setStats] = useState<Stats | null>(null);
-  useEffect(() => {
-    sink.current = setStats;
-    return () => {
-      sink.current = null;
-    };
-  }, [sink]);
-  if (!stats) return <Text style={styles.fps}>-- fps</Text>;
-  return (
-    <>
-      <Text style={styles.fps}>
-        {`${stats.fps.toFixed(0)} fps · worst ${stats.worstMs.toFixed(0)} ms · ${stats.slowFrames} >33ms`}
-      </Text>
-      <Text style={styles.status}>{`${stats.draws} draws · ${Math.round(stats.triangles / 1000)}k tris`}</Text>
-    </>
-  );
-}
-
-function Toggle({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
-      <Text style={styles.buttonText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-export default function App() {
-  const [uri, setUri] = useState<string | null>(null);
-  const [status, setStatus] = useState('Loading model…');
-  const [fanOut, setFanOut] = useState(true);
-  // R3F native's pseudo-element reports clientWidth/Height in device pixels while
-  // touch pageX/Y are in points; OrbitControls divides by clientHeight, so rotate
-  // and pan run 1/dpr slow unless the speed is multiplied by dpr.
-  const [dprSpeed, setDprSpeed] = useState(true);
-  const speed = dprSpeed ? DPR : 1;
-  const statsSink = useRef<((stats: Stats) => void) | null>(null);
-  const started = useRef(performance.now());
-  const downloaded = useRef(0);
-
+/** The bundled GLB as a local file URI (Expo Go downloads it from the dev server first). */
+function useBundledModel(): { uri: string | null; error: string | null } {
+  const [state, setState] = useState<{ uri: string | null; error: string | null }>({ uri: null, error: null });
   useEffect(() => {
     let cancelled = false;
-    Asset.fromModule(MODEL)
+    Asset.fromModule(SKELETON)
       .downloadAsync()
       .then((asset) => {
         if (cancelled) return;
         if (!asset.localUri) throw new Error('asset has no localUri');
-        downloaded.current = performance.now();
-        setUri(asset.localUri);
+        setState({ uri: asset.localUri, error: null });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setStatus(`Model download failed: ${String(error)}`);
+        if (!cancelled) setState({ uri: null, error: String(error) });
       });
     return () => {
       cancelled = true;
     };
   }, []);
+  return state;
+}
 
-  const onReady = useCallback((meshes: number) => {
-    // Download is the transfer from the dev server; read+parse is on the phone.
-    const download = (downloaded.current - started.current) / 1000;
-    const parse = (performance.now() - downloaded.current) / 1000;
-    setStatus(`${meshes} parts · download ${download.toFixed(1)} s · read+parse ${parse.toFixed(1)} s · tap a bone`);
+/**
+ * JS frame ticks per second, the worst gap between ticks and the gaps over 33 ms, once a second. R3F renders
+ * in requestAnimationFrame on the same thread, so a slow render shows up here as a long gap.
+ */
+function FrameStats() {
+  const [line, setLine] = useState('-- fps');
+  useEffect(() => {
+    let frame = 0;
+    const w = { start: performance.now(), last: performance.now(), frames: 0, worst: 0, slow: 0 };
+    const tick = () => {
+      const now = performance.now();
+      const gap = now - w.last;
+      w.last = now;
+      w.frames++;
+      w.worst = Math.max(w.worst, gap);
+      if (gap > SLOW_FRAME_MS) w.slow++;
+      if (now - w.start >= 1000) {
+        const fps = (w.frames * 1000) / (now - w.start);
+        setLine(`${fps.toFixed(0)} fps · worst ${w.worst.toFixed(0)} ms · ${w.slow} >33ms`);
+        Object.assign(w, { start: now, frames: 0, worst: 0, slow: 0 });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, []);
+  return <Text style={styles.fps}>{line}</Text>;
+}
+
+function Button({ label, onPress, active = false }: { label: string; onPress: () => void; active?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, active && styles.buttonActive, pressed && styles.buttonPressed]}>
+      <Text style={[styles.buttonText, active && styles.buttonTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+const Row = ({ children }: { children: ReactNode }) => <View style={styles.row}>{children}</View>;
+
+export default function App() {
+  const ref = useRef<HumanBodyHandle>(null);
+  const model = useBundledModel();
+  const [sex, setSex] = useState<Sex>('male');
+  const [age, setAge] = useState(30);
+  const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
+  const [xray, setXray] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [isolated, setIsolated] = useState<string[]>([]);
+  const [colors, setColors] = useState<Record<string, string>>({});
+  const [lastPress, setLastPress] = useState<{ part: BodyPart; info: PartPressInfo } | null>(null);
+  const [errors, setErrors] = useState<{ code: string; message: string }[]>([]);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
+  const modelUrls = useMemo<ModelUrls | undefined>(() => (model.uri ? { 'male/skeleton': model.uri } : undefined), [model.uri]);
+
+  // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
+  const modelSet = useMemo(
+    () => getAvailableModels().filter((m) => m.sex === sex && systems.includes(m.system)).map((m) => `${m.sex}/${m.system}`).join(','),
+    [sex, systems],
+  );
+  const ready = readyFor === modelSet;
+  const onReady = useCallback(() => setReadyFor(modelSet), [modelSet]);
+  const onError = useCallback((e: HumanBodyError) => setErrors((prev) => [...prev, { code: e.code, message: e.message }]), []);
+  const onPartPress = useCallback((part: BodyPart, info: PartPressInfo) => {
+    setLastPress({ part, info });
+    setSelected([part.id]);
+  }, []);
+
+  const toggleSystem = (s: SystemId) => setSystems((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+  const stepAge = (by: number) => setAge((a) => Math.min(100, Math.max(1, a + by)));
+  const clear = () => {
+    setSelected([]);
+    setHidden([]);
+    setIsolated([]);
+    setColors({});
+  };
 
   return (
     <View style={styles.root}>
-      <Canvas camera={{ fov: FOV, near: 0.01, far: 100 }}>
-        <color attach="background" args={['#1d2026']} />
-        <hemisphereLight args={['#ffffff', '#3a3530', 1.2]} />
-        <directionalLight position={[2, 3, 4]} intensity={1.8} />
-        <directionalLight position={[-3, 1, -4]} intensity={0.8} />
-        {uri && (
-          <Suspense fallback={null}>
-            <Skeleton uri={uri} fanOut={fanOut} speed={speed} onReady={onReady} statsSink={statsSink} />
-          </Suspense>
+      <View style={styles.stage}>
+        {modelUrls ? (
+          <HumanBody
+            ref={ref}
+            sex={sex}
+            age={age}
+            systems={systems}
+            xray={xray}
+            selectedIds={selected}
+            hiddenIds={hidden}
+            isolateIds={isolated.length ? isolated : undefined}
+            partColors={colors}
+            modelUrls={modelUrls}
+            onReady={onReady}
+            onError={onError}
+            onPartPress={onPartPress}
+            style={styles.body}
+          />
+        ) : (
+          <Text style={styles.status}>{model.error ? `Model download failed: ${model.error}` : 'Loading model…'}</Text>
         )}
-      </Canvas>
-      <View style={styles.hud} pointerEvents="none">
-        <StatsLine sink={statsSink} />
-        <Text style={styles.status}>{`touch fan-out: ${fanOut ? 'on' : 'off'} · speed ×${Number(speed.toFixed(3))}`}</Text>
-        <Text style={styles.status}>{status}</Text>
+        <View style={styles.hud} pointerEvents="none">
+          <FrameStats />
+          <Text style={styles.hudText}>{ready ? 'ready' : 'loading'}</Text>
+        </View>
       </View>
-      <View style={styles.buttons}>
-        <Toggle label={`Fan-out: ${fanOut ? 'ON' : 'OFF'}`} onPress={() => setFanOut((on) => !on)} />
-        <Toggle label={`Speed ×${dprSpeed ? Number(DPR.toFixed(3)) : 1}`} onPress={() => setDprSpeed((on) => !on)} />
-      </View>
+
+      <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
+        <Section title="Sex">
+          <Row>
+            <Button label="Male" active={sex === 'male'} onPress={() => setSex('male')} />
+            <Button label="Female" active={sex === 'female'} onPress={() => setSex('female')} />
+          </Row>
+        </Section>
+        <Section title={`Age ${age}`}>
+          <Row>
+            {[-10, -1, 1, 10].map((by) => (
+              <Button key={by} label={by > 0 ? `+${by}` : `${by}`} onPress={() => stepAge(by)} />
+            ))}
+          </Row>
+        </Section>
+        <Section title="Systems">
+          <Row>
+            {SYSTEMS.map((s) => (
+              <Button key={s} label={s} active={systems.includes(s)} onPress={() => toggleSystem(s)} />
+            ))}
+          </Row>
+        </Section>
+        <View style={[styles.section, styles.switchRow]}>
+          <Text style={styles.sectionTitle}>X-ray</Text>
+          <Switch value={xray} onValueChange={setXray} />
+        </View>
+        <Section title="View">
+          <Row>
+            {VIEWS.map((v) => (
+              <Button key={v} label={v} onPress={() => ref.current?.setView(v)} />
+            ))}
+            <Button label="reset" onPress={() => ref.current?.resetCamera()} />
+          </Row>
+        </Section>
+        <Section title="Search">
+          <TextInput
+            style={styles.input}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="e.g. femur, rib, skull"
+            placeholderTextColor="#7d8594"
+            autoCorrect={false}
+            autoCapitalize="none"
+            clearButtonMode="while-editing"
+          />
+          {results.map((p) => (
+            <Pressable
+              key={p.id}
+              style={({ pressed }) => [styles.result, pressed && styles.buttonPressed]}
+              onPress={() => {
+                Keyboard.dismiss();
+                setSelected([p.id]);
+                ref.current?.focus(p.id);
+              }}
+            >
+              <Text style={styles.resultText}>{p.name}</Text>
+              <Text style={styles.small}>{p.id}</Text>
+            </Pressable>
+          ))}
+        </Section>
+        <Section title={`Selection${selected.length ? ` (${selected.join(', ')})` : ''}`}>
+          <Row>
+            <Button label="Hide" onPress={() => setHidden((h) => [...new Set([...h, ...selected])])} />
+            <Button label="Isolate" onPress={() => setIsolated(selected)} />
+            <Button
+              label="Colour red"
+              onPress={() => setColors((c) => ({ ...c, ...Object.fromEntries(selected.map((id) => [id, '#ff0000'])) }))}
+            />
+            <Button label="Clear" onPress={clear} />
+          </Row>
+        </Section>
+        <Section title="Last press">
+          {lastPress ? (
+            <>
+              <Text style={styles.pressName}>{`${lastPress.part.name} · ${lastPress.part.id}`}</Text>
+              <Text style={styles.mono}>{JSON.stringify(lastPress, null, 2)}</Text>
+              <Button label="Clear last press" onPress={() => setLastPress(null)} />
+            </>
+          ) : (
+            <Text style={styles.small}>Tap a bone.</Text>
+          )}
+        </Section>
+        <Section title="Errors">
+          {errors.length ? (
+            errors.map((e, i) => (
+              <Text key={i} style={styles.small}>
+                <Text style={styles.errorCode}>{e.code}</Text>
+                {` ${e.message}`}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.small}>None.</Text>
+          )}
+        </Section>
+        <Text style={styles.footer}>{attribution}</Text>
+      </ScrollView>
       <StatusBar style="light" />
     </View>
   );
@@ -240,11 +278,29 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1d2026' },
-  hud: { position: 'absolute', top: 56, left: 16, right: 16 },
-  fps: { color: '#7CFC9A', fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  status: { color: '#d0d4dc', fontSize: 13, marginTop: 4 },
-  buttons: { position: 'absolute', bottom: 40, left: 16, right: 16, flexDirection: 'row', gap: 12 },
-  button: { flex: 1, paddingVertical: 14, borderRadius: 10, backgroundColor: '#3a4150', alignItems: 'center' },
-  buttonPressed: { backgroundColor: '#525c70' },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  stage: { flex: 11, backgroundColor: '#1d2026', justifyContent: 'center' },
+  body: { flex: 1 },
+  status: { color: '#d0d4dc', fontSize: 14, textAlign: 'center' },
+  hud: { position: 'absolute', top: TOP_INSET, right: 10, alignItems: 'flex-end' },
+  fps: { color: '#7CFC9A', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  hudText: { color: '#d0d4dc', fontSize: 11 },
+  panel: { flex: 9, backgroundColor: '#f4f5f7' },
+  panelContent: { padding: 12, paddingBottom: 40 },
+  section: { marginBottom: 12 },
+  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#2a2f3a', marginBottom: 6 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  button: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#dde1e8' },
+  buttonActive: { backgroundColor: '#3a4150' },
+  buttonPressed: { opacity: 0.6 },
+  buttonText: { color: '#2a2f3a', fontSize: 14, fontWeight: '600' },
+  buttonTextActive: { color: '#ffffff' },
+  input: { borderWidth: 1, borderColor: '#c4c9d2', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15, color: '#1d2026', backgroundColor: '#ffffff' },
+  result: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c4c9d2' },
+  resultText: { fontSize: 15, color: '#1d2026' },
+  small: { fontSize: 12, color: '#4a5160' },
+  pressName: { fontSize: 15, fontWeight: '700', color: '#1d2026', marginBottom: 4 },
+  mono: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 11, color: '#2a2f3a', marginBottom: 6 },
+  errorCode: { fontWeight: '700', color: '#b3261e' },
+  footer: { fontSize: 11, color: '#6b7280', marginTop: 8 },
 });

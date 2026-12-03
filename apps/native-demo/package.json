@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@nirmitee/human-body": "workspace:*",
     "@react-three/fiber": "~9.8.2",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",
