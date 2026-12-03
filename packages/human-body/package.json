@@ -11,12 +11,11 @@
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
-    "./data/*": "./data/*",
+    "./data/*": "./lib/module/data/*",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
-    "data",
     "assets"
   ],
   "scripts": {

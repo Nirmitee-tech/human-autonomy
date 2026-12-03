@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import data from '../data/skeleton.json';
+import data from '../src/data/skeleton.json';
 import { createCatalog, type CatalogData } from '../src/index';
 import { HumanBodyError, validateProps } from '../src/index';
 

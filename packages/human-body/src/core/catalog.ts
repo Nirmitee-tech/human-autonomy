@@ -1,4 +1,4 @@
-import data from '@nirmitee/human-body/data/skeleton.json';
+import data from '../data/skeleton.json';
 import { createSearchIndex } from './search';
 import type { BodyGroup, BodyPart, CatalogData, ModelInfo, Sex, SystemId } from './types';
 

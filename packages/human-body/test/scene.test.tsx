@@ -3,7 +3,7 @@ import { createRef, StrictMode } from 'react';
 import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import data from '../data/skeleton.json';
+import data from '../src/data/skeleton.json';
 import { createCatalog, getPart } from '../src/core/catalog';
 import type { CatalogData } from '../src/core/types';
 import { HumanBodyError } from '../src/core/validate';

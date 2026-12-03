@@ -13,7 +13,7 @@ import { loadTextSources, resolveText } from './text.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGE_DIR = resolve(ROOT, '..', '..', 'packages', 'human-body');
 
-export const CATALOG_PATH = join(PACKAGE_DIR, 'data', 'skeleton.json');
+export const CATALOG_PATH = join(PACKAGE_DIR, 'src', 'data', 'skeleton.json');
 export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string) => join(PACKAGE_DIR, 'assets', 'male', `skeleton${suffix}.glb`);
 
