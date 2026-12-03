@@ -76,3 +76,39 @@ test('hide selected removes the part from taps', async ({ page }) => {
   await expect(lastPress).toHaveText('');
   await tapUntil(page, '"id": "FMA24474"');
 });
+
+/** Selects and focuses a part through the search box (the camera keeps its viewing direction). */
+async function searchAndFocus(page: Page, name: string) {
+  await page.getByLabel('Search parts').fill(name);
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
+// Bracketed like the hide test, in one camera view (the right femur at the centre):
+// 1. Control: the centre tap hits the right femur.
+// 2. Treatment: isolate the LEFT femur (selected through search, which also moves the camera), then focus the
+//    right femur again: the same view, but the right femur is not isolated, so centre taps report nothing.
+//    A no-op isolate would fail here.
+// 3. Closing control: after "Clear" ends the isolation, the same tap reports the right femur again.
+test('isolating another part removes the rest from taps', async ({ page }) => {
+  const lastPress = page.getByTestId('last-press');
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await tapUntil(page, '"id": "FMA24474"');
+
+  await searchAndFocus(page, 'Left femur');
+  await page.getByRole('button', { name: 'Isolate selected' }).click();
+  await searchAndFocus(page, 'Right femur');
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await expect(lastPress).toHaveText('');
+  for (let i = 0; i < 3; i++) {
+    await waitSettled(page);
+    await tapCentre(page);
+  }
+  await page.waitForTimeout(500); // let any (unexpected) press land before asserting
+  await expect(lastPress).toHaveText('');
+
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await expect(lastPress).toHaveText('');
+  await tapUntil(page, '"id": "FMA24474"');
+});
