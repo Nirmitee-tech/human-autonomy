@@ -6,7 +6,7 @@ import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-t
 import { Asset } from 'expo-asset';
 import { StatusBar } from 'expo-status-bar';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Alert, PixelRatio, StyleSheet, Text, View } from 'react-native';
+import { Alert, PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,10 +15,10 @@ const MODEL = require('../../packages/human-body/assets/male/skeleton.glb');
 const BONE = new THREE.MeshStandardMaterial({ color: '#e8dcc2', roughness: 0.6, metalness: 0 });
 const TAP_MAX_DELTA = 6; // px between pointer down and up that still counts as a tap
 const FOV = 35;
-// Set to false to test R3F native's touch forwarding on its own.
-const FAN_OUT_TOUCHES = true;
+const SLOW_FRAME_MS = 33.3; // slower than 30 fps
+const DPR = PixelRatio.get();
 
-type Stats = { fps: number; draws: number; triangles: number };
+type Stats = { fps: number; worstMs: number; slowFrames: number; draws: number; triangles: number };
 type StatsSink = RefObject<((stats: Stats) => void) | null>;
 type RNTouch = { identifier: number; pageX: number; pageY: number; locationX: number; locationY: number };
 
@@ -54,7 +54,15 @@ function fanOutTouches(canvas: HTMLCanvasElement): () => void {
   return () => removers.forEach((remove) => remove());
 }
 
-function Skeleton({ uri, onReady, statsSink }: { uri: string; onReady: (meshes: number) => void; statsSink: StatsSink }) {
+type SkeletonProps = {
+  uri: string;
+  fanOut: boolean; // re-emit extra touches (see fanOutTouches)
+  speed: number; // OrbitControls rotate/pan speed
+  onReady: (meshes: number) => void;
+  statsSink: StatsSink;
+};
+
+function Skeleton({ uri, fanOut, speed, onReady, statsSink }: SkeletonProps) {
   const gltf = useLoader(GLTFLoader, uri);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
@@ -74,12 +82,7 @@ function Skeleton({ uri, onReady, statsSink }: { uri: string; onReady: (meshes: 
   useEffect(() => {
     // gl.domElement is R3F native's pseudo-element: it has addEventListener and
     // receives pointer events from a PanResponder. This is the thing under test.
-    const stopFanOut = FAN_OUT_TOUCHES ? fanOutTouches(gl.domElement) : () => {};
     const orbit = new OrbitControls(camera, gl.domElement);
-    // The pseudo-element reports clientWidth/Height in device pixels while touch
-    // pageX/Y are in points, so rotate and pan would run 1/dpr too slow.
-    orbit.rotateSpeed = PixelRatio.get();
-    orbit.panSpeed = PixelRatio.get();
     orbit.enableDamping = true;
 
     // Frame with world-space bounds: node transforms carry the dequantization
@@ -103,22 +106,34 @@ function Skeleton({ uri, onReady, statsSink }: { uri: string; onReady: (meshes: 
     onReady(meshCount);
     return () => {
       orbit.dispose();
-      stopFanOut();
       controls.current = null;
     };
   }, [camera, gl, gltf, meshCount, onReady]);
 
-  const frames = useRef(0);
-  const windowStart = useRef(performance.now());
+  // Toggled from the on-screen button; detaching removes all three listeners.
+  useEffect(() => (fanOut ? fanOutTouches(gl.domElement) : undefined), [fanOut, gl]);
+
+  // Per-second window of JS frame ticks: average fps, worst gap, gaps > 33 ms.
+  const frameWindow = useRef({ start: performance.now(), last: performance.now(), frames: 0, worst: 0, slow: 0 });
   useFrame(() => {
-    controls.current?.update();
-    frames.current++;
+    const orbit = controls.current;
+    if (orbit) {
+      orbit.rotateSpeed = speed;
+      orbit.panSpeed = speed;
+      orbit.update();
+    }
+    const w = frameWindow.current;
     const now = performance.now();
-    if (now - windowStart.current >= 1000) {
+    const gap = now - w.last;
+    w.last = now;
+    w.frames++;
+    w.worst = Math.max(w.worst, gap);
+    if (gap > SLOW_FRAME_MS) w.slow++;
+    if (now - w.start >= 1000) {
       const { calls, triangles } = gl.info.render; // previous frame
-      statsSink.current?.({ fps: (frames.current * 1000) / (now - windowStart.current), draws: calls, triangles });
-      frames.current = 0;
-      windowStart.current = now;
+      const fps = (w.frames * 1000) / (now - w.start);
+      statsSink.current?.({ fps, worstMs: w.worst, slowFrames: w.slow, draws: calls, triangles });
+      Object.assign(w, { start: now, frames: 0, worst: 0, slow: 0 });
     }
   });
 
@@ -139,15 +154,34 @@ function StatsLine({ sink }: { sink: StatsSink }) {
       sink.current = null;
     };
   }, [sink]);
-  const text = stats
-    ? `${stats.fps.toFixed(0)} fps · ${stats.draws} draws · ${Math.round(stats.triangles / 1000)}k tris`
-    : '-- fps';
-  return <Text style={styles.fps}>{text}</Text>;
+  if (!stats) return <Text style={styles.fps}>-- fps</Text>;
+  return (
+    <>
+      <Text style={styles.fps}>
+        {`${stats.fps.toFixed(0)} fps · worst ${stats.worstMs.toFixed(0)} ms · ${stats.slowFrames} >33ms`}
+      </Text>
+      <Text style={styles.status}>{`${stats.draws} draws · ${Math.round(stats.triangles / 1000)}k tris`}</Text>
+    </>
+  );
+}
+
+function Toggle({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+      <Text style={styles.buttonText}>{label}</Text>
+    </Pressable>
+  );
 }
 
 export default function App() {
   const [uri, setUri] = useState<string | null>(null);
   const [status, setStatus] = useState('Loading model…');
+  const [fanOut, setFanOut] = useState(true);
+  // R3F native's pseudo-element reports clientWidth/Height in device pixels while
+  // touch pageX/Y are in points; OrbitControls divides by clientHeight, so rotate
+  // and pan run 1/dpr slow unless the speed is multiplied by dpr.
+  const [dprSpeed, setDprSpeed] = useState(true);
+  const speed = dprSpeed ? DPR : 1;
   const statsSink = useRef<((stats: Stats) => void) | null>(null);
   const started = useRef(performance.now());
   const downloaded = useRef(0);
@@ -186,13 +220,18 @@ export default function App() {
         <directionalLight position={[-3, 1, -4]} intensity={0.8} />
         {uri && (
           <Suspense fallback={null}>
-            <Skeleton uri={uri} onReady={onReady} statsSink={statsSink} />
+            <Skeleton uri={uri} fanOut={fanOut} speed={speed} onReady={onReady} statsSink={statsSink} />
           </Suspense>
         )}
       </Canvas>
       <View style={styles.hud} pointerEvents="none">
         <StatsLine sink={statsSink} />
+        <Text style={styles.status}>{`touch fan-out: ${fanOut ? 'on' : 'off'} · speed ×${Number(speed.toFixed(3))}`}</Text>
         <Text style={styles.status}>{status}</Text>
+      </View>
+      <View style={styles.buttons}>
+        <Toggle label={`Fan-out: ${fanOut ? 'ON' : 'OFF'}`} onPress={() => setFanOut((on) => !on)} />
+        <Toggle label={`Speed ×${dprSpeed ? Number(DPR.toFixed(3)) : 1}`} onPress={() => setDprSpeed((on) => !on)} />
       </View>
       <StatusBar style="light" />
     </View>
@@ -204,4 +243,8 @@ const styles = StyleSheet.create({
   hud: { position: 'absolute', top: 56, left: 16, right: 16 },
   fps: { color: '#7CFC9A', fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
   status: { color: '#d0d4dc', fontSize: 13, marginTop: 4 },
+  buttons: { position: 'absolute', bottom: 40, left: 16, right: 16, flexDirection: 'row', gap: 12 },
+  button: { flex: 1, paddingVertical: 14, borderRadius: 10, backgroundColor: '#3a4150', alignItems: 'center' },
+  buttonPressed: { backgroundColor: '#525c70' },
+  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
 });
