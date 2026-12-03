@@ -56,8 +56,21 @@ test('label is not duplicated when it equals the FMA label (case-insensitive)', 
   expect(r.synonyms.filter((s) => s.toLowerCase() === 'manubrium of sternum')).toEqual([]);
 });
 
-test('ties among Uberon nodes for one FMA id go to the lowest UBERON id with a definition/NCIT', () => {
-  expect(resolveText('FMA9611', ctx).synonyms).toContain('thigh bone'); // not UBERON_9999999
+// Fixture note: UBERON_9999999 is SYNTHETIC (flagged `_synthetic` in mini-uberon.json).
+test('a node with a definition/NCIT beats a bare node for the same FMA id (rank)', () => {
+  const syn = resolveText('FMA9611', ctx).synonyms;
+  expect(syn).toContain('thigh bone');
+  expect(syn).not.toContain('femur duplicate'); // UBERON_9999999 has no definition or NCIT
+});
+
+// Fixture note: UBERON_9000002 and UBERON_9000001 are SYNTHETIC (flagged `_synthetic`); both
+// carry a definition (equal rank) and FMA:88001, and the higher id is listed first on purpose.
+test('equal-rank Uberon nodes for one FMA id: the lowest UBERON id wins', () => {
+  const tied: FmaIndex = { ...fma, FMA88001: { label: 'Tie part', isA: [] } };
+  const r = resolveText('FMA88001', { ...ctx, fma: tied });
+  expect(r.synonyms).toContain('tie node low id');
+  expect(r.synonyms).not.toContain('tie node high id');
+  expect(r.description).toBe('Synthetic definition for tie node low id.');
 });
 
 test('cleanUberonDefinition', () => {
@@ -66,6 +79,7 @@ test('cleanUberonDefinition', () => {
   expect(cleanUberonDefinition('Text.[well established][VHOG]')).toBe('Text.');
 });
 
+// Fixture note: NCIT:C88888 and NCIT:C99999 in mini-ncit.obo are SYNTHETIC (marked with `!` comments).
 test('parseNcitDefinitions keeps only wanted Term stanzas and unescapes quotes', async () => {
   const defs = await parseNcitDefinitions(fixture('mini-ncit.obo'), new Set(['NCIT:C12717', 'NCIT:C88888']));
   expect(Object.keys(defs).sort()).toEqual(['NCIT:C12717', 'NCIT:C88888']);

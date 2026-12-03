@@ -14,11 +14,13 @@ def: "A carpal bone on the thumb side of the hand that articulates with the 1st 
 synonym: "Trapezium" EXACT [] {NCIT:P383="SY", NCIT:P384="CDISC"}
 
 [Term]
+! SYNTHETIC (invented distractor, not a real NCIt term)
 id: NCIT:C99999
 name: Unreferenced distractor
 def: "Not referenced by any Uberon xref." []
 
 [Term]
+! SYNTHETIC (invented term to exercise escaped quotes and backslashes)
 id: NCIT:C88888
 name: Escaped quotes
 def: "A \"quoted\" word and a backslash \\ inside." []

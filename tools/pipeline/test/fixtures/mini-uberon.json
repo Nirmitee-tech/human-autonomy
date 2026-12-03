@@ -167,6 +167,44 @@
         "val": "FMA:9611"
        }
       ]
+     },
+     "_synthetic": true,
+     "_note": "SYNTHETIC: same FMA xref as femur but no definition/NCIT, so it loses on rank"
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000002",
+     "lbl": "tie node high id",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: equal-rank tie-break pair for FMA:88001",
+     "meta": {
+      "definition": {
+       "val": "Synthetic definition for tie node high id."
+      },
+      "xrefs": [
+       {
+        "val": "FMA:88001"
+       }
+      ],
+      "synonyms": []
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000001",
+     "lbl": "tie node low id",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: equal-rank tie-break pair for FMA:88001",
+     "meta": {
+      "definition": {
+       "val": "Synthetic definition for tie node low id."
+      },
+      "xrefs": [
+       {
+        "val": "FMA:88001"
+       }
+      ],
+      "synonyms": []
      }
     }
    ]
