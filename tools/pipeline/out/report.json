@@ -1,0 +1,191 @@
+{
+  "parts": 275,
+  "groups": 52,
+  "partsWithMaleModel": 268,
+  "maleMeshes": 270,
+  "triangles": 306286,
+  "vertices": 198744,
+  "glbBytes": 4412736,
+  "glbBudgetBytes": 5000000,
+  "heightM": 1.7067,
+  "bounds": {
+    "min": [
+      -0.3239,
+      0,
+      -0.127
+    ],
+    "max": [
+      0.3239,
+      1.7067,
+      0.127
+    ]
+  },
+  "missingMale": [
+    "FMA74050",
+    "FMA74052",
+    "FMA74048",
+    "FMA74051",
+    "FMA74053",
+    "FMA74049",
+    "FMA20229"
+  ],
+  "withoutDescription": [
+    {
+      "id": "FMA55682",
+      "name": "Left upper central secondary incisor tooth"
+    },
+    {
+      "id": "FMA55699",
+      "name": "Left upper first secondary molar tooth"
+    },
+    {
+      "id": "FMA55690",
+      "name": "Left upper first secondary premolar tooth"
+    },
+    {
+      "id": "FMA55683",
+      "name": "Left upper lateral secondary incisor tooth"
+    },
+    {
+      "id": "FMA55700",
+      "name": "Left upper second secondary molar tooth"
+    },
+    {
+      "id": "FMA55691",
+      "name": "Left upper second secondary premolar tooth"
+    },
+    {
+      "id": "FMA55681",
+      "name": "Right upper central secondary incisor tooth"
+    },
+    {
+      "id": "FMA55698",
+      "name": "Right upper first secondary molar tooth"
+    },
+    {
+      "id": "FMA55689",
+      "name": "Right upper first secondary premolar tooth"
+    },
+    {
+      "id": "FMA55680",
+      "name": "Right upper lateral secondary incisor tooth"
+    },
+    {
+      "id": "FMA55697",
+      "name": "Right upper second secondary molar tooth"
+    },
+    {
+      "id": "FMA55688",
+      "name": "Right upper second secondary premolar tooth"
+    },
+    {
+      "id": "FMA55704",
+      "name": "Left lower first secondary molar tooth"
+    },
+    {
+      "id": "FMA55693",
+      "name": "Left lower first secondary premolar tooth"
+    },
+    {
+      "id": "FMA55703",
+      "name": "Left lower second secondary molar tooth"
+    },
+    {
+      "id": "FMA55692",
+      "name": "Left lower second secondary premolar tooth"
+    },
+    {
+      "id": "FMA55705",
+      "name": "Right lower first secondary molar tooth"
+    },
+    {
+      "id": "FMA55694",
+      "name": "Right lower first secondary premolar tooth"
+    },
+    {
+      "id": "FMA55706",
+      "name": "Right lower second secondary molar tooth"
+    },
+    {
+      "id": "FMA55695",
+      "name": "Right lower second secondary premolar tooth"
+    }
+  ],
+  "descriptionSources": {
+    "ncit": 159,
+    "uberon": 96,
+    "none": 20
+  },
+  "curationWarnings": 32,
+  "simplification": {
+    "ratio": 0.22,
+    "error": 0.002,
+    "sourceTriangles": 621562,
+    "triangles": 306286,
+    "kept": 0.4928,
+    "partsAboveRatio": 245,
+    "largestParts": [
+      {
+        "id": "FMA52740",
+        "name": "Ethmoid",
+        "sourceTriangles": 22276,
+        "triangles": 8652
+      },
+      {
+        "id": "FMA13396",
+        "name": "Left scapula",
+        "sourceTriangles": 28106,
+        "triangles": 6182
+      },
+      {
+        "id": "FMA13395",
+        "name": "Right scapula",
+        "sourceTriangles": 26172,
+        "triangles": 5756
+      },
+      {
+        "id": "FMA52734",
+        "name": "Frontal bone",
+        "sourceTriangles": 14510,
+        "triangles": 5096
+      },
+      {
+        "id": "FMA16202",
+        "name": "Sacrum",
+        "sourceTriangles": 9922,
+        "triangles": 5050
+      },
+      {
+        "id": "FMA52735",
+        "name": "Occipital bone",
+        "sourceTriangles": 12450,
+        "triangles": 4940
+      },
+      {
+        "id": "FMA52736",
+        "name": "Sphenoid bone",
+        "sourceTriangles": 8154,
+        "triangles": 4234
+      },
+      {
+        "id": "FMA52789",
+        "name": "Left parietal bone",
+        "sourceTriangles": 13210,
+        "triangles": 3776
+      },
+      {
+        "id": "FMA52788",
+        "name": "Right parietal bone",
+        "sourceTriangles": 13002,
+        "triangles": 3702
+      },
+      {
+        "id": "FMA53649",
+        "name": "Right maxilla",
+        "sourceTriangles": 5324,
+        "triangles": 3664
+      }
+    ]
+  },
+  "variants": {}
+}

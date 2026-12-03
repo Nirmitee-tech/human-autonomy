@@ -6,6 +6,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gltf-transform/core": "~4.5.1",
+    "@gltf-transform/extensions": "~4.5.1",
+    "@gltf-transform/functions": "~4.5.1",
+    "meshoptimizer": "~1.3.0",
     "yauzl": "^3.0.0"
   },
   "devDependencies": {

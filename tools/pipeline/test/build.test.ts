@@ -1,0 +1,124 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
+import { assembleCatalog, CATALOG_PATH, formatCatalog, glbPath, parseBuildArgs, REPORT_PATH, type BuildReport } from '../src/build.js';
+import type { Curation } from '../src/curation.js';
+import { inspectGlb } from '../src/glb.js';
+
+const hasCache = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo'].every((d) =>
+  existsSync(new URL(`../.cache/${d}`, import.meta.url)),
+);
+const readReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
+const readCatalog = (): CatalogData => JSON.parse(readFileSync(CATALOG_PATH, 'utf8'));
+
+const part = (id: string, name: string, groupId: string, maleMeshIds: string[]) => ({
+  id, name, kind: 'bone' as const, side: 'midline' as const, region: 'Skull' as const,
+  groupId, standardBoneId: id, maleMeshIds, idOverrideReason: null,
+});
+const curation: Curation = {
+  groups: [
+    { id: 'FMA23881', name: 'Skeleton', parentId: null },
+    { id: 'FMA71221', name: 'Axial skeleton', parentId: 'FMA23881' },
+    { id: 'FMA46565', name: 'Skull', parentId: 'FMA71221' },
+    { id: 'FMA13478', name: 'Vertebral column', parentId: 'FMA71221' },
+  ],
+  parts: [
+    part('FMA52749', 'Hyoid bone', 'FMA71221', ['FJ3201']),
+    part('FMA52734', 'Occipital bone', 'FMA46565', ['FJ3155', 'FJ3156']),
+    part('FMA20229', 'Coccyx', 'FMA13478', []),
+  ],
+};
+const text = (id: string) =>
+  id === 'FMA52749' ? { description: 'A U-shaped bone.', synonyms: ['os hyoideum'] } : { synonyms: [] };
+
+test('assembleCatalog builds paths, child lists and models', () => {
+  const data = assembleCatalog(curation, text);
+  expect(data.version).toBe(1);
+  expect(data.models).toEqual([{ sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(data.parts.map((p) => [p.id, p.path])).toEqual([
+    ['FMA52749', ['FMA23881', 'FMA71221']],
+    ['FMA52734', ['FMA23881', 'FMA71221', 'FMA46565']],
+    ['FMA20229', ['FMA23881', 'FMA71221', 'FMA13478']],
+  ]);
+  expect(data.groups.map((g) => [g.id, g.path, g.childIds])).toEqual([
+    ['FMA23881', [], ['FMA71221']],
+    ['FMA71221', ['FMA23881'], ['FMA46565', 'FMA13478', 'FMA52749']],
+    ['FMA46565', ['FMA23881', 'FMA71221'], ['FMA52734']],
+    ['FMA13478', ['FMA23881', 'FMA71221'], ['FMA20229']],
+  ]);
+  expect(JSON.parse(formatCatalog(data))).toEqual(data);
+  expect(data.groups[1]).toEqual({
+    id: 'FMA71221', name: 'Axial skeleton', system: 'skeleton', path: ['FMA23881'],
+    childIds: ['FMA46565', 'FMA13478', 'FMA52749'],
+  });
+});
+
+test('assembleCatalog sets male models only for parts with meshes and omits empty text', () => {
+  const [hyoid, occipital, coccyx] = assembleCatalog(curation, text).parts;
+  expect(hyoid).toEqual({
+    id: 'FMA52749', name: 'Hyoid bone', system: 'skeleton', kind: 'bone', side: 'midline', region: 'Skull',
+    path: ['FMA23881', 'FMA71221'],
+    models: { male: { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0', sourceIds: ['FJ3201'] } },
+    description: 'A U-shaped bone.',
+    synonyms: ['os hyoideum'],
+  });
+  expect(occipital!.models.male!.sourceIds).toEqual(['FJ3155', 'FJ3156']);
+  expect(occipital).not.toHaveProperty('description');
+  expect(occipital).not.toHaveProperty('synonyms');
+  expect(coccyx!.models).toEqual({});
+  expect(coccyx).not.toHaveProperty('variant');
+});
+
+test('parseBuildArgs reads defaults and flags, and rejects bad values', () => {
+  expect(parseBuildArgs([])).toEqual({ ratio: 0.22, error: 0.002, outSuffix: '' });
+  expect(parseBuildArgs(['--ratio', '0.1', '--error', '0.004', '--out-suffix', '-mobile'])).toEqual({
+    ratio: 0.1, error: 0.004, outSuffix: '-mobile',
+  });
+  expect(parseBuildArgs(['--', '--out-suffix=-lite', '--ratio=0.5'])).toEqual({ ratio: 0.5, error: 0.002, outSuffix: '-lite' });
+  expect(parseBuildArgs(['--out-suffix', ''])).toMatchObject({ outSuffix: '' });
+  expect(() => parseBuildArgs(['--ratios', '1'])).toThrow(/unknown argument/);
+  expect(() => parseBuildArgs(['--error'])).toThrow(/needs a value/);
+  expect(() => parseBuildArgs(['--ratio', '2'])).toThrow(/ratio/);
+  expect(() => parseBuildArgs(['--error', 'x'])).toThrow(/error/);
+  expect(() => parseBuildArgs(['--out-suffix', '/../x'])).toThrow(/out-suffix/);
+  expect(glbPath('-mobile')).toMatch(/packages\/human-body\/assets\/male\/skeleton-mobile\.glb$/);
+});
+
+test.skipIf(!hasCache)('real build: report and budgets', async () => {
+  const r = readReport();
+  expect(r.parts).toBe(275);
+  expect(r.partsWithMaleModel).toBe(268);
+  expect(r.heightM).toBeGreaterThan(1.5);
+  expect(r.heightM).toBeLessThan(1.9);
+  expect(r.glbBytes).toBeLessThan(5_000_000);
+  expect(r.missingMale.sort()).toEqual(['FMA20229', 'FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053']);
+  expect(r.curationWarnings).toBe(32);
+  expect(r.withoutDescription).toHaveLength(20);
+  expect(r.descriptionSources.ncit + r.descriptionSources.uberon).toBe(255);
+  expect(r.simplification).toMatchObject({ ratio: 0.22, error: 0.002 });
+});
+
+test('committed catalog, GLB and report agree', async () => {
+  const r = readReport();
+  const data = readCatalog();
+  const bytes = readFileSync(glbPath(''));
+  expect(statSync(glbPath('')).size).toBe(r.glbBytes);
+  expect(data.parts).toHaveLength(r.parts);
+
+  const withModel = data.parts.filter((p) => p.models.male).map((p) => p.id);
+  expect(withModel).toHaveLength(r.partsWithMaleModel);
+  const glb = await inspectGlb(bytes);
+  expect(glb.nodes.map((n) => n.name)).toEqual(withModel);
+  expect(glb.triangles).toBe(r.triangles);
+  expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
+
+  // Every path and child id resolves; every part sits in its last path group's childIds.
+  const groups = new Map(data.groups.map((g) => [g.id, g]));
+  const ids = new Set([...data.parts.map((p) => p.id), ...data.groups.map((g) => g.id)]);
+  expect(ids.size).toBe(data.parts.length + data.groups.length);
+  for (const g of data.groups) g.childIds.forEach((c) => expect(ids.has(c)).toBe(true));
+  for (const p of data.parts) {
+    p.path.forEach((g) => expect(groups.has(g)).toBe(true));
+    expect(groups.get(p.path.at(-1)!)!.childIds).toContain(p.id);
+  }
+}, 60_000);
