@@ -2,5 +2,8 @@ packages:
   - "packages/*"
   - "tools/*"
   - "apps/*"
+# pnpm 11 reads only auth/network keys from .npmrc, so the linker lives here.
+# Hoisted node_modules keeps Expo + Metro happy in the monorepo.
+nodeLinker: hoisted
 allowBuilds:
   esbuild: true

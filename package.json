@@ -5,6 +5,7 @@
   "scripts": {
     "pipeline:fetch": "pnpm --filter pipeline exec tsx src/fetch.ts",
     "pipeline:build": "pnpm --filter pipeline exec tsx src/build.ts",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "native-demo": "pnpm --filter native-demo start"
   }
 }
