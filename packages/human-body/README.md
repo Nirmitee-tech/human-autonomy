@@ -31,6 +31,7 @@ export function Viewer() {
 ## Contents
 
 - [What is in this version](#what-is-in-this-version)
+- [Illustrative, not diagnostic](#illustrative-not-diagnostic)
 - [Install](#install): [web](#web-react), [Expo](#expo), [bare React Native](#bare-react-native),
   [Metro setup](#metro-setup-react-native), [Next.js](#nextjs)
 - [`<HumanBody>` props](#humanbody-props)
@@ -54,6 +55,18 @@ Phase 1 ships the **male skeleton** only:
 - No muscles, organs or other systems yet: only `skeleton` has a model. `muscles`, `organs`, `skin`,
   `nervous`, `vascular` and `lymphatic` are valid names that report `model-unavailable`; the skeleton still
   renders beside them.
+
+## Illustrative, not diagnostic
+
+The skeleton is one generic adult reference model, built from public anatomy datasets, with short general
+definitions of each part. It is for education, navigation and illustration:
+
+- It is **not a diagnostic or medical device** and must not be used to diagnose, plan treatment or make any
+  clinical decision.
+- It is **not any particular person's body**. Do not present it as a patient's or user's own anatomy, even
+  when your app colours or highlights parts from their data (for example with `partColors`). Say in your UI
+  that the model is illustrative.
+- `age` and `sex` choose among the available reference models; they do not adapt the model to a person.
 
 ## Install
 
@@ -199,7 +212,7 @@ render does not reset anything.
 | `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |
 | `onPartPress` | `(part, info) => void` | none | A tap on a part. See [Events](#events). |
 | `onPartHover` | `(part \| null) => void` | none | The part under the mouse changed. Web only. |
-| `onReady` | `() => void` | none | The requested models have loaded. |
+| `onReady` | `() => void` | none | Loading is over: the requested models have loaded, failed to load, or there was nothing to load. See [Events](#events). |
 | `onError` | `(error: HumanBodyError) => void` | none | A problem with the props or a model. |
 | `style` | web: `CSSProperties`; native: `StyleProp<ViewStyle>` | fills the parent | Style of the wrapper (`<div>` on the web, `<View>` on React Native). |
 | `className` | `string` | none | Class of the wrapper `<div>`. Web only; ignored on React Native. |
@@ -236,9 +249,11 @@ type PartPressInfo = {
 mouse leaves the body. It never fires on React Native (there is no mouse); leaving it out also saves the
 per-move hit test.
 
-**`onReady()`** fires once per distinct set of loaded models, after they load. The ref is attached by then, so
-calling `focus` from it works. It also fires when there is nothing to load (for example `sex="female"`),
-together with `onError`, so loading spinners can stop.
+**`onReady()`** fires once per distinct set of requested models, when loading is over. The ref is attached by
+then, so calling `focus` from it works. It also fires when there is nothing to load (for example
+`sex="female"`) and after a model failed to load, in both cases together with `onError`
+(`model-unavailable` or `model-load-failed`), so loading spinners can stop. `onReady` alone does not mean a
+model is on screen: check `onError` for what is missing.
 
 **`onError(error)`** receives a `HumanBodyError` (an `Error` with `code` and `details`). Each problem is
 reported once, until it goes away and comes back.

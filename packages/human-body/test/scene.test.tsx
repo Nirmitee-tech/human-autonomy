@@ -305,8 +305,10 @@ describe('Scene state', () => {
     expect(onError.mock.calls[0]![0].message).toContain('404');
     expect(loader.released).toEqual([MALE]);
     expect(meshes(r)).toHaveLength(0);
+    expect(onReady).toHaveBeenCalledTimes(1); // loading is over, so spinners can stop (README: onReady)
     await r.update(<Scene sex="male" selectedIds={['FMA24474']} onError={onError} onReady={onReady} />);
     expect(onError).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalledTimes(1);
   });
 
   test('Scene: selection, colour, x-ray and hiding reach the materials', async () => {

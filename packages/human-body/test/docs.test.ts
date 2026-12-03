@@ -30,6 +30,11 @@ describe('README', () => {
     expect(Object.keys(core).filter((n) => !section.includes(`\`${n}\``))).toEqual([]);
     expect(Object.keys(core).filter((n) => !(n in api))).toEqual([]);
   });
+  test('says the model is illustrative, not diagnostic, and not a specific person (spec §5)', () => {
+    expect(readme).toContain('## Illustrative, not diagnostic');
+    expect(readme).toContain('not a diagnostic or medical device');
+    expect(readme).toContain("not any particular person's body");
+  });
   test('documents every prop and handle method', () => {
     expect(members('HumanBodyProps')).toContain('onPartPress');
     expect(members('HumanBodyHandle')).toEqual(['focus', 'setView', 'resetCamera']);

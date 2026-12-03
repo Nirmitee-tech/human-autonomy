@@ -41,7 +41,10 @@ export interface HumanBodyProps<Style = CSSProperties> {
   onPartPress?: (part: BodyPart, info: PartPressInfo) => void;
   /** Web (mouse) only. */
   onPartHover?: (part: BodyPart | null) => void;
-  /** Once per distinct set of loaded models (including none, e.g. a model that is not available yet). */
+  /**
+   * Once per distinct set of requested models, when loading is over: they loaded, one failed to load, or there
+   * was nothing to load (e.g. a model that is not available yet). Failures also call onError.
+   */
   onReady?: () => void;
   /** Each problem once, until it goes away and comes back. */
   onError?: (error: HumanBodyError) => void;
