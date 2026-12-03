@@ -194,6 +194,14 @@ const MESH_OVERRIDES: Record<string, { id: string; name: string; reason: string 
   },
 };
 
+/**
+ * Meshes left out on purpose. Do not de-duplicate by Representation ID: each sesamoid concept's
+ * two meshes share one but are different pieces.
+ */
+const EXCLUDED_MESHES = new Set([
+  'FJ2772', // hyoid bone: byte-identical duplicate of FJ3201 (only the File ID header line differs)
+]);
+
 /** Standard bones with no BodyParts3D mesh; named by their FMA label. */
 const NO_MESH_BONES: Array<{ id: string; group: string }> = [
   { id: 'FMA20229', group: VERTEBRAL_COLUMN }, // coccyx
@@ -231,6 +239,7 @@ export function proposeSkeleton(headers: Map<string, ObjHeader>, fma: FmaIndex):
   };
 
   for (const h of [...headers.values()].sort((a, b) => (a.fileId < b.fileId ? -1 : 1))) {
+    if (EXCLUDED_MESHES.has(h.fileId)) continue;
     const override = MESH_OVERRIDES[h.fileId];
     const id = override?.id ?? h.conceptId;
     const name = override?.name ?? h.name;

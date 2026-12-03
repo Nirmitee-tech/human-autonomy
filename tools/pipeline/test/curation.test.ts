@@ -83,7 +83,7 @@ test.skipIf(!hasCache)('real curation matches the verified counts', async () => 
   const r = await validateReal();
   expect(r.errors).toEqual([]);
   expect(r.counts).toMatchObject({
-    partRows: 275, groups: 52, maleMeshes: 271, standardBones: 206,
+    partRows: 275, groups: 52, maleMeshes: 270, standardBones: 206,
     standardBonesWithMaleMesh: 199, bonesRows: 210, cartilageRows: 14, discRows: 23, toothRows: 28,
     idOverrides: 1,
   });

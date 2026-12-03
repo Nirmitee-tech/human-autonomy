@@ -1,5 +1,5 @@
 id,name,kind,side,region,group_id,standard_bone_id,male_mesh_ids,id_override_reason
-FMA52749,Hyoid bone,bone,midline,Neck,FMA71221,FMA52749,FJ2772 FJ3201,
+FMA52749,Hyoid bone,bone,midline,Neck,FMA71221,FMA52749,FJ3201,
 FMA52740,Ethmoid,bone,midline,Skull,FMA53672,FMA52740,FJ3199,
 FMA52734,Frontal bone,bone,midline,Skull,FMA53672,FMA52734,FJ3200,
 FMA52789,Left parietal bone,bone,left,Skull,FMA53672,FMA52789,FJ3274,
