@@ -49,20 +49,30 @@ test('female shows model-unavailable', async ({ page }) => {
   await expect(page.getByTestId('errors')).toContainText('model-unavailable');
 });
 
+// Bracketed comparison in one camera view: each half controls for the other.
+// 1. Control: the centre tap hits the right femur.
+// 2. Treatment: after "Hide selected" the same taps report nothing (nothing lies behind the femur
+//    at the centre), so a no-op hide would fail here.
+// 3. Closing control: after "Clear" un-hides, the same tap reports the femur again, so the empty
+//    result in step 2 came from hiding and not from broken taps.
 test('hide selected removes the part from taps', async ({ page }) => {
+  const lastPress = page.getByTestId('last-press');
   await page.goto('/?focus=FMA24474');
   await waitReady(page);
   await tapUntil(page, '"id": "FMA24474"');
 
   await page.getByRole('button', { name: 'Hide selected' }).click();
   await page.getByRole('button', { name: 'Clear last press' }).click();
-  await expect(page.getByTestId('last-press')).toHaveText('');
+  await expect(lastPress).toHaveText('');
+  for (let i = 0; i < 3; i++) {
+    await waitSettled(page);
+    await tapCentre(page);
+  }
+  await page.waitForTimeout(500); // let any (unexpected) press land before asserting
+  await expect(lastPress).toHaveText('');
 
-  // Nothing lies behind the right femur at the centre, so to prove a tap is processed after the
-  // hide, focus a different known bone via search (the left femur) and tap until it is reported.
-  // The hidden femur must not be the one reported.
-  await page.getByLabel('Search parts').fill('left femur');
-  await page.getByRole('button', { name: 'Left femur', exact: true }).click();
-  await tapUntil(page, '"name": "Left femur"');
-  await expect(page.getByTestId('last-press')).not.toContainText('"id": "FMA24474"');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await expect(lastPress).toHaveText('');
+  await tapUntil(page, '"id": "FMA24474"');
 });
