@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
@@ -40,26 +40,82 @@ async function sizeOf(path: string): Promise<number> {
   }
 }
 
-/** Download to `dest`, resuming a `.part` file with HTTP Range and retrying on dropped connections. */
-async function download(url: string, dest: string): Promise<void> {
+/**
+ * Download to `dest`, resuming a `.part` file with HTTP Range and retrying on dropped
+ * connections. Only finalises once the byte count matches the server-reported total
+ * (when one is known); the caller verifies the sha256.
+ */
+export async function download(url: string, dest: string): Promise<void> {
   const part = `${dest}.part`;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const have = await sizeOf(part);
+    let total: number | undefined;
     try {
-      const res = await fetch(url, { headers: have > 0 ? { Range: `bytes=${have}-` } : {} });
-      if (res.status === 416) break; // already complete
+      const headers: Record<string, string> = { 'Accept-Encoding': 'identity' };
+      if (have > 0) headers.Range = `bytes=${have}-`;
+      const res = await fetch(url, { headers });
+      if (res.status === 416) {
+        const m = /\/(\d+)$/.exec(res.headers.get('content-range') ?? '');
+        if (m && Number(m[1]) === have) break; // .part already holds the full file
+        await rm(part, { force: true }); // unknown or different total: start fresh
+        continue;
+      }
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-      const resumed = res.status === 206;
-      const out = createWriteStream(part, { flags: resumed ? 'a' : 'w' });
-      await pipeline(res.body as unknown as NodeJS.ReadableStream, out);
-      break;
+      let flags = 'w';
+      if (res.status === 206) {
+        const m = /^bytes (\d+)-\d+\/(\d+|\*)$/.exec(res.headers.get('content-range') ?? '');
+        if (!m || Number(m[1]) !== have) {
+          await res.body.cancel();
+          await rm(part, { force: true }); // offset mismatch: never append, restart from zero
+          continue;
+        }
+        flags = 'a';
+        if (m[2] !== '*') total = Number(m[2]);
+      } else {
+        const len = res.headers.get('content-length');
+        if (len !== null) total = Number(len);
+      }
+      await pipeline(res.body as unknown as NodeJS.ReadableStream, createWriteStream(part, { flags }));
     } catch (err) {
       if (attempt === MAX_ATTEMPTS) throw new Error(`download failed for ${url}: ${err}`);
       console.warn(`  attempt ${attempt} interrupted (${err}); resuming...`);
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 200));
+      continue;
     }
+    const size = await sizeOf(part);
+    if (total === undefined || size === total) break;
+    if (size > total) await rm(part, { force: true });
+    if (attempt === MAX_ATTEMPTS) throw new Error(`download incomplete for ${url}: ${size}/${total} bytes`);
   }
   await rename(part, dest);
+}
+
+/** Ensure `file` exists and matches `sha256`; a bad cached or downloaded file is deleted, not resumed. */
+export async function ensureVerifiedFile(id: string, url: string, sha256: string, file: string): Promise<string> {
+  let present = (await sizeOf(file)) > 0;
+  if (present && sha256 && !(await verifySha256(file, sha256))) {
+    console.warn(`[${id}] cached file fails sha256; deleting and downloading afresh`);
+    await rm(file, { force: true });
+    await rm(`${file}.part`, { force: true });
+    present = false;
+  }
+  if (!present) {
+    console.log(`[${id}] downloading ${url}`);
+    await download(url, file);
+  }
+  const actual = await sha256Of(file);
+  if (!sha256) {
+    console.error(`[${id}] sha256 not pinned. Computed: ${actual}\nPin it in tools/pipeline/sources.json and re-run.`);
+    process.exit(1);
+  }
+  if (actual !== sha256.toLowerCase()) {
+    await rm(file, { force: true });
+    throw new Error(
+      `[${id}] sha256 mismatch for ${url}\n  expected ${sha256}\n  actual   ${actual}\n` +
+        'The upstream file may have changed (e.g. BodyParts3D LATEST). Deleted the bad download; refusing to continue.',
+    );
+  }
+  return file;
 }
 
 function unzip(zipPath: string, outDir: string): Promise<void> {
@@ -97,28 +153,7 @@ export async function fetchSource(id: SourceId): Promise<string> {
   await mkdir(dir, { recursive: true });
   const file = join(dir, basename(new URL(source.url).pathname));
 
-  let present = (await sizeOf(file)) > 0;
-  if (present && source.sha256 && !(await verifySha256(file, source.sha256))) {
-    console.warn(`[${id}] cached file fails sha256; re-downloading`);
-    await rename(file, `${file}.part`).catch(() => {});
-    present = false;
-  }
-  if (!present) {
-    console.log(`[${id}] downloading ${source.url}`);
-    await download(source.url, file);
-  }
-
-  const actual = await sha256Of(file);
-  if (!source.sha256) {
-    console.error(`[${id}] sha256 not pinned. Computed: ${actual}\nPin it in tools/pipeline/sources.json and re-run.`);
-    process.exit(1);
-  }
-  if (actual !== source.sha256.toLowerCase()) {
-    throw new Error(
-      `[${id}] sha256 mismatch for ${source.url}\n  expected ${source.sha256}\n  actual   ${actual}\n` +
-        'The upstream file may have changed (e.g. BodyParts3D LATEST). Refusing to continue.',
-    );
-  }
+  await ensureVerifiedFile(id, source.url, source.sha256, file);
 
   if (!source.unzip) return file;
   const outDir = file.replace(/\.zip$/, '');
