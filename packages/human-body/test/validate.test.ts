@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import data from '../src/data/skeleton.json';
-import { createCatalog, type CatalogData } from '../src/index';
+import data from '../src/data/skeleton';
+import { createCatalog } from '../src/index';
 import { HumanBodyError, validateProps } from '../src/index';
 
-const catalog = createCatalog(data as unknown as CatalogData);
+const catalog = createCatalog(data);
 const codes = (p: Parameters<typeof validateProps>[0]) => validateProps(p, catalog).issues.map((i) => i.code);
 
 describe('validateProps', () => {

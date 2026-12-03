@@ -1,4 +1,4 @@
-import data from '../data/skeleton.json';
+import skeleton from '../data/skeleton';
 import { createSearchIndex } from './search';
 import type { BodyGroup, BodyPart, CatalogData, ModelInfo, Sex, SystemId } from './types';
 
@@ -118,7 +118,7 @@ export function createCatalog(data: CatalogData): Catalog {
 }
 
 /** The catalog of the bundled data (used by the scene; the functions below are bound to it). */
-export const catalog = createCatalog(data as unknown as CatalogData);
+export const catalog = createCatalog(skeleton);
 
 export const getPart = catalog.getPart;
 export const listParts = catalog.listParts;

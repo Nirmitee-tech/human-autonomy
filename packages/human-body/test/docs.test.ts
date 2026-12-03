@@ -2,6 +2,7 @@
 // documented, and ATTRIBUTION.md names every source and licence the exported `attribution` credits.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import * as core from '../src/core/index';
 import * as api from '../src/index';
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -20,6 +21,14 @@ describe('README', () => {
   test('documents every runtime export', () => {
     expect(Object.keys(api).length).toBeGreaterThan(10);
     expect(undocumented(Object.keys(api))).toEqual([]);
+  });
+  test('documents the 3D-free entry and each of its exports, all of which the main entry also has', () => {
+    const start = readme.indexOf('### 3D-free entry: `@nirmitee/human-body/core`');
+    expect(start).toBeGreaterThan(0);
+    const section = readme.slice(start, readme.indexOf('\n## ', start));
+    expect(Object.keys(core).length).toBeGreaterThan(10);
+    expect(Object.keys(core).filter((n) => !section.includes(`\`${n}\``))).toEqual([]);
+    expect(Object.keys(core).filter((n) => !(n in api))).toEqual([]);
   });
   test('documents every prop and handle method', () => {
     expect(members('HumanBodyProps')).toContain('onPartPress');

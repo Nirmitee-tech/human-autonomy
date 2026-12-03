@@ -2,7 +2,8 @@
 
 An interactive 3D human body for React and React Native. Tap a bone and your app gets the part (FMA ID, name,
 side, region, description); select, highlight, colour, hide or isolate parts and groups through props; and
-look parts up through a data API that needs no 3D at all.
+look parts up through a data API that needs no 3D at all (and has its own entry,
+[`@nirmitee/human-body/core`](#3d-free-entry-nirmiteehuman-bodycore), for servers, scripts and tests).
 
 One component, `<HumanBody>`, works on the web (React DOM) and on iOS and Android (React Native through
 Expo modules). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
@@ -35,7 +36,7 @@ export function Viewer() {
 - [`<HumanBody>` props](#humanbody-props)
 - [Events](#events)
 - [Handle methods](#handle-methods)
-- [Data API](#data-api)
+- [Data API](#data-api), and its [3D-free entry](#3d-free-entry-nirmiteehuman-bodycore)
 - [Model files and hosting](#model-files-and-hosting)
 - [Attribution](#attribution)
 - [How the package resolves](#how-the-package-resolves)
@@ -160,10 +161,22 @@ import dynamic from 'next/dynamic';
 const HumanBody = dynamic(() => import('@nirmitee/human-body').then((m) => m.HumanBody), { ssr: false });
 ```
 
-The App Router bundles the package for the server as it is: the web build is plain ES modules with fully
-specified imports. The Pages Router leaves `node_modules` packages to Node on the server, and Node cannot load
-this package directly yet (see [Bundlers only](#bundlers-only)); there, list it in `transpilePackages` in
-`next.config.js` so Next bundles it, or load the viewer with `ssr: false` as above.
+The web build is plain ES modules with fully specified imports and no JSON imports, so it loads both when
+Next bundles it for the server (App Router) and when Next hands `node_modules` to Node (Pages Router).
+
+In a **Server Component**, import the data API from
+[`@nirmitee/human-body/core`](#3d-free-entry-nirmiteehuman-bodycore). The main entry also exports the
+viewer, which pulls in React Three Fiber and three.js, and that does not belong in server code:
+
+```tsx
+// app/parts/[id]/page.tsx: a Server Component
+import { getPart } from '@nirmitee/human-body/core';
+
+export default async function PartPage({ params }: { params: Promise<{ id: string }> }) {
+  const part = getPart((await params).id);
+  return part ? <h1>{part.name}</h1> : <p>Unknown part</p>;
+}
+```
 
 ## `<HumanBody>` props
 
@@ -299,11 +312,31 @@ getPart('FMA24474');
 - `path`: group IDs from the system root down to the part's own group.
 - `models`: one entry per sex that has a mesh for the part, with its source dataset and licence.
 
-The catalog JSON itself is importable as `@nirmitee/human-body/data/skeleton.json`.
-
 Exported types: `BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`, `Sex`, `SystemId`, `View`,
 `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`, `HumanBodyProps`, `HumanBodyHandle`,
 `PartPressInfo`, `ModelUrls`.
+
+### 3D-free entry: `@nirmitee/human-body/core`
+
+`@nirmitee/human-body/core` exports the data API without the viewer: nothing it loads imports React, React
+Native or three.js, so it needs none of them installed. Use it wherever only the data matters:
+
+- **Next.js Server Components** and other server code (see [Next.js](#nextjs));
+- **plain Node** scripts: `node -e "import('@nirmitee/human-body/core').then((m) => console.log(m.getPart('FMA24474').name))"`
+  prints `Right femur`;
+- **tests** of your own code, without a WebGL or React Three Fiber setup.
+
+```ts
+import { getPart, searchParts, Groups, attribution, type BodyPart } from '@nirmitee/human-body/core';
+```
+
+It exports `getPart`, `listParts`, `searchParts`, `getChildren`, `getAncestors`, `getAvailableModels`,
+`expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError` and
+`resolveVisuals`, plus the data types (`BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`,
+`Sex`, `SystemId`, `View`, `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`). These are the
+same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
+`HumanBodyHandle`, `PartPressInfo`), `VERSION`, `DEFAULT_ASSET_BASE`, `modelUrl` and `ModelUrls` come only
+from the main entry.
 
 ## Model files and hosting
 
@@ -390,21 +423,13 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 | Consumer | Loads | Why |
 |---|---|---|
-| Web bundlers (Vite, webpack 5 and the bundlers built on them) | `lib/module/index.js` | Compiled ES modules. Every relative import names its file (`./HumanBody.js`), as strict ESM resolution requires. |
-| React Native (Metro) | `src/index.ts` | The `react-native` export condition (and `react-native` field). Metro compiles the TypeScript source and picks the `.native.tsx` files (React Native canvas, touch handling). |
-| TypeScript | `lib/typescript/src/index.d.ts` | The `types` condition. |
+| Web bundlers (Vite, webpack 5 and the bundlers built on them) and Node | `lib/module/index.js` (`/core`: `lib/module/core/index.js`) | Compiled ES modules. Every relative import names its file (`./HumanBody.js`), as strict ESM resolution requires, and the catalog is a JavaScript module, not JSON, so Node needs no import attribute. |
+| React Native (Metro) | `src/index.ts` (`/core`: `src/core/index.ts`) | The `react-native` export condition (and `react-native` field). Metro compiles the TypeScript source and picks the `.native.tsx` files (React Native canvas, touch handling). |
+| TypeScript | `lib/typescript/src/index.d.ts` (`/core`: `lib/typescript/src/core/index.d.ts`) | The `types` condition. Relative imports in the declaration files name their file (`./core/index.js`), so every `moduleResolution` mode that reads `exports` (`bundler`, `node16`, `nodenext`) resolves them. |
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
-`searchParts`, ...) can leave out the 3D code. The catalog JSON is always included (about 175 KB, about 15 KB
-gzipped).
-
-### Bundlers only
-
-The package is meant to be loaded through a bundler (Vite, webpack, Metro, ...). Node's own ES module loader
-cannot load it yet: the build imports the catalog JSON without an import attribute, which Node rejects with
-`ERR_IMPORT_ATTRIBUTE_MISSING`. Tools that hand `node_modules` packages to Node, such as a test runner that
-does not transform dependencies or a server that does not bundle them, need to be set up to bundle or transform
-`@nirmitee/human-body`.
+`searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
+catalog module is always included (about 175 KB, about 15 KB gzipped).
 
 ## Developing this package
 

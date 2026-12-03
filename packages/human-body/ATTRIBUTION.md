@@ -15,7 +15,7 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 ## BodyParts3D: the 3D model
 
 - **What:** the meshes in `assets/male/skeleton.glb`, and the part names and part-to-mesh mapping in the catalog
-  (`src/data/skeleton.json`, built to `lib/module/data/skeleton.json`).
+  (`src/data/skeleton.ts`, built to `lib/module/data/skeleton.js`).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".

@@ -3,9 +3,9 @@ import { createRef, StrictMode } from 'react';
 import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import data from '../src/data/skeleton.json';
+import data from '../src/data/skeleton';
 import { createCatalog, getPart } from '../src/core/catalog';
-import type { CatalogData, SystemId, View } from '../src/core/types';
+import type { SystemId, View } from '../src/core/types';
 import { HumanBodyError } from '../src/core/validate';
 import type { HumanBodyHandle } from '../src/props';
 import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
@@ -138,7 +138,7 @@ describe('Scene picking', () => {
   });
 
   test('Scene: a model hidden by a pending load (Suspense) is neither tapped nor hovered', async () => {
-    const base = data as unknown as CatalogData;
+    const base = data;
     const catalog = createCatalog({
       ...base,
       models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
@@ -249,7 +249,7 @@ describe('Scene state', () => {
   });
 
   test('Scene: discards stale model loads', async () => {
-    const base = data as unknown as CatalogData;
+    const base = data;
     const catalog = createCatalog({
       ...base,
       models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
@@ -268,7 +268,7 @@ describe('Scene state', () => {
   });
 
   test('Scene: toggling away and back mid-load does not repeat onReady for the same models', async () => {
-    const base = data as unknown as CatalogData;
+    const base = data;
     const catalog = createCatalog({
       ...base,
       models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],

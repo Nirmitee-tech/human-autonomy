@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import data from '../src/data/skeleton.json';
-import { createCatalog, type CatalogData } from '../src/index';
+import data from '../src/data/skeleton';
+import { createCatalog } from '../src/index';
 import { resolveVisuals, type ViewInputs } from '../src/index';
 
-const catalog = createCatalog(data as unknown as CatalogData);
+const catalog = createCatalog(data);
 const ids = catalog.listParts().map((p) => p.id);
 const vis = (v: ViewInputs) => resolveVisuals(catalog, ids, v).visuals;
 

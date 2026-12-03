@@ -15,7 +15,11 @@
       "react-native": "./src/index.ts",
       "default": "./lib/module/index.js"
     },
-    "./data/*": "./lib/module/data/*",
+    "./core": {
+      "types": "./lib/typescript/src/core/index.d.ts",
+      "react-native": "./src/core/index.ts",
+      "default": "./lib/module/core/index.js"
+    },
     "./assets/*": "./assets/*",
     "./package.json": "./package.json"
   },
@@ -27,7 +31,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "bob build && node scripts/fully-specify-imports.mjs lib/module",
+    "build": "bob build && node scripts/fully-specify-imports.mjs lib/module lib/typescript",
     "prepack": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

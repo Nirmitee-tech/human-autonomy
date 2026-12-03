@@ -60,7 +60,7 @@ tools/pipeline/
   test/*.test.ts, test/fixtures/*
 packages/human-body/
   package.json, bob config, tsconfig.json, ATTRIBUTION.md, README.md
-  src/data/skeleton.json         generated catalog (moved from data/ in Task 11 ruling; bob copies it to lib/module/data/)
+  src/data/skeleton.ts           generated catalog, a typed TS module (was skeleton.json; final-review ruling: Node-loadable, no ./data/* export)
   assets/male/skeleton.glb       generated model
   src/index.ts                   public exports
   src/version.ts                 VERSION constant

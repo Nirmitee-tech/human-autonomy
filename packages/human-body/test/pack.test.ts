@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { init, parse } from 'es-module-lexer';
+import ts from 'typescript';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -28,12 +29,15 @@ describe('npm package', () => {
     expect(files).toEqual(
       expect.arrayContaining([
         'lib/module/index.js',
+        'lib/module/core/index.js',
         'lib/module/HumanBody.native.js',
-        'lib/module/data/skeleton.json',
+        'lib/module/data/skeleton.js',
         'lib/typescript/src/index.d.ts',
+        'lib/typescript/src/core/index.d.ts',
         'src/index.ts',
+        'src/core/index.ts',
         'src/HumanBody.native.tsx',
-        'src/data/skeleton.json',
+        'src/data/skeleton.ts',
         'assets/male/skeleton.glb',
         'ATTRIBUTION.md',
         'README.md',
@@ -42,17 +46,24 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches or build leftovers, and stays under 12 MB unpacked', () => {
-    const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$/;
+  test('has no tests, caches, build leftovers or JSON catalog, and stays under 12 MB unpacked', () => {
+    // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
+    const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
     expect(unpackedSize).toBeLessThan(12 * 1024 * 1024);
   });
 
-  test('React Native gets the TypeScript source, every other bundler the ESM build', () => {
+  test('React Native gets the TypeScript source, everything else the ESM build; the data API also 3D-free', () => {
+    expect(Object.keys(pkg.exports)).toEqual(['.', './core', './assets/*', './package.json']);
     expect(Object.entries(pkg.exports['.'])).toEqual([
       ['types', './lib/typescript/src/index.d.ts'],
       ['react-native', './src/index.ts'],
       ['default', './lib/module/index.js'],
+    ]);
+    expect(Object.entries(pkg.exports['./core'])).toEqual([
+      ['types', './lib/typescript/src/core/index.d.ts'],
+      ['react-native', './src/core/index.ts'],
+      ['default', './lib/module/core/index.js'],
     ]);
     expect(pkg['react-native']).toBe('./src/index.ts'); // Metro with package exports turned off
     expect(pkg.main).toBe('./lib/module/index.js');
@@ -60,7 +71,7 @@ describe('npm package', () => {
   });
 
   test('every export target is in the package', () => {
-    const examples: Record<string, string> = { './data/*': 'skeleton.json', './assets/*': 'male/skeleton.glb' };
+    const examples: Record<string, string> = { './assets/*': 'male/skeleton.glb' };
     const targets = (value: unknown): string[] =>
       typeof value === 'string' ? [value] : Object.values(value as Record<string, unknown>).flatMap(targets);
     const missing: string[] = [];
@@ -83,10 +94,70 @@ describe('npm package', () => {
       for (const { n } of imports) {
         if (n === undefined || !n.startsWith('.')) continue;
         const target = posix.join(posix.dirname(file), n);
-        if (!/\.(js|json)$/.test(n) || !files.includes(target) || target.includes('.native.')) problems.push(`${file}: '${n}'`);
+        if (!n.endsWith('.js') || !files.includes(target) || target.includes('.native.')) problems.push(`${file}: '${n}'`);
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  test('relative imports in lib/typescript are fully specified and reach the web .d.ts (node16/nodenext types)', () => {
+    const declarations = files.filter((f) => f.startsWith('lib/typescript/') && f.endsWith('.d.ts'));
+    expect(declarations.length).toBeGreaterThan(10);
+    const problems: string[] = [];
+    let relative = 0;
+    for (const file of declarations) {
+      // TypeScript's own pre-processor: es-module-lexer misses `export type … from`.
+      for (const { fileName: n } of ts.preProcessFile(readFileSync(join(root, file), 'utf8'), true, true).importedFiles) {
+        if (!n.startsWith('.')) continue;
+        relative++;
+        const target = posix.join(posix.dirname(file), n).replace(/\.js$/, '.d.ts');
+        if (!n.endsWith('.js') || !files.includes(target) || target.includes('.native.')) problems.push(`${file}: '${n}'`);
+      }
+    }
+    expect(relative).toBeGreaterThan(30);
+    expect(problems).toEqual([]);
+  });
+
+  test('the ./core entry reaches no React, React Native or three.js code (source and build)', () => {
+    /** The modules reachable from `entry` through relative imports, and every import that is not one. */
+    const walk = (entry: string, importsOf: (file: string) => string[]) => {
+      const reached = new Set<string>();
+      const bare: string[] = [];
+      const visit = (file: string) => {
+        if (reached.has(file)) return;
+        reached.add(file);
+        for (const n of importsOf(file)) {
+          if (n.startsWith('.')) visit(posix.join(posix.dirname(file), n));
+          else bare.push(`${file}: '${n}'`);
+        }
+      };
+      visit(entry);
+      return { reached: [...reached].sort(), bare };
+    };
+    // Source (what Metro compiles): type-only imports count too.
+    const src = walk('src/core/index.ts', (file) => {
+      const imports = ts.preProcessFile(readFileSync(join(root, file), 'utf8'), true, true).importedFiles;
+      return imports.map((i) => i.fileName + '.ts');
+    });
+    const lib = walk('lib/module/core/index.js', (file) =>
+      parse(readFileSync(join(root, file), 'utf8'), file)[0].flatMap((i) => (i.n ? [i.n] : [])),
+    );
+    const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
+    expect(src.bare).toEqual([]);
+    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat('src/data/skeleton.ts').sort());
+    expect(lib.bare).toEqual([]);
+    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat('lib/module/data/skeleton.js').sort());
+  });
+
+  test('plain Node (no bundler) loads both entries', () => {
+    const script = [
+      "const core = await import('@nirmitee/human-body/core');",
+      "const full = await import('@nirmitee/human-body');",
+      "console.log(JSON.stringify([core.getPart('FMA24474').name, full.getPart === core.getPart, typeof full.HumanBody]));",
+    ].join('\n');
+    // A package can import itself by name through its exports map.
+    const out = execFileSync(process.execPath, ['--input-type=module', '--no-deprecation', '-e', script], quiet);
+    expect(JSON.parse(out.trim().split('\n').at(-1)!)).toEqual(['Right femur', true, 'function']);
   });
 
   test('peers: React, three and React Three Fiber; React DOM, React Native and the Expo modules optional', () => {

@@ -1,12 +1,21 @@
 import { readFileSync, statSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
-import { assembleCatalog, CATALOG_PATH, formatCatalog, glbPath, parseBuildArgs, REPORT_PATH, type BuildReport } from '../src/build.js';
+import {
+  assembleCatalog,
+  CATALOG_PATH,
+  formatCatalog,
+  glbPath,
+  parseBuildArgs,
+  parseCatalogModule,
+  REPORT_PATH,
+  type BuildReport,
+} from '../src/build.js';
 import type { Curation } from '../src/curation.js';
 import { inspectGlb } from '../src/glb.js';
 
 const readReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
-const readCatalog = (): CatalogData => JSON.parse(readFileSync(CATALOG_PATH, 'utf8'));
+const readCatalog = (): CatalogData => parseCatalogModule(readFileSync(CATALOG_PATH, 'utf8'));
 
 const part = (id: string, name: string, groupId: string, maleMeshIds: string[]) => ({
   id, name, kind: 'bone' as const, side: 'midline' as const, region: 'Skull' as const,
@@ -43,11 +52,22 @@ test('assembleCatalog builds paths, child lists and models', () => {
     ['FMA46565', ['FMA23881', 'FMA71221'], ['FMA52734']],
     ['FMA13478', ['FMA23881', 'FMA71221'], ['FMA20229']],
   ]);
-  expect(JSON.parse(formatCatalog(data))).toEqual(data);
+  expect(parseCatalogModule(formatCatalog(data))).toEqual(data);
   expect(data.groups[1]).toEqual({
     id: 'FMA71221', name: 'Axial skeleton', system: 'skeleton', path: ['FMA23881'],
     childIds: ['FMA46565', 'FMA13478', 'FMA52749'],
   });
+});
+
+test('formatCatalog writes a typed module with one part or group per line', () => {
+  const data = assembleCatalog(curation, text);
+  const source = formatCatalog(data);
+  expect(CATALOG_PATH).toMatch(/packages\/human-body\/src\/data\/skeleton\.ts$/);
+  expect(source).toContain("import type { CatalogData } from '../core/types';\n\nconst data: CatalogData = {\n");
+  expect(source.endsWith('\n};\n\nexport default data;\n')).toBe(true);
+  expect(source).toContain(`\n    ${JSON.stringify(data.parts[0])},\n`);
+  expect(formatCatalog(structuredClone(data))).toBe(source); // same data, same text
+  expect(() => parseCatalogModule(JSON.stringify(data))).toThrow(/not a catalog module/);
 });
 
 test('assembleCatalog sets male models only for parts with meshes and omits empty text', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import data from '../src/data/skeleton.json';
+import data from '../src/data/skeleton';
 import {
   Groups,
   createCatalog,
@@ -11,7 +11,6 @@ import {
   listParts,
   searchParts,
   type BodyPart,
-  type CatalogData,
 } from '../src/index';
 
 describe('catalog', () => {
@@ -94,7 +93,7 @@ describe('catalog', () => {
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);
   });
   test('createCatalog freezes its own copy and leaves the data it was given alone', () => {
-    const own = structuredClone(data) as unknown as CatalogData;
+    const own = structuredClone(data);
     const c = createCatalog(own);
     expect(Object.isFrozen(own.parts[0])).toBe(false);
     own.parts[0]!.name = 'Changed';
