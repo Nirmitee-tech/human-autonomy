@@ -39,8 +39,7 @@
 
 ```
 package.json                     root: private, workspace scripts
-pnpm-workspace.yaml              packages/*, tools/*, apps/*
-.npmrc                           node-linker=hoisted (Expo + Metro in a monorepo)
+pnpm-workspace.yaml              packages/*, tools/*, apps/*; nodeLinker: hoisted (Expo + Metro in a monorepo; pnpm 11 ignores it in .npmrc, so no .npmrc)
 tsconfig.base.json
 .gitignore                       node_modules, lib, dist, tools/pipeline/.cache, apps/web-demo/public/assets
 tools/pipeline/
