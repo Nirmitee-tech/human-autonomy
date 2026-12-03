@@ -254,7 +254,7 @@ Region per part: Neurocranium/Viscerocranium → `Skull`; ossicles → `Ear`; hy
 
 Data facts the generator must respect (verified):
 - Mesh header Concept ID equals the row ID for every mesh, except **one override**: mesh `FJ3211` has the generic concept `FMA10446` ("Intervertebral disk") and is the T12–L1 disc by position (z 1061–1079 mm, between the T11 and L1 discs). Row: `FMA13509, Intervertebral disk of twelfth thoracic vertebra`, `id_override_reason` filled in.
-- Hyoid `FMA52749` has 2 meshes; each sesamoid concept (`FMA45097` right, `FMA45098` left) has 2 meshes.
+- Hyoid `FMA52749` has 2 source meshes, but `FJ2772` is a byte-identical duplicate of `FJ3201` and is excluded (ruling in Task 4 review); each sesamoid concept (`FMA45097` right, `FMA45098` left) has 2 meshes.
 - Name-based matching picks up muscles and vessels ("Ulnar head of …", "Set of dorsal metacarpal arteries", "Left levator scapulae"); exclude them.
 
 - [ ] **Step 1: Write failing validator tests** (one fixture per rule):
@@ -287,7 +287,7 @@ test.skipIf(!hasCache)('real curation matches the verified counts', async () => 
   const r = await validateReal();
   expect(r.errors).toEqual([]);
   expect(r.counts).toMatchObject({
-    partRows: 275, groups: 52, maleMeshes: 271, standardBones: 206,
+    partRows: 275, groups: 52, maleMeshes: 270, standardBones: 206,
     standardBonesWithMaleMesh: 199, bonesRows: 210, cartilageRows: 14, discRows: 23, toothRows: 28,
     idOverrides: 1,
   });
