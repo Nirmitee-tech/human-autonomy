@@ -1,13 +1,10 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
 import { assembleCatalog, CATALOG_PATH, formatCatalog, glbPath, parseBuildArgs, REPORT_PATH, type BuildReport } from '../src/build.js';
 import type { Curation } from '../src/curation.js';
 import { inspectGlb } from '../src/glb.js';
 
-const hasCache = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo'].every((d) =>
-  existsSync(new URL(`../.cache/${d}`, import.meta.url)),
-);
 const readReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
 const readCatalog = (): CatalogData => JSON.parse(readFileSync(CATALOG_PATH, 'utf8'));
 
@@ -84,7 +81,9 @@ test('parseBuildArgs reads defaults and flags, and rejects bad values', () => {
   expect(glbPath('-mobile')).toMatch(/packages\/human-body\/assets\/male\/skeleton-mobile\.glb$/);
 });
 
-test.skipIf(!hasCache)('real build: report and budgets', async () => {
+// Reads only committed files, so it runs without the download cache (CI included): a change in the
+// counts fails here (spec §9.6).
+test('committed report: counts and budgets', () => {
   const r = readReport();
   expect(r.parts).toBe(275);
   expect(r.partsWithMaleModel).toBe(268);
