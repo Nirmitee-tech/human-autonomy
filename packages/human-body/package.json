@@ -1,0 +1,51 @@
+{
+  "name": "@nirmitee/human-body",
+  "version": "0.1.0",
+  "description": "3D human anatomy for React and React Native",
+  "type": "module",
+  "main": "./lib/module/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/typescript/src/index.d.ts",
+      "default": "./lib/module/index.js"
+    },
+    "./data/*": "./data/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "data",
+    "assets"
+  ],
+  "scripts": {
+    "build": "bob build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "react-native-builder-bob": "^0.40.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.0"
+  }
+}
