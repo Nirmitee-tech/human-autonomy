@@ -179,7 +179,7 @@ render does not reset anything.
 | `highlightedIds` | `string[]` | none | Softer emphasis than selection (amber tint). Selection wins where both apply. |
 | `partColors` | `Record<string, string>` | none | Colour per part or group ID, as a CSS colour string (`'#e4572e'`, `'rgb(…)'`, `'red'`). A part's own colour beats its nearest group's. |
 | `hiddenIds` | `string[]` | none | Parts or groups to hide. Hidden parts cannot be tapped. |
-| `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array isolates nothing. |
+| `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array, or one holding only unknown IDs, isolates nothing. |
 | `xray` | `boolean` | `false` | Everything not selected or highlighted becomes translucent. Translucent parts can still be tapped, but an opaque part behind them wins. |
 | `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. |
 | `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/male/skeleton.glb`. See [hosting](#model-files-and-hosting). |

@@ -199,6 +199,19 @@ describe('Scene state', () => {
     expect(onError.mock.calls[1]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'y' } });
   });
 
+  test('Scene: a stale isolate id is reported and skipped; every part stays visible and tappable', async () => {
+    const onError = vi.fn();
+    const onPartPress = vi.fn();
+    const r = await mount(<Scene sex="male" isolateIds={['FMA_stale']} onError={onError} onPartPress={onPartPress} />);
+    await settle(MALE);
+    expect(meshes(r)).toHaveLength(5);
+    expect(meshes(r).filter((m) => !m.visible).map((m) => m.name)).toEqual([]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'FMA_stale' } });
+    await tap(r, [hit(r, 'FMA24474')]);
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
+  });
+
   test('Scene: female reports model-unavailable and renders nothing', async () => {
     const onError = vi.fn();
     const r = await mount(<Scene sex="female" onError={onError} />);

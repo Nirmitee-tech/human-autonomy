@@ -30,8 +30,10 @@ export function resolveVisuals(
   const selected = expand(v.selectedIds);
   const highlighted = expand(v.highlightedIds);
   const hidden = expand(v.hiddenIds);
-  const isolating = (v.isolateIds?.length ?? 0) > 0;
   const isolated = expand(v.isolateIds);
+  // Decided from the known IDs: a stale ID alone must not hide the whole body. A known part without a
+  // mesh (the coccyx) still isolates, leaving nothing visible.
+  const isolating = isolated.size > 0;
   const colors = v.partColors ?? {};
   for (const key of Object.keys(colors)) if (!catalog.getPart(key)) unknown.add(key);
 
