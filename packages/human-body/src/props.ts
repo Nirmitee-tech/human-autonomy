@@ -35,7 +35,8 @@ export interface HumanBodyProps<Style = CSSProperties> {
   /**
    * Opacity per layer, 0–1 (clamped, with a warning in development). Default 1, except skin is 0.3 when shown with
    * another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Taps pass through
-   * see-through (below 0.5) parts to solid ones behind.
+   * see-through (below 0.5) parts to solid ones behind. At 0 a layer's parts are neither drawn nor tappable, except
+   * its selected and highlighted parts.
    */
   systemOpacity?: Partial<Record<SystemId, number>>;
   /** Show parts marked sensitive (the genitals); otherwise they are neither drawn nor tappable. Default false. */

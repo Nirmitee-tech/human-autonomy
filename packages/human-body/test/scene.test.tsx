@@ -829,11 +829,21 @@ describe('Scene systemOpacity', () => {
   const skinLayer = () => fakeLayerSource([{ id: 'SKIN1', at: [0, 0.45, 0.3] }], 'skin');
   const boneLayer = () => fakeLayerSource([{ id: 'FMA24474', at: [0, 0.45, 0] }], 'skeleton');
 
-  /** Mounts skin + skeleton, and taps along -Z with the intersections the layers' raycasts produce. */
-  async function tapThroughSkin(systemOpacity?: Partial<Record<SystemId, number>>) {
+  /**
+   * Mounts skin + skeleton, and taps along -Z with the intersections the layers' raycasts produce. Returns the parts
+   * pressed and the skin part's state texel.
+   */
+  async function skinOverBone(systemOpacity?: Partial<Record<SystemId, number>>, selectedIds?: string[]) {
     const onPartPress = vi.fn();
     const r = await mount(
-      <Scene catalog={skinCatalog} sex="male" systems={['skin', 'skeleton']} systemOpacity={systemOpacity} onPartPress={onPartPress} />,
+      <Scene
+        catalog={skinCatalog}
+        sex="male"
+        systems={['skin', 'skeleton']}
+        systemOpacity={systemOpacity}
+        selectedIds={selectedIds}
+        onPartPress={onPartPress}
+      />,
     );
     await settle(SKIN, skinLayer());
     await settle(MALE, boneLayer());
@@ -845,14 +855,28 @@ describe('Scene systemOpacity', () => {
     }
     intersections.sort((a, b) => a.distance - b.distance);
     await r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0, 0), intersections });
-    return onPartPress.mock.calls.map(([p]) => p.id);
+    const skinTexel = Array.from((stateOf(layerMesh(r, 'skin')).image.data as Uint8Array).subarray(0, 4));
+    return { pressed: onPartPress.mock.calls.map(([p]) => p.id), skinTexel };
   }
+  const tapThroughSkin = async (systemOpacity?: Partial<Record<SystemId, number>>) => (await skinOverBone(systemOpacity)).pressed;
 
   test('a tap through default-see-through skin reports the bone behind it', async () => {
     expect(await tapThroughSkin()).toEqual(['FMA24474']);
   });
   test('skin at systemOpacity 0.6 is solid: it is reported instead', async () => {
     expect(await tapThroughSkin({ skin: 0.6 })).toEqual(['SKIN1']);
+  });
+
+  // Ruling R24. The bone at 0.3 is see-through too, so before the ruling the skin (alpha 1, nearer) won this tap.
+  test('a layer at systemOpacity 0 is neither drawn nor tapped: the tap reaches the see-through bone behind it', async () => {
+    const { pressed, skinTexel } = await skinOverBone({ skin: 0, skeleton: 0.3 });
+    expect(skinTexel[3]).toBe(0);
+    expect(pressed).toEqual(['FMA24474']);
+  });
+  test('a selected part of a layer at systemOpacity 0 is still drawn at opacity 1, and tapped', async () => {
+    const { pressed, skinTexel } = await skinOverBone({ skin: 0, skeleton: 0.3 }, ['SKIN1']);
+    expect(skinTexel[3]).toBe(255);
+    expect(pressed).toEqual(['SKIN1']);
   });
 
   test('skin asked for with a system that has no model (muscles) stays opaque: nothing else is drawn', async () => {

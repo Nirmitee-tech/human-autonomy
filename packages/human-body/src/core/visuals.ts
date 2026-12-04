@@ -16,6 +16,7 @@ export interface ViewInputs {
 }
 
 export interface PartVisual {
+  /** False for a hidden part, which is neither drawn nor tappable; also when its layer's opacity is 0. */
   visible: boolean;
   emphasis: 'selected' | 'highlighted' | 'none';
   color: string | null;
@@ -103,12 +104,14 @@ export function resolveVisuals(
     }
     const part = catalog.getPart(id) as { system?: SystemId; sensitive?: true } | undefined;
     const own = (part?.system !== undefined ? layer[part.system] : undefined) ?? 1;
+    const opacity = emphasis !== 'none' ? 1 : Math.min(own, v.xray ? XRAY_OPACITY : 1);
     visuals.set(id, {
-      // Sensitive parts win over isolate and every other prop.
-      visible: (!isolating || isolated.has(id)) && !hidden.has(id) && !(part?.sensitive && v.showGenitals !== true),
+      // Sensitive parts win over isolate and every other prop. A part of a layer at opacity 0 is neither drawn nor
+      // tapped (ruling R24); selected and highlighted ones are at 1.
+      visible: (!isolating || isolated.has(id)) && !hidden.has(id) && !(part?.sensitive && v.showGenitals !== true) && opacity > 0,
       emphasis,
       color,
-      opacity: emphasis !== 'none' ? 1 : Math.min(own, v.xray ? XRAY_OPACITY : 1),
+      opacity,
     });
   }
   return { visuals, unknownIds: [...unknown] };

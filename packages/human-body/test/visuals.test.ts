@@ -117,6 +117,18 @@ describe('layer opacity and sensitive parts', () => {
     expect(lvis({ systems: s, selectedIds: ['SKIN1'], xray: true }).get('SKIN1')!.opacity).toBe(1);
     expect(lvis({ systems: s, highlightedIds: ['SKIN1'] }).get('SKIN1')!.opacity).toBe(1);
   });
+  test('resolveVisuals: a layer at opacity 0 (after clamping and xray) is hidden, but not its selected or highlighted parts (ruling R24)', () => {
+    const s: ViewInputs['systems'] = ['skin', 'skeleton'];
+    expect(lvis({ systems: s, systemOpacity: { skin: 0 } }).get('SKIN1')).toMatchObject({ visible: false });
+    expect(lvis({ systems: s, systemOpacity: { skin: -0.5 } }).get('SKIN1')!.visible).toBe(false); // clamped to 0
+    expect(lvis({ systems: s, systemOpacity: { skin: 0 }, xray: true }).get('SKIN1')!.visible).toBe(false);
+    expect(lvis({ systems: s, systemOpacity: { skin: 0 } }).get('FMA24474')).toMatchObject({ visible: true, opacity: 1 }); // another layer
+    expect(lvis({ systems: s, systemOpacity: { skin: 0 }, selectedIds: ['SKIN1'] }).get('SKIN1')).toMatchObject({ visible: true, opacity: 1 });
+    expect(lvis({ systems: s, systemOpacity: { skin: 0 }, highlightedIds: ['SKIN1'] }).get('SKIN1')).toMatchObject({ visible: true, opacity: 1 });
+    // Any opacity above 0 is still drawn, and tapped as see-through.
+    expect(lvis({ systems: s, systemOpacity: { skin: 0.001 } }).get('SKIN1')).toMatchObject({ visible: true, opacity: 0.001 });
+    expect(lvis({ systems: s, xray: true }).get('SKIN1')).toMatchObject({ visible: true, opacity: XRAY_OPACITY });
+  });
   test('resolveVisuals: sensitive parts hidden unless showGenitals; isolate cannot reveal them', () => {
     expect(lvis({}).get('SENS1')!.visible).toBe(false);
     expect(lvis({ showGenitals: false }).get('SENS1')!.visible).toBe(false);
