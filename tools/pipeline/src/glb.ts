@@ -28,7 +28,7 @@ const MAX_UINT16_VERTICES = 65_535;
 const io = () => new NodeIO().registerExtensions([KHRMeshQuantization]);
 
 /** Concatenates meshes into one indexed triangle list, shifting positions by `offset` and normalising normals. */
-function mergeMeshes(meshes: ObjMesh[], offset: Vec3) {
+export function mergeMeshes(meshes: ObjMesh[], offset: Vec3) {
   const vertexCount = meshes.reduce((n, m) => n + m.positions.length / 3, 0);
   const indexCount = meshes.reduce((n, m) => n + m.indices.length, 0);
   const positions = new Float32Array(vertexCount * 3);

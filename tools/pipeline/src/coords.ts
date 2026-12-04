@@ -37,3 +37,6 @@ export function placement(boxes: Box3[]): { offset: [number, number, number] } {
   }
   return { offset: [-(min[0]! + max[0]!) / 2, -min[1]!, -(min[2]! + max[2]!) / 2] };
 }
+
+/** The whole-body skin mesh: its soles set the floor, so it joins the skeleton in the shared placement box. */
+export const SKIN_MESH_ID = 'FJ2810';
