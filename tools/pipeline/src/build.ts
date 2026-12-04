@@ -2,11 +2,12 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BodyGroup, BodyPart, CatalogData } from '../../../packages/human-body/src/core/types.js';
-import { placement, toYUpMeters, toYUpNormals, type Box3 } from './coords.js';
+import { placement, SKIN_MESH_ID, toYUpMeters, toYUpNormals, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
-import { buildGlb, inspectGlb, type GlbBounds, type GlbPart } from './glb.js';
+import type { GlbBounds, Vec3 } from './glb.js';
+import { buildLayerGlb, inspectLayerGlb, type LayerPart } from './layer-glb.js';
 import { parseObj, readMeshHeaders, type ObjMesh } from './obj.js';
 import { loadTextSources, resolveText } from './text.js';
 
@@ -24,7 +25,10 @@ const MALE_MODEL = { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence:
 // ---------------------------------------------------------------- arguments
 
 export interface BuildArgs {
-  /** Target fraction of triangles to keep per part. */
+  /**
+   * Target fraction of triangles to keep per part; most parts stop earlier, at the error bound. 0.15 (Phase 1:
+   * 0.22) keeps the chunked skeleton layer, with its per-vertex part index, inside the 5 MB budget.
+   */
   ratio: number;
   /** Maximum simplification error, relative to each part's size. */
   error: number;
@@ -37,7 +41,7 @@ export interface BuildArgs {
  * with "-" (as in `--out-suffix -mobile`). A leading `--` (from `pnpm run … -- …`) is ignored.
  */
 export function parseBuildArgs(argv: string[]): BuildArgs {
-  const values: Record<'ratio' | 'error' | 'out-suffix', string> = { ratio: '0.22', error: '0.002', 'out-suffix': '' };
+  const values: Record<'ratio' | 'error' | 'out-suffix', string> = { ratio: '0.15', error: '0.002', 'out-suffix': '' };
   const args = argv[0] === '--' ? argv.slice(1) : argv;
   for (let i = 0; i < args.length; i++) {
     const m = /^--([a-z-]+)(?:=(.*))?$/s.exec(args[i]!);
@@ -160,6 +164,8 @@ export interface SimplificationReport {
 
 export interface VariantReport {
   file: string;
+  /** Primitives of at most 65,535 vertices: each is drawn twice (opaque and see-through passes). */
+  chunks: number;
   triangles: number;
   vertices: number;
   glbBytes: number;
@@ -167,11 +173,21 @@ export interface VariantReport {
   simplification: SimplificationReport;
 }
 
+/** The one offset every layer gets: from the skeleton meshes plus the skin mesh, whose soles set the floor. */
+export interface PlacementReport {
+  /** Added to every position (metres, Y-up), before quantisation. */
+  offset: Vec3;
+  floorMeshId: typeof SKIN_MESH_ID;
+}
+
 export interface BuildReport {
+  placement: PlacementReport;
   parts: number;
   groups: number;
   partsWithMaleModel: number;
   maleMeshes: number;
+  /** Primitives of at most 65,535 vertices: each is drawn twice (opaque and see-through passes). */
+  chunks: number;
   triangles: number;
   vertices: number;
   glbBytes: number;
@@ -241,23 +257,25 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   console.log(`curation: ${curation.parts.length} parts, ${curation.groups.length} groups, ${check.warnings.length} warnings`);
 
   const modelled = curation.parts.filter((p) => p.maleMeshIds.length > 0);
-  const glbParts: GlbPart[] = [];
-  for (const p of modelled) glbParts.push({ id: p.id, meshes: await readPartMeshes(objDir, p.maleMeshIds) });
-  const sourceTriangles = new Map(glbParts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
-  const { offset } = placement(glbParts.flatMap((p) => p.meshes.map((m) => boundsOf(m.positions))));
-  console.log(`meshes: ${glbParts.length} parts read; offset ${offset.map((v) => v.toFixed(4)).join(', ')} m`);
+  const layerParts: LayerPart[] = [];
+  for (const p of modelled) layerParts.push({ id: p.id, meshes: await readPartMeshes(objDir, p.maleMeshIds) });
+  const sourceTriangles = new Map(layerParts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
+  // The skin is not drawn yet, but its soles are the lowest point of the body: it sets the floor for every layer.
+  const [skin] = await readPartMeshes(objDir, [SKIN_MESH_ID]);
+  const { offset } = placement([...layerParts.flatMap((p) => p.meshes.map((m) => boundsOf(m.positions))), boundsOf(skin!.positions)]);
+  const placed: PlacementReport = { offset: offset.map((v) => round(v, 6)) as Vec3, floorMeshId: SKIN_MESH_ID };
+  console.log(`meshes: ${layerParts.length} parts read; offset ${offset.map((v) => v.toFixed(4)).join(', ')} m (floor: ${SKIN_MESH_ID})`);
 
-  const glb = await buildGlb(glbParts, { ratio: args.ratio, error: args.error, offset });
-  const info = await inspectGlb(glb);
-  const names = info.nodes.map((n) => n.name);
-  if (names.join() !== modelled.map((p) => p.id).join()) throw new Error('GLB nodes do not match the modelled parts');
+  const glb = await buildLayerGlb(layerParts, { layer: 'skeleton', ratio: args.ratio, error: args.error, offset });
+  const info = await inspectLayerGlb(glb);
+  if (info.parts.map((p) => p.id).join() !== modelled.map((p) => p.id).join()) throw new Error('GLB part table does not match the modelled parts');
 
   const nameOf = new Map(curation.parts.map((p) => [p.id, p.name]));
-  const perPart = info.nodes.map((n) => ({
-    id: n.name,
-    name: nameOf.get(n.name)!,
-    sourceTriangles: sourceTriangles.get(n.name)!,
-    triangles: n.triangles,
+  const perPart = info.parts.map((p) => ({
+    id: p.id,
+    name: nameOf.get(p.id)!,
+    sourceTriangles: sourceTriangles.get(p.id)!,
+    triangles: p.triangles,
   }));
   const totalSource = perPart.reduce((n, p) => n + p.sourceTriangles, 0);
   const simplification: SimplificationReport = {
@@ -280,9 +298,13 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   let report: BuildReport;
   if (args.outSuffix !== '') {
     if (!previous) throw new Error(`${REPORT_PATH} not found: run the default build before writing a variant`);
+    if (previous.placement?.offset.join() !== placed.offset.join()) {
+      throw new Error(`the placement differs from the default build's in ${REPORT_PATH}: run the default build again first`);
+    }
     await writeAtomic(file, glb);
     const variant: VariantReport = {
       file: `male/skeleton${args.outSuffix}.glb`,
+      chunks: info.chunks.length,
       triangles: info.triangles,
       vertices: info.vertices,
       glbBytes: glb.byteLength,
@@ -299,10 +321,12 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     await writeAtomic(file, glb);
     await writeAtomic(CATALOG_PATH, formatCatalog(catalog));
     report = {
+      placement: placed,
       parts: catalog.parts.length,
       groups: catalog.groups.length,
       partsWithMaleModel: modelled.length,
       maleMeshes: modelled.reduce((n, p) => n + p.maleMeshIds.length, 0),
+      chunks: info.chunks.length,
       triangles: info.triangles,
       vertices: info.vertices,
       glbBytes: glb.byteLength,
@@ -320,7 +344,7 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   await writeAtomic(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
 
   console.log(
-    `wrote ${file}: ${info.triangles} triangles (${(simplification.kept * 100).toFixed(1)}% of ${totalSource}), ` +
+    `wrote ${file}: ${info.triangles} triangles (${(simplification.kept * 100).toFixed(1)}% of ${totalSource}) in ${info.chunks.length} chunks, ` +
       `${glb.byteLength} bytes, height ${heightM} m`,
   );
   if (glb.byteLength > GLB_BUDGET_BYTES) console.warn(`WARNING: GLB exceeds the ${GLB_BUDGET_BYTES}-byte budget`);

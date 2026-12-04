@@ -1,6 +1,6 @@
 import { act, type ReactThreeTest } from '@react-three/test-renderer';
 import { createRef, StrictMode } from 'react';
-import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { Box3, Group, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
@@ -10,7 +10,9 @@ import { HumanBodyError } from '../src/core/validate';
 import type { HumanBodyHandle } from '../src/props';
 import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
 import { cameraPoseFor, fitDistance } from '../src/scene/camera-math';
+import { readLayer } from '../src/scene/LayerModel';
 import { Scene } from '../src/scene/Scene';
+import { fakeLayerSource, stateOf } from './layer-fixture';
 import { eventTarget, mesh, meshes, mount, onScreen, three } from './r3f';
 
 // A deferred loader: each distinct url is one load request; the test resolves or rejects it.
@@ -71,25 +73,29 @@ const PLACES: Record<string, [number, number, number]> = {
   FMA7488: [0, 1.1, 0.08],
 };
 
-function fakeModel(ids = Object.keys(PLACES)) {
-  const group = new Group();
-  for (const id of ids) {
-    const mesh = new Mesh(new BoxGeometry(0.05, 0.3, 0.05));
-    mesh.name = id;
-    mesh.position.set(...PLACES[id]!);
-    group.add(mesh);
-  }
-  return group;
-}
+/** A loaded layer file (GLTFLoader's output) with one cube per part at PLACES. */
+const layerOf = (ids = Object.keys(PLACES), layer = 'skeleton') => fakeLayerSource(ids.map((id) => ({ id, at: PLACES[id]! })), layer);
+const TABLE = readLayer(layerOf());
+/** The parts' world box as the skeleton layer's part table gives it: what the scene frames and focuses. */
+const boxOf = (...ids: string[]) => ids.reduce((box, id) => box.union(TABLE.boxes[TABLE.partIds.indexOf(id)]!), new Box3());
+const centreOf = (...ids: string[]) => boxOf(...ids).getCenter(new Vector3());
 
-const settle = (url: string, model: unknown = fakeModel()) => act(async () => loader.pending.get(url)!.resolve(model));
-const hit = (r: ReactThreeTest.Renderer, id: string, distance = 2) => ({ object: mesh(r, id), distance, point: new Vector3(0.1, 0.2, 0.3) });
+const settle = (url: string, model: unknown = layerOf()) => act(async () => loader.pending.get(url)!.resolve(model));
+/** A mounted layer's opaque mesh: the one that picks for the layer (the see-through mesh never does). */
+const layerMesh = (r: ReactThreeTest.Renderer, layer = 'skeleton') => mesh(r, layer);
+/** A layer intersection as the layer raycast reports it: on the opaque mesh, naming the part. */
+const hit = (r: ReactThreeTest.Renderer, id: string, distance = 2, layer = 'skeleton') => ({
+  object: layerMesh(r, layer),
+  distance,
+  point: new Vector3(0.1, 0.2, 0.3),
+  partId: id,
+});
 const tap = (r: ReactThreeTest.Renderer, hits: ReturnType<typeof hit>[], extra: Record<string, unknown> = {}) =>
   r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0.5, -0.5), intersections: hits, ...extra });
-const centreOf = (r: ReactThreeTest.Renderer, ...ids: string[]) => {
-  const box = new Box3();
-  for (const id of ids) box.expandByObject(mesh(r, id));
-  return box.getCenter(new Vector3());
+/** Part `id`'s RGBA bytes in the skeleton layer's state texture (alpha: 0 hidden, else opacity × 255). */
+const texel = (r: ReactThreeTest.Renderer, id: string) => {
+  const i = TABLE.partIds.indexOf(id);
+  return Array.from((stateOf(layerMesh(r)).image.data as Uint8Array).subarray(i * 4, i * 4 + 4));
 };
 
 beforeEach(() => {
@@ -150,10 +156,10 @@ describe('Scene picking', () => {
     );
     const r = await mount(el(['skeleton']));
     await settle(MALE);
-    const femur = mesh(r, 'FMA24474');
+    const skeleton = layerMesh(r);
     await r.update(el(['muscles'])); // suspends: the skeleton stays mounted but hidden until muscles load
-    expect(mesh(r, 'FMA24474')).toBe(femur);
-    expect(femur.visible).toBe(true); // the mesh itself; an ancestor is hidden
+    expect(layerMesh(r)).toBe(skeleton);
+    expect(skeleton.visible).toBe(true); // the mesh itself; an ancestor is hidden
     await tap(r, [hit(r, 'FMA24474')]);
     await r.fireEvent(eventTarget(r), 'pointerMove', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] });
     expect(onPartPress).not.toHaveBeenCalled();
@@ -162,6 +168,26 @@ describe('Scene picking', () => {
     await r.update(el(['skeleton'])); // shown again: the same tap reports the femur
     await tap(r, [hit(r, 'FMA24474')]);
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
+  });
+
+  test('Scene: a hidden part in one chunk in front of a solid part in another chunk: the solid part is reported', async () => {
+    const onPartPress = vi.fn();
+    const el = (more: { hiddenIds?: string[]; xray?: boolean; selectedIds?: string[] }) => (
+      <Scene sex="male" onPartPress={onPartPress} {...more} />
+    );
+    const r = await mount(el({ hiddenIds: ['FMA7486'] }));
+    // Two chunks, one part each: FMA7486 in front (chunk 1), FMA7487 right behind it (chunk 2).
+    await settle(MALE, fakeLayerSource([{ id: 'FMA7486', at: [0, 1.3, 0.3] }, { id: 'FMA7487', at: [0, 1.3, 0] }], 'skeleton', 1));
+    // What R3F hands the click: three's raycast over the scene, which runs each opaque chunk's layer raycast.
+    const tapAlongZ = () => {
+      const intersections = new Raycaster(new Vector3(0.013, 1.307, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true);
+      return r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0, 0), intersections });
+    };
+    await tapAlongZ();
+    // A see-through part in front, in its own chunk, loses to a solid part in another chunk too.
+    await r.update(el({ xray: true, selectedIds: ['FMA7487'] }));
+    await tapAlongZ();
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA7487', 'FMA7487']);
   });
 
   test('Scene: hover reports parts for mouse pointers only, and null on leaving', async () => {
@@ -231,8 +257,9 @@ describe('Scene state', () => {
     const onPartPress = vi.fn();
     const r = await mount(<Scene sex="male" isolateIds={['FMA_stale']} onError={onError} onPartPress={onPartPress} />);
     await settle(MALE);
-    expect(meshes(r)).toHaveLength(5);
+    expect(meshes(r)).toHaveLength(2);
     expect(meshes(r).filter((m) => !m.visible).map((m) => m.name)).toEqual([]);
+    expect(Object.keys(PLACES).map((id) => texel(r, id)[3])).toEqual([255, 255, 255, 255, 255]); // every part drawn, opaque
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'FMA_stale' } });
     await tap(r, [hit(r, 'FMA24474')]);
@@ -258,13 +285,13 @@ describe('Scene state', () => {
     const r = await mount(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />);
     await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />);
     expect(loader.requests).toEqual([MALE, MUSCLES]);
-    await settle(MALE, fakeModel(['FMA24474']));
+    await settle(MALE, layerOf(['FMA24474']));
     expect(onReady).not.toHaveBeenCalled();
     expect(meshes(r)).toHaveLength(0);
-    await settle(MUSCLES, fakeModel(['FMA24475']));
+    await settle(MUSCLES, layerOf(['FMA24475'], 'muscles'));
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(meshes(r).map((m) => m.name)).toEqual(['FMA24475']);
-    await tap(r, [hit(r, 'FMA24475')]);
+    expect(meshes(r).map((m) => m.name)).toEqual(['muscles', 'muscles:see-through']);
+    await tap(r, [hit(r, 'FMA24475', 2, 'muscles')]);
   });
 
   test('Scene: toggling away and back mid-load does not repeat onReady for the same models', async () => {
@@ -279,7 +306,7 @@ describe('Scene state', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
     await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />); // suspends, hides the skeleton
     await r.update(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />); // shown again, unchanged
-    expect(meshes(r)).toHaveLength(5);
+    expect(meshes(r)).toHaveLength(2);
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
@@ -287,10 +314,12 @@ describe('Scene state', () => {
     const a = await mount(<Scene sex="male" selectedIds={['FMA24474']} />);
     await settle(MALE);
     const b = await mount(<Scene sex="male" />);
-    expect(meshes(a)).toHaveLength(5);
-    expect(meshes(b)).toHaveLength(5);
-    expect(mesh(a, 'FMA24474')).not.toBe(mesh(b, 'FMA24474'));
-    expect(mesh(a, 'FMA24474').material).not.toBe(mesh(b, 'FMA24474').material);
+    expect(meshes(a)).toHaveLength(2);
+    expect(meshes(b)).toHaveLength(2);
+    expect(layerMesh(a)).not.toBe(layerMesh(b));
+    expect(layerMesh(a).material).not.toBe(layerMesh(b).material);
+    expect(stateOf(layerMesh(a))).not.toBe(stateOf(layerMesh(b)));
+    expect(texel(a, 'FMA24474')).not.toEqual(texel(b, 'FMA24474')); // a's selection does not tint b
     expect(loader.requests).toEqual([MALE]);
   });
 
@@ -311,18 +340,41 @@ describe('Scene state', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
+  test('Scene: a source without a layer table reports model-load-failed and the rest still renders', async () => {
+    const catalog = createCatalog({
+      ...data,
+      models: [...data.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+    });
+    const onError = vi.fn();
+    const onReady = vi.fn();
+    const onPartPress = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs caught errors
+    const r = await mount(
+      <Scene catalog={catalog} sex="male" systems={['skeleton', 'muscles']} onError={onError} onReady={onReady} onPartPress={onPartPress} />,
+    );
+    await settle(MALE);
+    await settle(MUSCLES, new Group()); // e.g. a stale per-part file from 0.1.0
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', system: 'muscles', url: MUSCLES } });
+    expect(onError.mock.calls[0]![0].message).toMatch(/no humanBody part table/);
+    expect(loader.released).toEqual([MUSCLES]);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']);
+    await tap(r, [hit(r, 'FMA24474')]);
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
+  });
+
   test('Scene: selection, colour, x-ray and hiding reach the materials', async () => {
     const r = await mount(<Scene sex="male" />);
     await settle(MALE);
-    const material = (id: string) => mesh(r, id).material as MeshStandardMaterial;
-    const plain = material('FMA24474').color.getHex();
+    const plain = texel(r, 'FMA24474');
+    expect(plain[3]).toBe(255);
     await r.update(<Scene sex="male" selectedIds={['FMA24474']} partColors={{ FMA7486: '#00ff00' }} xray hiddenIds={['FMA7488']} />);
-    expect(material('FMA24474').color.getHex()).not.toBe(plain);
-    expect(material('FMA24474').transparent).toBe(false);
-    expect(material('FMA7486').color.getHexString()).toBe('00ff00');
-    expect(material('FMA24475').transparent).toBe(true);
-    expect(material('FMA24475').opacity).toBe(0.15);
-    expect(mesh(r, 'FMA7488').visible).toBe(false);
+    expect(texel(r, 'FMA24474').slice(0, 3)).not.toEqual(plain.slice(0, 3)); // tinted
+    expect(texel(r, 'FMA24474')[3]).toBe(255); // selected: drawn opaque despite x-ray
+    expect(texel(r, 'FMA7486')).toEqual([0, 255, 0, 38]); // its own colour, at the x-ray opacity
+    expect(texel(r, 'FMA24475')[3]).toBe(38); // x-ray: 0.15 × 255, drawn by the see-through pass
+    expect(texel(r, 'FMA7488')[3]).toBe(0); // hidden
   });
 
   test('Scene: StrictMode mount/unmount is clean', async () => {
@@ -336,7 +388,7 @@ describe('Scene state', () => {
       </StrictMode>,
     );
     await settle(MALE);
-    expect(meshes(r)).toHaveLength(5);
+    expect(meshes(r)).toHaveLength(2);
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
     await r.unmount();
@@ -408,15 +460,15 @@ describe('Scene camera', () => {
 
     await act(async () => ref.current!.focus('FMA24474'));
     await r.advanceFrames(20, 0.02); // mid-animation
-    expect(Math.abs(onScreen(centreOf(r, 'FMA24474')).x)).toBeGreaterThan(1e-3);
+    expect(Math.abs(onScreen(centreOf('FMA24474')).x)).toBeGreaterThan(1e-3);
     await r.advanceFrames(20, 0.02);
-    const femur = onScreen(centreOf(r, 'FMA24474'));
+    const femur = onScreen(centreOf('FMA24474'));
     expect(Math.abs(femur.x)).toBeLessThan(1e-3);
     expect(Math.abs(femur.y)).toBeLessThan(1e-3);
 
     await act(async () => ref.current!.focus('FMA7485')); // sternum group
     await r.advanceFrames(40, 0.02);
-    const sternum = onScreen(centreOf(r, 'FMA7486', 'FMA7487', 'FMA7488'));
+    const sternum = onScreen(centreOf('FMA7486', 'FMA7487', 'FMA7488'));
     expect(Math.abs(sternum.x)).toBeLessThan(1e-3);
     expect(Math.abs(sternum.y)).toBeLessThan(1e-3);
 
@@ -438,7 +490,7 @@ describe('Scene camera', () => {
     await r.advanceFrames(1, 0.001);
     expect(three().camera.position.z).toBeLessThan(-0.5); // framed from the back first, before any animation
     await r.advanceFrames(40, 0.02);
-    const femur = onScreen(centreOf(r, 'FMA24474'));
+    const femur = onScreen(centreOf('FMA24474'));
     expect(Math.abs(femur.x)).toBeLessThan(1e-3);
     expect(Math.abs(femur.y)).toBeLessThan(1e-3);
     expect(three().camera.position.z).toBeLessThan(0); // still looking from the back
@@ -502,7 +554,7 @@ describe('Scene camera', () => {
     const r = await mount(<Scene sex="male" />);
     await settle(MALE);
     const controls = connect.mock.contexts.at(-1) as OrbitControls;
-    const body = new Box3().setFromObject(r.scene.instance);
+    const body = boxOf(...Object.keys(PLACES));
     const camera = three().camera as PerspectiveCamera;
     const radius = body.getSize(new Vector3()).length() / 2;
     expect(controls.minDistance).toBe(0.1);

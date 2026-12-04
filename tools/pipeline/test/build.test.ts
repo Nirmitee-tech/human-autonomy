@@ -1,4 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
+import { NodeIO } from '@gltf-transform/core';
+import { KHRMeshQuantization } from '@gltf-transform/extensions';
 import { expect, test } from 'vitest';
 import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
 import {
@@ -11,8 +13,8 @@ import {
   REPORT_PATH,
   type BuildReport,
 } from '../src/build.js';
-import type { Curation } from '../src/curation.js';
-import { inspectGlb } from '../src/glb.js';
+import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
+import { inspectLayerGlb } from '../src/layer-glb.js';
 import { isGeneratedDefinition } from '../src/text.js';
 
 const readReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
@@ -88,7 +90,7 @@ test('assembleCatalog sets male models only for parts with meshes and omits empt
 });
 
 test('parseBuildArgs reads defaults and flags, and rejects bad values', () => {
-  expect(parseBuildArgs([])).toEqual({ ratio: 0.22, error: 0.002, outSuffix: '' });
+  expect(parseBuildArgs([])).toEqual({ ratio: 0.15, error: 0.002, outSuffix: '' });
   expect(parseBuildArgs(['--ratio', '0.1', '--error', '0.004', '--out-suffix', '-mobile'])).toEqual({
     ratio: 0.1, error: 0.004, outSuffix: '-mobile',
   });
@@ -115,7 +117,8 @@ test('committed report: counts and budgets', () => {
   expect(r.curationWarnings).toBe(32);
   expect(r.withoutDescription).toEqual([]);
   expect(r.descriptionSources).toEqual({ ncit: 270, uberon: 5, none: 0 });
-  expect(r.simplification).toMatchObject({ ratio: 0.22, error: 0.002 });
+  // The 0.2% error bound of Phase 1; the ratio target is what keeps the chunked layer inside the budget.
+  expect(r.simplification).toMatchObject({ ratio: 0.15, error: 0.002 });
 });
 
 // The CI guard for spec §9.2's plain wording: no Uberon text generated from logical axioms ships.
@@ -133,9 +136,12 @@ test('committed catalog, GLB and report agree', async () => {
 
   const withModel = data.parts.filter((p) => p.models.male).map((p) => p.id);
   expect(withModel).toHaveLength(r.partsWithMaleModel);
-  const glb = await inspectGlb(bytes);
-  expect(glb.nodes.map((n) => n.name)).toEqual(withModel);
+  const glb = await inspectLayerGlb(bytes);
+  expect(glb.parts.map((p) => p.id)).toEqual(withModel);
   expect(glb.triangles).toBe(r.triangles);
+  expect(glb.vertices).toBe(r.vertices);
+  expect(glb.chunks).toHaveLength(r.chunks);
+  expect(glb.parts.reduce((n, p) => n + p.triangles, 0)).toBe(r.triangles);
   expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
 
   // Every path and child id resolves; every part sits in its last path group's childIds.
@@ -147,4 +153,30 @@ test('committed catalog, GLB and report agree', async () => {
     p.path.forEach((g) => expect(groups.has(g)).toBe(true));
     expect(groups.get(p.path.at(-1)!)!.childIds).toContain(p.id);
   }
+}, 60_000);
+
+// The committed model is one merged skeleton layer (spec §9.6), placed with the skin's soles on the floor.
+test('committed GLB: one skeleton layer node, modelled parts in curation order, placed on the skin floor', async () => {
+  const r = readReport();
+  const bytes = readFileSync(glbPath(''));
+  const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(bytes);
+  expect(doc.getRoot().listNodes().map((n) => n.getName())).toEqual(['skeleton']);
+
+  const modelled = loadCuration(CURATION_DIR).parts.filter((p) => p.maleMeshIds.length > 0).map((p) => p.id);
+  expect(modelled).toHaveLength(268);
+  const info = await inspectLayerGlb(bytes);
+  expect(info.layer).toBe('skeleton');
+  expect(info.parts.map((p) => p.id)).toEqual(modelled);
+  // Chunks of at most 65,535 vertices, so every index is uint16.
+  expect(info.chunks.length).toBeGreaterThan(1);
+  for (const c of info.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
+  for (const prim of doc.getRoot().listMeshes()[0]!.listPrimitives()) expect(prim.getIndices()!.getArray()).toBeInstanceOf(Uint16Array);
+
+  expect(r.placement.floorMeshId).toBe('FJ2810');
+  expect(r.placement.offset).toHaveLength(3);
+  // The height is the skeleton's own extent: the shared offset only translates it.
+  expect(Math.abs(r.heightM - 1.7067)).toBeLessThanOrEqual(0.001);
+  // The skin's soles are lower than the skeleton's, so the skeleton now stands just above y = 0.
+  expect(r.bounds.min[1]).toBeGreaterThan(0);
+  expect(info.bounds.min[1]).toBeCloseTo(r.bounds.min[1], 3);
 }, 60_000);

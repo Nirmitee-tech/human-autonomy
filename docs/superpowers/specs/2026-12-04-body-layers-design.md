@@ -369,6 +369,9 @@ the FMA rule.
   range. Each vertex carries its part's index. A table in the node's
   `extras` maps index to FMA ID and gives each part's bounding box (for
   `focus`). The asset format is internal; apps never parse it.
+  Each layer's mesh is split into chunks of at most 65,535 vertices
+  (whole parts packed in table order), so indices stay 16-bit: about a
+  quarter smaller than one chunk with 32-bit indices.
 - **One placement for all layers.** Every layer uses the same
   mm-to-metres transform, with the floor at the lowest point of any layer
   (the skin's soles), so nothing sinks below y = 0. The skeleton rises by

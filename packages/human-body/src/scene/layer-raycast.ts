@@ -14,9 +14,10 @@ export function partIndexOfFace(geometry: BufferGeometry, faceIndex: number): nu
 }
 
 /**
- * The raycast of a layer's opaque mesh. Among all hits along the ray, hidden parts are skipped and the nearest
- * solid part wins, else the nearest see-through part (`state` is the layer's state texture data). Pushes at
- * most one intersection, carrying `partId`: R3F keeps only one intersection per object.
+ * The raycast of one of a layer's opaque chunk meshes. Among all its hits along the ray, hidden parts are skipped
+ * and the nearest solid part wins, else the nearest see-through part (`state` is the layer's state texture data).
+ * Pushes at most one intersection, carrying `partId`: R3F keeps only one intersection per object. The scene picks
+ * among the chunks' hits by the same rule.
  *
  * The tree is built on first use and cached on the geometry, which clones of a loaded model share. Building
  * it reorders the geometry's triangles in place (the same triangles, so the drawing is unchanged).

@@ -31,13 +31,15 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 BodyParts3D, changed as follows:
 
 1. **Units and axes.** Millimetres with Z up became metres with Y up: (x, y, z) mm → (x, z, −y) / 1000 m.
-2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0).
+2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0). The
+   placement is taken from the skeleton together with the whole-body skin mesh (FJ2810), whose soles are lowest.
 3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
    size.
 4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
    (`KHR_mesh_quantization`).
-5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one mesh per
-   part.
+5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
+   parts of the skeleton were then merged into one mesh, stored in chunks of at most 65,535 vertices, each vertex
+   tagged with its part's index.
 6. **Curated grouping.** Meshes were selected and arranged into a curated skeleton hierarchy (skull, vertebral
    column, limbs, hands, feet and so on), keyed by FMA IDs, with a side, region and kind for every part.
 7. **One duplicate removed.** Mesh FJ2772 (hyoid bone), a byte-identical duplicate of FJ3201, was dropped.

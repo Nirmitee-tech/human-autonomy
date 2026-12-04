@@ -35,23 +35,39 @@ export interface LoadedLayer {
 const isBox = (b: unknown): b is LayerExtras['boxes'][number] =>
   Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number');
 
-/** The layer mesh in a loaded layer GLB, with its part table. Throws if `source` is not a layer model. */
-export function readLayer(source: Object3D): { mesh: Mesh; partIds: string[]; boxes: Box3[] } {
-  const found: Mesh[] = [];
-  source.traverse((o) => void ((o as Mesh).isMesh && o.userData[LAYER_EXTRAS_KEY] !== undefined && found.push(o as Mesh)));
-  const mesh = found[0];
-  if (!mesh) throw new Error(`not a layer model: no ${LAYER_EXTRAS_KEY} part table`);
-  if (found.length > 1) throw new Error(`not a layer model: ${found.length} meshes have a ${LAYER_EXTRAS_KEY} part table`);
-  const extras = mesh.userData[LAYER_EXTRAS_KEY] as Partial<LayerExtras>;
+/**
+ * The chunk meshes of a loaded layer GLB, with its one part table. The table is in the `userData` of the layer's
+ * node: the Mesh itself for a one-chunk layer, else a Group with one child Mesh per chunk. Throws if `source` is not
+ * a layer model, including when a vertex's `_part` value is outside the table.
+ */
+export function readLayer(source: Object3D): { meshes: Mesh[]; partIds: string[]; boxes: Box3[] } {
+  const found: Object3D[] = [];
+  source.traverse((o) => void (o.userData[LAYER_EXTRAS_KEY] !== undefined && found.push(o)));
+  const node = found[0];
+  if (!node) throw new Error(`not a layer model: no ${LAYER_EXTRAS_KEY} part table`);
+  if (found.length > 1) throw new Error(`not a layer model: ${found.length} objects have a ${LAYER_EXTRAS_KEY} part table`);
+  const extras = node.userData[LAYER_EXTRAS_KEY] as Partial<LayerExtras>;
   if (extras.formatVersion !== 1) throw new Error(`unsupported layer format version: ${String(extras.formatVersion)}`);
   const { parts, boxes } = extras;
   if (!Array.isArray(parts) || !parts.every((p) => typeof p === 'string')) throw new Error('not a layer model: bad part list');
   if (!Array.isArray(boxes) || boxes.length !== parts.length || !boxes.every(isBox)) {
     throw new Error('not a layer model: the part boxes do not match the part list');
   }
-  if (!mesh.geometry.getAttribute('_part')) throw new Error('not a layer model: no _part vertex attribute');
+  const meshes: Mesh[] = [];
+  node.traverse((o) => void ((o as Mesh).isMesh && meshes.push(o as Mesh)));
+  if (meshes.length === 0) throw new Error('not a layer model: the part table has no mesh');
+  for (const mesh of meshes) {
+    const part = mesh.geometry.getAttribute('_part');
+    if (!part) throw new Error('not a layer model: no _part vertex attribute');
+    for (let i = 0; i < part.count; i++) {
+      const index = part.getX(i);
+      if (index >= parts.length) {
+        throw new Error(`not a layer model: a _part value ${index} is outside the part table (${parts.length} parts)`);
+      }
+    }
+  }
   return {
-    mesh,
+    meshes,
     partIds: [...parts],
     boxes: boxes.map(([x0, y0, z0, x1, y1, z1]) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1))),
   };
@@ -70,7 +86,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   // A copy per mount: the loader caches `source`, and two viewers must not share parents, materials or
   // state. Geometry (and the raycast tree cached on it) stays shared with the cache.
   const root = source.clone(true);
-  const { mesh, partIds, boxes } = readLayer(root);
+  const { meshes, partIds, boxes } = readLayer(root);
 
   const { width, height } = stateTextureSize(partIds.length);
   const data = new Uint8Array(width * height * 4);
@@ -82,16 +98,20 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   texture.needsUpdate = true;
   const materials = createLayerMaterials(texture);
 
-  // Opaque pass: the mesh itself, which also does the picking for both passes.
-  mesh.material = materials.opaque;
-  mesh.userData = { sex: info.sex, system: info.system };
-  mesh.raycast = (raycaster, intersects) => layerRaycast(mesh, raycaster, intersects, data, partIds);
-  // See-through pass: the same geometry and transform (as a child), drawn after the opaque pass.
-  const seeThrough = new Mesh(mesh.geometry, materials.seeThrough);
-  seeThrough.name = `${mesh.name}:see-through`;
-  seeThrough.raycast = () => {};
-  seeThrough.renderOrder = 1;
-  mesh.add(seeThrough);
+  // Every chunk is drawn twice, all with the layer's one texture and pair of materials.
+  for (const mesh of meshes) {
+    // Opaque pass: the chunk mesh itself, which also does the picking for both passes (at most one hit per chunk;
+    // the scene picks among the chunks by the same rule).
+    mesh.material = materials.opaque;
+    mesh.userData = { sex: info.sex, system: info.system };
+    mesh.raycast = (raycaster, intersects) => layerRaycast(mesh, raycaster, intersects, data, partIds);
+    // See-through pass: the same geometry and transform (as a child), drawn after the opaque pass.
+    const seeThrough = new Mesh(mesh.geometry, materials.seeThrough);
+    seeThrough.name = `${mesh.name}:see-through`;
+    seeThrough.raycast = () => {};
+    seeThrough.renderOrder = 1;
+    mesh.add(seeThrough);
+  }
   root.updateMatrixWorld(true);
 
   const partBoxes = new Map(partIds.map((id, i) => [id, boxes[i]!]));
@@ -103,7 +123,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   return { layer: { url, info, root, partIds, partBoxes, box }, kinds, data, texture, materials };
 }
 
-/** One body layer drawn as its merged mesh: two draw calls, with each part's look in a state texture. */
+/** One body layer drawn as its merged mesh: two draw calls per chunk, with each part's look in a state texture. */
 export function LayerModel(props: {
   url: string;
   info: ModelInfo;

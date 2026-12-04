@@ -8,12 +8,14 @@ import { validateProps, type HumanBodyError } from '../core/validate';
 import { resolveVisuals } from '../core/visuals';
 import type { HumanBodyProps } from '../props';
 import { modelUrl } from './assets';
-import { BodyModel, LoadBoundary, type LoadedModel } from './BodyModel';
 import { VIEW_DIRECTIONS } from './camera-math';
 import { CameraRig, type CameraRigHandle } from './CameraRig';
 import { devWarn, shownValue } from './dev';
 import { useLatest, useStableContent } from './content';
 import { freshIssues, loadFailedIssue, unknownIdIssue } from './issues';
+import type { LayerHit } from './layer-raycast';
+import { LayerModel, type LoadedLayer } from './LayerModel';
+import { LoadBoundary } from './LoadBoundary';
 import { pickPart, TAP_MOVE_TOLERANCE_PX, toPressInfo } from './picking';
 import { releaseModel } from './useModelScene';
 
@@ -30,12 +32,16 @@ function shown(object: Object3D | null): boolean {
   return true;
 }
 
-/** Part hits among R3F's intersections, which include hidden objects (three's raycaster ignores `visible`). */
+/**
+ * Part hits among R3F's intersections, which include hidden objects (three's raycaster ignores `visible`). A layer's
+ * raycast names the part on the intersection; the layer mesh carries the model's sex and system.
+ */
 function hitsOf(intersections: Intersection[]): Hit[] {
   const hits: Hit[] = [];
   for (const i of intersections) {
     if (!shown(i.object)) continue;
-    const { partId, sex, system } = i.object.userData as Partial<Hit>;
+    const { partId } = i as Partial<LayerHit>;
+    const { sex, system } = i.object.userData as Partial<Pick<Hit, 'sex' | 'system'>>;
     if (typeof partId === 'string' && sex && system) hits.push({ partId, distance: i.distance, point: i.point, sex, system });
   }
   return hits;
@@ -118,11 +124,11 @@ export function Scene(props: SceneProps) {
     setFailures((prev) => new Map(prev).set(url, loadFailedIssue(info, url, error)));
   }, []);
 
-  // Loaded models, and readiness once per distinct set of them.
-  const models = useRef(new Map<string, LoadedModel>());
-  const register = useCallback((model: LoadedModel) => {
-    models.current.set(model.url, model);
-    return () => void (models.current.get(model.url) === model && models.current.delete(model.url));
+  // Loaded layers, and readiness once per distinct set of them.
+  const layers = useRef(new Map<string, LoadedLayer>());
+  const register = useCallback((layer: LoadedLayer) => {
+    layers.current.set(layer.url, layer);
+    return () => void (layers.current.get(layer.url) === layer && layers.current.delete(layer.url));
   }, []);
   const [ready, setReady] = useState<{ box: Box3 | null } | null>(null);
   const readyFor = useRef<string | null>(null);
@@ -131,7 +137,7 @@ export function Scene(props: SceneProps) {
     if (readyFor.current === key) return;
     readyFor.current = key;
     const box = new Box3();
-    for (const m of models.current.values()) box.union(m.box);
+    for (const layer of layers.current.values()) box.union(layer.box);
     setReady({ box: box.isEmpty() ? null : box }); // announced below, once the handle is attached
   }, []);
 
@@ -179,13 +185,11 @@ export function Scene(props: SceneProps) {
           latest.current.onError?.(unknownIdIssue(String(id)));
           return;
         }
-        const box = new Box3(); // the part's or group's meshes in the loaded models, hidden or not
-        for (const model of models.current.values()) {
+        const box = new Box3(); // the part's or group's boxes in the loaded layers' part tables, hidden or not
+        for (const layer of layers.current.values()) {
           for (const pid of ids) {
-            const part = model.parts.get(pid);
-            if (!part) continue;
-            part.mesh.updateWorldMatrix(true, false);
-            box.expandByObject(part.mesh);
+            const partBox = layer.partBoxes.get(pid);
+            if (partBox) box.union(partBox);
           }
         }
         if (!box.isEmpty()) rig.current?.focusBox(box);
@@ -210,7 +214,7 @@ export function Scene(props: SceneProps) {
         <Suspense fallback={null}>
           {sources.map(({ info, url }) => (
             <LoadBoundary key={url} onFail={(error) => fail(info, url, error)}>
-              <BodyModel url={url} info={info} catalog={catalog} visuals={visuals} onLoaded={register} />
+              <LayerModel url={url} info={info} catalog={catalog} visuals={visuals} onLoaded={register} />
             </LoadBoundary>
           ))}
           <ReadySignal readyKey={readyKey} onReady={settled} />

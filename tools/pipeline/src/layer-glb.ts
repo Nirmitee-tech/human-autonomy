@@ -32,6 +32,8 @@ export interface LayerGlbPart {
 export interface LayerGlbInfo {
   layer: LayerId;
   parts: LayerGlbPart[];
+  /** The primitives the layer is split into, in file order (each is one draw call per pass). */
+  chunks: { vertices: number; triangles: number }[];
   triangles: number;
   vertices: number;
   bounds: GlbBounds;
@@ -47,17 +49,91 @@ export interface LayerExtras {
 }
 
 const MAX_PARTS = 65_535;
-const MAX_UINT16_VERTICES = 65_535;
+/** Most vertices in one chunk: its indices then fit in uint16 without using 65,535 (reserved by glTF). */
+export const MAX_CHUNK_VERTICES = 65_535;
 const PART_ATTRIBUTE = '_PART';
 
 const io = () => new NodeIO().registerExtensions([KHRMeshQuantization]);
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
+/** One part's simplified geometry, or a piece of it, with indices local to its own arrays. */
+interface Piece {
+  part: number;
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: ArrayLike<number>;
+}
+
 /**
- * Writes one GLB for a whole layer: a single node and a single primitive (both named after the layer)
- * holding every part, with a per-vertex `_PART` index (UNSIGNED_SHORT, not normalised) and the part
- * table (ids and world boxes) in `node.extras.humanBody`. Each part is welded and simplified on its own
- * (never across parts); POSITION and NORMAL are quantised (int16, int8) only after merging.
+ * Packs the parts, in table order, into chunks of at most MAX_CHUNK_VERTICES vertices. A part goes whole into the
+ * current chunk if it fits, else into a new one; only a part larger than a chunk is split, by triangles, each
+ * piece taking a copy of the vertices its triangles use.
+ */
+function packChunks(parts: Omit<Piece, 'part'>[]): Piece[][] {
+  const chunks: Piece[][] = [];
+  let chunk: Piece[] = [];
+  let count = 0;
+  const close = () => {
+    if (chunk.length > 0) chunks.push(chunk);
+    chunk = [];
+    count = 0;
+  };
+  parts.forEach((p, part) => {
+    const n = p.positions.length / 3;
+    if (n <= MAX_CHUNK_VERTICES) {
+      if (count + n > MAX_CHUNK_VERTICES) close();
+      chunk.push({ part, ...p });
+      count += n;
+      return;
+    }
+    let remap = new Map<number, number>();
+    let positions: number[] = [];
+    let normals: number[] = [];
+    let indices: number[] = [];
+    const flush = () => {
+      if (indices.length > 0) {
+        chunk.push({ part, positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices });
+        count += positions.length / 3;
+      }
+      remap = new Map();
+      positions = [];
+      normals = [];
+      indices = [];
+    };
+    for (let t = 0; t < p.indices.length; t += 3) {
+      const triangle = [p.indices[t]!, p.indices[t + 1]!, p.indices[t + 2]!];
+      const fresh = new Set(triangle.filter((v) => !remap.has(v))).size;
+      if (count + positions.length / 3 + fresh > MAX_CHUNK_VERTICES) {
+        flush();
+        close();
+      }
+      for (const v of triangle) {
+        let local = remap.get(v);
+        if (local === undefined) {
+          local = positions.length / 3;
+          remap.set(v, local);
+          for (let a = 0; a < 3; a++) {
+            positions.push(p.positions[v * 3 + a]!);
+            normals.push(p.normals[v * 3 + a]!);
+          }
+        }
+        indices.push(local);
+      }
+    }
+    flush();
+  });
+  close();
+  return chunks;
+}
+
+/**
+ * Writes one GLB for a whole layer: a single node named after the layer, whose mesh (also named after the
+ * layer) holds every part. The mesh is split into primitives ("chunks") of at most 65,535 vertices, so every
+ * index is uint16 (about a quarter smaller than one primitive with uint32 indices); parts are packed whole in
+ * table order, and only a part larger than a chunk is split. Each vertex carries `_PART` (UNSIGNED_SHORT, not
+ * normalised): its part's index in the one part table (ids and world boxes) in `node.extras.humanBody`. Each
+ * part is welded and simplified on its own (never across parts); POSITION and NORMAL are quantised (int16,
+ * int8) only after merging, with one dequantisation transform on the node for all chunks.
  */
 export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): Promise<Uint8Array> {
   if (parts.length > MAX_PARTS) throw new Error(`too many parts: ${parts.length} (max ${MAX_PARTS})`);
@@ -86,7 +162,7 @@ export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): 
   });
   await work.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: opts.ratio, error: opts.error }));
 
-  // Pass 2: read each part back and concatenate into one primitive.
+  // Pass 2: read each part's simplified arrays back, and its world box.
   const simplified = parts.map((part, p) => {
     const prims = nodes[p]!.getMesh()?.listPrimitives() ?? [];
     if (prims.length !== 1 || !prims[0]!.getIndices()?.getCount()) {
@@ -98,16 +174,7 @@ export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): 
       indices: prims[0]!.getIndices()!.getArray()!,
     };
   });
-  const vertexCount = simplified.reduce((n, s) => n + s.positions.length / 3, 0);
-  const indexCount = simplified.reduce((n, s) => n + s.indices.length, 0);
-  const positions = new Float32Array(vertexCount * 3);
-  const normals = new Float32Array(vertexCount * 3);
-  const partIndex = new Uint16Array(vertexCount);
-  const indices = new Uint32Array(indexCount);
-  const boxes: LayerExtras['boxes'] = [];
-  let v = 0;
-  let k = 0;
-  simplified.forEach((s, p) => {
+  const boxes: LayerExtras['boxes'] = simplified.map((s) => {
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (let i = 0; i < s.positions.length; i += 3) {
       for (let a = 0; a < 3; a++) {
@@ -116,55 +183,60 @@ export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): 
         box[a + 3] = Math.max(box[a + 3]!, x);
       }
     }
-    boxes.push(box.map(round4) as LayerExtras['boxes'][number]);
-    positions.set(s.positions, v * 3);
-    normals.set(s.normals, v * 3);
-    const count = s.positions.length / 3;
-    partIndex.fill(p, v, v + count);
-    for (const i of s.indices) indices[k++] = i + v;
-    v += count;
+    return box.map(round4) as LayerExtras['boxes'][number];
   });
 
-  // Pass 3: the final document, with a single node, mesh and primitive.
+  // Pass 3: the final document, with a single node and mesh, and one primitive per chunk.
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   const buffer = doc.createBuffer();
   const scene = doc.createScene();
   doc.getRoot().setDefaultScene(scene);
-  const prim = doc
-    .createPrimitive()
-    .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(positions).setBuffer(buffer))
-    .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(normals).setBuffer(buffer))
-    .setAttribute(PART_ATTRIBUTE, doc.createAccessor().setType('SCALAR').setArray(partIndex).setBuffer(buffer))
-    .setIndices(doc.createAccessor().setType('SCALAR').setArray(indices).setBuffer(buffer));
-  const extras: LayerExtras = { formatVersion: 1, layer: opts.layer, parts: parts.map((p) => p.id), boxes };
-  scene.addChild(
-    doc
-      .createNode(opts.layer)
-      .setMesh(doc.createMesh(opts.layer).addPrimitive(prim))
-      .setExtras({ [LAYER_EXTRAS_KEY]: extras }),
-  );
-  await doc.transform(quantize({ pattern: /^(POSITION|NORMAL)$/, quantizePosition: 16, quantizeNormal: 8 }));
-
-  const final = doc.getRoot().listMeshes()[0]!.listPrimitives()[0]!;
-  const finalIndices = final.getIndices()!;
-  if (final.getAttribute('POSITION')!.getCount() <= MAX_UINT16_VERTICES) {
-    finalIndices.setArray(new Uint16Array(finalIndices.getArray()!));
+  const mesh = doc.createMesh(opts.layer);
+  for (const pieces of packChunks(simplified)) {
+    const vertexCount = pieces.reduce((n, p) => n + p.positions.length / 3, 0);
+    const indexCount = pieces.reduce((n, p) => n + p.indices.length, 0);
+    if (vertexCount > MAX_CHUNK_VERTICES) throw new Error(`a chunk has ${vertexCount} vertices (max ${MAX_CHUNK_VERTICES})`);
+    const positions = new Float32Array(vertexCount * 3);
+    const normals = new Float32Array(vertexCount * 3);
+    const partIndex = new Uint16Array(vertexCount);
+    const indices = new Uint16Array(indexCount);
+    let v = 0;
+    let k = 0;
+    for (const p of pieces) {
+      positions.set(p.positions, v * 3);
+      normals.set(p.normals, v * 3);
+      const count = p.positions.length / 3;
+      partIndex.fill(p.part, v, v + count);
+      for (let i = 0; i < p.indices.length; i++) indices[k++] = p.indices[i]! + v;
+      v += count;
+    }
+    mesh.addPrimitive(
+      doc
+        .createPrimitive()
+        .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(positions).setBuffer(buffer))
+        .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(normals).setBuffer(buffer))
+        .setAttribute(PART_ATTRIBUTE, doc.createAccessor().setType('SCALAR').setArray(partIndex).setBuffer(buffer))
+        .setIndices(doc.createAccessor().setType('SCALAR').setArray(indices).setBuffer(buffer)),
+    );
   }
+  const extras: LayerExtras = { formatVersion: 1, layer: opts.layer, parts: parts.map((p) => p.id), boxes };
+  scene.addChild(doc.createNode(opts.layer).setMesh(mesh).setExtras({ [LAYER_EXTRAS_KEY]: extras }));
+  // One quantisation volume for the whole mesh: every chunk shares the node's dequantisation transform.
+  await doc.transform(quantize({ pattern: /^(POSITION|NORMAL)$/, quantizePosition: 16, quantizeNormal: 8, quantizationVolume: 'mesh' }));
   return io().writeBinary(doc);
 }
 
-/** Reads a layer GLB back; per-part counts come from `_PART`, boxes from the dequantised positions. */
+/**
+ * Reads a layer GLB back across all its chunks; per-part counts come from `_PART`, boxes from the dequantised
+ * positions under the node's world transform. Throws on a `_PART` value outside the part table.
+ */
 export async function inspectLayerGlb(bytes: Uint8Array): Promise<LayerGlbInfo> {
   const root = (await io().readBinary(bytes)).getRoot();
   const node = root.listNodes()[0];
-  const prim = node?.getMesh()?.listPrimitives()[0];
-  if (!node || !prim) throw new Error('layer GLB has no node with a mesh');
+  const prims = node?.getMesh()?.listPrimitives() ?? [];
+  if (!node || prims.length === 0) throw new Error('layer GLB has no node with a mesh');
   const extras = (node.getExtras() as Record<string, LayerExtras | undefined>)[LAYER_EXTRAS_KEY];
   if (!extras) throw new Error(`layer GLB node has no ${LAYER_EXTRAS_KEY} extras`);
-  const position = prim.getAttribute('POSITION')!;
-  const partAttr = prim.getAttribute(PART_ATTRIBUTE);
-  if (!partAttr) throw new Error(`layer GLB has no ${PART_ATTRIBUTE} attribute`);
-  const index = prim.getIndices()!.getArray()!;
   const m = node.getWorldMatrix();
 
   const parts: LayerGlbPart[] = extras.parts.map((id) => ({
@@ -173,27 +245,40 @@ export async function inspectLayerGlb(bytes: Uint8Array): Promise<LayerGlbInfo> 
     vertices: 0,
     box: { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] },
   }));
+  const partAt = (index: number): LayerGlbPart => {
+    const part = parts[index];
+    if (!part) throw new Error(`layer GLB: ${PART_ATTRIBUTE} value ${index} is outside the part table (${parts.length} parts)`);
+    return part;
+  };
   const el = [0, 0, 0];
   const bounds: GlbBounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-  for (let i = 0; i < position.getCount(); i++) {
-    position.getElement(i, el);
-    const part = parts[partAttr.getScalar(i)]!;
-    part.vertices++;
-    for (let a = 0; a < 3; a++) {
-      // Column-major affine transform of the dequantised position.
-      const w = m[a]! * el[0]! + m[a + 4]! * el[1]! + m[a + 8]! * el[2]! + m[a + 12]!;
-      part.box.min[a] = Math.min(part.box.min[a]!, w);
-      part.box.max[a] = Math.max(part.box.max[a]!, w);
-      bounds.min[a] = Math.min(bounds.min[a]!, w);
-      bounds.max[a] = Math.max(bounds.max[a]!, w);
+  const chunks = prims.map((prim) => {
+    const position = prim.getAttribute('POSITION')!;
+    const partAttr = prim.getAttribute(PART_ATTRIBUTE);
+    if (!partAttr) throw new Error(`layer GLB has no ${PART_ATTRIBUTE} attribute`);
+    const index = prim.getIndices()!.getArray()!;
+    for (let i = 0; i < position.getCount(); i++) {
+      position.getElement(i, el);
+      const part = partAt(partAttr.getScalar(i));
+      part.vertices++;
+      for (let a = 0; a < 3; a++) {
+        // Column-major affine transform of the dequantised position.
+        const w = m[a]! * el[0]! + m[a + 4]! * el[1]! + m[a + 8]! * el[2]! + m[a + 12]!;
+        part.box.min[a] = Math.min(part.box.min[a]!, w);
+        part.box.max[a] = Math.max(part.box.max[a]!, w);
+        bounds.min[a] = Math.min(bounds.min[a]!, w);
+        bounds.max[a] = Math.max(bounds.max[a]!, w);
+      }
     }
-  }
-  for (let t = 0; t < index.length; t += 3) parts[partAttr.getScalar(index[t]!)]!.triangles++;
+    for (let t = 0; t < index.length; t += 3) partAt(partAttr.getScalar(index[t]!)).triangles++;
+    return { vertices: position.getCount(), triangles: index.length / 3 };
+  });
   return {
     layer: extras.layer,
     parts,
-    triangles: index.length / 3,
-    vertices: position.getCount(),
+    chunks,
+    triangles: chunks.reduce((n, c) => n + c.triangles, 0),
+    vertices: chunks.reduce((n, c) => n + c.vertices, 0),
     bounds,
   };
 }

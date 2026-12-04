@@ -40,6 +40,33 @@ function scatter(id: string, triangles: number): LayerPart {
   return { id, meshes: [{ fileId: id, conceptId: id, name: id, positions, normals, indices }] };
 }
 
+/** Synthetic fixture: a flat cols×rows vertex grid, which the simplifier can thin at zero error. */
+function grid(id: string, cols: number, rows: number): LayerPart {
+  const positions = new Float32Array(cols * rows * 3);
+  const normals = new Float32Array(cols * rows * 3);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      positions.set([c * 0.001, r * 0.001, 0], (r * cols + c) * 3);
+      normals.set([0, 0, 1], (r * cols + c) * 3);
+    }
+  }
+  const idx: number[] = [];
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const v = r * cols + c;
+      idx.push(v, v + 1, v + cols, v + 1, v + cols + 1, v + cols);
+    }
+  }
+  return { id, meshes: [{ fileId: id, conceptId: id, name: id, positions, normals, indices: new Uint32Array(idx) }] };
+}
+
+/** The JSON chunk of a GLB (header 12 bytes, then chunk length + type). */
+function readGlbJson(bytes: Uint8Array): Record<string, unknown> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  expect(view.getUint32(16, true)).toBe(0x4e4f534a); // 'JSON'
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))));
+}
+
 const base = { layer: 'skeleton' as const, ratio: 1, error: 0, offset: [0, 0, 0] as Vec3 };
 
 test('buildLayerGlb: one node and one primitive named after the layer, with _PART and the part table', async () => {
@@ -83,14 +110,75 @@ test('buildLayerGlb: no vertex is shared between parts (weld stays inside a part
   }
 });
 
-test('buildLayerGlb: uint32 indices above 65,535 vertices, uint16 at or below', async () => {
-  const type = async (parts: LayerPart[]) => {
-    const prim = (await io().readBinary(await buildLayerGlb(parts, base))).getRoot().listMeshes()[0]!.listPrimitives()[0]!;
-    return [prim.getAttribute('POSITION')!.getCount(), prim.getIndices()!.getComponentType()];
-  };
-  expect(await type([cube('FMA1', [0, 0, 0])])).toEqual([8, Accessor.ComponentType.UNSIGNED_SHORT]);
-  expect(await type([scatter('FMA1', 23_334)])).toEqual([70_002, Accessor.ComponentType.UNSIGNED_INT]);
+/** Every primitive (chunk) of a layer GLB, with its vertex count, index type and `_PART` per triangle corner. */
+async function chunksOf(bytes: Uint8Array) {
+  const prims = (await io().readBinary(bytes)).getRoot().listMeshes()[0]!.listPrimitives();
+  return prims.map((prim) => {
+    const index = prim.getIndices()!;
+    const part = prim.getAttribute('_PART')!.getArray()!;
+    const corners = Array.from(index.getArray()!, (v) => part[v]!);
+    return { vertices: prim.getAttribute('POSITION')!.getCount(), indexType: index.getComponentType(), corners };
+  });
+}
+/** True when the three corners of every triangle carry the same part index. */
+const uniformPerTriangle = (corners: number[]) => corners.every((p, i) => p === corners[i - (i % 3)]);
+
+test('buildLayerGlb: a layer over 65,535 vertices is packed into chunks of whole parts, each with uint16 indices', async () => {
+  // 45,000 + 45,000 + 8 vertices: the second part does not fit beside the first, the cube joins it.
+  const parts = [scatter('FMA1', 15_000), scatter('FMA2', 15_000), cube('FMA3', [5, 0, 0])];
+  const bytes = await buildLayerGlb(parts, { ...base, offset: [0, 0.5, 0] });
+  const chunks = await chunksOf(bytes);
+  expect(chunks.map((c) => c.vertices)).toEqual([45_000, 45_008]);
+  for (const c of chunks) {
+    expect(c.indexType).toBe(Accessor.ComponentType.UNSIGNED_SHORT);
+    expect(uniformPerTriangle(c.corners)).toBe(true);
+  }
+  expect(chunks.map((c) => [...new Set(c.corners)])).toEqual([[0], [1, 2]]);
+
+  const info = await inspectLayerGlb(bytes);
+  expect(info.chunks).toEqual([
+    { vertices: 45_000, triangles: 15_000 },
+    { vertices: 45_008, triangles: 15_012 },
+  ]);
+  expect(info.parts.map((p) => [p.id, p.triangles, p.vertices])).toEqual([
+    ['FMA1', 15_000, 45_000],
+    ['FMA2', 15_000, 45_000],
+    ['FMA3', 12, 8],
+  ]);
+  expect(info.triangles).toBe(30_012);
+  expect(info.vertices).toBe(90_008);
+  // Boxes and bounds span the chunks, in world space (the offset and the dequantisation applied).
+  [5, 0.5, 0, 5.1, 0.6, 0.1].forEach((v, i) => expect([...info.parts[2]!.box.min, ...info.parts[2]!.box.max][i]).toBeCloseTo(v, 3));
+  [0, 0.5, 0].forEach((v, i) => expect(info.bounds.min[i]).toBeCloseTo(v, 3));
+  [5.1, 1.244, 0.1].forEach((v, i) => expect(info.bounds.max[i]).toBeCloseTo(v, 3));
 }, 60_000);
+
+test('buildLayerGlb: a part over 65,535 vertices is split across chunks by triangles and keeps its index', async () => {
+  // A 300 × 220 grid: 66,000 shared vertices, 130,962 triangles. The cube goes first, so the grid starts in its chunk.
+  const bytes = await buildLayerGlb([cube('FMA1', [0, 0, -1]), grid('FMA2', 300, 220)], base);
+  const chunks = await chunksOf(bytes);
+  expect(chunks.length).toBeGreaterThan(1);
+  for (const c of chunks) {
+    expect(c.vertices).toBeLessThanOrEqual(65_535);
+    expect(c.indexType).toBe(Accessor.ComponentType.UNSIGNED_SHORT);
+    expect(uniformPerTriangle(c.corners)).toBe(true);
+  }
+  expect(chunks[0]!.corners.slice(0, 36).every((p) => p === 0)).toBe(true);
+  const gridTriangles = chunks.reduce((n, c) => n + c.corners.filter((p) => p === 1).length / 3, 0);
+  expect(gridTriangles).toBe(130_962); // every triangle kept, all with the grid's index
+  const info = await inspectLayerGlb(bytes);
+  expect(info.triangles).toBe(130_974);
+  expect(info.parts[1]!.vertices).toBeGreaterThan(66_000); // vertices on a chunk boundary are copied into both chunks
+  [0, 0, 0, 0.299, 0.219, 0].forEach((v, i) => expect([...info.parts[1]!.box.min, ...info.parts[1]!.box.max][i]).toBeCloseTo(v, 3));
+}, 60_000);
+
+test('inspectLayerGlb: a _PART value outside the part table is a clear error', async () => {
+  const doc = await io().readBinary(await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base));
+  const node = doc.getRoot().listNodes()[0]!;
+  const extras = node.getExtras() as { humanBody: { parts: string[]; boxes: number[][] } };
+  node.setExtras({ humanBody: { ...extras.humanBody, parts: ['FMA1'], boxes: extras.humanBody.boxes.slice(0, 1) } });
+  await expect(inspectLayerGlb(await io().writeBinary(doc))).rejects.toThrow(/_PART value 1 is outside the part table \(1 part/);
+});
 
 test('buildLayerGlb: rejects duplicate ids, empty parts, lost triangles and > 65,535 parts', async () => {
   await expect(buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA1', [1, 0, 0])], base)).rejects.toThrow(/duplicate part id/);
@@ -121,4 +209,31 @@ test('buildLayerGlb: a part simplified to nothing is rejected', async () => {
   // triangles are not removed by weld/simplify at ratio 1, so those do not reach the guard).
   const lone = cube('FMA7', [0, 0, 0]);
   await expect(buildLayerGlb([lone], { ...base, ratio: 0, error: 1 })).rejects.toThrow(/FMA7: simplification left no triangles/);
+});
+
+test('buildLayerGlb: a part with several meshes becomes one part', async () => {
+  const a = cube('FMA1', [0, 0, 0]);
+  const b = cube('FMA1', [0, 0, 0.5]);
+  const info = await inspectLayerGlb(await buildLayerGlb([{ id: 'FMA1', meshes: [...a.meshes, ...b.meshes] }, cube('FMA2', [1, 0, 0])], base));
+  expect(info.parts.map((p) => [p.id, p.triangles])).toEqual([
+    ['FMA1', 24],
+    ['FMA2', 12],
+  ]);
+  expect(info.parts[0]!.box.max[2]).toBeCloseTo(0.6, 3);
+});
+
+test('buildLayerGlb: only KHR_mesh_quantization, and no materials, textures or images', async () => {
+  const json = readGlbJson(await buildLayerGlb([cube('FMA1', [0, 0, 0])], base));
+  expect(json.extensionsUsed).toEqual(['KHR_mesh_quantization']);
+  expect(json.extensionsRequired).toEqual(['KHR_mesh_quantization']);
+  expect(json).not.toHaveProperty('materials');
+  expect(json).not.toHaveProperty('textures');
+  expect(json).not.toHaveProperty('images');
+});
+
+test('buildLayerGlb: simplifies each part towards the ratio within the error bound', async () => {
+  // A flat 50×50 grid can lose almost every interior vertex at zero error.
+  const info = await inspectLayerGlb(await buildLayerGlb([grid('FMA1', 50, 50), cube('FMA2', [1, 0, 0])], { ...base, ratio: 0.22, error: 0.002 }));
+  expect(info.parts[0]!.triangles).toBeGreaterThan(0);
+  expect(info.parts[0]!.triangles).toBeLessThanOrEqual(Math.floor(0.22 * 49 * 49 * 2));
 });

@@ -1,23 +1,32 @@
 {
+  "placement": {
+    "offset": [
+      0.000647,
+      0.078111,
+      -0.100768
+    ],
+    "floorMeshId": "FJ2810"
+  },
   "parts": 275,
   "groups": 52,
   "partsWithMaleModel": 268,
   "maleMeshes": 270,
-  "triangles": 306286,
-  "vertices": 198744,
-  "glbBytes": 4412736,
+  "chunks": 3,
+  "triangles": 290756,
+  "vertices": 190910,
+  "glbBytes": 4816400,
   "glbBudgetBytes": 5000000,
   "heightM": 1.7067,
   "bounds": {
     "min": [
-      -0.3239,
-      0,
-      -0.127
+      -0.3233,
+      0.0076,
+      -0.1188
     ],
     "max": [
-      0.3239,
-      1.7067,
-      0.127
+      0.3246,
+      1.7144,
+      0.1353
     ]
   },
   "missingMale": [
@@ -37,66 +46,66 @@
   },
   "curationWarnings": 32,
   "simplification": {
-    "ratio": 0.22,
+    "ratio": 0.15,
     "error": 0.002,
     "sourceTriangles": 621562,
-    "triangles": 306286,
-    "kept": 0.4928,
-    "partsAboveRatio": 245,
+    "triangles": 290756,
+    "kept": 0.4678,
+    "partsAboveRatio": 247,
     "largestParts": [
       {
         "id": "FMA52740",
         "name": "Ethmoid",
         "sourceTriangles": 22276,
-        "triangles": 8652
-      },
-      {
-        "id": "FMA13396",
-        "name": "Left scapula",
-        "sourceTriangles": 28106,
-        "triangles": 6182
-      },
-      {
-        "id": "FMA13395",
-        "name": "Right scapula",
-        "sourceTriangles": 26172,
-        "triangles": 5756
+        "triangles": 8634
       },
       {
         "id": "FMA52734",
         "name": "Frontal bone",
         "sourceTriangles": 14510,
-        "triangles": 5096
+        "triangles": 5084
       },
       {
         "id": "FMA16202",
         "name": "Sacrum",
         "sourceTriangles": 9922,
-        "triangles": 5050
+        "triangles": 5044
       },
       {
         "id": "FMA52735",
         "name": "Occipital bone",
         "sourceTriangles": 12450,
-        "triangles": 4940
+        "triangles": 4914
       },
       {
         "id": "FMA52736",
         "name": "Sphenoid bone",
         "sourceTriangles": 8154,
-        "triangles": 4234
+        "triangles": 4230
       },
       {
-        "id": "FMA52789",
-        "name": "Left parietal bone",
-        "sourceTriangles": 13210,
-        "triangles": 3776
+        "id": "FMA13396",
+        "name": "Left scapula",
+        "sourceTriangles": 28106,
+        "triangles": 4214
+      },
+      {
+        "id": "FMA13395",
+        "name": "Right scapula",
+        "sourceTriangles": 26172,
+        "triangles": 3924
       },
       {
         "id": "FMA52788",
         "name": "Right parietal bone",
         "sourceTriangles": 13002,
-        "triangles": 3702
+        "triangles": 3712
+      },
+      {
+        "id": "FMA52789",
+        "name": "Left parietal bone",
+        "sourceTriangles": 13210,
+        "triangles": 3708
       },
       {
         "id": "FMA53649",

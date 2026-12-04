@@ -5,8 +5,9 @@ import type { BodyPart } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 
 /**
- * The part table in a layer GLB's node extras (written by tools/pipeline/src/layer-glb.ts; GLTFLoader puts
- * it in the mesh's `userData`). Redeclared here: the package must not import the pipeline.
+ * The part table in a layer GLB's node extras (written by tools/pipeline/src/layer-glb.ts; GLTFLoader puts it
+ * in the node object's `userData`: the Mesh of a one-chunk layer, else the Group of its chunk meshes). Redeclared
+ * here: the package must not import the pipeline.
  */
 export const LAYER_EXTRAS_KEY = 'humanBody';
 export interface LayerExtras {

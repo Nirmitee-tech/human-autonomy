@@ -1,16 +1,5 @@
 import { act } from '@react-three/test-renderer';
-import {
-  Box3,
-  Group,
-  Raycaster,
-  ShaderLib,
-  Vector3,
-  type DataTexture,
-  type Material,
-  type Mesh,
-  type WebGLProgramParametersWithUniforms,
-  type WebGLRenderer,
-} from 'three';
+import { Box3, Group, Raycaster, Vector3, type DataTexture, type Material, type Mesh } from 'three';
 import { describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/core/catalog';
@@ -18,7 +7,7 @@ import type { ModelInfo } from '../src/core/types';
 import type { PartVisual } from '../src/core/visuals';
 import type { LayerHit } from '../src/scene/layer-raycast';
 import { LayerModel, readLayer, type LoadedLayer } from '../src/scene/LayerModel';
-import { fakeLayerSource } from './layer-fixture';
+import { fakeLayerSource, stateOf } from './layer-fixture';
 import { meshes, mount } from './r3f';
 
 // Loads come from this table instead of the network.
@@ -41,23 +30,13 @@ const none: PartVisual = { visible: true, emphasis: 'none', color: null, opacity
 const visualsOf = (m: Record<string, Partial<PartVisual>> = {}) =>
   new Map<string, PartVisual>(PARTS.map(({ id }) => [id, { ...none, ...m[id] }]));
 
-/** The texture a mesh's material samples, found the way three finds it: through the shader hook. */
-function stateOf(mesh: Mesh): DataTexture {
-  const shader = {
-    vertexShader: ShaderLib.standard.vertexShader,
-    fragmentShader: ShaderLib.standard.fragmentShader,
-    uniforms: {} as Record<string, { value: unknown }>,
-  };
-  (mesh.material as Material).onBeforeCompile(shader as unknown as WebGLProgramParametersWithUniforms, null as unknown as WebGLRenderer);
-  return shader.uniforms.partState!.value as DataTexture;
-}
 const alpha = (t: DataTexture, index: number) => (t.image.data as Uint8Array)[index * 4 + 3];
 /** What three's raycaster (as R3F runs it) finds on a ray down -z through the right femur's cube. */
 const throughFemur = (r: Awaited<ReturnType<typeof mount>>) =>
   new Raycaster(new Vector3(-0.08, 0.46, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
 
-function setup() {
-  const source = fakeLayerSource(PARTS);
+function setup(partsPerChunk?: number) {
+  const source = fakeLayerSource(PARTS, 'skeleton', partsPerChunk);
   sources.set(URL_A, source);
   sources.set(URL_B, source);
   const loaded: LoadedLayer[] = [];
@@ -78,7 +57,7 @@ describe('LayerModel', () => {
     const [opaque, seeThrough] = meshes(r);
     expect(meshes(r)).toHaveLength(2);
     expect(seeThrough!.geometry).toBe(opaque!.geometry);
-    expect(opaque!.geometry).toBe(readLayer(source).mesh.geometry); // shared with the loader's cache
+    expect(opaque!.geometry).toBe(readLayer(source).meshes[0]!.geometry); // shared with the loader's cache
     expect(opaque!.userData).toEqual({ sex: 'male', system: 'skeleton' });
     expect(seeThrough!.renderOrder).toBe(1);
     expect(opaque!.material).not.toBe(seeThrough!.material);
@@ -165,7 +144,46 @@ describe('LayerModel', () => {
     expect(disposed.sort()).toEqual(['opaque', 'see-through', 'texture']);
   });
 
+  test('a layer of several chunks: an opaque and a see-through mesh per chunk, one texture and one pair of materials', async () => {
+    const { el } = setup(1); // three chunks, one part each
+    const r = await mount(el(visualsOf({ FMA7486: { opacity: 0.3 } })));
+    expect(meshes(r)).toHaveLength(6);
+    const opaque = meshes(r).filter((m) => m.userData.system === 'skeleton');
+    expect(opaque.map((m) => m.name)).toEqual(['skeleton_1', 'skeleton_2', 'skeleton_3']);
+    for (const m of opaque) {
+      const seeThrough = m.children[0] as Mesh;
+      expect(seeThrough.name).toBe(`${m.name}:see-through`);
+      expect(seeThrough.geometry).toBe(m.geometry);
+      expect(seeThrough.renderOrder).toBe(1);
+      expect(m.material).toBe(opaque[0]!.material);
+      expect(seeThrough.material).toBe((opaque[0]!.children[0] as Mesh).material);
+      expect(stateOf(m)).toBe(stateOf(opaque[0]!));
+    }
+    expect(alpha(stateOf(opaque[0]!), 2)).toBe(77); // one texture: the chunk-3 part's texel
+    // Each opaque chunk picks for its own parts.
+    expect(throughFemur(r).map((h) => [h.object, h.partId])).toEqual([[opaque[0], 'FMA24474']]);
+    const throughSternum = new Raycaster(new Vector3(0, 1.3, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
+    expect(throughSternum.map((h) => [h.object, h.partId])).toEqual([[opaque[2], 'FMA7486']]);
+    await r.unmount();
+  });
+
+  test('readLayer returns every chunk mesh of a layer, and the one part table', () => {
+    const one = readLayer(fakeLayerSource(PARTS));
+    expect(one.meshes).toHaveLength(1);
+    const three = readLayer(fakeLayerSource(PARTS, 'skeleton', 1));
+    expect(three.meshes.map((m) => m.name)).toEqual(['skeleton_1', 'skeleton_2', 'skeleton_3']);
+    expect(three.partIds).toEqual(PARTS.map((p) => p.id));
+    expect(three.boxes).toHaveLength(3);
+  });
+
   test('readLayer rejects a model without a part table', () => {
     expect(() => readLayer(new Group())).toThrow(/no humanBody part table/);
+  });
+
+  test('readLayer rejects a _part value outside the part table', () => {
+    const source = fakeLayerSource(PARTS, 'skeleton', 1);
+    const chunk = readLayer(source).meshes[2]!;
+    chunk.geometry.getAttribute('_part').setX(0, 3);
+    expect(() => readLayer(source)).toThrow(/_part value 3 is outside the part table \(3 parts\)/);
   });
 });

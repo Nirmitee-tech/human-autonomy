@@ -17,8 +17,8 @@ function scene() {
     { id: 'B', at: [0, 1, 0] },
     { id: 'C', at: [0, 1, -0.5] },
   ]);
-  const { mesh, partIds } = readLayer(source);
-  return { mesh, partIds };
+  const { meshes, partIds } = readLayer(source);
+  return { mesh: meshes[0]!, partIds };
 }
 
 function cast(mesh: Mesh, partIds: string[], visuals: Record<string, Partial<PartVisual>> = {}) {
