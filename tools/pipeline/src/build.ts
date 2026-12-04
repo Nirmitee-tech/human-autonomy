@@ -16,7 +16,7 @@ import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './
 import { removeSpecks, weldByPosition, type SpeckSettings } from './mesh-cleanup.js';
 import { readMeshHeaders } from './obj.js';
 import { LAYER_RULES } from './rules/index.js';
-import { loadTextSources, resolveText } from './text.js';
+import { loadTextSources, partText } from './text.js';
 
 export type { PartText } from './layer-catalog.js';
 
@@ -457,7 +457,7 @@ async function buildLayer(
   }
 
   const sources = await loadTextSources();
-  const text = new Map(input.rows.map((p) => [p.id, resolveText(p.id, sources)]));
+  const text = new Map(input.rows.map((p) => [p.id, partText(p, sources)]));
   const catalog = input.catalog((id) => text.get(id)!);
   const described = [...text.values()].filter((t) => t.description);
   const fromNcit = described.filter((t) => t.sources.includes('ncit')).length;

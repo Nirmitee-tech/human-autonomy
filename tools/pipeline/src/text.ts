@@ -219,6 +219,19 @@ async function loadIndexedTextSources(): Promise<TextSources> {
   return built;
 }
 
+/**
+ * A part's text: resolveText's, without the description when a `description` override drops it (the part's row has
+ * `dropDescription`). Throws when there is no description to drop: the override is stale.
+ */
+export function partText(row: { id: string; dropDescription?: true }, ctx: TextSources): ResolvedText {
+  const text = resolveText(row.id, ctx);
+  if (!row.dropDescription) return text;
+  if (text.description === undefined) {
+    throw new Error(`${row.id}: its description override drops nothing (the part has no description): remove it`);
+  }
+  return { synonyms: text.synonyms, sources: ['uberon'] };
+}
+
 /** The Uberon matches of `fmaId` and its FMA is_a ancestors, level by level (breadth-first; level 0 is the part). */
 function* uberonLevels(fmaId: string, ctx: TextSources): Generator<UberonEntry[]> {
   const seen = new Set([fmaId]);

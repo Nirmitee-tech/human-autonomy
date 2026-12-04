@@ -401,5 +401,5 @@ FMA81753,Left cervical rotator,muscle,left,Back,FMA23082,FJ1524M,false
 FMA86034,Opponens digiti minimi of right foot,muscle,right,Lower limb,FMA86033,FJ1399,false
 FMA86035,Opponens digiti minimi of left foot,muscle,left,Lower limb,FMA86033,FJ1399M,false
 FMA258847,Right calcaneal tendon,tendon,right,Lower limb,FMA65004,FJ1405,false
-FMA258850,Right intermediate tendon,tendon,right,Neck,FMA46291,FJ1581,false
+FMA258850,Intermediate tendon of right digastric,tendon,right,Neck,FMA46291,FJ1581,false
 FMA264844,Left calcaneal tendon,tendon,left,Lower limb,FMA65004,FJ1405M,false

@@ -27,6 +27,11 @@ export interface LayerPartRow {
   groupId: string;
   maleMeshIds: string[];
   sensitive: boolean;
+  /**
+   * Set only by a `description` override: the part ships without the description its text sources give it (text is
+   * dropped by hand, never written). Not in the committed lists, which hold no text.
+   */
+  dropDescription?: true;
 }
 
 export interface Exclusion {

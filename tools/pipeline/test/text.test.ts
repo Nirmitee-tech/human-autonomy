@@ -14,6 +14,7 @@ import {
   parseNcitDefinitions,
   parseTextIndex,
   parseTextSkip,
+  partText,
   resolveText,
   TEXT_INDEX_VERSION,
   type TextSources,
@@ -225,6 +226,16 @@ test.skipIf(!hasCache)('real data: no muscle part takes text from a broader regi
   expect(resolveText('FMA37695', real).synonyms).toContain('muscle head');
   expect(resolveText('FMA22546', real).synonyms).toContain('lower leg muscle');
 }, 600_000);
+
+test('partText: resolveText, without the description of a part a description override drops; synonyms stay', () => {
+  expect(partText({ id: 'FMA24474' }, ctx)).toEqual(resolveText('FMA24474', ctx));
+  expect(partText({ id: 'FMA24474', dropDescription: true }, ctx)).toEqual({ synonyms: ['thigh bone', 'femur'], sources: ['uberon'] });
+  // An override that drops nothing is stale, like one whose part is gone: the build fails on it.
+  expect(resolveText('FMA1', ctx).description).toBeUndefined();
+  expect(() => partText({ id: 'FMA1', dropDescription: true }, ctx)).toThrow(
+    'FMA1: its description override drops nothing (the part has no description): remove it',
+  );
+});
 
 test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {
   expect(resolveText('FMA88040', ctx).description).toBe('A widget that sits on the femur colummn.'); // before: the typo text is used

@@ -243,7 +243,7 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.muscles);
   // The generated lists: six ligaments and six mirrored copies excluded; every override row applied.
   expect(r.generation!.excluded).toHaveLength(12);
-  expect(r.generation!.overrides).toHaveLength(78);
+  expect(r.generation!.overrides).toHaveLength(81);
   // Specks removed before simplification (MUSCLE_SPECKS): tiny pieces of nine muscles, each far from the rest of its part.
   expect(r.removedSpecks!.map((x) => `${x.id} ${x.name}`)).toEqual([
     'FMA13352 Right thyrohyoid',
@@ -270,6 +270,13 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA32558']);
   expect(data.models).toEqual([{ sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }]);
   expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
+  // Labels fixed by overrides: a tendon whose FMA label names no muscle, and a group's FMA typo ("radiali"). The
+  // tendon's only description, Uberon tendon's, said it joins bone to muscle: it joins the digastric's two bellies.
+  const tendon = data.parts.find((p) => p.id === 'FMA258850')!;
+  expect(tendon).toMatchObject({ name: 'Intermediate tendon of right digastric', kind: 'tendon', synonyms: ['tendon'] });
+  expect(tendon).not.toHaveProperty('description');
+  expect(r.withoutDescription).toContainEqual({ id: 'FMA258850', name: 'Intermediate tendon of right digastric' });
+  expect(data.groups.find((g) => g.id === 'FMA323234')!.name).toBe('Extensor carpi radialis muscle');
 
   // The GLB: every part in catalog order (no variants); uint16 chunks; on the shared placement, nothing below the soles.
   const info = await inspectLayerGlb(bytes);

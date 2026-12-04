@@ -658,12 +658,16 @@
         {
           "id": "FMA79980",
           "name": "Sternocostal part of left pectoralis major"
+        },
+        {
+          "id": "FMA258850",
+          "name": "Intermediate tendon of right digastric"
         }
       ],
       "descriptionSources": {
-        "ncit": 162,
+        "ncit": 161,
         "uberon": 149,
-        "none": 92
+        "none": 93
       },
       "curationWarnings": 0,
       "simplification": {
@@ -980,6 +984,24 @@
             "field": "region",
             "value": "Neck",
             "reason": "digastric tendon above the hyoid"
+          },
+          {
+            "target": "FMA258850",
+            "field": "name",
+            "value": "Intermediate tendon of right digastric",
+            "reason": "FMA's label \"Right intermediate tendon\" names no muscle, so a tap on it would not say whose tendon it is: it is the right digastric's"
+          },
+          {
+            "target": "FMA258850",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is Uberon tendon's (two is-a hops up), \"A band of fibrous connective tissue that joins bone to muscle\": this tendon joins the digastric's two bellies, not bone to muscle"
+          },
+          {
+            "target": "FMA323234",
+            "field": "name",
+            "value": "Extensor carpi radialis muscle",
+            "reason": "FMA's label \"Extensor carpi radiali muscle\" has a typo: radiali for radialis (its parts are Extensor carpi radialis longus and brevis)"
           },
           {
             "target": "FMA264844",
@@ -1339,8 +1361,8 @@
         "gzipBytes": 185
       },
       "muscles.ts": {
-        "bytes": 292849,
-        "gzipBytes": 28794
+        "bytes": 292784,
+        "gzipBytes": 28773
       },
       "skeleton.ts": {
         "bytes": 180321,
@@ -1351,7 +1373,7 @@
         "gzipBytes": 1528
       }
     },
-    "totalGzipBytes": 44418,
+    "totalGzipBytes": 44397,
     "budgetGzipBytes": 350000
   },
   "assignment": {

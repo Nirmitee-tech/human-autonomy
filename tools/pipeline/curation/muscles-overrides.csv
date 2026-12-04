@@ -4,6 +4,8 @@
 # the pelvic floor meshes, are excluded.
 # Right-side meshes BodyParts3D left without a concept join the part of their left mirror's unsided concept (add_mesh).
 # Meshes BodyParts3D labels with the wrong side move to the other side's part (move_mesh; its right is -x).
+# FMA labels that name no muscle, or carry a typo, are renamed (name); a description that, reached through is-a hops,
+# describes another structure is dropped (description, with an empty value: text is never written by hand).
 target,field,value,reason
 FMA21930,region,Pelvis,perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet
 FMA45854,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
@@ -36,6 +38,9 @@ FMA258847,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA file
 FMA258847,region,Lower limb,tendon at the back of the ankle
 FMA258850,group_id,FMA46291,joins the two bellies of the right digastric (on the left the same piece is part of the Left digastric mesh)
 FMA258850,region,Neck,digastric tendon above the hyoid
+FMA258850,name,Intermediate tendon of right digastric,"FMA's label ""Right intermediate tendon"" names no muscle, so a tap on it would not say whose tendon it is: it is the right digastric's"
+FMA258850,description,,"its only description is Uberon tendon's (two is-a hops up), ""A band of fibrous connective tissue that joins bone to muscle"": this tendon joins the digastric's two bellies, not bone to muscle"
+FMA323234,name,Extensor carpi radialis muscle,"FMA's label ""Extensor carpi radiali muscle"" has a typo: radiali for radialis (its parts are Extensor carpi radialis longus and brevis)"
 FMA264844,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles
 FMA264844,region,Lower limb,tendon at the back of the ankle
 FMA42398,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"

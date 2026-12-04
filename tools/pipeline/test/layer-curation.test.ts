@@ -92,6 +92,24 @@ test('applyOverrides: exclude removes the mesh from every part that holds it', (
   expect(again.proposal.excluded.find((e) => e.meshId === 'FJ3632')!.reason).toBe('fixed');
 });
 
+test('applyOverrides: description drops a part\'s description (it never writes one), outside the committed lists', () => {
+  const { proposal: out, unused } = applyOverrides(proposal(), [ov('FMA50737', 'description', '')]);
+  expect(unused).toEqual([]);
+  expect(partOf(out, 'FMA50737')!.dropDescription).toBe(true);
+  expect(partOf(out, 'FMA14735')).not.toHaveProperty('dropDescription');
+  // Text is not in the lists: they do not change (the overrides file and the report record the row).
+  expect(formatLayerCsvs('arteries', out)).toEqual(formatLayerCsvs('arteries', proposal()));
+  // Text is never written by hand: a value is refused.
+  expect(() => applyOverrides(proposal(), [ov('FMA50737', 'description', 'A short artery.')])).toThrow(
+    /description on FMA50737: invalid value "A short artery." \(expected an empty value/,
+  );
+  // A group, or an id not in the proposal, has no description to drop.
+  const stale = [ov('FMA50722', 'description', ''), ov('FMA99999', 'description', '')];
+  expect(applyOverrides(proposal(), stale).unused).toEqual(stale);
+  const csv = 'target,field,value,reason\nFMA50737,description,,its text describes a broader concept\n';
+  expect(parseOverrides(csv, 'o.csv')).toEqual([ov('FMA50737', 'description', '', 'its text describes a broader concept')]);
+});
+
 test('applyOverrides returns overrides whose target is not in the proposal as unused', () => {
   const stale = [
     ov('FMA99999', 'name', 'Gone'),
