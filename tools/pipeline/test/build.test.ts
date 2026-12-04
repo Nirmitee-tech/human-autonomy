@@ -10,6 +10,9 @@ import {
   BUILT_LAYERS,
   build,
   catalogPath,
+  LAYER_BUILD_SETTINGS,
+  prepareBuild,
+  splitLayerParts,
   CATALOG_GZIP_BUDGET_BYTES,
   formatDataIndex,
   GLB_BUDGET_BYTES,
@@ -22,8 +25,10 @@ import {
   type LayerReport,
 } from '../src/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
-import { inspectLayerGlb } from '../src/layer-glb.js';
-import type { LayerRules } from '../src/layer-rules.js';
+import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
+import { inspectLayerGlb, type LayerPart } from '../src/layer-glb.js';
+import { ALL_LAYERS, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
+import type { ObjMesh } from '../src/obj.js';
 import { isGeneratedDefinition } from '../src/text.js';
 
 const readFullReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
@@ -100,18 +105,41 @@ test('assembleCatalog sets male models only for parts with meshes and omits empt
 });
 
 test('parseBuildArgs reads defaults and flags, and rejects bad values', () => {
-  expect(parseBuildArgs([])).toEqual({ ratio: 0.15, error: 0.002, outSuffix: '' });
-  expect(parseBuildArgs(['--ratio', '0.1', '--error', '0.004', '--out-suffix', '-mobile'])).toEqual({
-    ratio: 0.1, error: 0.004, outSuffix: '-mobile',
+  expect(parseBuildArgs([])).toEqual({ outSuffix: '' });
+  expect(parseBuildArgs(['--layer', 'skeleton', '--ratio', '0.1', '--error', '0.004', '--out-suffix', '-mobile'])).toEqual({
+    layer: 'skeleton', ratio: 0.1, error: 0.004, outSuffix: '-mobile',
   });
-  expect(parseBuildArgs(['--', '--out-suffix=-lite', '--ratio=0.5'])).toEqual({ ratio: 0.5, error: 0.002, outSuffix: '-lite' });
+  expect(parseBuildArgs(['--', '--out-suffix=-lite', '--layer=skeleton', '--ratio=0.5'])).toEqual({ layer: 'skeleton', ratio: 0.5, outSuffix: '-lite' });
+  // A variant of every built layer, each with its own settings.
+  expect(parseBuildArgs(['--out-suffix', '-lite'])).toEqual({ outSuffix: '-lite' });
   expect(parseBuildArgs(['--out-suffix', ''])).toMatchObject({ outSuffix: '' });
   expect(() => parseBuildArgs(['--ratios', '1'])).toThrow(/unknown argument/);
   expect(() => parseBuildArgs(['--error'])).toThrow(/needs a value/);
-  expect(() => parseBuildArgs(['--ratio', '2'])).toThrow(/ratio/);
-  expect(() => parseBuildArgs(['--error', 'x'])).toThrow(/error/);
+  expect(() => parseBuildArgs(['--layer', 'skeleton', '--ratio', '2'])).toThrow(/--ratio must be a number in \(0, 1\], got "2"/);
+  expect(() => parseBuildArgs(['--layer', 'skeleton', '--error', 'x'])).toThrow(/--error must be a number/);
   expect(() => parseBuildArgs(['--out-suffix', '/../x'])).toThrow(/out-suffix/);
   expect(glbPath('-mobile')).toMatch(/packages\/human-body\/assets\/male\/skeleton-mobile\.glb$/);
+});
+
+test('CLI: --ratio and --error need --layer, whose settings they override for the run', async () => {
+  expect(() => parseBuildArgs(['--ratio', '0.1'])).toThrow(/^--ratio needs --layer: it overrides that layer's LAYER_BUILD_SETTINGS for the run$/);
+  expect(() => parseBuildArgs(['--error', '0.004', '--out-suffix', '-mobile'])).toThrow(/^--error needs --layer/);
+  // build() checks the same before reading anything.
+  await expect(build({ outSuffix: '', ratio: 0.1 })).rejects.toThrow(/^--ratio needs --layer/);
+  await expect(build({ outSuffix: '', error: 0.1 })).rejects.toThrow(/^--error needs --layer/);
+  await expect(build({ outSuffix: '', layer: 'skin' })).rejects.toThrow(/^--layer must be one of skeleton, got "skin"$/);
+});
+
+test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002 and the skin locks its borders', () => {
+  expect(Object.keys(LAYER_BUILD_SETTINGS)).toEqual([...ALL_LAYERS]);
+  expect(LAYER_BUILD_SETTINGS.skeleton).toEqual({ ratio: 0.15, error: 0.002, lockBorder: false });
+  expect(LAYER_BUILD_SETTINGS.skin.lockBorder).toBe(true);
+  for (const s of Object.values(LAYER_BUILD_SETTINGS)) {
+    expect(s.ratio).toBeGreaterThan(0);
+    expect(s.ratio).toBeLessThanOrEqual(1);
+    expect(s.error).toBeGreaterThan(0);
+    expect(s.error).toBeLessThanOrEqual(1);
+  }
 });
 
 // Reads only committed files, so it runs without the download cache (CI included): a change in the
@@ -255,7 +283,7 @@ const sameOutputs = (a: ReturnType<typeof outputs>, b: ReturnType<typeof outputs
 
 test.skipIf(!hasCache)('a GLB over its layer budget fails the build and writes nothing', async () => {
   const before = outputs();
-  await expect(build({ ratio: 0.15, error: 0.002, outSuffix: '', budgetOverride: { skeleton: 1000 } })).rejects.toThrow(
+  await expect(build({ outSuffix: '', budgetOverride: { skeleton: 1000 } })).rejects.toThrow(
     /over the 1000-byte budget/,
   );
   expect(sameOutputs(before, outputs())).toBe(true);
@@ -263,7 +291,7 @@ test.skipIf(!hasCache)('a GLB over its layer budget fails the build and writes n
 
 test.skipIf(!hasCache)('a catalog over its gzip budget fails the build, tells the user to decide, and writes nothing', async () => {
   const before = outputs();
-  const run = build({ ratio: 0.15, error: 0.002, outSuffix: '', catalogBudgetOverride: 1000 });
+  const run = build({ outSuffix: '', catalogBudgetOverride: 1000 });
   await expect(run).rejects.toThrow(/over the 1000-byte budget.*user must decide/);
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
@@ -282,13 +310,13 @@ test.skipIf(!hasCache)('a stale override of a generated layer fails the build an
   };
   const before = outputs();
   await expect(
-    build({ ratio: 0.15, error: 0.002, outSuffix: '', rulesOverride: { skin: toy }, curationDirOverride: dir }),
+    build({ outSuffix: '', rulesOverride: { skin: toy }, curationDirOverride: dir }),
   ).rejects.toThrow(/override on FMA99999 matches nothing/);
   expect(sameOutputs(before, outputs())).toBe(true);
 
   // A leftover list of a layer with no rules fails too.
   writeFileSync(join(dir, 'muscles-parts.csv'), 'x\n');
-  await expect(build({ ratio: 0.15, error: 0.002, outSuffix: '', curationDirOverride: dir })).rejects.toThrow(
+  await expect(build({ outSuffix: '', curationDirOverride: dir })).rejects.toThrow(
     /curation\/muscles-parts\.csv belongs to muscles, which has no rules/,
   );
   expect(sameOutputs(before, outputs())).toBe(true);
@@ -303,3 +331,202 @@ test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one
   expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, got ""/);
   expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
 });
+
+// ---------------------------------------------------------------- generated layers: split pieces and variant entries
+
+/** Synthetic: `n` separate triangles, named after `name` so a test can tell meshes and pieces apart. */
+function triangles(name: string, n: number): ObjMesh {
+  const positions = new Float32Array(n * 9);
+  for (let t = 0; t < n; t++) positions.set([t, 0, 0, t + 0.5, 0, 0, t, 0.5, 0], t * 9);
+  const normals = new Float32Array(n * 9).map((_, i) => (i % 3 === 2 ? 1 : 0));
+  return { fileId: name, conceptId: name, name, positions, normals, indices: Uint32Array.from({ length: n * 3 }, (_, i) => i) };
+}
+const layerRow = (id: string, maleMeshIds: string[]): LayerPartRow => ({
+  id, name: id, kind: 'skin', side: 'midline', region: 'Pelvis', groupId: 'FMA7163', maleMeshIds, sensitive: false,
+});
+const noSkeleton: SplitContext = { skeletonMesh: (id) => { throw new Error(`unexpected skeletonMesh(${id})`); } };
+const meshNames = (parts: LayerPart[]) => parts.map((p) => [p.id, p.meshes.map((m) => m.name)]);
+
+test('splitLayerParts: a shared mesh is cut once, each part gets its piece, and variant entries come last', () => {
+  // Synthetic: FJ1 is shared by FMA1 and FMA2; FJ5 and FJ7 belong to one part each; FMA4 has no mesh.
+  const meshes = new Map(['FJ1', 'FJ5', 'FJ7'].map((id) => [id, triangles(id, 4)]));
+  const calls: string[] = [];
+  const split: LayerRules['split'] = (meshId, mesh, ctx) => {
+    calls.push(meshId);
+    expect(mesh).toBe(meshes.get(meshId));
+    expect(ctx).toBe(noSkeleton);
+    return new Map([
+      ['FMA2~neutral', triangles(`${meshId}/FMA2~neutral`, 1)],
+      ['FMA1', triangles(`${meshId}/FMA1`, 2)],
+      ['FMA2', triangles(`${meshId}/FMA2`, 2)],
+    ]);
+  };
+  const rows = [layerRow('FMA1', ['FJ1', 'FJ5']), layerRow('FMA2', ['FJ1']), layerRow('FMA3', ['FJ7']), layerRow('FMA4', [])];
+  expect(meshNames(splitLayerParts(rows, meshes, split, noSkeleton))).toEqual([
+    ['FMA1', ['FJ1/FMA1', 'FJ5']],
+    ['FMA2', ['FJ1/FMA2']],
+    ['FMA3', ['FJ7']],
+    ['FMA2~neutral', ['FJ1/FMA2~neutral']],
+  ]);
+  expect(calls).toEqual(['FJ1']);
+  // Without shared meshes, split is never called and parts keep their whole meshes.
+  expect(meshNames(splitLayerParts([layerRow('FMA3', ['FJ7'])], meshes, undefined, noSkeleton))).toEqual([['FMA3', ['FJ7']]]);
+});
+
+test('splitLayerParts: an unknown piece key, a part left empty, or a shared mesh without split fail', () => {
+  const meshes = new Map([['FJ1', triangles('FJ1', 4)]]);
+  const rows = [layerRow('FMA1', ['FJ1']), layerRow('FMA2', ['FJ1'])];
+  const returning = (pieces: [string, ObjMesh][]): LayerRules['split'] => () => new Map(pieces);
+  const piece = triangles('piece', 1);
+  expect(() => splitLayerParts(rows, meshes, returning([['FMA1', piece], ['FMA2', piece], ['FMA9', piece]]), noSkeleton)).toThrow(
+    /^FJ1: split returned "FMA9", which is neither a part sharing the mesh \(FMA1, FMA2\) nor the ~neutral variant of one$/,
+  );
+  expect(() => splitLayerParts(rows, meshes, returning([['FMA1', piece], ['FMA2', piece], ['FMA9~neutral', piece]]), noSkeleton)).toThrow(
+    /split returned "FMA9~neutral"/,
+  );
+  expect(() => splitLayerParts(rows, meshes, returning([['FMA1', piece]]), noSkeleton)).toThrow(/^FJ1: split left FMA2 empty$/);
+  expect(() => splitLayerParts(rows, meshes, returning([['FMA1', piece], ['FMA2', triangles('empty', 0)]]), noSkeleton)).toThrow(
+    /^FJ1: split left FMA2 empty$/,
+  );
+  expect(() => splitLayerParts(rows, meshes, returning([['FMA1', piece], ['FMA2', piece], ['FMA1~neutral', triangles('empty', 0)]]), noSkeleton)).toThrow(
+    /^FJ1: split left FMA1~neutral empty$/,
+  );
+  expect(() => splitLayerParts(rows, meshes, undefined, noSkeleton)).toThrow(/^mesh FJ1 is in parts FMA1, FMA2, but the rules define no split$/);
+});
+
+// Real data, synthetic toy rules: the whole-body skin FJ2810 shared by two parts, cut at the hyoid's height.
+const HYOID = 'FMA52749';
+/** The triangles of `mesh` that `keep` accepts (by triangle index), with only the vertices they use. */
+function subMesh(mesh: ObjMesh, name: string, keep: (t: number) => boolean): ObjMesh {
+  const remap = new Map<number, number>();
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let t = 0; t < mesh.indices.length / 3; t++) {
+    if (!keep(t)) continue;
+    for (let c = 0; c < 3; c++) {
+      const v = mesh.indices[t * 3 + c]!;
+      if (!remap.has(v)) {
+        remap.set(v, positions.length / 3);
+        positions.push(...mesh.positions.subarray(v * 3, v * 3 + 3));
+        normals.push(...mesh.normals.subarray(v * 3, v * 3 + 3));
+      }
+      indices.push(remap.get(v)!);
+    }
+  }
+  return { ...mesh, name, positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices) };
+}
+interface ToySkinOptions { badKey?: string; dropLower?: boolean; excluded?: Exclusion[] }
+function toySkin(o: ToySkinOptions = {}): { rules: LayerRules; seen: { hyoid?: ObjMesh; cutY?: number } } {
+  const seen: { hyoid?: ObjMesh; cutY?: number } = {};
+  const rules: LayerRules = {
+    layer: 'skin',
+    propose: () => ({
+      groups: [{ id: 'FMA7163', name: 'Skin', parentId: null }],
+      parts: [
+        { id: 'FMA12166', name: 'Toy upper skin', kind: 'skin', side: 'midline', region: 'Head', groupId: 'FMA7163', maleMeshIds: ['FJ2810'], sensitive: false },
+        { id: 'FMA22984', name: 'Toy lower skin', kind: 'skin', side: 'midline', region: 'Pelvis', groupId: 'FMA7163', maleMeshIds: ['FJ2810'], sensitive: true },
+      ],
+      excluded: o.excluded ?? [{ meshId: 'FJ2813', reason: 'toy exclusion' }],
+    }),
+    split(meshId, mesh, ctx) {
+      const hyoid = ctx.skeletonMesh(HYOID);
+      let sum = 0;
+      for (let i = 1; i < hyoid.positions.length; i += 3) sum += hyoid.positions[i]!;
+      const cutY = sum / (hyoid.positions.length / 3);
+      Object.assign(seen, { hyoid, cutY });
+      /** The height of triangle `t`'s centroid. */
+      const y = (t: number) => [0, 1, 2].reduce((n, c) => n + mesh.positions[mesh.indices[t * 3 + c]! * 3 + 1]!, 0) / 3;
+      const pieces = new Map<string, ObjMesh>([
+        ['FMA12166', subMesh(mesh, `${meshId} upper`, (t) => y(t) >= cutY)],
+        ['FMA22984~neutral', subMesh(mesh, `${meshId} neutral`, (t) => y(t) < cutY && y(t) > cutY - 0.3)],
+      ]);
+      if (!o.dropLower) pieces.set('FMA22984', subMesh(mesh, `${meshId} lower`, (t) => y(t) < cutY));
+      if (o.badKey) pieces.set(o.badKey, subMesh(mesh, 'bad', (t) => t < 10));
+      return pieces;
+    },
+  };
+  return { rules, seen };
+}
+/** A fresh curation dir holding the toy skin lists, as `pnpm pipeline:generate skin` would write them. */
+function toyCurationDir(rules: LayerRules): string {
+  const dir = mkdtempSync(join(tmpdir(), 'curation-'));
+  writeLayerCsvs('skin', formatLayerCsvs('skin', rules.propose([], {})), dir);
+  return dir;
+}
+
+test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a variant entry last, its catalog and report section', async () => {
+  const { rules, seen } = toySkin();
+  const before = outputs();
+  const { report, files } = await prepareBuild({
+    outSuffix: '', layersOverride: ['skeleton', 'skin'], rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules),
+  });
+  const file = (path: string) => files.find((f) => f.path === path)?.data;
+  expect(files.map((f) => f.path)).toEqual([
+    glbPath('', 'skeleton'), glbPath('', 'skin'), join(dataDir, 'skeleton.ts'), join(dataDir, 'skin.ts'), join(dataDir, 'index.ts'), REPORT_PATH,
+  ]);
+  // prepareBuild writes nothing, and the skeleton comes out exactly as committed.
+  expect(sameOutputs(before, outputs())).toBe(true);
+  expect(existsSync(glbPath('', 'skin'))).toBe(false);
+  expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glb)).toBe(true);
+  expect(file(join(dataDir, 'skeleton.ts'))).toBe(before.data['skeleton.ts']!.toString('utf8'));
+  expect(file(join(dataDir, 'index.ts'))).toBe(formatDataIndex(['skeleton', 'skin']));
+  expect(file(REPORT_PATH)).toBe(`${JSON.stringify(report, null, 2)}\n`);
+
+  // The GLB: one piece per part, the neutral piece as its own entry after the real parts.
+  const glb = await inspectLayerGlb(file(glbPath('', 'skin')) as Uint8Array);
+  expect(glb.layer).toBe('skin');
+  expect(glb.parts.map((p) => p.id)).toEqual(['FMA12166', 'FMA22984', 'FMA22984~neutral']);
+  const offsetY = report.placement.offset[1];
+  expect(glb.parts[0]!.box.min[1]).toBeGreaterThan(seen.cutY! + offsetY - 0.05);
+  expect(glb.parts[1]!.box.max[1]).toBeLessThan(seen.cutY! + offsetY + 0.05);
+
+  // The catalog: the parts, never the variant; the sensitive flag; one model entry.
+  const catalog = parseCatalogModule(file(join(dataDir, 'skin.ts')) as string);
+  expect(catalog.parts.map((p) => [p.id, p.system, p.sensitive, p.models.male?.sourceIds])).toEqual([
+    ['FMA12166', 'skin', undefined, ['FJ2810']],
+    ['FMA22984', 'skin', true, ['FJ2810']],
+  ]);
+  expect(catalog.models).toEqual([{ sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(JSON.stringify(catalog)).not.toContain('~neutral');
+
+  // The report: a generation section for the ruled layer only; the shared mesh counted once.
+  const skin = report.layers.skin!;
+  expect(skin.generation).toEqual({ excluded: [{ meshId: 'FJ2813', reason: 'toy exclusion' }], overrides: [] });
+  expect(report.layers.skeleton).not.toHaveProperty('generation');
+  expect(skin).toMatchObject({ parts: 2, groups: 1, partsWithMaleModel: 2, maleMeshes: 1, glbBudgetBytes: 2_000_000, missingMale: [] });
+  expect(skin.simplification).toMatchObject({ ratio: LAYER_BUILD_SETTINGS.skin.ratio, error: LAYER_BUILD_SETTINGS.skin.error });
+  expect(skin.simplification.largestParts.map((p) => p.name).sort()).toEqual(['Toy lower skin', 'Toy lower skin (neutral)', 'Toy upper skin']);
+  expect(report.assignment).toMatchObject({ claimed: { skeleton: 270, skin: 1 }, doubleAssigned: [] });
+  expect(report.catalog.modules['skin.ts']!.gzipBytes).toBeGreaterThan(0);
+
+  // SplitContext.skeletonMesh: the hyoid's source meshes in glTF space before the offset (plus the offset, they
+  // sit where the committed skeleton GLB has the hyoid).
+  const committed = (await inspectLayerGlb(before.glb)).parts.find((p) => p.id === HYOID)!;
+  const ys = Array.from({ length: seen.hyoid!.positions.length / 3 }, (_, i) => seen.hyoid!.positions[i * 3 + 1]!);
+  expect(Math.min(...ys) + offsetY).toBeCloseTo(committed.box.min[1], 2);
+  expect(Math.max(...ys) + offsetY).toBeCloseTo(committed.box.max[1], 2);
+}, 240_000);
+
+test.skipIf(!hasCache)('a split returning an unknown key or leaving a part empty fails the build and writes nothing', async () => {
+  const before = outputs();
+  for (const [o, message] of [
+    [{ badKey: 'FMA99999' }, /^FJ2810: split returned "FMA99999", which is neither a part sharing the mesh \(FMA12166, FMA22984\)/],
+    [{ dropLower: true }, /^FJ2810: split left FMA22984 empty$/],
+  ] as [ToySkinOptions, RegExp][]) {
+    const { rules } = toySkin(o);
+    const run = build({ outSuffix: '', layer: 'skin', layersOverride: ['skeleton', 'skin'], rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) });
+    await expect(run).rejects.toThrow(message);
+    expect(sameOutputs(before, outputs())).toBe(true);
+  }
+}, 240_000);
+
+test.skipIf(!hasCache)('a mesh claimed by one layer and excluded by another fails the build and writes nothing', async () => {
+  // The toy skin excludes FJ3201, the skeleton's hyoid.
+  const { rules } = toySkin({ excluded: [{ meshId: 'FJ3201', reason: 'toy: a skeleton mesh' }] });
+  const before = outputs();
+  await expect(build({ outSuffix: '', rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) })).rejects.toThrow(
+    /layer generation has 1 error\(s\):\n {2}mesh FJ3201 is claimed by skeleton and excluded by skin$/,
+  );
+  expect(sameOutputs(before, outputs())).toBe(true);
+}, 240_000);

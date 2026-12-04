@@ -104,7 +104,15 @@ export function generate(input: GenerateInput): Generation {
     for (const id of [...proposal.parts.flatMap((p) => p.maleMeshIds), ...proposal.excluded.map((e) => e.meshId)]) {
       if (!given.has(id)) throw new Error(`${layer} rules claim ${id}, which is not a source mesh or is a dropped duplicate`);
     }
-    claims[layer] = proposal.parts.flatMap((p) => p.maleMeshIds);
+    // A mesh several parts share is cut into pieces by the rules' split, and counts as one claim.
+    const holders = new Map<string, string[]>();
+    for (const p of proposal.parts) for (const id of p.maleMeshIds) holders.set(id, [...(holders.get(id) ?? []), p.id]);
+    for (const [id, parts] of holders) {
+      if (parts.length > 1 && !rules.split) {
+        throw new Error(`${layer}: mesh ${id} is in parts ${parts.join(', ')}, but the ${layer} rules define no split`);
+      }
+    }
+    claims[layer] = [...holders.keys()];
     excluded.push(...proposal.excluded.map((e) => ({ ...e, layer })));
     layers[layer] = { proposal, overrides, used: overrides.length - unused.length, unused, csvs: formatLayerCsvs(layer, proposal) };
   }
@@ -216,7 +224,7 @@ export async function runGenerate(argv: string[]): Promise<void> {
   writeLayerCsvs(layer, generated.csvs, CURATION_DIR);
 
   const { proposal } = generated;
-  const meshes = proposal.parts.reduce((n, p) => n + p.maleMeshIds.length, 0);
+  const meshes = new Set(proposal.parts.flatMap((p) => p.maleMeshIds)).size;
   console.log(
     `${layer}: ${proposal.parts.length} parts, ${proposal.groups.length} groups, ${meshes} meshes, ` +
       `${proposal.excluded.length} excluded, ${generated.used} overrides used`,

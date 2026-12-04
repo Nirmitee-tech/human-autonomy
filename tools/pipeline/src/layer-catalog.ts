@@ -1,0 +1,94 @@
+// The catalog data of a layer (spec §9.2, §9.3): parts and groups with their FMA lineage, text, and the layer's
+// one model entry. The skeleton's comes from its hand-curated CSVs (build.ts assembleCatalog), a generated
+// layer's from its proposal; both go through assembleSystemCatalog.
+import type { BodyGroup, BodyPart, CatalogData } from '../../../packages/human-body/src/core/types.js';
+import type { GroupRow } from './curation.js';
+import type { LayerId } from './layer-glb.js';
+import { NEUTRAL_SUFFIX, type GeneratedLayerId, type Proposal } from './layer-rules.js';
+
+export interface PartText {
+  description?: string;
+  synonyms: string[];
+}
+
+/** What a catalog part needs from a curation or proposal row. */
+export interface CatalogPartRow {
+  id: string;
+  name: string;
+  kind: BodyPart['kind'];
+  side: BodyPart['side'];
+  region: string;
+  groupId: string;
+  maleMeshIds: string[];
+  sensitive?: boolean;
+}
+
+const MALE_MODEL = { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0' } as const;
+
+/**
+ * Builds a layer's catalog: each part's path is its group lineage, each group lists its child groups then its
+ * parts, and parts with meshes get a male BodyParts3D model. `textOf` supplies descriptions and synonyms per part.
+ */
+export function assembleSystemCatalog(
+  system: LayerId,
+  rows: CatalogPartRow[],
+  groupRows: GroupRow[],
+  textOf: (id: string) => PartText,
+): CatalogData {
+  const parentOf = new Map(groupRows.map((g) => [g.id, g.parentId]));
+  /** Group IDs from the root down to `id`, inclusive. */
+  const lineage = (id: string): string[] => {
+    const chain: string[] = [];
+    for (let cur: string | null = id; cur !== null; cur = parentOf.get(cur) ?? null) {
+      if (!parentOf.has(cur)) throw new Error(`unknown group ${cur}`);
+      if (chain.includes(cur)) throw new Error(`group cycle at ${cur}`);
+      chain.push(cur);
+    }
+    return chain.reverse();
+  };
+
+  const parts = rows.map((p): BodyPart => {
+    const { description, synonyms } = textOf(p.id);
+    return {
+      id: p.id,
+      name: p.name,
+      system,
+      kind: p.kind,
+      side: p.side,
+      region: p.region,
+      path: lineage(p.groupId),
+      ...(p.sensitive ? { sensitive: true as const } : {}),
+      models: p.maleMeshIds.length > 0 ? { male: { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] } } : {},
+      ...(description ? { description } : {}),
+      ...(synonyms.length > 0 ? { synonyms: [...synonyms] } : {}),
+    };
+  });
+
+  const groups = groupRows.map(
+    (g): BodyGroup => ({
+      id: g.id,
+      name: g.name,
+      system,
+      path: g.parentId === null ? [] : lineage(g.parentId),
+      childIds: [...groupRows.filter((x) => x.parentId === g.id).map((x) => x.id), ...rows.filter((p) => p.groupId === g.id).map((p) => p.id)],
+    }),
+  );
+
+  return {
+    version: 1,
+    parts,
+    groups,
+    models: [{ sex: 'male', system, file: `male/${system}.glb`, ages: [1, 100], representsAge: 30 }],
+  };
+}
+
+/**
+ * The catalog of a generated layer, from its proposal (after overrides). Variant pieces (`<partId>~neutral`) are
+ * GLB table entries only: the catalog lists the part they stand in for.
+ */
+export function assembleLayerCatalog(layer: GeneratedLayerId, p: Proposal, textOf: (id: string) => PartText): CatalogData {
+  for (const part of p.parts) {
+    if (part.id.endsWith(NEUTRAL_SUFFIX)) throw new Error(`${part.id}: a ${NEUTRAL_SUFFIX} variant is a piece of a split mesh, not a part`);
+  }
+  return assembleSystemCatalog(layer, p.parts, p.groups, textOf);
+}

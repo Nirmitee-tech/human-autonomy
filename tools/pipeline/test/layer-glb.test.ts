@@ -237,3 +237,155 @@ test('buildLayerGlb: simplifies each part towards the ratio within the error bou
   expect(info.parts[0]!.triangles).toBeGreaterThan(0);
   expect(info.parts[0]!.triangles).toBeLessThanOrEqual(Math.floor(0.22 * 49 * 49 * 2));
 });
+
+// ---------------------------------------------------------------- Plan B: split parts, uint16 boundary, lockBorder, variants, box check
+
+/** Dequantised world positions of every triangle corner per part index: `[x, y, z]` rounded to `digits` decimals. */
+async function trianglesByPart(bytes: Uint8Array, digits = 3): Promise<Map<number, string[]>> {
+  const node = (await io().readBinary(bytes)).getRoot().listNodes()[0]!;
+  const m = node.getWorldMatrix();
+  const out = new Map<number, string[]>();
+  const el = [0, 0, 0];
+  for (const prim of node.getMesh()!.listPrimitives()) {
+    const position = prim.getAttribute('POSITION')!;
+    const part = prim.getAttribute('_PART')!;
+    const index = prim.getIndices()!.getArray()!;
+    const corner = (v: number) => {
+      position.getElement(v, el);
+      return [0, 1, 2].map((a) => fixed(m[a]! * el[0]! + m[a + 4]! * el[1]! + m[a + 8]! * el[2]! + m[a + 12]!, digits)).join(',');
+    };
+    for (let t = 0; t < index.length; t += 3) {
+      const p = part.getScalar(index[t]!);
+      out.set(p, [...(out.get(p) ?? []), triangleKey([corner(index[t]!), corner(index[t + 1]!), corner(index[t + 2]!)])]);
+    }
+  }
+  return out;
+}
+/** `v` rounded to `digits` decimals, with -0 written as 0. */
+const fixed = (v: number, digits: number) => (Math.round(v * 10 ** digits) / 10 ** digits + 0).toFixed(digits);
+/** A triangle's corners, rotated to start at the smallest (winding kept). */
+function triangleKey(c: string[]): string {
+  const s = c.indexOf([...c].sort()[0]!);
+  return [c[s], c[(s + 1) % 3], c[(s + 2) % 3]].join(' | ');
+}
+function sourceTriangles(part: LayerPart, digits = 3): string[] {
+  const out: string[] = [];
+  for (const mesh of part.meshes) {
+    const corner = (v: number) => [0, 1, 2].map((a) => fixed(mesh.positions[v * 3 + a]!, digits)).join(',');
+    for (let t = 0; t < mesh.indices.length; t += 3) out.push(triangleKey([corner(mesh.indices[t]!), corner(mesh.indices[t + 1]!), corner(mesh.indices[t + 2]!)]));
+  }
+  return out;
+}
+
+test('buildLayerGlb: a part split across chunks keeps exactly its source triangles (corner positions and winding)', async () => {
+  // Synthetic: the 300 × 220 grid (66,000 vertices) on its own is split across two chunks; at ratio 1 nothing is simplified.
+  const g = grid('FMA2', 300, 220);
+  const bytes = await buildLayerGlb([cube('FMA1', [0, 0, -1]), g], base);
+  expect((await chunksOf(bytes)).length).toBe(2);
+  const got = (await trianglesByPart(bytes)).get(1)!.sort();
+  expect(got).toHaveLength(130_962);
+  expect(got).toEqual(sourceTriangles(g).sort());
+}, 60_000);
+
+test('buildLayerGlb: 65,535 vertices fit one uint16 chunk, 65,536 need two', async () => {
+  // Synthetic: whole parts (21,844 separate triangles = 65,532 vertices, plus a 3- or 4-vertex part) and one grid part.
+  const quad = (id: string): LayerPart => {
+    const g = grid(id, 2, 2);
+    g.meshes[0]!.positions = g.meshes[0]!.positions.map((v, i) => (i % 3 === 2 ? 3 : v));
+    return g;
+  };
+  const tri = scatter('FMA2', 1);
+  tri.meshes[0]!.positions = tri.meshes[0]!.positions.map((v, i) => (i % 3 === 2 ? 4 : v));
+  const whole65535 = await chunksOf(await buildLayerGlb([scatter('FMA1', 21_844), tri], base));
+  expect(whole65535.map((c) => c.vertices)).toEqual([65_535]);
+  const whole65536 = await chunksOf(await buildLayerGlb([scatter('FMA1', 21_844), quad('FMA2')], base));
+  expect(whole65536.map((c) => c.vertices)).toEqual([65_532, 4]);
+  // One part: 255 × 257 = 65,535 vertices stays whole; 256 × 256 = 65,536 is split by triangles.
+  expect((await chunksOf(await buildLayerGlb([grid('FMA1', 255, 257)], base))).map((c) => c.vertices)).toEqual([65_535]);
+  const split = await chunksOf(await buildLayerGlb([grid('FMA1', 256, 256)], base));
+  expect(split).toHaveLength(2);
+  for (const c of [...whole65535, ...whole65536, ...split]) {
+    expect(c.vertices).toBeLessThanOrEqual(65_535);
+    expect(c.indexType).toBe(Accessor.ComponentType.UNSIGNED_SHORT);
+  }
+}, 60_000);
+
+/** Synthetic fixture: a curved n×n grid over x in [x0, x0 + 0.1], y in [0, 0.1]; neighbours at x0 ± 0.1 share a border. */
+function surface(id: string, x0: number, n = 41): LayerPart {
+  const positions = new Float32Array(n * n * 3);
+  const normals = new Float32Array(n * n * 3);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const x = x0 + (c / (n - 1)) * 0.1;
+      const y = (r / (n - 1)) * 0.1;
+      positions.set([x, y, 0.01 * Math.sin(37 * x + 11 * y) + 0.004 * Math.cos(53 * y - 5 * x)], (r * n + c) * 3);
+      normals.set([0, 0, 1], (r * n + c) * 3);
+    }
+  }
+  const idx: number[] = [];
+  for (let r = 0; r < n - 1; r++) {
+    for (let c = 0; c < n - 1; c++) {
+      const v = r * n + c;
+      idx.push(v, v + 1, v + n, v + 1, v + n + 1, v + n);
+    }
+  }
+  return { id, meshes: [{ fileId: id, conceptId: id, name: id, positions, normals, indices: new Uint32Array(idx) }] };
+}
+
+/** The positions of each part's vertices on the plane x = 0.1 (the shared border), as sorted strings. */
+async function borderVertices(bytes: Uint8Array): Promise<string[][]> {
+  const node = (await io().readBinary(bytes)).getRoot().listNodes()[0]!;
+  const m = node.getWorldMatrix();
+  const sets = [new Set<string>(), new Set<string>()];
+  const el = [0, 0, 0];
+  for (const prim of node.getMesh()!.listPrimitives()) {
+    const position = prim.getAttribute('POSITION')!;
+    const part = prim.getAttribute('_PART')!;
+    for (let i = 0; i < position.getCount(); i++) {
+      position.getElement(i, el);
+      const w = [0, 1, 2].map((a) => m[a]! * el[0]! + m[a + 4]! * el[1]! + m[a + 8]! * el[2]! + m[a + 12]!);
+      if (Math.abs(w[0]! - 0.1) < 1e-4) sets[part.getScalar(i)]!.add(w.map((v) => v.toFixed(6)).join(','));
+    }
+  }
+  return sets.map((s) => [...s].sort());
+}
+
+test('buildLayerGlb: lockBorder keeps the border two adjacent parts share identical through simplification', async () => {
+  // Synthetic: two curved surfaces that meet edge to edge at x = 0.1 (41 shared border vertices).
+  const parts = [surface('FMA1', 0), surface('FMA2', 0.1)];
+  const opts = { ...base, ratio: 0.1, error: 0.01 };
+  const [lockedA, lockedB] = await borderVertices(await buildLayerGlb(parts, { ...opts, lockBorder: true }));
+  expect(lockedA).toHaveLength(41);
+  expect(lockedA).toEqual(lockedB);
+  const [freeA, freeB] = await borderVertices(await buildLayerGlb(parts, { ...opts, lockBorder: false }));
+  expect(freeA).not.toEqual(freeB);
+  // The default is not to lock (the skeleton's bones are closed surfaces).
+  expect(await buildLayerGlb(parts, opts)).toEqual(await buildLayerGlb(parts, { ...opts, lockBorder: false }));
+});
+
+test('buildLayerGlb: variant entries (`<id>~neutral`) go after every real part in the table', async () => {
+  const bytes = await buildLayerGlb([cube('FMA2~neutral', [2, 0, 0]), cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base);
+  const info = await inspectLayerGlb(bytes);
+  expect(info.parts.map((p) => p.id)).toEqual(['FMA1', 'FMA2', 'FMA2~neutral']);
+  // The box and the _PART values follow the entry, not the input position.
+  expect(info.parts[2]!.box.min[0]).toBeCloseTo(2, 3);
+  expect(info.parts.map((p) => p.triangles)).toEqual([12, 12, 12]);
+  await expect(buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA3~neutral', [1, 0, 0])], base)).rejects.toThrow(
+    /FMA3~neutral: a variant of FMA3, which is not a part of this layer/,
+  );
+});
+
+test('inspectLayerGlb: a table box more than 1 mm from the geometry is an error', async () => {
+  const doc = await io().readBinary(await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base));
+  const node = doc.getRoot().listNodes()[0]!;
+  const extras = node.getExtras() as { humanBody: { parts: string[]; boxes: number[][] } };
+  const withBox = (i: number, delta: number) => {
+    const boxes = extras.humanBody.boxes.map((b) => [...b]);
+    boxes[1]![i]! += delta;
+    node.setExtras({ humanBody: { ...extras.humanBody, boxes } });
+    return io().writeBinary(doc);
+  };
+  await expect(inspectLayerGlb(await withBox(4, 0.0005))).resolves.toBeDefined();
+  await expect(inspectLayerGlb(await withBox(4, 0.002))).rejects.toThrow(/^FMA2: table box differs from geometry by > 0\.001 m$/);
+  await expect(inspectLayerGlb(await withBox(0, -0.002))).rejects.toThrow(/^FMA2: table box differs from geometry by > 0\.001 m$/);
+});

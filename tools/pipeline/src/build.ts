@@ -2,18 +2,29 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import type { BodyGroup, BodyPart, CatalogData } from '../../../packages/human-body/src/core/types.js';
+import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
 import { placement, SKIN_MESH_ID, toYUpMeters, toYUpNormals, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
+import { assembleLayerCatalog, assembleSystemCatalog, type PartText } from './layer-catalog.js';
 import type { Override } from './layer-curation.js';
-import { GENERATED_LAYERS, type Exclusion, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
-import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
-import type { GlbBounds, Vec3 } from './glb.js';
+import {
+  LAYER_RULES,
+  NEUTRAL_SUFFIX,
+  type Exclusion,
+  type GeneratedLayerId,
+  type LayerPartRow,
+  type LayerRules,
+  type SplitContext,
+} from './layer-rules.js';
+import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary, type GeneratedLayer } from './generate.js';
+import { mergeMeshes, type GlbBounds, type Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
 import { parseObj, readMeshHeaders, type ObjMesh } from './obj.js';
 import { loadTextSources, resolveText } from './text.js';
+
+export type { PartText } from './layer-catalog.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGE_DIR = resolve(ROOT, '..', '..', 'packages', 'human-body');
@@ -37,22 +48,46 @@ export const GLB_BUDGET_BYTES: Record<LayerId, number> = {
 };
 /** All `src/data/*.ts` together, gzipped. The build fails above it: lazy descriptions would change the API. */
 export const CATALOG_GZIP_BUDGET_BYTES = 350_000;
-const MALE_MODEL = { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0' } as const;
+
+export interface LayerBuildSettings {
+  /** Target fraction of triangles to keep per part; most parts stop earlier, at the error bound. */
+  ratio: number;
+  /** Maximum simplification error, relative to each part's size. */
+  error: number;
+  /** Keep parts' open borders through simplification, so parts cut from one surface meet without cracks. */
+  lockBorder: boolean;
+}
+
+/**
+ * Simplification per layer (spec §9.6), tuned to the layer budgets. `--layer <id> --ratio … --error …` overrides
+ * one layer's ratio and error for a run.
+ */
+export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
+  // 0.15 (Phase 1: 0.22) keeps the chunked skeleton layer, with its per-vertex part index, inside the 5 MB budget;
+  // the 0.2% error bound is Phase 1's.
+  skeleton: { ratio: 0.15, error: 0.002, lockBorder: false },
+  // Not built yet: each layer's own task tunes its ratio and error to its budget. The skin's regions are cut from
+  // one surface, so they lock their borders to stay crack-free.
+  skin: { ratio: 0.15, error: 0.002, lockBorder: true },
+  muscles: { ratio: 0.15, error: 0.002, lockBorder: false },
+  organs: { ratio: 0.15, error: 0.002, lockBorder: false },
+  arteries: { ratio: 0.15, error: 0.002, lockBorder: false },
+  veins: { ratio: 0.15, error: 0.002, lockBorder: false },
+};
 
 // ---------------------------------------------------------------- arguments
 
 export interface BuildArgs {
-  /**
-   * Target fraction of triangles to keep per part; most parts stop earlier, at the error bound. 0.15 (Phase 1:
-   * 0.22) keeps the chunked skeleton layer, with its per-vertex part index, inside the 5 MB budget.
-   */
-  ratio: number;
-  /** Maximum simplification error, relative to each part's size. */
-  error: number;
-  /** Non-empty: write only `assets/male/skeleton<suffix>.glb` and a report section; leave the catalog alone. */
+  /** Only with `layer`: replaces that layer's ratio (LAYER_BUILD_SETTINGS) for this run. */
+  ratio?: number;
+  /** Only with `layer`: replaces that layer's error bound (LAYER_BUILD_SETTINGS) for this run. */
+  error?: number;
+  /** Non-empty: write only `assets/male/<layer><suffix>.glb` and a report section per layer; leave the catalog alone. */
   outSuffix: string;
   /** Build only this layer (default: every layer in BUILT_LAYERS). */
   layer?: LayerId;
+  /** Test hook: replaces BUILT_LAYERS. */
+  layersOverride?: LayerId[];
   /** Test hook: replaces the GLB budget of the layers named. */
   budgetOverride?: Partial<Record<LayerId, number>>;
   /** Test hook: replaces CATALOG_GZIP_BUDGET_BYTES. */
@@ -68,7 +103,7 @@ export interface BuildArgs {
  * with "-" (as in `--out-suffix -mobile`). A leading `--` (from `pnpm run … -- …`) is ignored.
  */
 export function parseBuildArgs(argv: string[]): BuildArgs {
-  const values: Record<'ratio' | 'error' | 'out-suffix' | 'layer', string> = { ratio: '0.15', error: '0.002', 'out-suffix': '', layer: '' };
+  const values: Record<'ratio' | 'error' | 'out-suffix' | 'layer', string> = { ratio: '', error: '', 'out-suffix': '', layer: '' };
   const args = argv[0] === '--' ? argv.slice(1) : argv;
   const given = new Set<string>();
   for (let i = 0; i < args.length; i++) {
@@ -92,73 +127,26 @@ export function parseBuildArgs(argv: string[]): BuildArgs {
     throw new Error(`--out-suffix may only contain letters, digits, ".", "_" and "-", got "${outSuffix}"`);
   }
   const layer = values.layer;
-  if (given.has('layer') && !(BUILT_LAYERS as string[]).includes(layer)) {
-    throw new Error(`--layer must be one of ${BUILT_LAYERS.join(', ')}, got "${layer}"`);
-  }
+  if (given.has('layer')) checkBuiltLayer(layer, BUILT_LAYERS);
+  for (const name of ['ratio', 'error'] as const) if (given.has(name) && !given.has('layer')) throw new Error(needsLayer(name));
   return {
-    ratio: fraction('ratio', values.ratio),
-    error: fraction('error', values.error),
     outSuffix,
     ...(layer !== '' ? { layer: layer as LayerId } : {}),
+    ...(given.has('ratio') ? { ratio: fraction('ratio', values.ratio) } : {}),
+    ...(given.has('error') ? { error: fraction('error', values.error) } : {}),
   };
+}
+
+const needsLayer = (flag: 'ratio' | 'error') => `--${flag} needs --layer: it overrides that layer's LAYER_BUILD_SETTINGS for the run`;
+function checkBuiltLayer(layer: string, built: LayerId[]): void {
+  if (!(built as string[]).includes(layer)) throw new Error(`--layer must be one of ${built.join(', ')}, got "${layer}"`);
 }
 
 // ---------------------------------------------------------------- catalog
 
-export interface PartText {
-  description?: string;
-  synonyms: string[];
-}
-
-/** Builds the package catalog from the curation; `textOf` supplies descriptions and synonyms per part. */
+/** Builds the skeleton's catalog from its curation; `textOf` supplies descriptions and synonyms per part. */
 export function assembleCatalog(c: Curation, textOf: (id: string) => PartText): CatalogData {
-  const parentOf = new Map(c.groups.map((g) => [g.id, g.parentId]));
-  /** Group IDs from the root down to `id`, inclusive. */
-  const lineage = (id: string): string[] => {
-    const chain: string[] = [];
-    for (let cur: string | null = id; cur !== null; cur = parentOf.get(cur) ?? null) {
-      if (!parentOf.has(cur)) throw new Error(`unknown group ${cur}`);
-      if (chain.includes(cur)) throw new Error(`group cycle at ${cur}`);
-      chain.push(cur);
-    }
-    return chain.reverse();
-  };
-
-  const parts = c.parts.map((p): BodyPart => {
-    const { description, synonyms } = textOf(p.id);
-    return {
-      id: p.id,
-      name: p.name,
-      system: 'skeleton',
-      kind: p.kind,
-      side: p.side,
-      region: p.region,
-      path: lineage(p.groupId),
-      models: p.maleMeshIds.length > 0 ? { male: { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] } } : {},
-      ...(description ? { description } : {}),
-      ...(synonyms.length > 0 ? { synonyms: [...synonyms] } : {}),
-    };
-  });
-
-  const groups = c.groups.map(
-    (g): BodyGroup => ({
-      id: g.id,
-      name: g.name,
-      system: 'skeleton',
-      path: g.parentId === null ? [] : lineage(g.parentId),
-      childIds: [
-        ...c.groups.filter((x) => x.parentId === g.id).map((x) => x.id),
-        ...c.parts.filter((p) => p.groupId === g.id).map((p) => p.id),
-      ],
-    }),
-  );
-
-  return {
-    version: 1,
-    parts,
-    groups,
-    models: [{ sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 }],
-  };
+  return assembleSystemCatalog('skeleton', c.parts, c.groups, textOf);
 }
 
 const CATALOG_HEADER = [
@@ -334,46 +322,170 @@ async function measureCatalog(pending: Map<string, string>, budget: number): Pro
   return { modules, totalGzipBytes, budgetGzipBytes: budget };
 }
 
-interface Shared {
-  curation: Curation;
-  warnings: number;
-  offset: Vec3;
-  skeletonParts: LayerPart[];
+// ---------------------------------------------------------------- generated layers
+
+/** The part a `<partId>~neutral` table entry stands in for; undefined for any other id. */
+const variantBase = (id: string): string | undefined => (id.endsWith(NEUTRAL_SUFFIX) ? id.slice(0, -NEUTRAL_SUFFIX.length) : undefined);
+
+/**
+ * The GLB parts of a generated layer: its parts with meshes, in `rows` order, then the variant entries
+ * (`<partId>~neutral`). A mesh several parts share is cut once by the rules' `split`: each sharing part gets its
+ * non-empty piece, and a `~neutral` piece becomes its own entry. `meshes` holds every mesh the rows list, in glTF
+ * space before the offset.
+ */
+export function splitLayerParts(
+  rows: LayerPartRow[],
+  meshes: Map<string, ObjMesh>,
+  split: LayerRules['split'],
+  ctx: SplitContext,
+): LayerPart[] {
+  const meshOf = (id: string): ObjMesh => {
+    const mesh = meshes.get(id);
+    if (!mesh) throw new Error(`mesh ${id} was not read`);
+    return mesh;
+  };
+  const holders = new Map<string, string[]>();
+  for (const r of rows) for (const id of new Set(r.maleMeshIds)) holders.set(id, [...(holders.get(id) ?? []), r.id]);
+
+  /** Shared mesh id → its pieces by key. */
+  const pieces = new Map<string, Map<string, ObjMesh>>();
+  for (const [meshId, ids] of holders) {
+    if (ids.length < 2) continue;
+    if (!split) throw new Error(`mesh ${meshId} is in parts ${ids.join(', ')}, but the rules define no split`);
+    const cut = split(meshId, meshOf(meshId), ctx);
+    for (const key of cut.keys()) {
+      if (!ids.includes(variantBase(key) ?? key)) {
+        throw new Error(
+          `${meshId}: split returned "${key}", which is neither a part sharing the mesh (${ids.join(', ')}) nor the ${NEUTRAL_SUFFIX} variant of one`,
+        );
+      }
+    }
+    for (const key of [...ids, ...[...cut.keys()].filter((k) => variantBase(k) !== undefined)]) {
+      if (!cut.get(key)?.indices.length) throw new Error(`${meshId}: split left ${key} empty`);
+    }
+    pieces.set(meshId, cut);
+  }
+
+  const parts: LayerPart[] = rows
+    .filter((r) => r.maleMeshIds.length > 0)
+    .map((r) => ({ id: r.id, meshes: [...new Set(r.maleMeshIds)].map((m) => pieces.get(m)?.get(r.id) ?? meshOf(m)) }));
+  const variants = new Map<string, ObjMesh[]>();
+  for (const r of rows) {
+    const id = `${r.id}${NEUTRAL_SUFFIX}`;
+    for (const m of new Set(r.maleMeshIds)) {
+      const piece = pieces.get(m)?.get(id);
+      if (piece) variants.set(id, [...(variants.get(id) ?? []), piece]);
+    }
+  }
+  return [...parts, ...[...variants].map(([id, ms]) => ({ id, meshes: ms }))];
+}
+
+/** `SplitContext` over the skeleton meshes the build has read (glTF space, before the offset); merged once per part. */
+function splitContext(curation: Curation, skeletonParts: LayerPart[]): SplitContext {
+  const parts = new Map(skeletonParts.map((p) => [p.id, p]));
+  const names = new Map(curation.parts.map((p) => [p.id, p.name]));
+  const merged = new Map<string, ObjMesh>();
+  return {
+    skeletonMesh(partId) {
+      const part = parts.get(partId);
+      if (!part) throw new Error(`skeletonMesh: ${partId} is not a modelled skeleton part`);
+      let mesh = merged.get(partId);
+      if (!mesh) {
+        const fileId = part.meshes.map((m) => m.fileId).join('+');
+        mesh = { fileId, conceptId: partId, name: names.get(partId)!, ...mergeMeshes(part.meshes, [0, 0, 0]) };
+        merged.set(partId, mesh);
+      }
+      return mesh;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- build
+
+/** What the build needs of one layer, whether hand-curated (the skeleton) or generated from rules. */
+interface LayerInput {
+  /** Every part of the layer, in catalog order. */
+  rows: { id: string; name: string; maleMeshIds: string[] }[];
+  /** The GLB part table: the parts with meshes, in `rows` order, then any variant entries. */
+  glbParts: LayerPart[];
+  catalog(textOf: (id: string) => PartText): CatalogData;
+  curationWarnings: number;
+  /** Generated layers only: what the rules excluded and the overrides applied. */
+  generation?: LayerReport['generation'];
+}
+
+function skeletonInput(curation: Curation, skeletonParts: LayerPart[], warnings: number): LayerInput {
+  return { rows: curation.parts, glbParts: skeletonParts, catalog: (textOf) => assembleCatalog(curation, textOf), curationWarnings: warnings };
+}
+
+/** A generated layer from its proposal (already regenerated and checked fresh): its meshes read and split. */
+async function generatedInput(
+  layer: GeneratedLayerId,
+  generated: GeneratedLayer | undefined,
+  rules: LayerRules | undefined,
+  objDir: string,
+  ctx: SplitContext,
+): Promise<LayerInput> {
+  if (!generated || !rules) throw new Error(`${layer} has no rules (LAYER_RULES): nothing to build`);
+  const { proposal } = generated;
+  const ids = [...new Set(proposal.parts.flatMap((p) => p.maleMeshIds))];
+  const read = await readPartMeshes(objDir, ids);
+  const meshes = new Map(ids.map((id, i) => [id, read[i]!]));
+  return {
+    rows: proposal.parts,
+    glbParts: splitLayerParts(proposal.parts, meshes, rules.split?.bind(rules), ctx),
+    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf),
+    curationWarnings: 0,
+    generation: { excluded: proposal.excluded, overrides: generated.overrides },
+  };
 }
 
 /** One layer: its GLB and report, and (for a full build) its catalog. Throws over the layer's budget, before anything is written. */
 async function buildLayer(
   layer: LayerId,
+  input: LayerInput,
   args: BuildArgs,
-  shared: Shared,
+  offset: Vec3,
   previous: LayerReport | undefined,
 ): Promise<{ report: LayerReport; glb: Uint8Array; catalog?: CatalogData }> {
-  if (layer !== 'skeleton') throw new Error(`no builder for layer ${layer}`);
-  const { curation, offset, skeletonParts: layerParts } = shared;
-  const modelled = curation.parts.filter((p) => p.maleMeshIds.length > 0);
-  const sourceTriangles = new Map(layerParts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
+  // --ratio and --error come with --layer, and override only that layer's settings.
+  const run: Pick<BuildArgs, 'ratio' | 'error'> = args.layer === layer ? args : {};
+  const settings: LayerBuildSettings = {
+    ...LAYER_BUILD_SETTINGS[layer],
+    ...(run.ratio !== undefined ? { ratio: run.ratio } : {}),
+    ...(run.error !== undefined ? { error: run.error } : {}),
+  };
+  const modelled = input.rows.filter((p) => p.maleMeshIds.length > 0);
+  const variants = input.glbParts.map((p) => p.id).filter((id) => variantBase(id) !== undefined);
+  const sourceTriangles = new Map(input.glbParts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
 
-  const glb = await buildLayerGlb(layerParts, { layer, ratio: args.ratio, error: args.error, offset });
+  const glb = await buildLayerGlb(input.glbParts, { layer, ...settings, offset });
   const budget = args.budgetOverride?.[layer] ?? GLB_BUDGET_BYTES[layer];
   if (glb.byteLength > budget) throw new Error(`${layer} GLB is ${glb.byteLength} bytes, over the ${budget}-byte budget`);
   const info = await inspectLayerGlb(glb);
-  if (info.parts.map((p) => p.id).join() !== modelled.map((p) => p.id).join()) throw new Error('GLB part table does not match the modelled parts');
+  if (info.parts.map((p) => p.id).join() !== [...modelled.map((p) => p.id), ...variants].join()) {
+    throw new Error('GLB part table does not match the modelled parts');
+  }
 
-  const nameOf = new Map(curation.parts.map((p) => [p.id, p.name]));
+  const nameOf = new Map(input.rows.map((p) => [p.id, p.name]));
+  const name = (id: string) => {
+    const base = variantBase(id);
+    return base === undefined ? nameOf.get(id)! : `${nameOf.get(base)!} (${NEUTRAL_SUFFIX.slice(1)})`;
+  };
   const perPart = info.parts.map((p) => ({
     id: p.id,
-    name: nameOf.get(p.id)!,
+    name: name(p.id),
     sourceTriangles: sourceTriangles.get(p.id)!,
     triangles: p.triangles,
   }));
   const totalSource = perPart.reduce((n, p) => n + p.sourceTriangles, 0);
   const simplification: SimplificationReport = {
-    ratio: args.ratio,
-    error: args.error,
+    ratio: settings.ratio,
+    error: settings.error,
     sourceTriangles: totalSource,
     triangles: info.triangles,
     kept: round(info.triangles / totalSource),
-    partsAboveRatio: perPart.filter((p) => p.triangles > Math.floor(args.ratio * p.sourceTriangles)).length,
+    partsAboveRatio: perPart.filter((p) => p.triangles > Math.floor(settings.ratio * p.sourceTriangles)).length,
     largestParts: [...perPart].sort((a, b) => b.triangles - a.triangles || a.id.localeCompare(b.id)).slice(0, 10),
   };
   const heightM = round(info.bounds.max[1] - info.bounds.min[1]);
@@ -402,15 +514,16 @@ async function buildLayer(
   }
 
   const sources = await loadTextSources();
-  const text = new Map(curation.parts.map((p) => [p.id, resolveText(p.id, sources)]));
-  const catalog = assembleCatalog(curation, (id) => text.get(id)!);
+  const text = new Map(input.rows.map((p) => [p.id, resolveText(p.id, sources)]));
+  const catalog = input.catalog((id) => text.get(id)!);
   const described = [...text.values()].filter((t) => t.description);
   const fromNcit = described.filter((t) => t.sources.includes('ncit')).length;
   const report: LayerReport = {
     parts: catalog.parts.length,
     groups: catalog.groups.length,
     partsWithMaleModel: modelled.length,
-    maleMeshes: modelled.reduce((n, p) => n + p.maleMeshIds.length, 0),
+    // Distinct meshes: a mesh several parts share (cut by split) counts once.
+    maleMeshes: new Set(modelled.flatMap((p) => p.maleMeshIds)).size,
     chunks: info.chunks.length,
     triangles: info.triangles,
     vertices: info.vertices,
@@ -418,18 +531,33 @@ async function buildLayer(
     glbBudgetBytes: GLB_BUDGET_BYTES[layer],
     heightM,
     bounds,
-    missingMale: curation.parts.filter((p) => p.maleMeshIds.length === 0).map((p) => p.id),
+    missingMale: input.rows.filter((p) => p.maleMeshIds.length === 0).map((p) => p.id),
     withoutDescription: catalog.parts.filter((p) => !p.description).map((p) => ({ id: p.id, name: p.name })),
     descriptionSources: { ncit: fromNcit, uberon: described.length - fromNcit, none: text.size - described.length },
-    curationWarnings: shared.warnings,
+    curationWarnings: input.curationWarnings,
     simplification,
     variants: previous?.variants ?? {},
+    ...(input.generation ? { generation: input.generation } : {}),
   };
   return { report, glb, catalog };
 }
 
-export async function build(args: BuildArgs): Promise<BuildReport> {
-  const layers = args.layer ? [args.layer] : BUILT_LAYERS;
+export interface PreparedBuild {
+  report: BuildReport;
+  /** Everything `build` writes, in order: the GLBs, the catalog modules, then the report. */
+  files: { path: string; data: string | Uint8Array }[];
+}
+
+/**
+ * Builds every layer and runs every gate in memory, writing nothing; `build` then writes the files. A generated
+ * layer is regenerated and checked fresh, its meshes read and split, its GLB built with its settings and its
+ * catalog assembled, before any budget is applied.
+ */
+export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
+  for (const flag of ['ratio', 'error'] as const) if (args[flag] !== undefined && !args.layer) throw new Error(needsLayer(flag));
+  const builtLayers = args.layersOverride ?? BUILT_LAYERS;
+  if (args.layer) checkBuiltLayer(args.layer, builtLayers);
+  const layers = args.layer ? [args.layer] : builtLayers;
   const objDir = await bp3dObjDir();
   const [meshHeaders, fma] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
   const curation = loadCuration(CURATION_DIR);
@@ -440,10 +568,9 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   console.log(`curation: ${curation.parts.length} parts, ${curation.groups.length} groups, ${check.warnings.length} warnings`);
 
   // The generated layers are regenerated in memory first: stale lists or overrides, and double assignments, fail here.
+  const rules = args.rulesOverride ?? LAYER_RULES;
   const generationDir = args.curationDirOverride ?? CURATION_DIR;
-  const generation = await generateFromSources({
-    objDir, meshHeaders, fma, skeleton: curation, curationDir: generationDir, ...(args.rulesOverride ? { rulesOverride: args.rulesOverride } : {}),
-  });
+  const generation = await generateFromSources({ objDir, meshHeaders, fma, skeleton: curation, curationDir: generationDir, rulesOverride: rules });
   const generationProblems = generationErrors(generation, generationDir);
   if (generationProblems.length > 0) {
     throw new Error(`layer generation has ${generationProblems.length} error(s):\n  ${generationProblems.join('\n  ')}`);
@@ -457,12 +584,11 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   const modelled = curation.parts.filter((p) => p.maleMeshIds.length > 0);
   const skeletonParts: LayerPart[] = [];
   for (const p of modelled) skeletonParts.push({ id: p.id, meshes: await readPartMeshes(objDir, p.maleMeshIds) });
-  // The skin is not drawn yet, but its soles are the lowest point of the body: it sets the floor for every layer.
+  // The skin's soles are the lowest point of the body: with the skeleton, it sets the floor for every layer.
   const [skin] = await readPartMeshes(objDir, [SKIN_MESH_ID]);
   const { offset } = placement([...skeletonParts.flatMap((p) => p.meshes.map((m) => boundsOf(m.positions))), boundsOf(skin!.positions)]);
   const placed: PlacementReport = { offset: offset.map((v) => round(v, 6)) as Vec3, floorMeshId: SKIN_MESH_ID };
   console.log(`meshes: ${skeletonParts.length} parts read; offset ${offset.map((v) => v.toFixed(4)).join(', ')} m (floor: ${SKIN_MESH_ID})`);
-  const shared: Shared = { curation, warnings: check.warnings.length, offset, skeletonParts };
 
   const previous = await readExistingReport();
   const variant = args.outSuffix !== '';
@@ -472,8 +598,15 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   }
 
   // Build every layer and run every budget gate first: a failed gate writes nothing.
+  const ctx = splitContext(curation, skeletonParts);
   const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
-  for (const layer of layers) built.set(layer, await buildLayer(layer, args, shared, previous?.layers[layer]));
+  for (const layer of layers) {
+    const input =
+      layer === 'skeleton'
+        ? skeletonInput(curation, skeletonParts, check.warnings.length)
+        : await generatedInput(layer, generation.layers[layer], rules[layer], objDir, ctx);
+    built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
+  }
 
   const catalogBudget = args.catalogBudgetOverride ?? CATALOG_GZIP_BUDGET_BYTES;
   const pending = new Map<string, string>();
@@ -482,7 +615,7 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     catalogReport = previous!.catalog;
   } else {
     for (const [layer, b] of built) pending.set(`${layer}.ts`, formatCatalog(b.catalog!));
-    pending.set('index.ts', formatDataIndex(BUILT_LAYERS));
+    pending.set('index.ts', formatDataIndex(builtLayers));
     catalogReport = await measureCatalog(pending, catalogBudget);
     console.log(`catalog: ${catalogReport.totalGzipBytes} bytes gzipped (budget ${catalogBudget})`);
     if (catalogReport.totalGzipBytes > catalogBudget) {
@@ -493,19 +626,24 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     }
   }
 
+  const files: PreparedBuild['files'] = [];
   const reportLayers: BuildReport['layers'] = { ...(variant || args.layer ? previous?.layers : {}) };
   for (const [layer, b] of built) {
-    const file = glbPath(args.outSuffix, layer);
-    await writeAtomic(file, b.glb);
-    console.log(`wrote ${file}`);
-    const generated = (GENERATED_LAYERS as readonly string[]).includes(layer) ? generation.layers[layer as GeneratedLayerId] : undefined;
-    reportLayers[layer] = generated
-      ? { ...b.report, generation: { excluded: generated.proposal.excluded, overrides: generated.overrides } }
-      : b.report;
+    files.push({ path: glbPath(args.outSuffix, layer), data: b.glb });
+    reportLayers[layer] = b.report;
   }
-  for (const [name, text] of pending) await writeAtomic(join(DATA_DIR, name), text);
+  for (const [name, text] of pending) files.push({ path: join(DATA_DIR, name), data: text });
   const report: BuildReport = { reportVersion: 2, placement: placed, layers: reportLayers, catalog: catalogReport, assignment };
-  await writeAtomic(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
+  files.push({ path: REPORT_PATH, data: `${JSON.stringify(report, null, 2)}\n` });
+  return { report, files };
+}
+
+export async function build(args: BuildArgs): Promise<BuildReport> {
+  const { report, files } = await prepareBuild(args);
+  for (const f of files) {
+    await writeAtomic(f.path, f.data);
+    if (f.path.endsWith('.glb')) console.log(`wrote ${f.path}`);
+  }
   return report;
 }
 

@@ -4,6 +4,7 @@ import type { BodyPart } from '../../../packages/human-body/src/core/types.js';
 import type { GroupRow } from './curation.js';
 import type { FmaIndex } from './fma.js';
 import type { LayerId } from './layer-glb.js';
+import type { ObjMesh } from './obj.js';
 
 /** The skeleton is curated by hand; every other layer is generated from rules plus an overrides file. */
 export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
@@ -41,6 +42,19 @@ export interface Proposal {
   excluded: Exclusion[];
 }
 
+/**
+ * A split piece keyed `<partId>~neutral` is a neutral variant of that part (spec §9.5a): its own entry in the GLB
+ * part table, after every real part, and never a catalog part. The renderer draws it, as the part, only while
+ * `showGenitals` is off, covering where the hidden sensitive parts would be.
+ */
+export const NEUTRAL_SUFFIX = '~neutral';
+
+/** What a split may look at besides the mesh it cuts. */
+export interface SplitContext {
+  /** A modelled skeleton part's source meshes, merged, in glTF space (metres, Y-up), before the placement offset. */
+  skeletonMesh(partId: string): ObjMesh;
+}
+
 /** Claims the meshes that belong to its layer (by FMA ancestry); meshes it does not mention are left for other layers. */
 export interface LayerRules {
   layer: GeneratedLayerId;
@@ -49,6 +63,11 @@ export interface LayerRules {
    * skeleton mesh shows up as a double assignment.
    */
   propose(meshes: MeshInfo[], fma: FmaIndex): Proposal;
+  /**
+   * Cuts one source mesh into pieces keyed by part id (or `<partId>~neutral`); only for meshes several parts share.
+   * The build calls it once per shared mesh (in glTF space, before the offset) and gives each sharing part its piece.
+   */
+  split?(meshId: string, mesh: ObjMesh, ctx: SplitContext): Map<string, ObjMesh>;
 }
 
 /** Empty in this plan; Plans B/C add entries. */

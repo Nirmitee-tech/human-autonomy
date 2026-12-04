@@ -190,6 +190,24 @@ test('generationErrors fails on double assignment always, and on unassigned mesh
   );
 });
 
+test('a mesh shared by several parts of one layer needs split, and is then assigned once', async () => {
+  const input = await toyInput();
+  /** A synthetic veins rule set whose two parts share FJ2074, with or without a split. */
+  const sharing = (split?: LayerRules['split']): LayerRules => ({
+    layer: 'veins',
+    propose: () => ({
+      parts: ['FMA1', 'FMA3'].map((id) => ({ id, name: id, kind: 'vein', side: 'midline', region: 'Abdomen', groupId: 'FMA2', maleMeshIds: ['FJ2074'], sensitive: false })),
+      groups: [{ id: 'FMA2', name: 'Toy veins', parentId: null }],
+      excluded: [],
+    }),
+    ...(split ? { split } : {}),
+  });
+  expect(() => generate({ ...input, rules: { veins: sharing() } })).toThrow(/^veins: mesh FJ2074 is in parts FMA1, FMA3, but the veins rules define no split$/);
+  const g = generate({ ...input, rules: { veins: sharing(() => new Map()) } });
+  expect(g.claims.veins).toEqual(['FJ2074']);
+  expect(g.assignment).toMatchObject({ assigned: 2, doubleAssigned: [], conflicts: [] });
+});
+
 test('pnpm pipeline:generate: needs a layer with rules', async () => {
   await expect(runGenerate(['skin'])).rejects.toThrow(/^no rules for skin yet$/);
   await expect(runGenerate(['--', 'veins'])).rejects.toThrow(/^no rules for veins yet$/);

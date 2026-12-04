@@ -5,6 +5,7 @@ import { quantize, simplify, weld } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { mergeMeshes } from './glb.js';
 import type { GlbBounds, Vec3 } from './glb.js';
+import { NEUTRAL_SUFFIX } from './layer-rules.js';
 import type { ObjMesh } from './obj.js';
 
 export type LayerId = 'skeleton' | 'skin' | 'muscles' | 'organs' | 'arteries' | 'veins';
@@ -20,6 +21,11 @@ export interface LayerGlbOptions {
   ratio: number;
   error: number;
   offset: Vec3;
+  /**
+   * Keep every vertex on a part's open border through simplification (meshoptimizer's LockBorder), so parts cut
+   * from one surface still meet edge to edge. Default false.
+   */
+  lockBorder?: boolean;
 }
 
 export interface LayerGlbPart {
@@ -52,6 +58,8 @@ const MAX_PARTS = 65_535;
 /** Most vertices in one chunk: its indices then fit in uint16 without using 65,535 (reserved by glTF). */
 export const MAX_CHUNK_VERTICES = 65_535;
 const PART_ATTRIBUTE = '_PART';
+/** Largest allowed difference between a part's table box and its geometry's (quantisation and rounding stay far below). */
+const BOX_TOLERANCE_M = 0.001;
 
 const io = () => new NodeIO().registerExtensions([KHRMeshQuantization]);
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -134,14 +142,23 @@ function packChunks(parts: Omit<Piece, 'part'>[]): Piece[][] {
  * normalised): its part's index in the one part table (ids and world boxes) in `node.extras.humanBody`. Each
  * part is welded and simplified on its own (never across parts); POSITION and NORMAL are quantised (int16,
  * int8) only after merging, with one dequantisation transform on the node for all chunks.
+ *
+ * The table keeps the order of `parts`, except that variant entries (`<partId>~neutral`) move after every real
+ * part; each must be the variant of a real part in the table.
  */
-export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): Promise<Uint8Array> {
-  if (parts.length > MAX_PARTS) throw new Error(`too many parts: ${parts.length} (max ${MAX_PARTS})`);
+export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): Promise<Uint8Array> {
+  if (input.length > MAX_PARTS) throw new Error(`too many parts: ${input.length} (max ${MAX_PARTS})`);
   const seen = new Set<string>();
-  for (const part of parts) {
+  for (const part of input) {
     if (seen.has(part.id)) throw new Error(`${part.id}: duplicate part id`);
     seen.add(part.id);
     if (part.meshes.length === 0) throw new Error(`${part.id}: no meshes`);
+  }
+  const isVariant = (p: LayerPart) => p.id.endsWith(NEUTRAL_SUFFIX);
+  const parts = [...input.filter((p) => !isVariant(p)), ...input.filter(isVariant)];
+  for (const v of parts.filter(isVariant)) {
+    const base = v.id.slice(0, -NEUTRAL_SUFFIX.length);
+    if (!parts.some((p) => p.id === base)) throw new Error(`${v.id}: a variant of ${base}, which is not a part of this layer`);
   }
 
   // Pass 1: per-part nodes, welded and simplified independently.
@@ -160,7 +177,10 @@ export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): 
     workScene.addChild(node);
     return node;
   });
-  await work.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: opts.ratio, error: opts.error }));
+  await work.transform(
+    weld(),
+    simplify({ simplifier: MeshoptSimplifier, ratio: opts.ratio, error: opts.error, lockBorder: opts.lockBorder ?? false }),
+  );
 
   // Pass 2: read each part's simplified arrays back, and its world box.
   const simplified = parts.map((part, p) => {
@@ -228,7 +248,8 @@ export async function buildLayerGlb(parts: LayerPart[], opts: LayerGlbOptions): 
 
 /**
  * Reads a layer GLB back across all its chunks; per-part counts come from `_PART`, boxes from the dequantised
- * positions under the node's world transform. Throws on a `_PART` value outside the part table.
+ * positions under the node's world transform. Throws on a `_PART` value outside the part table, and on a part
+ * whose box in the table differs from its geometry's by more than 1 mm (a cheap build gate: `focus` uses the table).
  */
 export async function inspectLayerGlb(bytes: Uint8Array): Promise<LayerGlbInfo> {
   const root = (await io().readBinary(bytes)).getRoot();
@@ -272,6 +293,17 @@ export async function inspectLayerGlb(bytes: Uint8Array): Promise<LayerGlbInfo> 
     }
     for (let t = 0; t < index.length; t += 3) partAt(partAttr.getScalar(index[t]!)).triangles++;
     return { vertices: position.getCount(), triangles: index.length / 3 };
+  });
+  if (extras.boxes?.length !== parts.length) {
+    throw new Error(`layer GLB: ${extras.boxes?.length ?? 0} table boxes for ${parts.length} parts`);
+  }
+  parts.forEach((p, i) => {
+    const computed = [...p.box.min, ...p.box.max];
+    // Written this way round so that a NaN or a part with no vertices (infinite box) also fails.
+    const box = extras.boxes[i]!;
+    if (box.length !== 6 || !box.every((v, a) => Math.abs(v - computed[a]!) <= BOX_TOLERANCE_M)) {
+      throw new Error(`${p.id}: table box differs from geometry by > ${BOX_TOLERANCE_M} m`);
+    }
   });
   return {
     layer: extras.layer,
