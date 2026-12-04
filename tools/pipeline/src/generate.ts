@@ -1,0 +1,229 @@
+// The rule-based layer generator (spec §9.3). In memory, `generate` drops duplicate meshes, runs each layer's
+// rules, applies its overrides and sorts every mesh into assigned, excluded or unassigned; the build runs it to
+// check the committed lists. As a CLI, `pnpm pipeline:generate <layer>` writes curation/<layer>-*.csv.
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CURATION_DIR, loadCuration, type Curation } from './curation.js';
+import { bp3dObjDir } from './fetch.js';
+import { loadFmaIndex, type FmaIndex } from './fma.js';
+import {
+  applyOverrides,
+  checkFresh,
+  formatLayerCsvs,
+  layerCsvFile,
+  loadOverrides,
+  writeLayerCsvs,
+  type LayerCsvs,
+  type Override,
+} from './layer-curation.js';
+import type { LayerId } from './layer-glb.js';
+import {
+  ALL_LAYERS,
+  ASSIGNMENT_GATE,
+  assignmentReport,
+  compareIds,
+  GENERATED_LAYERS,
+  LAYER_RULES,
+  type Assignment,
+  type Exclusion,
+  type GeneratedLayerId,
+  type LayerRules,
+  type MeshInfo,
+  type Proposal,
+} from './layer-rules.js';
+import { findDuplicateMeshes } from './mesh-hash.js';
+import { readMeshHeaders, type ObjHeader } from './obj.js';
+
+export interface GenerateInput {
+  /** Every source mesh. */
+  meshes: MeshInfo[];
+  fma: FmaIndex;
+  /** From findDuplicateMeshes: lowest FJ id → its byte-identical copies. */
+  duplicates: Map<string, string[]>;
+  /** The meshes of the hand-curated layers (the skeleton's male_mesh_ids). */
+  curated: Partial<Record<LayerId, string[]>>;
+  rules: Partial<Record<GeneratedLayerId, LayerRules>>;
+  overrides: Partial<Record<GeneratedLayerId, Override[]>>;
+}
+
+export interface GeneratedLayer {
+  /** The rules' proposal after the overrides. */
+  proposal: Proposal;
+  /** Overrides used (all of them, unless some are stale). */
+  used: number;
+  /** Stale overrides: their target is not in the proposal. The build fails on them. */
+  unused: Override[];
+  csvs: LayerCsvs;
+}
+
+export interface Generation {
+  layers: Partial<Record<GeneratedLayerId, GeneratedLayer>>;
+  /** Copies of byte-identical meshes, dropped before the rules run, sorted by mesh id. */
+  duplicates: Exclusion[];
+  /** The meshes each layer claims. */
+  claims: Record<LayerId, string[]>;
+  meshes: number;
+  assignment: Assignment;
+}
+
+/**
+ * One exclusion (`duplicate of <kept>`) per dropped copy. The copy a layer already claims is kept (the skeleton's
+ * hyoid is FJ3201, so FJ2772 is the duplicate); otherwise the lowest FJ id is.
+ */
+export function resolveDuplicates(groups: Map<string, string[]>, claimed: Set<string>): Exclusion[] {
+  const out: Exclusion[] = [];
+  for (const [canonical, others] of groups) {
+    const members = [canonical, ...others];
+    const kept = members.filter((m) => claimed.has(m));
+    if (kept.length > 1) throw new Error(`${kept.join(' and ')} are byte-identical but both claimed: keep one`);
+    const keep = kept[0] ?? canonical;
+    for (const m of members) if (m !== keep) out.push({ meshId: m, reason: `duplicate of ${keep}` });
+  }
+  return out.sort((a, b) => compareIds(a.meshId, b.meshId));
+}
+
+export function generate(input: GenerateInput): Generation {
+  const claims = Object.fromEntries(ALL_LAYERS.map((l) => [l, [...(input.curated[l] ?? [])]])) as Record<LayerId, string[]>;
+  const duplicates = resolveDuplicates(input.duplicates, new Set(Object.values(input.curated).flat()));
+  const dropped = new Set(duplicates.map((d) => d.meshId));
+  const meshes = input.meshes.filter((m) => !dropped.has(m.fileId));
+  const given = new Set(meshes.map((m) => m.fileId));
+
+  const layers: Generation['layers'] = {};
+  const excluded: Exclusion[] = [...duplicates];
+  for (const layer of GENERATED_LAYERS) {
+    const rules = input.rules[layer];
+    if (!rules) continue;
+    if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
+    const overrides = input.overrides[layer] ?? [];
+    const { proposal, unused } = applyOverrides(rules.propose(meshes, input.fma), overrides);
+    for (const id of [...proposal.parts.flatMap((p) => p.maleMeshIds), ...proposal.excluded.map((e) => e.meshId)]) {
+      if (!given.has(id)) throw new Error(`${layer} rules claim ${id}, which is not a source mesh or is a dropped duplicate`);
+    }
+    claims[layer] = proposal.parts.flatMap((p) => p.maleMeshIds);
+    excluded.push(...proposal.excluded);
+    layers[layer] = { proposal, used: overrides.length - unused.length, unused, csvs: formatLayerCsvs(layer, proposal) };
+  }
+  const assignment = assignmentReport(input.meshes.map((m) => m.fileId), claims, excluded);
+  return { layers, duplicates, claims, meshes: input.meshes.length, assignment };
+}
+
+const unusedMessage = (layer: GeneratedLayerId, o: Override) =>
+  `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} matches nothing in the ${layer} proposal: remove or fix it`;
+
+/**
+ * What fails the build: a stale override, a committed list that differs from the generated one, a mesh claimed
+ * twice, and (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
+ */
+export function generationErrors(g: Generation, curationDir: string, gate: 'report' | 'fail' = ASSIGNMENT_GATE): string[] {
+  const errors: string[] = [];
+  for (const layer of GENERATED_LAYERS) {
+    const generated = g.layers[layer];
+    if (!generated) continue;
+    errors.push(...generated.unused.map((o) => unusedMessage(layer, o)), ...checkFresh(layer, generated.csvs, curationDir));
+  }
+  for (const d of g.assignment.doubleAssigned) errors.push(`mesh ${d.meshId} is claimed by ${d.layers.join(' and ')}`);
+  const n = g.assignment.unassigned.length;
+  if (gate === 'fail' && n > 0) {
+    const first = g.assignment.unassigned.slice(0, 50).join(' ');
+    errors.push(`${n} ${n === 1 ? 'mesh is' : 'meshes are'} neither assigned to a layer nor excluded: ${first}${n > 50 ? ' ...' : ''}`);
+  }
+  return errors;
+}
+
+export interface Sources {
+  objDir: string;
+  meshHeaders: Map<string, ObjHeader>;
+  fma: FmaIndex;
+  /** The hand-curated skeleton: its male_mesh_ids are its claims. */
+  skeleton: Curation;
+  /** Where curation/<layer>-overrides.csv are read from. */
+  curationDir: string;
+}
+
+/** `generate` over the real sources, with LAYER_RULES and the committed overrides. Hashes every OBJ (cached). */
+export async function generateFromSources(s: Sources): Promise<Generation> {
+  const meshes = [...s.meshHeaders.values()]
+    .map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }))
+    .sort((a, b) => compareIds(a.fileId, b.fileId));
+  const duplicates = await findDuplicateMeshes(s.objDir, meshes.map((m) => m.fileId));
+  const rules = LAYER_RULES;
+  const overrides: GenerateInput['overrides'] = {};
+  for (const layer of GENERATED_LAYERS) if (rules[layer]) overrides[layer] = loadOverrides(layer, s.curationDir);
+  return generate({ meshes, fma: s.fma, duplicates, curated: { skeleton: s.skeleton.parts.flatMap((p) => p.maleMeshIds) }, rules, overrides });
+}
+
+/** The `assignment` section of the build report. */
+export interface AssignmentSummary {
+  gate: 'report' | 'fail';
+  /** Every BodyParts3D mesh. */
+  meshes: number;
+  assigned: number;
+  excluded: number;
+  unassigned: number;
+  /** The first 50 unassigned mesh ids, sorted. */
+  firstUnassigned: string[];
+  /** Always empty in a written report: the build fails otherwise. */
+  doubleAssigned: Assignment['doubleAssigned'];
+  /** Meshes claimed per layer. */
+  claimed: Record<LayerId, number>;
+  /** Dropped copies of byte-identical meshes. Other exclusions are in curation/<layer>-excluded.csv. */
+  duplicates: Exclusion[];
+}
+
+export function assignmentSummary(g: Generation, gate: 'report' | 'fail' = ASSIGNMENT_GATE): AssignmentSummary {
+  const a = g.assignment;
+  return {
+    gate,
+    meshes: g.meshes,
+    assigned: a.assigned,
+    excluded: a.excluded,
+    unassigned: a.unassigned.length,
+    firstUnassigned: a.unassigned.slice(0, 50),
+    doubleAssigned: a.doubleAssigned,
+    claimed: Object.fromEntries(ALL_LAYERS.map((l) => [l, g.claims[l].length])) as Record<LayerId, number>,
+    duplicates: g.duplicates,
+  };
+}
+
+// ---------------------------------------------------------------- CLI
+
+const USAGE = `usage: pnpm pipeline:generate <${GENERATED_LAYERS.join('|')}>`;
+
+/** `pnpm pipeline:generate <layer>`: writes curation/<layer>-parts.csv, -groups.csv and -excluded.csv. */
+export async function runGenerate(argv: string[]): Promise<void> {
+  const args = argv[0] === '--' ? argv.slice(1) : argv;
+  if (args.length !== 1) throw new Error(USAGE);
+  const arg = args[0]!;
+  if (arg === 'skeleton') throw new Error('the skeleton is curated by hand (curation/skeleton-*.csv): there is nothing to generate');
+  if (!(GENERATED_LAYERS as string[]).includes(arg)) throw new Error(USAGE);
+  const layer = arg as GeneratedLayerId;
+  if (!LAYER_RULES[layer]) throw new Error(`no rules for ${layer} yet`);
+
+  const objDir = await bp3dObjDir();
+  const [meshHeaders, fma] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
+  const g = await generateFromSources({ objDir, meshHeaders, fma, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
+  const generated = g.layers[layer]!;
+  if (generated.unused.length > 0) throw new Error(generated.unused.map((o) => unusedMessage(layer, o)).join('\n'));
+  writeLayerCsvs(layer, generated.csvs, CURATION_DIR);
+
+  const { proposal } = generated;
+  const meshes = proposal.parts.reduce((n, p) => n + p.maleMeshIds.length, 0);
+  console.log(
+    `${layer}: ${proposal.parts.length} parts, ${proposal.groups.length} groups, ${meshes} meshes, ` +
+      `${proposal.excluded.length} excluded, ${generated.used} overrides used`,
+  );
+  for (const kind of ['parts', 'groups', 'excluded'] as const) console.log(`wrote curation/${layerCsvFile(layer, kind)}`);
+  const a = g.assignment;
+  console.log(`assignment: ${a.assigned} assigned, ${a.excluded} excluded, ${a.unassigned.length} unassigned (of ${g.meshes})`);
+  for (const d of a.doubleAssigned) console.warn(`warning: mesh ${d.meshId} is claimed by ${d.layers.join(' and ')} (the build fails on this)`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    await runGenerate(process.argv.slice(2));
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  }
+}

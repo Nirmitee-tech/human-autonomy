@@ -134,5 +134,95 @@
     },
     "totalGzipBytes": 14074,
     "budgetGzipBytes": 350000
+  },
+  "assignment": {
+    "gate": "report",
+    "meshes": 2234,
+    "assigned": 270,
+    "excluded": 5,
+    "unassigned": 1959,
+    "firstUnassigned": [
+      "FJ1252",
+      "FJ1253",
+      "FJ1282",
+      "FJ1283",
+      "FJ1284",
+      "FJ1285",
+      "FJ1286",
+      "FJ1287",
+      "FJ1288",
+      "FJ1289",
+      "FJ1290",
+      "FJ1291",
+      "FJ1292",
+      "FJ1293",
+      "FJ1294",
+      "FJ1295",
+      "FJ1296",
+      "FJ1297",
+      "FJ1298",
+      "FJ1299",
+      "FJ1300",
+      "FJ1301",
+      "FJ1302",
+      "FJ1304",
+      "FJ1305",
+      "FJ1306",
+      "FJ1308",
+      "FJ1309",
+      "FJ1310",
+      "FJ1311",
+      "FJ1312",
+      "FJ1313",
+      "FJ1315",
+      "FJ1316",
+      "FJ1317",
+      "FJ1318",
+      "FJ1319",
+      "FJ1320",
+      "FJ1321",
+      "FJ1322",
+      "FJ1323",
+      "FJ1324",
+      "FJ1325",
+      "FJ1326",
+      "FJ1328",
+      "FJ1329",
+      "FJ1330",
+      "FJ1331",
+      "FJ1332",
+      "FJ1333"
+    ],
+    "doubleAssigned": [],
+    "claimed": {
+      "skeleton": 270,
+      "skin": 0,
+      "muscles": 0,
+      "organs": 0,
+      "arteries": 0,
+      "veins": 0
+    },
+    "duplicates": [
+      {
+        "meshId": "FJ2013",
+        "reason": "duplicate of FJ1846"
+      },
+      {
+        "meshId": "FJ2386",
+        "reason": "duplicate of FJ1916"
+      },
+      {
+        "meshId": "FJ2394",
+        "reason": "duplicate of FJ1924"
+      },
+      {
+        "meshId": "FJ2769",
+        "reason": "duplicate of FJ2440"
+      },
+      {
+        "meshId": "FJ2772",
+        "reason": "duplicate of FJ3201"
+      }
+    ]
   }
 }

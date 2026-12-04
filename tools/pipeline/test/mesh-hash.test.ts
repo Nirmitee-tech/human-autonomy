@@ -1,0 +1,71 @@
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from 'vitest';
+import { bp3dObjDir } from '../src/fetch.js';
+import { findDuplicateMeshes, geometryHash } from '../src/mesh-hash.js';
+import { readMeshHeaders } from '../src/obj.js';
+
+/** Real BodyParts3D header excerpts with synthetic geometry (each file says so); FJ2013/FJ1846 and FJ2772/FJ3201 share theirs. */
+const fixtureDir = fileURLToPath(new URL('./fixtures/layer-objs/', import.meta.url));
+const fixtureIds = readdirSync(fixtureDir).filter((f) => f.endsWith('.obj')).map((f) => f.slice(0, -4));
+const hasCache = existsSync(new URL('../.cache/bp3d-isa-obj', import.meta.url));
+const tempCache = () => join(mkdtempSync(join(tmpdir(), 'mesh-hash-')), 'mesh-hashes.json');
+
+// Synthetic OBJ texts.
+const obj = (header: string, x = '0') => `${header}v ${x} 0 0\nv 1 0 0\nv 0 1 0\nvn 0 0 1\nvn 0 0 1\nvn 0 0 1\ng grp1\nusemtl mtl1\nf 1//1 2//2 3//3\n`;
+
+test('geometryHash ignores header comments and changes with any vertex', () => {
+  const a = obj('#\n# File ID : FJ1\n# Concept ID : FMA1\n#\n');
+  const b = obj('# File ID : FJ2\n# English name : Other\n');
+  expect(geometryHash(a)).toMatch(/^[0-9a-f]{64}$/);
+  expect(geometryHash(b)).toBe(geometryHash(a));
+  expect(geometryHash(a.replace(/\n/g, '\r\n'))).toBe(geometryHash(a)); // line endings are not geometry
+  expect(geometryHash(obj('# File ID : FJ1\n', '0.5'))).not.toBe(geometryHash(a));
+  expect(geometryHash(a.replace('f 1//1 2//2 3//3', 'f 1//1 3//3 2//2'))).not.toBe(geometryHash(a));
+  expect(geometryHash(a.replace('vn 0 0 1\ng', 'vn 0 1 0\ng'))).not.toBe(geometryHash(a));
+});
+
+test('findDuplicateMeshes groups identical geometry under the lowest FJ id', async () => {
+  const dups = await findDuplicateMeshes(fixtureDir, fixtureIds, { cachePath: tempCache() });
+  expect([...dups]).toEqual([
+    ['FJ1846', ['FJ2013']],
+    ['FJ2772', ['FJ3201']],
+  ]);
+  // Only the meshes asked about are compared.
+  expect([...(await findDuplicateMeshes(fixtureDir, ['FJ2013', 'FJ1853', 'FJ3201'], { cachePath: tempCache() }))]).toEqual([]);
+});
+
+test('findDuplicateMeshes reuses cached hashes while size and mtime are unchanged', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mesh-hash-objs-'));
+  cpSync(fixtureDir, dir, { recursive: true });
+  const T = 1_700_000_000; // whole seconds: the mtime round-trips exactly
+  for (const id of fixtureIds) utimesSync(join(dir, `${id}.obj`), T, T);
+  const cachePath = tempCache();
+  expect([...(await findDuplicateMeshes(dir, fixtureIds, { cachePath })).keys()]).toEqual(['FJ1846', 'FJ2772']);
+  const cache = JSON.parse(readFileSync(cachePath, 'utf8'));
+  expect(Object.keys(cache.files)).toHaveLength(fixtureIds.length);
+
+  // Same size, same mtime, different geometry: the cached hash is used, so FJ2013 still looks like a duplicate.
+  const file = join(dir, 'FJ2013.obj');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('\nv 1 0 0\n', '\nv 9 0 0\n'));
+  utimesSync(file, T, T);
+  expect([...(await findDuplicateMeshes(dir, fixtureIds, { cachePath })).keys()]).toEqual(['FJ1846', 'FJ2772']);
+
+  // A new mtime invalidates the entry: the file is hashed again.
+  utimesSync(file, T + 1, T + 1);
+  expect([...(await findDuplicateMeshes(dir, fixtureIds, { cachePath })).keys()]).toEqual(['FJ2772']);
+});
+
+// Needs the downloaded sources (tools/pipeline/.cache); skipped without them. Uses the default hash cache.
+test.skipIf(!hasCache)('real data: the hyoid meshes FJ2772 and FJ3201 are duplicates', async () => {
+  const objDir = await bp3dObjDir();
+  const ids = [...(await readMeshHeaders(objDir)).keys()];
+  const dups = await findDuplicateMeshes(objDir, ids);
+  const hyoid = [...dups].find(([canonical, others]) => [canonical, ...others].includes('FJ3201'));
+  expect(hyoid).toBeDefined();
+  expect(new Set([hyoid![0], ...hyoid![1]])).toEqual(new Set(['FJ2772', 'FJ3201']));
+  // Five byte-identical pairs in BodyParts3D 4.0: the hyoid, the cricoid cartilage, the celiac artery and two hepatic artery branches.
+  expect(dups.size).toBe(5);
+}, 300_000);

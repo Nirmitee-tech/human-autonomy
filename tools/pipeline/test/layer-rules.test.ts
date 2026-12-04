@@ -1,0 +1,180 @@
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from 'vitest';
+import { CURATION_DIR, loadCuration, sideFromName } from '../src/curation.js';
+import { bp3dObjDir } from '../src/fetch.js';
+import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
+import { generate, generateFromSources, generationErrors, resolveDuplicates, runGenerate } from '../src/generate.js';
+import { checkFresh, parseOverrides, writeLayerCsvs } from '../src/layer-curation.js';
+import { ASSIGNMENT_GATE, assignmentReport, LAYER_RULES, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
+import { findDuplicateMeshes } from '../src/mesh-hash.js';
+import { readMeshHeaders } from '../src/obj.js';
+
+const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
+
+test('no layer has rules yet, and unassigned meshes are only reported', () => {
+  expect(LAYER_RULES).toEqual({});
+  expect(ASSIGNMENT_GATE).toBe('report');
+});
+
+test('assignmentReport counts assigned, excluded and unassigned meshes', () => {
+  // Synthetic mesh ids.
+  const all = ['FJ1', 'FJ2', 'FJ3', 'FJ4', 'FJ10', 'FJ9'];
+  const r = assignmentReport(all, { ...none, skeleton: ['FJ1'], skin: ['FJ2'], arteries: ['FJ3'] }, [
+    { meshId: 'FJ4', reason: 'duplicate of FJ1' },
+    { meshId: 'FJ3', reason: 'claimed elsewhere, so not counted as excluded' },
+  ]);
+  expect(r).toEqual({ assigned: 3, excluded: 1, unassigned: ['FJ9', 'FJ10'], doubleAssigned: [] });
+});
+
+test('assignmentReport: a mesh claimed twice lands in doubleAssigned', () => {
+  const r = assignmentReport(['FJ1', 'FJ2', 'FJ3'], { ...none, skin: ['FJ2'], muscles: ['FJ2', 'FJ3'], veins: ['FJ3'] }, []);
+  expect(r.doubleAssigned).toEqual([
+    { meshId: 'FJ2', layers: ['skin', 'muscles'] },
+    { meshId: 'FJ3', layers: ['muscles', 'veins'] },
+  ]);
+  expect(r).toMatchObject({ assigned: 2, excluded: 0, unassigned: ['FJ1'] });
+  // Two parts of one layer claiming a mesh count too.
+  expect(assignmentReport(['FJ1'], { ...none, organs: ['FJ1', 'FJ1'] }, []).doubleAssigned).toEqual([{ meshId: 'FJ1', layers: ['organs', 'organs'] }]);
+});
+
+test('resolveDuplicates keeps the copy a layer claims, else the lowest FJ id', () => {
+  const groups = new Map([
+    ['FJ1846', ['FJ2013']],
+    ['FJ2772', ['FJ3201']],
+  ]);
+  expect(resolveDuplicates(groups, new Set(['FJ3201']))).toEqual([
+    { meshId: 'FJ2013', reason: 'duplicate of FJ1846' },
+    { meshId: 'FJ2772', reason: 'duplicate of FJ3201' },
+  ]);
+  expect(resolveDuplicates(groups, new Set())).toEqual([
+    { meshId: 'FJ2013', reason: 'duplicate of FJ1846' },
+    { meshId: 'FJ3201', reason: 'duplicate of FJ2772' },
+  ]);
+  expect(() => resolveDuplicates(groups, new Set(['FJ2772', 'FJ3201']))).toThrow(/FJ2772 and FJ3201 are byte-identical but both claimed/);
+});
+
+// ---------------------------------------------------------------- toy rules on fixture headers
+
+/** Real BodyParts3D header excerpts with synthetic geometry; FJ2013/FJ1846 and FJ2772/FJ3201 share theirs. */
+const objDir = fileURLToPath(new URL('./fixtures/layer-objs/', import.meta.url));
+/** Synthetic FMA excerpt: just the label the toy rule needs. */
+const fma: FmaIndex = { FMA49894: { label: 'Systemic arterial tree', isA: [] } };
+/** A toy rule set: every mesh whose name contains "artery", one part per concept, all in one group. */
+const toyArteries: LayerRules = {
+  layer: 'arteries',
+  propose(meshes, fmaIndex) {
+    const parts = new Map<string, LayerPartRow>();
+    for (const m of meshes) {
+      if (!m.name.includes('artery')) continue;
+      const part = parts.get(m.conceptId) ?? {
+        id: m.conceptId, name: m.name, kind: 'artery', side: sideFromName(m.name), region: 'Abdomen',
+        groupId: 'FMA49894', maleMeshIds: [], sensitive: false,
+      };
+      part.maleMeshIds.push(m.fileId);
+      parts.set(m.conceptId, part);
+    }
+    return { parts: [...parts.values()], groups: [{ id: 'FMA49894', name: fmaIndex.FMA49894!.label, parentId: null }], excluded: [] };
+  },
+};
+
+async function toyInput() {
+  const meshes = [...(await readMeshHeaders(objDir)).values()];
+  const cachePath = join(mkdtempSync(join(tmpdir(), 'layer-rules-')), 'mesh-hashes.json');
+  const duplicates = await findDuplicateMeshes(objDir, meshes.map((m) => m.fileId), { cachePath });
+  const overrides = parseOverrides(readFileSync(new URL('./fixtures/arteries-overrides.csv', import.meta.url), 'utf8'), 'arteries-overrides.csv');
+  return { meshes, fma, duplicates, curated: { skeleton: ['FJ3201'] }, rules: { arteries: toyArteries }, overrides: { arteries: overrides } };
+}
+
+test('toy rules: generate, apply overrides and check freshness on fixture headers', async () => {
+  const input = await toyInput();
+  const g = generate(input);
+  // Duplicates are dropped before the rules see the meshes; the skeleton's FJ3201 stays the canonical hyoid.
+  expect(g.duplicates).toEqual([
+    { meshId: 'FJ2013', reason: 'duplicate of FJ1846' },
+    { meshId: 'FJ2772', reason: 'duplicate of FJ3201' },
+  ]);
+  const arteries = g.layers.arteries!;
+  expect(arteries.unused).toEqual([]);
+  expect(arteries.csvs.parts.split('\n').slice(1)).toEqual([
+    'id,name,kind,side,region,group_id,male_mesh_ids,sensitive',
+    'FMA14735,Lumbar artery,artery,midline,Abdomen,FMA49894,FJ3632,false',
+    'FMA50737,Coeliac trunk,artery,midline,Abdomen,FMA49894,FJ1846,false',
+    'FMA70249,Right femoral artery,artery,right,Abdomen,FMA49894,FJ2143,false',
+    'FMA70250,Left femoral artery,artery,left,Abdomen,FMA49894,FJ2074,false',
+    '',
+  ]);
+  expect(arteries.csvs.excluded.split('\n').slice(1)).toEqual(['mesh_id,reason', 'FJ3636,second piece of the lumbar artery (toy test)', '']);
+  // FJ3201 (skeleton) and four artery meshes assigned; two duplicates and one override exclusion; the vein left over.
+  expect(g.assignment).toEqual({ assigned: 5, excluded: 3, unassigned: ['FJ1853'], doubleAssigned: [] });
+
+  // Freshness: the committed copies must match what the rules give.
+  const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
+  expect(generationErrors(g, dir)).toHaveLength(3);
+  writeLayerCsvs('arteries', arteries.csvs, dir);
+  expect(generationErrors(g, dir)).toEqual([]);
+  writeFileSync(join(dir, 'arteries-parts.csv'), arteries.csvs.parts.replace('Coeliac trunk', 'Celiac artery'));
+  expect(generationErrors(g, dir)).toEqual(['curation/arteries-parts.csv is out of date: run pnpm pipeline:generate arteries']);
+  writeLayerCsvs('arteries', arteries.csvs, dir);
+  expect(checkFresh('arteries', arteries.csvs, dir)).toEqual([]);
+
+  // A stale override fails.
+  const stale = { target: 'FMA99999', field: 'name' as const, value: 'Gone', reason: 'the part was renamed upstream' };
+  const g2 = generate({ ...input, overrides: { arteries: [...input.overrides.arteries, stale] } });
+  expect(g2.layers.arteries!.unused).toEqual([stale]);
+  expect(generationErrors(g2, dir)).toEqual([
+    'curation/arteries-overrides.csv: the name override on FMA99999 matches nothing in the arteries proposal: remove or fix it',
+  ]);
+});
+
+test('generationErrors fails on double assignment always, and on unassigned meshes only under the fail gate', async () => {
+  const input = await toyInput();
+  /** A synthetic veins rule set that claims the meshes it is told to. */
+  const veinsClaiming = (ids: string[]): LayerRules => ({
+    layer: 'veins',
+    propose: () => ({
+      parts: [{ id: 'FMA1', name: 'Toy vein', kind: 'vein', side: 'midline', region: 'Abdomen', groupId: 'FMA2', maleMeshIds: ids, sensitive: false }],
+      groups: [{ id: 'FMA2', name: 'Toy veins', parentId: null }],
+      excluded: [],
+    }),
+  });
+  const g = generate({ ...input, rules: { ...input.rules, veins: veinsClaiming(['FJ2074']) } });
+  const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
+  for (const layer of ['arteries', 'veins'] as const) writeLayerCsvs(layer, g.layers[layer]!.csvs, dir);
+  expect(g.assignment.doubleAssigned).toEqual([{ meshId: 'FJ2074', layers: ['arteries', 'veins'] }]);
+  expect(generationErrors(g, dir)).toEqual(['mesh FJ2074 is claimed by arteries and veins']);
+  expect(generationErrors(generate(input), dir, 'fail')).toEqual(['1 mesh is neither assigned to a layer nor excluded: FJ1853']);
+  // A rule may only claim meshes it was given (a dropped duplicate is not one).
+  expect(() => generate({ ...input, rules: { veins: veinsClaiming(['FJ2013']) } })).toThrow(
+    /veins rules claim FJ2013, which is not a source mesh or is a dropped duplicate/,
+  );
+});
+
+test('pnpm pipeline:generate: needs a layer with rules', async () => {
+  await expect(runGenerate(['skin'])).rejects.toThrow(/^no rules for skin yet$/);
+  await expect(runGenerate(['--', 'veins'])).rejects.toThrow(/^no rules for veins yet$/);
+  await expect(runGenerate(['skeleton'])).rejects.toThrow(/skeleton is curated by hand/);
+  await expect(runGenerate(['liver'])).rejects.toThrow(/usage: pnpm pipeline:generate <skin\|muscles\|organs\|arteries\|veins>/);
+  await expect(runGenerate([])).rejects.toThrow(/usage/);
+});
+
+// Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
+const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl'].every((d) => existsSync(new URL(d, import.meta.url)));
+
+test.skipIf(!hasCache)('real data: only the skeleton is assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
+  const objDir = await bp3dObjDir();
+  const [meshHeaders, fmaIndex] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
+  const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
+  expect(g.layers).toEqual({});
+  expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
+  expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
+  expect(g.duplicates).toHaveLength(5);
+  expect(g.assignment.doubleAssigned).toEqual([]);
+  expect(g.assignment.assigned).toBe(270);
+  expect(g.assignment.excluded).toBe(5);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 270 - 5);
+  expect(meshHeaders.size).toBe(2234);
+  expect(generationErrors(g, CURATION_DIR)).toEqual([]);
+}, 300_000);

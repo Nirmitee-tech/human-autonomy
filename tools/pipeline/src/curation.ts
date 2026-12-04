@@ -112,8 +112,12 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
+/**
+ * Rows of a CSV whose header must be exactly `columns`. Lines starting with `#` before the header are comments
+ * and are skipped: the generated layer CSVs open with one that says how they were made (see layer-curation.ts).
+ */
 export function readTable<C extends string>(text: string, columns: readonly C[], file: string): Array<Record<C, string>> {
-  const [header, ...rows] = parseCsv(text);
+  const [header, ...rows] = parseCsv(text.replace(/^(?:#[^\n]*(?:\n|$))+/, ''));
   if (!header || header.join(',') !== columns.join(',')) {
     throw new Error(`${file}: header must be "${columns.join(',')}"`);
   }
@@ -129,7 +133,8 @@ function csvField(v: string): string {
   return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 }
 
-function toCsv(columns: readonly string[], rows: string[][]): string {
+/** One header line and one line per row, each ending in `\n`; fields quoted only where needed. */
+export function toCsv(columns: readonly string[], rows: string[][]): string {
   return `${[columns, ...rows].map((r) => r.map(csvField).join(',')).join('\n')}\n`;
 }
 

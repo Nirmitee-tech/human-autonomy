@@ -137,6 +137,22 @@ test('committed report: counts and budgets', () => {
   expect(r.simplification).toMatchObject({ ratio: 0.15, error: 0.002 });
 });
 
+// Every BodyParts3D mesh is assigned, excluded with a reason, or (until every layer exists) reported as unassigned.
+test('committed report: mesh assignment', () => {
+  const a = readFullReport().assignment;
+  expect(a.gate).toBe('report');
+  expect(a.meshes).toBe(2234);
+  expect(a.claimed).toEqual({ skeleton: 270, skin: 0, muscles: 0, organs: 0, arteries: 0, veins: 0 });
+  expect(a.assigned + a.excluded + a.unassigned).toBe(a.meshes);
+  expect(a.doubleAssigned).toEqual([]);
+  // The skeleton's FJ3201 is the hyoid; its byte-identical copy is excluded (Phase 1 left it out by hand).
+  expect(a.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
+  expect(a.excluded).toBe(a.duplicates.length);
+  expect(a.unassigned).toBe(2234 - 270 - a.excluded);
+  expect(a.firstUnassigned).toHaveLength(50);
+  expect(a.firstUnassigned).toEqual([...a.firstUnassigned].sort((x, y) => Number(x.slice(2)) - Number(y.slice(2))));
+});
+
 // The CI guard for spec §9.2's plain wording: no Uberon text generated from logical axioms ships.
 test('committed catalog: no generated description ships', () => {
   const generated = readCatalog().parts.filter((p) => p.description && isGeneratedDefinition(p.description));

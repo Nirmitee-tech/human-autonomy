@@ -1,0 +1,4 @@
+# Synthetic overrides for the toy arteries rules in test/layer-rules.test.ts (not real curation).
+target,field,value,reason
+FMA50737,name,Coeliac trunk,the toy test renames a part
+FJ3636,exclude,second piece of the lumbar artery (toy test),

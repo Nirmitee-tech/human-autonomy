@@ -1,0 +1,96 @@
+// Rules that turn BodyParts3D meshes and FMA into proposed part lists for the generated layers (spec §9.3),
+// and the mesh assignment check across every layer (spec §9.1).
+import type { BodyPart } from '../../../packages/human-body/src/core/types.js';
+import type { GroupRow } from './curation.js';
+import type { FmaIndex } from './fma.js';
+import type { LayerId } from './layer-glb.js';
+
+/** The skeleton is curated by hand; every other layer is generated from rules plus an overrides file. */
+export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
+export const GENERATED_LAYERS: readonly GeneratedLayerId[] = ['skin', 'muscles', 'organs', 'arteries', 'veins'];
+export const ALL_LAYERS: readonly LayerId[] = ['skeleton', ...GENERATED_LAYERS];
+
+export interface MeshInfo {
+  fileId: string;
+  conceptId: string;
+  name: string;
+}
+
+export interface LayerPartRow {
+  id: string;
+  name: string;
+  kind: BodyPart['kind'];
+  side: 'left' | 'right' | 'midline';
+  region: string;
+  groupId: string;
+  maleMeshIds: string[];
+  sensitive: boolean;
+}
+
+export interface Exclusion {
+  meshId: string;
+  reason: string;
+}
+
+export interface Proposal {
+  parts: LayerPartRow[];
+  groups: GroupRow[];
+  excluded: Exclusion[];
+}
+
+/** Claims the meshes that belong to its layer (by FMA ancestry); meshes it does not mention are left for other layers. */
+export interface LayerRules {
+  layer: GeneratedLayerId;
+  /**
+   * `meshes` is every source mesh except dropped duplicates, the skeleton's included: a rule that claims a
+   * skeleton mesh shows up as a double assignment.
+   */
+  propose(meshes: MeshInfo[], fma: FmaIndex): Proposal;
+}
+
+/** Empty in this plan; Plans B/C add entries. */
+export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = {};
+
+/** What happens to meshes that no layer claims or excludes. Plan C sets 'fail' once every layer exists. */
+export const ASSIGNMENT_GATE: 'report' | 'fail' = 'report';
+
+/** Orders IDs like FJ999 < FJ1300 and FMA3734 < FMA14735 (prefix, then number); anything else as plain text. */
+export function compareIds(a: string, b: string): number {
+  const ma = /^([A-Za-z]*)(\d+)$/.exec(a);
+  const mb = /^([A-Za-z]*)(\d+)$/.exec(b);
+  if (ma && mb && ma[1] === mb[1]) return Number(ma[2]) - Number(mb[2]) || (a < b ? -1 : a > b ? 1 : 0);
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export interface Assignment {
+  /** Meshes claimed by at least one layer. */
+  assigned: number;
+  /** Meshes excluded with a reason and claimed by no layer. */
+  excluded: number;
+  /** Neither claimed nor excluded, sorted by id. */
+  unassigned: string[];
+  /** Meshes claimed more than once (by two layers, or twice by one); the build always fails on these. */
+  doubleAssigned: { meshId: string; layers: LayerId[] }[];
+}
+
+/** Sorts every mesh in `allMeshIds` into assigned, excluded or unassigned; a claim wins over an exclusion. */
+export function assignmentReport(allMeshIds: string[], claims: Record<LayerId, string[]>, excluded: Exclusion[]): Assignment {
+  const claimedBy = new Map<string, LayerId[]>();
+  for (const layer of ALL_LAYERS) {
+    for (const id of claims[layer]) claimedBy.set(id, [...(claimedBy.get(id) ?? []), layer]);
+  }
+  const excludedIds = new Set(excluded.map((e) => e.meshId));
+  let assigned = 0;
+  let excludedCount = 0;
+  const unassigned: string[] = [];
+  for (const id of allMeshIds) {
+    if (claimedBy.has(id)) assigned++;
+    else if (excludedIds.has(id)) excludedCount++;
+    else unassigned.push(id);
+  }
+  const doubleAssigned = [...claimedBy]
+    .filter(([, layers]) => layers.length > 1)
+    .map(([meshId, layers]) => ({ meshId, layers }))
+    .sort((a, b) => compareIds(a.meshId, b.meshId));
+  return { assigned, excluded: excludedCount, unassigned: unassigned.sort(compareIds), doubleAssigned };
+}

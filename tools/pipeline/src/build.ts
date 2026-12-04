@@ -7,6 +7,7 @@ import { placement, SKIN_MESH_ID, toYUpMeters, toYUpNormals, type Box3 } from '.
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
+import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
 import { parseObj, readMeshHeaders, type ObjMesh } from './obj.js';
@@ -258,6 +259,8 @@ export interface BuildReport {
   placement: PlacementReport;
   layers: Partial<Record<LayerId, LayerReport>>;
   catalog: CatalogReport;
+  /** Every BodyParts3D mesh: assigned to a layer, excluded with a reason, or unassigned (spec §9.1). */
+  assignment: AssignmentSummary;
 }
 
 const round = (v: number, digits = 4) => Number(v.toFixed(digits));
@@ -428,6 +431,18 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   }
   console.log(`curation: ${curation.parts.length} parts, ${curation.groups.length} groups, ${check.warnings.length} warnings`);
 
+  // The generated layers are regenerated in memory first: stale lists or overrides, and double assignments, fail here.
+  const generation = await generateFromSources({ objDir, meshHeaders, fma, skeleton: curation, curationDir: CURATION_DIR });
+  const generationProblems = generationErrors(generation, CURATION_DIR);
+  if (generationProblems.length > 0) {
+    throw new Error(`layer generation has ${generationProblems.length} error(s):\n  ${generationProblems.join('\n  ')}`);
+  }
+  const assignment = assignmentSummary(generation);
+  console.log(
+    `assignment: ${assignment.assigned} assigned, ${assignment.excluded} excluded (${assignment.duplicates.length} duplicates), ` +
+      `${assignment.unassigned} unassigned of ${assignment.meshes} meshes (gate: ${assignment.gate})`,
+  );
+
   const modelled = curation.parts.filter((p) => p.maleMeshIds.length > 0);
   const skeletonParts: LayerPart[] = [];
   for (const p of modelled) skeletonParts.push({ id: p.id, meshes: await readPartMeshes(objDir, p.maleMeshIds) });
@@ -475,7 +490,7 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     reportLayers[layer] = b.report;
   }
   for (const [name, text] of pending) await writeAtomic(join(DATA_DIR, name), text);
-  const report: BuildReport = { reportVersion: 2, placement: placed, layers: reportLayers, catalog: catalogReport };
+  const report: BuildReport = { reportVersion: 2, placement: placed, layers: reportLayers, catalog: catalogReport, assignment };
   await writeAtomic(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
   return report;
 }

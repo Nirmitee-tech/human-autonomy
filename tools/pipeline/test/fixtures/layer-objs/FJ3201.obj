@@ -1,0 +1,24 @@
+#
+# Please refer to the following page for license information:
+# https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+#
+#
+# Compatibility version : 4.0
+# File ID : FJ3201
+# Representation ID : BP8836
+# Build-up logic : FMA 3.0 is_a
+# Concept ID : FMA52749
+# English name : Hyoid bone
+# Bounds(mm): (-19.524200,-129.000000,1422.370000)-(18.282500,-94.418700,1440.860000)
+# Volume(cm3): 1.653800
+#
+# Synthetic geometry for tests: the header above is a real BodyParts3D 4.0 excerpt, the geometry below is made up.
+v 7 0 0
+v 7 1 0
+v 7 0 1
+vn 0 0 1
+vn 0 0 1
+vn 0 0 1
+g grp1
+usemtl mtl1
+f 1//1 2//2 3//3

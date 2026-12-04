@@ -1,0 +1,24 @@
+#
+# Please refer to the following page for license information:
+# https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+#
+#
+# Compatibility version : 4.0
+# File ID : FJ1846
+# Representation ID : BP6406
+# Build-up logic : FMA 3.0 is_a
+# Concept ID : FMA50737
+# English name : Celiac artery
+# Bounds(mm): (1.024300,-130.851700,1077.536000)-(12.312300,-107.564900,1089.894200)
+# Volume(cm3): 1.479000
+#
+# Synthetic geometry for tests: the header above is a real BodyParts3D 4.0 excerpt, the geometry below is made up.
+v 1 0 0
+v 1 1 0
+v 1 0 1
+vn 0 0 1
+vn 0 0 1
+vn 0 0 1
+g grp1
+usemtl mtl1
+f 1//1 2//2 3//3
