@@ -39,7 +39,7 @@ New in this plan:
   - `NEUTRAL_SUFFIX = '~neutral'`.
 - **Muscles layer root group:** Musculature `FMA32558`.
 - **Muscle claims:** a mesh is claimed when its FMA is-a chain contains Muscle organ `FMA5022`, Tendon `FMA9721`, Aponeurosis `FMA9722` or Zone of muscle organ `FMA10474`. It is also claimed when its name is "<part> of right|left <muscle>" and "Right|Left <muscle>" is a Muscle organ label, or when its name contains "tendon".
-- **See-through drawing order, inside out:** `SEE_THROUGH_ORDER = ['skeleton', 'organs', 'arteries', 'veins', 'muscles', 'skin', 'nervous', 'lymphatic']`.
+- **See-through drawing order, inside out:** `SEE_THROUGH_ORDER = ['skeleton', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic', 'muscles', 'skin']`.
 - **Body regions for new layers:** `Head`, `Neck`, `Thorax`, `Abdomen`, `Pelvis`, `Back`, `Upper limb`, `Lower limb`.
 - **Text:** new parts get descriptions through the existing `resolveText`. Text is never invented; parts without a description are allowed and counted.
 - **Attribution:** `ATTRIBUTION.md`'s "changes made" list records that the skin was cut into regions and the genital area replaced by a smoothed surface in the default model.
@@ -224,7 +224,7 @@ export function baseIdOf(tableId: string): string;          // strips NEUTRAL_SU
 
 - [ ] **Step 1: Write failing tests:**
   - **Materials:** the three flags and cache keys.
-  - **Render order:** `seeThroughRenderOrder('skeleton')` is `{ depth: 1, colour: 2 }` and `('skin')` is `{ depth: 11, colour: 12 }`.
+  - **Render order:** `seeThroughRenderOrder('skeleton')` is `{ depth: 1, colour: 2 }` and `('skin')` is `{ depth: 15, colour: 16 }`.
   - **Meshes per chunk:** a layer mounts three meshes per chunk and only one is raycastable.
   - **Variant state:**
     - showGenitals false → the variant texel alpha follows `X` and the sensitive part's alpha is 0;
