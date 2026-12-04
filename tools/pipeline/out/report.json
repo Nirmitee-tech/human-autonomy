@@ -288,9 +288,9 @@
   "assignment": {
     "gate": "report",
     "meshes": 2234,
-    "assigned": 696,
+    "assigned": 698,
     "excluded": 17,
-    "unassigned": 1521,
+    "unassigned": 1519,
     "firstUnassigned": [
       "FJ1252",
       "FJ1253",
@@ -347,7 +347,7 @@
     "claimed": {
       "skeleton": 270,
       "skin": 3,
-      "muscles": 423,
+      "muscles": 425,
       "organs": 0,
       "arteries": 0,
       "veins": 0

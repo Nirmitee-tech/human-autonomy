@@ -3,15 +3,16 @@ import { musclesRules } from '../src/rules/muscles.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { CURATION_DIR, loadCuration } from '../src/curation.js';
+import { CURATION_DIR, loadCuration, readTable } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
 import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
 import { generateFromSources, generationErrors } from '../src/generate.js';
-import { applyOverrides, formatLayerCsvs, loadOverrides } from '../src/layer-curation.js';
+import { applyOverrides, formatLayerCsvs, LAYER_PART_COLUMNS, loadOverrides } from '../src/layer-curation.js';
 import { sortProposal, type LayerPartRow, type MeshInfo, type Proposal } from '../src/layer-rules.js';
 import { parseObj, readMeshHeaders } from '../src/obj.js';
 import { LAYER_RULES } from '../src/rules/index.js';
 import { skinRules } from '../src/rules/skin.js';
+import { sideViolations } from './midline-side.js';
 
 /**
  * Real OBJ headers of 14 BodyParts3D meshes, 3 more of muscle sets under Musculature (kept apart: ruling R17), and
@@ -258,19 +259,51 @@ test.skipIf(!hasCache)('real data: each add_mesh mesh has no concept and is the 
   }
 }, 120_000);
 
-// Ruling R17: the claim through Musculature reaches exactly these muscle sets, and nothing else in BodyParts3D.
-test.skipIf(!hasCache)('real data: the claim through Musculature adds exactly the 14 muscle-set meshes', async () => {
+/** The real source meshes whose is-a chain reaches `classId` (sorted), and those of them the muscle rules leave unclaimed. */
+async function meshesUnder(classId: string): Promise<{ under: string[]; unclaimed: string[] }> {
   const [headers, fma] = await Promise.all([bp3dObjDir().then(readMeshHeaders), loadFmaIndex()]);
   const meshes = [...headers.values()].map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }));
   const chain = (id: string): string[] => {
     const parent = fma[id]?.isA[0];
     return parent ? [parent, ...chain(parent)] : [];
   };
-  const underMusculature = meshes.filter((m) => chain(m.conceptId).includes('FMA32558')).map((m) => m.fileId);
-  expect(underMusculature.sort()).toEqual([
-    'FJ1462', 'FJ1462M', 'FJ1463', 'FJ1463M', 'FJ1509', 'FJ1509M', 'FJ1510', 'FJ1510M', 'FJ1511', 'FJ1511M',
-    'FJ1549M', 'FJ1550M', 'FJ1552M', 'FJ1553M',
-  ]);
+  const under = meshes.filter((m) => chain(m.conceptId).includes(classId)).map((m) => m.fileId).sort();
   const claimed = new Set(musclesRules.propose(meshes, fma).parts.flatMap((p) => p.maleMeshIds));
-  expect(underMusculature.filter((id) => !claimed.has(id))).toEqual([]);
+  return { under, unclaimed: under.filter((id) => !claimed.has(id)) };
+}
+
+// Ruling R17: the claim through Musculature reaches exactly these muscle sets, and nothing else in BodyParts3D.
+test.skipIf(!hasCache)('real data: the claim through Musculature adds exactly the 14 muscle-set meshes', async () => {
+  expect(await meshesUnder('FMA32558')).toEqual({
+    under: [
+      'FJ1462', 'FJ1462M', 'FJ1463', 'FJ1463M', 'FJ1509', 'FJ1509M', 'FJ1510', 'FJ1510M', 'FJ1511', 'FJ1511M',
+      'FJ1549M', 'FJ1550M', 'FJ1552M', 'FJ1553M',
+    ],
+    unclaimed: [],
+  });
+}, 120_000);
+
+// Ruling R19: the claim through Segment of skeletal muscle reaches exactly the adductor minimus, right and left.
+test.skipIf(!hasCache)('real data: the claim through Segment of skeletal muscle adds exactly the adductor minimus pair', async () => {
+  expect(await meshesUnder('FMA312068')).toEqual({ under: ['FJ1404', 'FJ1404M'], unclaimed: [] });
+}, 120_000);
+
+/** Muscles that cross the midline by nature: the side test allows them, each for its reason. */
+const CROSSING_MIDLINE: Record<string, string> = {
+  FMA46584: 'Right oblique arytenoid: the two oblique arytenoids cross behind the arytenoid cartilages (an X), each reaching the other side',
+  FMA46585: 'Left oblique arytenoid: the two oblique arytenoids cross behind the arytenoid cartilages (an X), each reaching the other side',
+};
+
+// Ruling R18: BodyParts3D swaps the right and left labels of some meshes (its person's right is -x); a side filter or
+// a tap must not name the other side's muscle.
+test.skipIf(!hasCache)('real data: every right or left muscle part lies on its own side of the body', async () => {
+  const objDir = await bp3dObjDir();
+  const read = (id: string) => parseObj(readFileSync(join(objDir, `${id}.obj`), 'utf8'));
+  const csv = readFileSync(join(CURATION_DIR, 'muscles-parts.csv'), 'utf8');
+  const parts = readTable(csv, LAYER_PART_COLUMNS, 'muscles-parts.csv').map((r) => ({
+    id: r.id, name: r.name, side: r.side, maleMeshIds: r.male_mesh_ids.split(' '),
+  }));
+  expect(sideViolations(parts, read, new Set(Object.keys(CROSSING_MIDLINE)))).toEqual([]);
+  // Each allowed part does cross; an entry that no longer needs to be here must go.
+  for (const id of Object.keys(CROSSING_MIDLINE)) expect(sideViolations(parts.filter((p) => p.id === id), read), id).toHaveLength(1);
 }, 120_000);

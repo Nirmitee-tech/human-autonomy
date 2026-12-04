@@ -162,8 +162,8 @@ FMA34690,Clavicular part of right pectoralis major,muscle,right,Upper limb,FMA13
 FMA34691,Clavicular part of left pectoralis major,muscle,left,Upper limb,FMA13374,FJ1447M,false
 FMA37386,Right abductor pollicis brevis,muscle,right,Upper limb,FMA37373,FJ1483,false
 FMA37387,Left abductor pollicis brevis,muscle,left,Upper limb,FMA37373,FJ1483M,false
-FMA37388,Right flexor pollicis brevis,muscle,right,Upper limb,FMA37378,FJ1469M,false
-FMA37389,Left flexor pollicis brevis,muscle,left,Upper limb,FMA37378,FJ1469,false
+FMA37388,Right flexor pollicis brevis,muscle,right,Upper limb,FMA37378,FJ1469,false
+FMA37389,Left flexor pollicis brevis,muscle,left,Upper limb,FMA37378,FJ1469M,false
 FMA37390,Right opponens pollicis,muscle,right,Upper limb,FMA37379,FJ1501,false
 FMA37391,Left opponens pollicis,muscle,left,Upper limb,FMA37379,FJ1501M,false
 FMA37396,Abductor digiti minimi of right hand,muscle,right,Upper limb,FMA37382,FJ1466,false
@@ -270,6 +270,8 @@ FMA42404,Set of dorsal interossei of right hand,muscle,right,Upper limb,FMA71319
 FMA42405,Set of dorsal interossei of left hand,muscle,left,Upper limb,FMA71319,FJ1509M,false
 FMA43883,Right gracilis,muscle,right,Lower limb,FMA43882,FJ1421,false
 FMA43884,Left gracilis,muscle,left,Lower limb,FMA43882,FJ1421M,false
+FMA43886,Right adductor minimus,muscle,right,Lower limb,FMA22443,FJ1404,false
+FMA43887,Left adductor minimus,muscle,left,Lower limb,FMA22443,FJ1404M,false
 FMA45739,Right platysma,muscle,right,Neck,FMA45738,FJ1587,false
 FMA45740,Left platysma,muscle,left,Neck,FMA45738,FJ1558,false
 FMA45826,Right stylohyoid,muscle,right,Neck,FMA9625,FJ1598,false
@@ -339,8 +341,8 @@ FMA46613,Oblique part of right cricothyroid,muscle,right,Neck,FMA55226,FJ2799,fa
 FMA46614,Oblique part of left cricothyroid,muscle,left,Neck,FMA55226,FJ2781,false
 FMA46631,Right superior pharyngeal constrictor,muscle,right,Neck,FMA46621,FJ2759,false
 FMA46632,Left superior pharyngeal constrictor,muscle,left,Neck,FMA46621,FJ2747,false
-FMA46633,Right middle pharyngeal constrictor,muscle,right,Neck,FMA46622,FJ2742,false
-FMA46634,Left middle pharyngeal constrictor,muscle,left,Neck,FMA46622,FJ2754,false
+FMA46633,Right middle pharyngeal constrictor,muscle,right,Neck,FMA46622,FJ2754,false
+FMA46634,Left middle pharyngeal constrictor,muscle,left,Neck,FMA46622,FJ2742,false
 FMA46635,Right inferior pharyngeal constrictor,muscle,right,Neck,FMA46623,FJ2752,false
 FMA46636,Left inferior pharyngeal constrictor,muscle,left,Neck,FMA46623,FJ2740,false
 FMA46667,Right stylopharyngeus,muscle,right,Neck,FMA46664,FJ2758,false

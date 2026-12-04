@@ -104,7 +104,7 @@ export function generate(input: GenerateInput): Generation {
     if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
     const overrides = input.overrides[layer] ?? [];
     const proposed = rules.propose(meshes, input.fma);
-    checkAddedMeshes(layer, overrides, proposed, byId, claims);
+    checkMeshOverrides(layer, overrides, proposed, byId, claims);
     const { proposal: unsorted, unused } = applyOverrides(proposed, overrides);
     const proposal = sortProposal(unsorted);
     const repeated = repeatedMesh(proposal.parts);
@@ -129,10 +129,12 @@ export function generate(input: GenerateInput): Generation {
 }
 
 /**
- * An `add_mesh` override may give a part only a source mesh without a concept (one no rule can claim by FMA), that
- * no layer claims yet, once. `claims` holds the curated layers' and the layers generated so far.
+ * The mesh overrides must make sense against the rules' proposal. `add_mesh` gives a part only a source mesh without
+ * a concept (which no rule can claim by FMA) that no layer claims yet; `move_mesh` moves only a mesh a part of this
+ * layer holds, and not one an exclude or add_mesh row also names. Each names its mesh once, and an existing part.
+ * `claims` holds the curated layers' and the layers generated so far.
  */
-function checkAddedMeshes(
+function checkMeshOverrides(
   layer: GeneratedLayerId,
   overrides: Override[],
   proposed: Proposal,
@@ -141,19 +143,29 @@ function checkAddedMeshes(
 ): void {
   const seen = new Set<string>();
   for (const o of overrides) {
-    if (o.field !== 'add_mesh') continue;
+    if (o.field !== 'add_mesh' && o.field !== 'move_mesh') continue;
     const fail = (why: string) => {
-      throw new Error(`${layer}: add_mesh ${o.target}${why}`);
+      throw new Error(`${layer}: ${o.field} ${o.target}${why}`);
     };
-    const mesh = meshes.get(o.target);
-    if (!mesh) fail(': not a source mesh, or a dropped duplicate');
-    if (mesh!.conceptId !== '') fail(`: the mesh has concept ${mesh!.conceptId} (${mesh!.name}); add_mesh is for meshes without one`);
-    if (seen.has(o.target)) fail(' is listed twice');
-    seen.add(o.target);
     const holder = proposed.parts.find((p) => p.maleMeshIds.includes(o.target));
-    if (holder) fail(`: the mesh is already claimed by ${layer} part ${holder.id}`);
-    const claimedBy = ALL_LAYERS.find((l) => claims[l].includes(o.target));
-    if (claimedBy) fail(`: the mesh is already claimed by ${claimedBy}`);
+    if (o.field === 'add_mesh') {
+      const mesh = meshes.get(o.target);
+      if (!mesh) fail(': not a source mesh, or a dropped duplicate');
+      if (mesh!.conceptId !== '') fail(`: the mesh has concept ${mesh!.conceptId} (${mesh!.name}); add_mesh is for meshes without one`);
+    } else {
+      const other = overrides.find((x) => x.target === o.target && (x.field === 'exclude' || x.field === 'add_mesh'));
+      if (other) fail(`: the mesh also has an ${other.field} row`);
+    }
+    const key = `${o.field} ${o.target}`;
+    if (seen.has(key)) fail(' is listed twice');
+    seen.add(key);
+    if (o.field === 'add_mesh') {
+      if (holder) fail(`: the mesh is already claimed by ${layer} part ${holder.id}`);
+      const claimedBy = ALL_LAYERS.find((l) => claims[l].includes(o.target));
+      if (claimedBy) fail(`: the mesh is already claimed by ${claimedBy}`);
+    } else if (!holder) {
+      fail(`: no ${layer} part holds the mesh`);
+    }
     if (!proposed.parts.some((p) => p.id === o.value)) fail(`: part ${o.value} is not in the ${layer} proposal`);
   }
 }

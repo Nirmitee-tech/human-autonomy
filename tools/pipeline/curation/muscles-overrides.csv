@@ -3,6 +3,7 @@
 # the muscle sets under Musculature) get a group and a region. Ligaments the name rule claims, and mirrored copies of
 # the pelvic floor meshes, are excluded.
 # Right-side meshes BodyParts3D left without a concept join the part of their left mirror's unsided concept (add_mesh).
+# Meshes BodyParts3D labels with the wrong side move to the other side's part (move_mesh; its right is -x).
 target,field,value,reason
 FMA21930,region,Pelvis,perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet
 FMA45854,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
@@ -51,6 +52,10 @@ FMA74075,region,Back,"muscles from the transverse processes to the ribs, on the 
 FMA74076,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
 FMA74077,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
 FMA74078,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA43886,group_id,FMA22443,"a segment of the right adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22459 Right adductor magnus is a part and cannot also be a group (ruling R19)"
+FMA43886,region,Lower limb,"thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+FMA43887,group_id,FMA22443,"a segment of the left adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22460 Left adductor magnus is a part and cannot also be a group (ruling R19)"
+FMA43887,region,Lower limb,"thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
 FJ1284,exclude,"Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
 FJ1292,exclude,"Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
 FJ1329,exclude,"Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
@@ -74,3 +79,7 @@ FJ1549,add_mesh,FMA71442,"mirror of FJ1549M (x -37.6 to -15.5 mm; FJ1549M x 15.5
 FJ1550,add_mesh,FMA71307,"mirror of FJ1550M (x -4.6 to 1.1 mm; FJ1550M x -1.1 to 4.6 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71307 Set of interspinales lumborum is unsided in FMA"
 FJ1552,add_mesh,FMA71309,"mirror of FJ1552M (x -7.1 to 0.7 mm; FJ1552M x -0.7 to 7.1 mm; mirrored vertices within 0.20 mm, 99% within 0.06 mm): BodyParts3D gives this right-side copy no concept; FMA71309 Set of interspinales cervicis is unsided in FMA"
 FJ1553,add_mesh,FMA71443,"mirror of FJ1553M (x -39.7 to -21.4 mm; FJ1553M x 21.4 to 39.7 mm; mirrored vertices within 0.33 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71443 Set of posterior cervical intertransversarii is unsided in FMA"
+FJ1469,move_mesh,FMA37388,"labelled Left flexor pollicis brevis but on the right hand: x -301.3 to -256.0 mm, and BodyParts3D's right is -x; the right muscle's superficial head FJ1514 is at x -302.0 to -259.8 (ruling R18)"
+FJ1469M,move_mesh,FMA37389,"labelled Right flexor pollicis brevis but on the left hand: x 256.0 to 301.3 mm, and BodyParts3D's right is -x; it is the mirror of FJ1469 (ruling R18)"
+FJ2742,move_mesh,FMA46634,"labelled Right middle pharyngeal constrictor but on the left: x -0.7 to 17.7 mm, 85% of its surface more than 2 mm left of the midline (BodyParts3D's right is -x); FJ2738-FJ2748 are the left pharyngeal muscles (ruling R18)"
+FJ2754,move_mesh,FMA46633,"labelled Left middle pharyngeal constrictor but on the right: x -19.2 to -0.4 mm, 90% of its surface more than 2 mm right of the midline (BodyParts3D's right is -x); FJ2750-FJ2760 are the right pharyngeal muscles (ruling R18)"

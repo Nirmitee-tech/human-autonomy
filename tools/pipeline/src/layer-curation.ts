@@ -13,17 +13,20 @@ export const OVERRIDE_COLUMNS = ['target', 'field', 'value', 'reason'] as const;
 /**
  * One row of curation/<layer>-overrides.csv. `target` is a part id for every field, or a group id for `name`,
  * or a mesh id for `exclude`, whose `value` is the exclusion reason shown in the lists and the report, or a mesh id
- * for `add_mesh`, whose `value` is the part that gets the mesh: only for a source mesh without a concept, which no
- * rule can claim (the generator checks that).
+ * for `add_mesh` and `move_mesh`, whose `value` is the part that gets the mesh. `add_mesh` is only for a source mesh
+ * without a concept, which no rule can claim; `move_mesh` takes a mesh from the part that holds it (the generator
+ * checks both).
  */
 export interface Override {
   target: string;
-  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh';
+  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh' | 'move_mesh';
   value: string;
   reason: string;
 }
 
-const FIELDS: readonly Override['field'][] = ['name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh'];
+const FIELDS: readonly Override['field'][] = [
+  'name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh', 'move_mesh',
+];
 /** Every BodyPart kind (a Record, so the compiler flags a kind added to the package type and missing here). */
 const KINDS: Record<BodyPart['kind'], true> = {
   bone: true, cartilage: true, disc: true, tooth: true, skin: true, hair: true, muscle: true, tendon: true, organ: true,
@@ -66,9 +69,10 @@ export function loadOverrides(layer: GeneratedLayerId, dir: string): Override[] 
 }
 
 /**
- * Applies the overrides to a copy of `p`: field changes and added meshes first, then exclusions (so row order does
- * not matter). An exclusion takes the mesh out of its part, and a part left with no mesh disappears. Overrides
- * whose target is not in the proposal come back in `unused` (the build fails on them). An invalid value throws.
+ * Applies the overrides to a copy of `p`: field changes and added or moved meshes first, then exclusions (so row
+ * order does not matter). An exclusion or a move takes the mesh out of its part, and a part left with no mesh
+ * disappears. Overrides whose target is not in the proposal come back in `unused` (the build fails on them). An
+ * invalid value throws.
  */
 export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: Proposal; unused: Override[] } {
   const proposal = structuredClone(p);
@@ -79,12 +83,20 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
     if (!ok) throw new Error(`override ${o.field} on ${o.target}: invalid value "${o.value}" (expected ${expected})`);
   };
 
+  /** Parts that lost a mesh; those left with none are dropped at the end (a swap empties a part only for a moment). */
+  const emptied = new Set<LayerPartRow>();
   for (const o of overrides) {
     if (o.field === 'exclude') continue;
-    if (o.field === 'add_mesh') {
-      const holder = parts.get(o.value);
-      check(o, holder !== undefined, 'a part of this layer');
-      holder!.maleMeshIds.push(o.target);
+    if (o.field === 'add_mesh' || o.field === 'move_mesh') {
+      const to = parts.get(o.value);
+      check(o, to !== undefined, 'a part of this layer');
+      if (o.field === 'move_mesh') {
+        for (const from of proposal.parts.filter((x) => x.maleMeshIds.includes(o.target))) {
+          from.maleMeshIds = from.maleMeshIds.filter((m) => m !== o.target);
+          emptied.add(from);
+        }
+      }
+      to!.maleMeshIds.push(o.target);
       continue;
     }
     const part = parts.get(o.target);
@@ -125,7 +137,6 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
     }
   }
 
-  const emptied = new Set<LayerPartRow>();
   for (const o of overrides) {
     if (o.field !== 'exclude') continue;
     check(o, o.value !== '', 'the exclusion reason');
@@ -134,13 +145,13 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
     const holders = proposal.parts.filter((x) => x.maleMeshIds.includes(o.target));
     for (const part of holders) {
       part.maleMeshIds = part.maleMeshIds.filter((m) => m !== o.target);
-      if (part.maleMeshIds.length === 0) emptied.add(part);
+      emptied.add(part);
     }
     if (already) already.reason = o.value;
     else if (holders.length === 0) unused.add(o);
     else proposal.excluded.push({ meshId: o.target, reason: o.value });
   }
-  proposal.parts = proposal.parts.filter((x) => !emptied.has(x));
+  proposal.parts = proposal.parts.filter((x) => !(emptied.has(x) && x.maleMeshIds.length === 0));
   return { proposal, unused: overrides.filter((o) => unused.has(o)) };
 }
 

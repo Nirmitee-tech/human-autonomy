@@ -1,6 +1,7 @@
 // The muscle layer's rules (spec §9.1, §9.2): skeletal muscles, their heads and parts, tendons and aponeuroses,
-// and the muscle sets FMA files under Musculature itself (ruling R17), one part per FMA concept, grouped by FMA's
-// is-a classes under Musculature. What the rules cannot place (a part with no region, or no group) is fixed in
+// the muscle sets FMA files under Musculature itself (ruling R17) and the muscle segments it files apart from Muscle
+// organ (the adductor minimus, ruling R19); one part per FMA concept, grouped by FMA's is-a classes under
+// Musculature. What the rules cannot place (a part with no region, or no group) is fixed in
 // curation/muscles-overrides.csv; the build fails until it is.
 import { sideFromName, type GroupRow } from '../curation.js';
 import type { FmaIndex } from '../fma.js';
@@ -10,11 +11,13 @@ const MUSCLE_ORGAN = 'FMA5022';
 const TENDON = 'FMA9721';
 const APONEUROSIS = 'FMA9722';
 const ZONE_OF_MUSCLE_ORGAN = 'FMA10474';
+/** Segment of skeletal muscle: the adductor minimus is a segment of the adductor magnus, not a Muscle organ. */
+const SEGMENT_OF_SKELETAL_MUSCLE = 'FMA312068';
 /** The layer's root group; muscle sets ("Set of lumbricals of right hand") are filed below it. */
 const MUSCULATURE = 'FMA32558';
 
 /** A mesh whose concept is any of these (or below one) is claimed. */
-const CLAIMING_CLASSES = [MUSCLE_ORGAN, TENDON, APONEUROSIS, ZONE_OF_MUSCLE_ORGAN, MUSCULATURE];
+const CLAIMING_CLASSES = [MUSCLE_ORGAN, TENDON, APONEUROSIS, ZONE_OF_MUSCLE_ORGAN, MUSCULATURE, SEGMENT_OF_SKELETAL_MUSCLE];
 
 /** The body region a muscle class stands for; a muscle's region is the first of these in its is-a chain. */
 const REGION_OF_CLASS: Record<string, string> = {

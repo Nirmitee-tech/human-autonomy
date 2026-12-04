@@ -285,6 +285,43 @@ test('add_mesh fails on an unknown part, a mesh with a concept or none at all, a
   );
 });
 
+const moveMesh = (mesh: string, part: string): Override => ({ target: mesh, field: 'move_mesh', value: part, reason: 'synthetic: labelled with the other side' });
+
+test('a move_mesh override moves a mesh to another part of the layer; a part left with no mesh disappears', async () => {
+  const input = await toyInput();
+  // Swap the femoral arteries' meshes, and move the coeliac trunk's only mesh to the lumbar artery.
+  const moves = [moveMesh('FJ2143', 'FMA70250'), moveMesh('FJ2074', 'FMA70249'), moveMesh('FJ1846', 'FMA14735')];
+  const g = generate({ ...input, overrides: { arteries: [...input.overrides.arteries, ...moves] } });
+  const arteries = g.layers.arteries!;
+  // Only the meshes change: kind, side, region and group stay the rules'.
+  expect(arteries.proposal.parts).toEqual([
+    { id: 'FMA14735', name: 'Lumbar artery', kind: 'artery', side: 'midline', region: 'Abdomen', groupId: 'FMA49894', maleMeshIds: ['FJ1846', 'FJ3632'], sensitive: false },
+    { id: 'FMA70249', name: 'Right femoral artery', kind: 'artery', side: 'right', region: 'Abdomen', groupId: 'FMA49894', maleMeshIds: ['FJ2074'], sensitive: false },
+    { id: 'FMA70250', name: 'Left femoral artery', kind: 'artery', side: 'left', region: 'Abdomen', groupId: 'FMA49894', maleMeshIds: ['FJ2143'], sensitive: false },
+  ]);
+  expect(arteries).toMatchObject({ used: 5, unused: [] });
+  expect([...g.claims.arteries].sort()).toEqual(['FJ1846', 'FJ2074', 'FJ2143', 'FJ3632']);
+  expect(g.assignment).toMatchObject({ doubleAssigned: [], conflicts: [] });
+});
+
+test('move_mesh fails on an unknown part, a mesh no part of the layer holds, a mesh listed twice, and a mesh with an exclude or add_mesh row', async () => {
+  const input = await toyInput();
+  const run = (extra: Override[]) => () =>
+    generate({ ...input, meshes: [...input.meshes, noConcept('FJ9100')], overrides: { arteries: [...input.overrides.arteries, ...extra] } });
+  expect(run([moveMesh('FJ2143', 'FMA99999')])).toThrow(/^arteries: move_mesh FJ2143: part FMA99999 is not in the arteries proposal$/);
+  // FJ1853 is a vein no layer claims; FJ3201 is the skeleton's hyoid.
+  expect(run([moveMesh('FJ1853', 'FMA70249')])).toThrow(/^arteries: move_mesh FJ1853: no arteries part holds the mesh$/);
+  expect(run([moveMesh('FJ3201', 'FMA70249')])).toThrow(/^arteries: move_mesh FJ3201: no arteries part holds the mesh$/);
+  expect(run([moveMesh('FJ2143', 'FMA70250'), moveMesh('FJ2143', 'FMA14735')])).toThrow(/^arteries: move_mesh FJ2143 is listed twice$/);
+  // The fixture overrides exclude FJ3636.
+  expect(run([moveMesh('FJ3636', 'FMA70249')])).toThrow(/^arteries: move_mesh FJ3636: the mesh also has an exclude row$/);
+  expect(run([addMesh('FJ9100', 'FMA70250'), moveMesh('FJ9100', 'FMA70249')])).toThrow(/^arteries: move_mesh FJ9100: the mesh also has an add_mesh row$/);
+  // In an overrides file, a second row for the mesh is refused as the file is read.
+  expect(() => parseOverrides('target,field,value,reason\nFJ2143,move_mesh,FMA70250,a\nFJ2143,move_mesh,FMA14735,b\n', 'x.csv')).toThrow(
+    /^x\.csv row 2: a second move_mesh override on FJ2143$/,
+  );
+});
+
 test('a mesh shared by several parts of one layer needs split, and is then assigned once', async () => {
   const input = await toyInput();
   /** A synthetic veins rule set whose two parts share FJ2074, with or without a split. */
@@ -364,16 +401,16 @@ test.skipIf(!hasCache)('real data: the skeleton, the skin and the muscles are as
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
   expect(Object.keys(g.layers)).toEqual(['skin', 'muscles']);
   expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
-  expect(g.claims.muscles).toHaveLength(423);
+  expect(g.claims.muscles).toHaveLength(425);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
   expect(g.assignment.conflicts).toEqual([]);
-  expect(g.assignment.assigned).toBe(270 + 3 + 423);
+  expect(g.assignment.assigned).toBe(270 + 3 + 425);
   // The duplicates, and the muscle overrides' six ligaments and six mirrored copies.
   expect(g.assignment.excluded).toBe(5 + 12);
-  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 696 - 17);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 698 - 17);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);
