@@ -3,6 +3,7 @@ import {
   HumanBody,
   SYSTEM_IDS,
   attribution,
+  getAvailableModels,
   searchParts,
   type BodyPart,
   type HumanBodyError,
@@ -27,18 +28,27 @@ export function App() {
   const [colors, setColors] = useState<Record<string, string>>({});
   const [lastPress, setLastPress] = useState<unknown>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [ready, setReady] = useState(false);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const [systemOpacity, setSystemOpacity] = useState<Partial<Record<SystemId, number>>>({});
+  const [showGenitals, setShowGenitals] = useState(false);
   const [query, setQuery] = useState('');
 
   const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
 
-  const resetReady = () => setReady(false);
+  // Layers with geometry for this sex; onReady fires once per distinct set of loaded models.
+  const available = useMemo(
+    () => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))],
+    [sex],
+  );
+  const modelSet = useMemo(() => available.filter((s) => systems.includes(s)).join(',') + `|${sex}`, [available, systems, sex]);
+  const ready = readyFor === modelSet;
+  const allOn = available.length > 0 && available.every((s) => systems.includes(s));
 
   const onReady = useCallback(() => {
-    setReady(true);
+    setReadyFor(modelSet);
     const id = new URLSearchParams(window.location.search).get('focus');
     if (id) ref.current?.focus(id);
-  }, []);
+  }, [modelSet]);
 
   const onError = useCallback((e: HumanBodyError) => {
     setErrors((prev) => [...prev, e.code]);
@@ -50,9 +60,21 @@ export function App() {
   }, []);
 
   const toggleSystem = (s: SystemId) => {
-    resetReady();
     setSystems((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
   };
+
+  const toggleAll = (on: boolean) =>
+    setSystems((prev) => (on ? [...new Set<SystemId>([...prev, 'skeleton', ...available])] : prev.filter((x) => x === 'skeleton')));
+
+  // Content-stable: setting a value equal to the current one keeps the same object.
+  const setOpacity = (s: SystemId, value: number | undefined) =>
+    setSystemOpacity((prev) => {
+      if (prev[s] === value) return prev;
+      const next = { ...prev };
+      if (value === undefined) delete next[s];
+      else next[s] = value;
+      return next;
+    });
 
   const clear = () => {
     setSelected([]);
@@ -73,10 +95,7 @@ export function App() {
                 type="radio"
                 name="sex"
                 checked={sex === s}
-                onChange={() => {
-                  resetReady();
-                  setSex(s);
-                }}
+                onChange={() => setSex(s)}
               />
               {s === 'male' ? 'Male' : 'Female'}{' '}
             </label>
@@ -88,12 +107,43 @@ export function App() {
         </label>
         <fieldset>
           <legend>Systems</legend>
+          <label>
+            <input type="checkbox" checked={allOn} onChange={(e) => toggleAll(e.target.checked)} />
+            All layers
+          </label>
           {SYSTEMS.map((s) => (
-            <label key={s}>
-              <input type="checkbox" checked={systems.includes(s)} onChange={() => toggleSystem(s)} />
-              {s}{' '}
-            </label>
+            <div key={s} className="system-row">
+              <label>
+                <input type="checkbox" checked={systems.includes(s)} onChange={() => toggleSystem(s)} />
+                {s}{' '}
+              </label>
+              {systems.includes(s) && (
+                <span className="opacity-controls">
+                  <input
+                    type="range"
+                    aria-label={`${s} opacity`}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={systemOpacity[s] ?? 1}
+                    onChange={(e) => setOpacity(s, Number(e.target.value))}
+                  />
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label={`auto ${s} opacity`}
+                      checked={systemOpacity[s] === undefined}
+                      onChange={(e) => setOpacity(s, e.target.checked ? undefined : (systemOpacity[s] ?? 1))}
+                    />
+                    auto
+                  </label>
+                </span>
+              )}
+            </div>
           ))}
+          <label>
+            <input type="checkbox" checked={showGenitals} onChange={(e) => setShowGenitals(e.target.checked)} /> Show genitals
+          </label>
         </fieldset>
         <label>
           <input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> X-ray
@@ -147,6 +197,8 @@ export function App() {
             sex={sex}
             age={age}
             systems={systems}
+            systemOpacity={systemOpacity}
+            showGenitals={showGenitals}
             xray={xray}
             selectedIds={selected}
             hiddenIds={hidden}

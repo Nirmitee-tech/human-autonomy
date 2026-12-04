@@ -122,6 +122,8 @@ export default function App() {
   const [errors, setErrors] = useState<{ code: string; message: string }[]>([]);
   const [readyFor, setReadyFor] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [systemOpacity, setSystemOpacity] = useState<Partial<Record<SystemId, number>>>({});
+  const [showGenitals, setShowGenitals] = useState(false);
 
   const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
   const modelUrls = useMemo<ModelUrls | undefined>(() => (model.uri ? { 'male/skeleton': model.uri } : undefined), [model.uri]);
@@ -138,6 +140,22 @@ export default function App() {
     setLastPress({ part, info });
     setSelected([part.id]);
   }, []);
+
+  const available = useMemo(() => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))], [sex]);
+  const allOn = available.length > 0 && available.every((s) => systems.includes(s));
+  const toggleAll = () =>
+    setSystems((prev) => (allOn ? prev.filter((x) => x === 'skeleton') : [...new Set<SystemId>([...prev, 'skeleton', ...available])]));
+  // Content-stable: an unchanged value keeps the same object.
+  const setOpacity = (s: SystemId, value: number | undefined) =>
+    setSystemOpacity((prev) => {
+      if (prev[s] === value) return prev;
+      const next = { ...prev };
+      if (value === undefined) delete next[s];
+      else next[s] = value;
+      return next;
+    });
+  const stepOpacity = (s: SystemId, by: number) =>
+    setOpacity(s, Math.round(Math.min(1, Math.max(0, (systemOpacity[s] ?? 1) + by)) * 20) / 20);
 
   const toggleSystem = (s: SystemId) => setSystems((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
   const stepAge = (by: number) => setAge((a) => Math.min(100, Math.max(1, a + by)));
@@ -157,6 +175,8 @@ export default function App() {
             sex={sex}
             age={age}
             systems={systems}
+            systemOpacity={systemOpacity}
+            showGenitals={showGenitals}
             xray={xray}
             selectedIds={selected}
             hiddenIds={hidden}
@@ -197,7 +217,24 @@ export default function App() {
               <Button key={s} label={s} active={systems.includes(s)} onPress={() => toggleSystem(s)} />
             ))}
           </Row>
+          <Row>
+            <Button label="All layers" active={allOn} onPress={toggleAll} />
+          </Row>
+          {SYSTEMS.filter((s) => systems.includes(s)).map((s) => (
+            <View key={s} style={styles.opacityRow}>
+              <Text style={styles.small}>{`${s} opacity ${systemOpacity[s] === undefined ? 'auto' : systemOpacity[s]!.toFixed(2)}`}</Text>
+              <Row>
+                <Button label="−" onPress={() => stepOpacity(s, -0.05)} />
+                <Button label="+" onPress={() => stepOpacity(s, 0.05)} />
+                <Button label="auto" active={systemOpacity[s] === undefined} onPress={() => setOpacity(s, systemOpacity[s] === undefined ? 1 : undefined)} />
+              </Row>
+            </View>
+          ))}
         </Section>
+        <View style={[styles.section, styles.switchRow]}>
+          <Text style={styles.sectionTitle}>Show genitals</Text>
+          <Switch value={showGenitals} onValueChange={setShowGenitals} />
+        </View>
         <View style={[styles.section, styles.switchRow]}>
           <Text style={styles.sectionTitle}>X-ray</Text>
           <Switch value={xray} onValueChange={setXray} />
@@ -290,6 +327,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: 12 },
   sectionTitle: { fontSize: 13, fontWeight: '700', color: '#2a2f3a', marginBottom: 6 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  opacityRow: { marginTop: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   button: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#dde1e8' },
   buttonActive: { backgroundColor: '#3a4150' },

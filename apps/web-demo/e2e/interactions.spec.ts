@@ -143,3 +143,26 @@ test('idle: nothing is drawn while nothing changes', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await expect.poll(draws).toBeGreaterThan(beforeResize);
 });
+
+test('turning on arteries reports it unavailable and the skeleton still taps', async ({ page }) => {
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'arteries', exact: true }).check();
+  await expect(page.getByTestId('errors')).toContainText('model-unavailable');
+  await tapUntil(page, '"id": "FMA24474"');
+});
+
+test('skeleton opacity 0.3 makes bones see-through but still tappable', async ({ page }) => {
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await waitSettled(page);
+  const solid = await page.locator('canvas').screenshot();
+
+  await page.getByRole('checkbox', { name: 'auto skeleton opacity' }).uncheck();
+  await page.getByRole('slider', { name: 'skeleton opacity' }).fill('0.3');
+  await waitSettled(page);
+  const seeThrough = await page.locator('canvas').screenshot();
+  expect(seeThrough.equals(solid)).toBe(false);
+
+  await tapUntil(page, '"id": "FMA24474"');
+});
