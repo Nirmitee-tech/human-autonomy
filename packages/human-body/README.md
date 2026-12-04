@@ -334,6 +334,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`, or over an array of them (for example one per layer), merged into one: their parts, groups and models together. An ID may appear only once across the array; a duplicate throws. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
 | `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
 | `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, opacity) for the selection props, plus their unknown IDs. |
+| `layerOpacities(systems, systemOpacity)` | `{ opacity, warnings }`: each layer's opacity as `<HumanBody>` draws it (1, skin 0.3 beside another system, `systemOpacity` values clamped to 0–1), plus the development warnings `systemOpacity` would give. `systems` are the systems drawn: those with a model for the sex. Use it to start an opacity control where the viewer is. |
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
 | `HumanBody` | The component. |
 
@@ -382,10 +383,10 @@ import { getPart, searchParts, Groups, attribution, type BodyPart } from '@nirmi
 ```
 
 It exports `getPart`, `listParts`, `searchParts`, `getChildren`, `getAncestors`, `getAvailableModels`,
-`expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS` and
-`resolveVisuals`, plus the data types (`BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`,
-`Sex`, `SystemId`, `View`, `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`). These are the
-same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
+`expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS`,
+`resolveVisuals` and `layerOpacities`, plus the data types (`BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`,
+`CatalogData`, `Sex`, `SystemId`, `View`, `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`). These
+are the same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
 `HumanBodyHandle`, `PartPressInfo`), `VERSION`, `DEFAULT_ASSET_BASE`, `modelUrl` and `ModelUrls` come only
 from the main entry.
 

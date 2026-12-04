@@ -33,9 +33,10 @@ export const SEE_THROUGH_BELOW = 0.5;
 export const SKIN_COMBINED_OPACITY = 0.3;
 
 /**
- * Each layer's opacity: 1, except skin shown with another system (0.3); `systemOpacity` values win, clamped to
- * [0, 1]. Non-numbers and unknown keys are ignored. Problems come back as dev-warning messages. An `undefined`
- * value (which the `Partial` type allows) is skipped silently, like a missing key.
+ * Each layer's opacity, as the viewer draws it: 1, except skin shown with another system (0.3); `systemOpacity`
+ * values win, clamped to [0, 1]. Non-numbers and unknown keys are ignored. Problems come back as dev-warning
+ * messages. An `undefined` value (which the `Partial` type allows) is skipped silently, like a missing key. Public, so
+ * an app's opacity controls can start from the opacity drawn.
  *
  * `shownSystems` are the systems that will be drawn: the scene passes those with a model for the sex shown, not
  * the requested list, so skin asked for with a system that has no model yet stays opaque over nothing.

@@ -217,6 +217,26 @@ test('skin alone: a chest tap reports Skin of anterior chest', async ({ page }) 
   await tapUntil(page, '"id": "FMA10461"');
 });
 
+// The opacity controls start where the viewer is: beside the skeleton, the skin on "auto" is drawn at 0.3, so its
+// slider shows 0.3 (not 1), and unchecking "auto" keeps the skin as it was drawn.
+test('a layer on "auto" opacity: its slider shows the opacity drawn, and unchecking auto keeps it', async ({ page }) => {
+  await page.goto('/');
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await waitReady(page);
+  const skin = page.getByRole('slider', { name: 'skin opacity' });
+  await expect(skin).toHaveValue('0.3');
+  await expect(page.getByRole('slider', { name: 'skeleton opacity' })).toHaveValue('1');
+  await waitSettled(page);
+  const drawn = await page.locator('canvas').screenshot();
+
+  await page.getByRole('checkbox', { name: 'auto skin opacity' }).uncheck();
+  await expect(skin).toHaveValue('0.3');
+  await page.waitForTimeout(500); // let any (unexpected) redraw land
+  await waitSettled(page);
+  expect((await page.locator('canvas').screenshot()).equals(drawn)).toBe(true);
+});
+
 // With another layer on, the skin defaults to opacity 0.3: see-through for taps, so the bone behind it wins.
 test('skin over skeleton is see-through by default: a chest tap reports a bone', async ({ page }) => {
   const lastPress = page.getByTestId('last-press');

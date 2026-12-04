@@ -4,6 +4,7 @@ import {
   SYSTEM_IDS,
   attribution,
   getAvailableModels,
+  layerOpacities,
   searchParts,
   type BodyPart,
   type HumanBodyError,
@@ -41,7 +42,10 @@ export function App() {
     () => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))],
     [sex],
   );
-  const modelSet = useMemo(() => available.filter((s) => systems.includes(s)).join(',') + `|${sex}`, [available, systems, sex]);
+  const shown = useMemo(() => available.filter((s) => systems.includes(s)), [available, systems]);
+  const modelSet = useMemo(() => shown.join(',') + `|${sex}`, [shown, sex]);
+  // Each layer's opacity as the viewer draws it (skin on "auto" beside another layer is 0.3): the controls start here.
+  const drawnOpacity = useMemo(() => layerOpacities(shown, systemOpacity).opacity, [shown, systemOpacity]);
   const ready = readyFor === modelSet;
   const allOn = available.length > 0 && available.every((s) => systems.includes(s));
 
@@ -126,7 +130,7 @@ export function App() {
                     min={0}
                     max={1}
                     step={0.05}
-                    value={systemOpacity[s] ?? 1}
+                    value={drawnOpacity[s]}
                     onChange={(e) => setOpacity(s, Number(e.target.value))}
                   />
                   <label>
@@ -134,7 +138,7 @@ export function App() {
                       type="checkbox"
                       aria-label={`auto ${s} opacity`}
                       checked={systemOpacity[s] === undefined}
-                      onChange={(e) => setOpacity(s, e.target.checked ? undefined : (systemOpacity[s] ?? 1))}
+                      onChange={(e) => setOpacity(s, e.target.checked ? undefined : drawnOpacity[s])}
                     />
                     auto
                   </label>

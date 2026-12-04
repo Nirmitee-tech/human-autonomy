@@ -5,6 +5,7 @@ import {
   SYSTEM_IDS,
   attribution,
   getAvailableModels,
+  layerOpacities,
   searchParts,
   type BodyPart,
   type HumanBodyError,
@@ -169,6 +170,9 @@ export default function App() {
 
   const available = useMemo(() => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))], [sex]);
   const allOn = available.length > 0 && available.every((s) => systems.includes(s));
+  // Each layer's opacity as the viewer draws it (skin on "auto" beside another layer is 0.3): the controls start here.
+  const shown = useMemo(() => available.filter((s) => systems.includes(s)), [available, systems]);
+  const drawnOpacity = useMemo(() => layerOpacities(shown, systemOpacity).opacity, [shown, systemOpacity]);
   const toggleAll = () =>
     setSystems((prev) => (allOn ? prev.filter((x) => x === 'skeleton') : [...new Set<SystemId>([...prev, 'skeleton', ...available])]));
   // Content-stable: an unchanged value keeps the same object.
@@ -180,8 +184,7 @@ export default function App() {
       else next[s] = value;
       return next;
     });
-  const stepOpacity = (s: SystemId, by: number) =>
-    setOpacity(s, Math.round(Math.min(1, Math.max(0, (systemOpacity[s] ?? 1) + by)) * 20) / 20);
+  const stepOpacity = (s: SystemId, by: number) => setOpacity(s, Math.round(Math.min(1, Math.max(0, drawnOpacity[s] + by)) * 20) / 20);
 
   const toggleSystem = (s: SystemId) => setSystems((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
   const stepAge = (by: number) => setAge((a) => Math.min(100, Math.max(1, a + by)));
@@ -248,11 +251,15 @@ export default function App() {
           </Row>
           {SYSTEMS.filter((s) => systems.includes(s)).map((s) => (
             <View key={s} style={styles.opacityRow}>
-              <Text style={styles.small}>{`${s} opacity ${systemOpacity[s] === undefined ? 'auto' : systemOpacity[s]!.toFixed(2)}`}</Text>
+              <Text style={styles.small}>{`${s} opacity ${drawnOpacity[s].toFixed(2)}${systemOpacity[s] === undefined ? ' (auto)' : ''}`}</Text>
               <Row>
                 <Button label="−" onPress={() => stepOpacity(s, -0.05)} />
                 <Button label="+" onPress={() => stepOpacity(s, 0.05)} />
-                <Button label="auto" active={systemOpacity[s] === undefined} onPress={() => setOpacity(s, systemOpacity[s] === undefined ? 1 : undefined)} />
+                <Button
+                  label="auto"
+                  active={systemOpacity[s] === undefined}
+                  onPress={() => setOpacity(s, systemOpacity[s] === undefined ? drawnOpacity[s] : undefined)}
+                />
               </Row>
             </View>
           ))}

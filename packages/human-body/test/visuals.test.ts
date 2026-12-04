@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/index';
 import type { BodyPart } from '../src/core/types';
+import * as api from '../src/index';
+import * as core from '../src/core/index';
 import { resolveVisuals, type ViewInputs } from '../src/index';
 import { isSeeThrough, layerOpacities, SEE_THROUGH_BELOW, XRAY_OPACITY, type PartVisual } from '../src/core/visuals';
 
@@ -99,6 +101,10 @@ describe('layer opacity and sensitive parts', () => {
     expect(layerOpacities(['skin', 'skeleton'], { skin: 'x' }).warnings).toEqual(['systemOpacity.skin "x" is not a number; ignored.']);
     expect(layerOpacities(['skeleton'], { vascular: 0.5 }).warnings).toEqual(['systemOpacity.vascular is not a system; ignored.']);
     expect(layerOpacities(undefined, undefined).opacity.skeleton).toBe(1);
+  });
+  test('layerOpacities is public (both entries), so an app\'s opacity controls can start from the opacity drawn', () => {
+    expect(api.layerOpacities).toBe(layerOpacities);
+    expect(core.layerOpacities).toBe(layerOpacities);
   });
   test('layerOpacities: an undefined value (the Partial type allows it) is skipped silently; null still warns', () => {
     expect(layerOpacities(['skin', 'skeleton'], { skin: undefined, skeleton: 0.5 })).toEqual({
