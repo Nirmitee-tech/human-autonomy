@@ -100,14 +100,20 @@ test('equal-rank Uberon nodes for one FMA id: the lowest UBERON id wins', () => 
 
 // Uberon generates some definitions from its logical axioms ("A clavicle that is in the right side of a entire
 // appendicular skeleton."). They read badly, so they count as missing (spec §9.2: plain clinical wording).
-test('isGeneratedDefinition: the OBOL:automatic tag, the inline tag, or the template sentence', () => {
+// Curated definitions that merely share the template shape are readable and are kept.
+test('isGeneratedDefinition: tags, or the template sentence with a machine telltale', () => {
   expect(isGeneratedDefinition('A distal carpal bone that proximally_connected_to a forelimb.', ['OBOL:automatic'])).toBe(true);
   expect(isGeneratedDefinition('Any muscle organ that is part of a pes [Automatically generated definition].')).toBe(true);
-  expect(isGeneratedDefinition('A distal phalanx that is part of a hand digit 2.')).toBe(true);
   expect(isGeneratedDefinition('A clavicle that is in the right side of a entire appendicular skeleton.')).toBe(true);
-  expect(isGeneratedDefinition('An intervertebral disk that is part of a thoracic region of vertebral column. More.', ['ORCID'])).toBe(true);
+  expect(isGeneratedDefinition('A bone that is part of a proximally_connected_to forelimb.')).toBe(true);
+  expect(isGeneratedDefinition('A upper second secondary molar tooth that is in the right side of the upper jaw region.')).toBe(true);
+  expect(isGeneratedDefinition('A distal phalanx that is part of a hand digit 2.', ['OBOL:automatic'])).toBe(true);
+  // human-written, untagged: kept
+  expect(isGeneratedDefinition('A distal phalanx that is part of a hand digit 2.')).toBe(false);
+  expect(isGeneratedDefinition('A cardiac atrium that is in the right side of the heart. It receives deoxygenated blood.', ['https://orcid.org/0000-0002-6601-2165'])).toBe(false);
+  expect(isGeneratedDefinition('A cardiac ventricle that is in the left side of the heart.')).toBe(false);
+  expect(isGeneratedDefinition('A urethra that is part of a male reproductive system.')).toBe(false);
   expect(isGeneratedDefinition('The quadrilateral bone that forms the prominence of the cheek.', ['UBERON:cjm'])).toBe(false);
-  expect(isGeneratedDefinition('A fused bone consisting of the ilium, ischium and pubis.')).toBe(false);
 });
 
 test('a generated Uberon definition is skipped: the description comes from an FMA parent (NCIt); synonyms from the closest node', () => {

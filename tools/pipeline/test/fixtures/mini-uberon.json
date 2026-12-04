@@ -270,7 +270,7 @@
        }
       ],
       "definition": {
-       "val": "A widget that is part of a gadget region. Curator text follows.",
+       "val": "A widget that is part of a entire gadget region. Curator text follows.",
        "xrefs": [
         "https://orcid.org/0000-0000-0000-0000"
        ]

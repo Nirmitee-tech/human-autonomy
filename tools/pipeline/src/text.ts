@@ -32,7 +32,7 @@ export interface ResolvedText {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE_PATH = join(ROOT, '.cache', 'text-index.json');
 /** Bumped whenever indexUberon changes what it keeps, so an older cached index is rebuilt. */
-export const TEXT_INDEX_VERSION = 2;
+export const TEXT_INDEX_VERSION = 3;
 /** FMA is_a hops from a part to its first Uberon match. */
 const MAX_HOPS = 3;
 /** Further is_a hops, beyond the first Uberon match, to look for a description when the match has none. */
@@ -41,14 +41,23 @@ export const MAX_DESCRIPTION_HOPS = 3;
 /** Uberon's template sentence for definitions generated from logical axioms ("A distal phalanx that is part of a hand digit 2."). */
 const GENERATED_SENTENCE = /^An? .+ that is (?:part of|in the) /;
 
+/** What marks template text as machine-made: a relation name with underscores, "a entire", or a wrong article ("A upper …", "A eye …"). */
+const MACHINE_TELLTALE = /\b[a-z]+_[a-z_]+\b|\ban? entire\b|^A (?:[aeioAEIO]|upper\b|under)/;
+
 /**
  * True for a definition Uberon generated from its logical axioms rather than one a curator wrote: tagged
  * `OBOL:automatic`, carrying the inline "[Automatically generated definition]" tag, or in the template form
- * (which curators sometimes copy, typos included). They read badly ("…in the right side of a entire
- * appendicular skeleton."), so the pipeline treats them as missing (spec §9.2: plain clinical wording).
+ * with a machine telltale. Curators often write the template shape by hand ("A cardiac atrium that is in the
+ * right side of the heart. It receives…"); those read fine and are kept. Only the telltales ("…in the right
+ * side of a entire appendicular skeleton.") mark text that reads badly, which the pipeline treats as missing
+ * (spec §9.2: plain clinical wording).
  */
 export function isGeneratedDefinition(definition: string, xrefs: string[] = []): boolean {
-  return xrefs.includes('OBOL:automatic') || /Automatically generated definition/i.test(definition) || GENERATED_SENTENCE.test(definition);
+  return (
+    xrefs.includes('OBOL:automatic') ||
+    /Automatically generated definition/i.test(definition) ||
+    (GENERATED_SENTENCE.test(definition) && MACHINE_TELLTALE.test(definition))
+  );
 }
 
 const rank = (e: UberonEntry) => (e.ncit || e.definition ? 1 : 0);
