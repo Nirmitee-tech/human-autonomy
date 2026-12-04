@@ -6,7 +6,7 @@ import { CANVAS_CAMERA, Scene } from './scene/Scene';
 export function HumanBody({ style, className, ...scene }: HumanBodyProps) {
   return (
     <div className={className} style={{ position: 'relative', width: '100%', height: '100%', ...style }}>
-      <Canvas camera={CANVAS_CAMERA}>
+      <Canvas frameloop="demand" camera={CANVAS_CAMERA}>
         <Scene {...scene} />
       </Canvas>
     </div>

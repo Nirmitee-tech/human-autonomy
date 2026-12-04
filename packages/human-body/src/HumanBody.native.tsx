@@ -15,7 +15,7 @@ const FILL: ViewStyle = { width: '100%', height: '100%' };
 export function HumanBody({ style, className: _className, onPartHover: _onPartHover, ...scene }: HumanBodyProps<StyleProp<ViewStyle>>) {
   return (
     <View style={[FILL, style]}>
-      <Canvas camera={CANVAS_CAMERA}>
+      <Canvas frameloop="demand" camera={CANVAS_CAMERA}>
         <Scene {...scene} />
       </Canvas>
     </View>

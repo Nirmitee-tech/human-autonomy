@@ -13,7 +13,7 @@ import { cameraPoseFor, fitDistance } from '../src/scene/camera-math';
 import { readLayer } from '../src/scene/LayerModel';
 import { Scene } from '../src/scene/Scene';
 import { fakeLayerSource, stateOf } from './layer-fixture';
-import { eventTarget, mesh, meshes, mount, onScreen, three } from './r3f';
+import { eventTarget, mesh, meshes, mount, onScreen, three, threeStore } from './r3f';
 
 // A deferred loader: each distinct url is one load request; the test resolves or rejects it.
 const loader = vi.hoisted(() => ({
@@ -106,6 +106,20 @@ beforeEach(() => {
   platform.released = 0;
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe('Scene render on demand', () => {
+  test('selection change requests a frame; a content-equal re-render does not', async () => {
+    const r = await mount(<Scene sex="male" selectedIds={[]} />);
+    await settle(MALE);
+    const invalidate = vi.fn();
+    threeStore().setState({ invalidate });
+    await r.update(<Scene sex="male" selectedIds={['FMA24474']} />);
+    expect(invalidate).toHaveBeenCalled();
+    invalidate.mockClear();
+    await r.update(<Scene sex="male" selectedIds={['FMA24474']} />);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});
 
 describe('Scene picking', () => {
   test('Scene: tap fires onPartPress with part data', async () => {

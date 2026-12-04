@@ -1,3 +1,4 @@
+import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   Box3,
@@ -135,9 +136,13 @@ export function LayerModel(props: {
   const { url, info, catalog, visuals, onLoaded } = props;
   const source = useModelScene(url);
   const built = useMemo(() => buildLayer(source, info, url, catalog), [source, info, url, catalog]);
+  const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(() => {
-    if (writeLayerState(built.data, built.layer.partIds, built.kinds, visuals)) built.texture.needsUpdate = true;
-  }, [built, visuals]);
+    if (writeLayerState(built.data, built.layer.partIds, built.kinds, visuals)) {
+      built.texture.needsUpdate = true;
+      invalidate(); // a texture write does not trigger a frame on its own
+    }
+  }, [built, visuals, invalidate]);
   useLayoutEffect(() => onLoaded(built.layer), [built, onLoaded]);
   useEffect(
     () => () => {

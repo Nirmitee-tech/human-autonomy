@@ -1,5 +1,5 @@
 // Helpers for scene tests on @react-three/test-renderer.
-import { useThree, type RootState } from '@react-three/fiber';
+import { useStore, useThree, type RootState } from '@react-three/fiber';
 import { act, create, type ReactThreeTest } from '@react-three/test-renderer';
 import type { ReactNode } from 'react';
 import type { Mesh, Vector3 } from 'three';
@@ -8,9 +8,14 @@ import type { Mesh, Vector3 } from 'three';
 
 let state: RootState | null = null;
 function Grab() {
+  rootStore = useStore();
   state = useThree();
   return null;
 }
+let rootStore: ReturnType<typeof useStore> | null = null;
+/** The last mounted scene's R3F store (to spy on `invalidate`). */
+export const threeStore = () => rootStore!;
+
 /** R3F state (camera, size, …) of the last mounted scene. */
 export const three = () => state!;
 

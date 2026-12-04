@@ -112,3 +112,34 @@ test('isolating another part removes the rest from taps', async ({ page }) => {
   await expect(lastPress).toHaveText('');
   await tapUntil(page, '"id": "FMA24474"');
 });
+
+// Render on demand: with nothing changing, no draw calls are issued; a tap and a resize each draw.
+test('idle: nothing is drawn while nothing changes', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __draws: number };
+    w.__draws = 0;
+    for (const name of ['drawElements', 'drawArrays'] as const) {
+      const original = WebGL2RenderingContext.prototype[name] as (...args: unknown[]) => void;
+      (WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[name] = function (this: unknown, ...args: unknown[]) {
+        w.__draws++;
+        return original.apply(this, args);
+      };
+    }
+  });
+  const draws = () => page.evaluate(() => (window as unknown as { __draws: number }).__draws);
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await waitSettled(page);
+  const idle = await draws();
+  await page.waitForTimeout(1500);
+  expect(await draws()).toBe(idle);
+
+  await tapCentre(page);
+  await expect.poll(draws).toBeGreaterThan(idle);
+
+  await waitSettled(page);
+  await page.waitForTimeout(500);
+  const beforeResize = await draws();
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect.poll(draws).toBeGreaterThan(beforeResize);
+});

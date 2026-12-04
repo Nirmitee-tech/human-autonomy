@@ -46,6 +46,7 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
   const controlsRef = useRef<OrbitControls | null>(null);
   const target = useRef(new Vector3()); // outlives the controls (StrictMode remounts, camera swaps)
   const tween = useRef<Tween | null>(null);
@@ -69,24 +70,28 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
       tween.current = null; // the user took over
       request.current = null;
     };
+    const requestFrame = () => invalidate();
     controls.addEventListener('start', cancelTween);
+    controls.addEventListener('change', requestFrame); // the user's drag, and damping coasting after release
     const unadapt = adaptControls(gl.domElement, controls);
     controlsRef.current = controls;
     return () => {
       unadapt();
       controls.removeEventListener('start', cancelTween);
+      controls.removeEventListener('change', requestFrame);
       target.current.copy(controls.target);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, gl]);
+  }, [camera, gl, invalidate]);
 
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls || !bounds) return;
+    invalidate(); // first framing happens on the next frame
     const radius = bounds.getSize(new Vector3()).length() / 2;
     controls.maxDistance = MAX_DISTANCE_FITS * fitDistance(radius, fov(), size.width / size.height);
-  }, [bounds, size.width, size.height, camera, gl]);
+  }, [bounds, size.width, size.height, camera, gl, invalidate]);
 
   /** Current camera as a pose (screen-up included, for straight-down views). */
   const currentPose = (controls: OrbitControls): CameraPose => ({
@@ -99,12 +104,15 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
   // from onReady (before the new bounds have reached this component).
   useImperativeHandle(ref, () => ({
     focusBox(box) {
+      invalidate();
       request.current = (controls) => cameraPoseFor(box, vec(camera.position.clone().sub(controls.target)), fov(), aspect());
     },
     setView(view) {
+      invalidate();
       request.current = (_, body) => body && cameraPoseFor(body, view, fov(), aspect());
     },
     reset() {
+      invalidate();
       request.current = (_, body) => body && cameraPoseFor(body, latest.current.initialView, fov(), aspect());
     },
   }));
@@ -150,6 +158,8 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
         camera.position.add(shift);
       }
     }
+    // A tween or a pending request needs another frame; damping asks for its own through 'change'.
+    if (tween.current || request.current) invalidate();
   });
 
   return null;
