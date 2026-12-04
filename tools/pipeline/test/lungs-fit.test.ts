@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest';
 import type { Vec3 } from '../src/glb.js';
+import type { LungCheckInput } from '../src/lungs/checks.js';
 import {
-  AIRWAY_PAIRS, airwayHilum, applyAxisScale, applySimilarity, boundedSearch, directionPoint, fitRigid, fitSimilarity, rotationDegrees, transformPoint,
-  treeOrigin, type Similarity,
+  AIRWAY_PAIRS, airwayHilum, applyAxisScale, applySimilarity, boundedSearch, canonicalPoints, directionPoint, fitLungs, fitRigid, fitSimilarity,
+  rotationDegrees, transformPoint, treeOrigin, type Similarity,
 } from '../src/lungs/fit.js';
 import type { ObjMesh } from '../src/obj.js';
+import { permuted, reordered, syntheticLungs } from './synthetic-lungs.js';
 
 const DEG = Math.PI / 180;
 /** Rotation by `deg` about +y, row-major. */
@@ -137,4 +139,37 @@ test('applyAxisScale scales about a centre along x, y, z, then moves', () => {
   // Normals by the inverse transpose, unit length: (1/2, 1/0.5, 0) normalised.
   const n = [0.5, 2, 0].map((x) => x / Math.hypot(0.5, 2));
   [...out.normals].forEach((x, k) => expect(x).toBeCloseTo(n[k]!, 6));
+});
+
+// ---------------------------------------------------------------- ruling C20: the fit depends on content, not order
+
+test('canonicalPoints: lexicographic by x, then y, then z, in a new list', () => {
+  const pts: Vec3[] = [[1, 0, 0], [0, 2, 1], [0, 2, 0], [0, -1, 5], [1, 0, 0]];
+  const sorted = canonicalPoints(pts);
+  expect(sorted).toEqual([[0, -1, 5], [0, 2, 0], [0, 2, 1], [1, 0, 0], [1, 0, 0]]);
+  expect(pts[0]).toEqual([1, 0, 0]); // the input keeps its order
+  expect(canonicalPoints(permuted(pts))).toEqual(sorted);
+});
+
+test('ruling C20: shuffling the order of the parts, their meshes and the gate points gives byte-identical lobes (synthetic)', () => {
+  const { lung, trees, input } = syntheticLungs();
+  const a = fitLungs(lung, trees, input);
+  // The same content in another order: the trees listed backwards, each tree's meshes backwards and their vertices
+  // reordered; every point list permuted.
+  const shuffledTrees = new Map([...trees].reverse().map(([name, meshes]) => [name, [...meshes].reverse().map(reordered)]));
+  const shuffledInput: LungCheckInput = {
+    airway: { right: permuted(input.airway.right), left: permuted(input.airway.left) },
+    ribs: permuted(input.ribs), heart: permuted(input.heart), diaphragm: permuted(input.diaphragm),
+  };
+  const b = fitLungs(lung, shuffledTrees, shuffledInput);
+  // The search and the warp did work (the case is not trivially still).
+  for (const side of ['right', 'left'] as const) {
+    expect(a.fits[side].axisScale.some((f) => f !== 1) || a.fits[side].axisShift.some((t) => t !== 0), side).toBe(true);
+  }
+  expect([...b.lobes.keys()]).toEqual([...a.lobes.keys()]);
+  for (const [id, m] of a.lobes) {
+    expect(Buffer.from(b.lobes.get(id)!.positions.buffer).equals(Buffer.from(m.positions.buffer)), `${id} positions`).toBe(true);
+    expect(Buffer.from(b.lobes.get(id)!.normals.buffer).equals(Buffer.from(m.normals.buffer)), `${id} normals`).toBe(true);
+  }
+  expect(b.fits).toEqual(a.fits);
 });

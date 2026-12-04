@@ -5,10 +5,10 @@ import { CURATION_DIR, loadCuration, readTable } from '../src/curation.js';
 import { bp3dObjDir, fetchSource } from '../src/fetch.js';
 import type { Vec3 } from '../src/glb.js';
 import { LAYER_PART_COLUMNS } from '../src/layer-curation.js';
-import { readPartMeshes } from '../src/layer-input.js';
-import { checkLungs, insideFraction, LUNG_GATES, maxPenetration, SurfaceUnion, type LungCheckInput } from '../src/lungs/checks.js';
-import { fitLungs, isSegmentalTree } from '../src/lungs/fit.js';
+import { checkLungs, FISSURE_OFFSET, gateFailures, insideFraction, LUNG_GATES, maxPenetration, SurfaceUnion, type LungCheckInput } from '../src/lungs/checks.js';
+import { fitLungs } from '../src/lungs/fit.js';
 import { readHubmapLung } from '../src/lungs/hubmap.js';
+import { lungInputParts, readLungInputs, type LungSourceRows } from '../src/lungs/inputs.js';
 import type { ObjMesh } from '../src/obj.js';
 
 /** A mesh from quads given as 4 corners each (split into 2 triangles, winding kept). */
@@ -102,6 +102,18 @@ test('depth is to the outer surface of the union: faces with the inside on both 
   expect(insideFraction([[0.99, 0.5, 0.5], [1.5, 0.2, 0.8], [1, 0.5, 0.5]], touching)).toBe(1);
 });
 
+test('ruling C22: a gap of up to 6 mm between two lobes is a fissure: a 4 mm gap does not count as surface; a 7 mm gap does', () => {
+  expect(FISSURE_OFFSET).toBe(0.006);
+  const gap = (m: number) => [cube('a'), cube('b', 0, 1, [1 + m, 0, 0])];
+  // A point 1 cm inside box a, beside a 4 mm gap: its depth is to the outer surface (0.5 m), not to the gap's face.
+  expect(maxPenetration([[0.99, 0.5, 0.5]], gap(0.004))).toBeCloseTo(0.5, 9);
+  expect(maxPenetration([[1.014, 0.5, 0.5]], gap(0.004))).toBeCloseTo(0.5, 9);
+  // A point in the gap itself is outside the lung.
+  expect(maxPenetration([[1.002, 0.5, 0.5]], gap(0.004))).toBe(0);
+  // Wider than the offset, the gap's faces are outer surface again.
+  expect(maxPenetration([[0.99, 0.5, 0.5]], gap(0.007))).toBeCloseTo(0.01, 9);
+});
+
 test('SurfaceUnion.distance is the exact distance to the nearest face, near and far (a finely cut cube)', () => {
   // Each face cut into 20×20 quads, so the distance search has many triangles to skip.
   const faces: Vec3[][] = [];
@@ -148,6 +160,13 @@ test('checkLungs: per side, the airway inside fraction and the deepest rib, hear
 
   const ok = checkLungs(lobes, { ...input, airway: { right: [[0.5, 0.5, 0.5]], left: [[3.5, 0.5, 0.5]] }, heart: [] });
   expect(ok.map((c) => c.pass)).toEqual([true, true]);
+  // gateFailures names each number over its gate; other thresholds (a test hook) change the verdict, not the numbers.
+  expect(gateFailures([right!, left!])).toBe('right airway inside 0.6667 < 0.95; left heart 10.0 mm > 5.0 mm');
+  expect(gateFailures(ok)).toBe('');
+  const lenient = checkLungs(lobes, input, { airwayInside: 0.5, penetration: 0.02 });
+  expect(lenient.map((c) => c.pass)).toEqual([true, true]);
+  expect(lenient.map(({ pass: _, ...numbers }) => numbers)).toEqual([right!, left!].map(({ pass: _, ...numbers }) => numbers));
+  expect(gateFailures([right!], { airwayInside: 0.5, penetration: 0.003 })).toBe('right ribs 4.0 mm > 3.0 mm');
   expect(() => checkLungs(new Map([['FMA7333', cube()]]), input)).toThrow(/left/);
   expect(() => checkLungs(new Map([...lobes, ['FMA9999', cube()]]), input)).toThrow(/FMA9999/);
 });
@@ -157,49 +176,43 @@ test('checkLungs: per side, the airway inside fraction and the deepest rib, hear
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
 const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/hubmap-lung-male'].every((d) => existsSync(new URL(d, import.meta.url)));
 
-/** The BodyParts3D parts the lung checks read, from the committed lists, in glTF space before the offset. */
-async function bp3dLungInputs() {
-  const objDir = await bp3dObjDir();
-  const organs = readTable(readFileSync(join(CURATION_DIR, 'organs-parts.csv'), 'utf8'), LAYER_PART_COLUMNS, 'organs-parts.csv');
-  const muscles = readTable(readFileSync(join(CURATION_DIR, 'muscles-parts.csv'), 'utf8'), LAYER_PART_COLUMNS, 'muscles-parts.csv');
-  const ids = (s: string) => s.split(' ').filter(Boolean);
-  const read = async (meshIds: string[]) => readPartMeshes(objDir, meshIds);
-  const vertices = (meshes: ObjMesh[]): Vec3[] =>
-    meshes.flatMap((m) => Array.from({ length: m.positions.length / 3 }, (_, i): Vec3 => [m.positions[i * 3]!, m.positions[i * 3 + 1]!, m.positions[i * 3 + 2]!]));
-
-  const treeRows = organs.filter((r) => isSegmentalTree(r.name));
-  const trees = new Map<string, ObjMesh[]>();
-  for (const r of treeRows) trees.set(r.name, await read(ids(r.male_mesh_ids)));
-  const airway = { right: [] as Vec3[], left: [] as Vec3[] };
-  for (const r of treeRows) airway[r.side as 'right' | 'left'].push(...vertices(trees.get(r.name)!));
-
-  const ribs = loadCuration(CURATION_DIR).parts.filter((p) => /\brib\b/i.test(p.name));
-  const heart = organs.filter((r) => ['Wall of left atrium', 'Wall of right atrium', 'Wall of ventricle'].includes(r.name));
-  const diaphragm = muscles.find((r) => r.id === 'FMA13295')!;
-  const input: LungCheckInput = {
-    airway,
-    ribs: vertices(await read(ribs.flatMap((p) => p.maleMeshIds))),
-    heart: vertices(await read(heart.flatMap((r) => ids(r.male_mesh_ids)))),
-    diaphragm: vertices(await read(ids(diaphragm.male_mesh_ids))),
-  };
-  return { treeRows, trees, ribs, heart, diaphragm, input };
+/** The committed layer lists, as the rows the lung inputs are picked from (ruling C21: the build gate's own definitions). */
+function committedRows() {
+  const list = (file: string) =>
+    readTable(readFileSync(join(CURATION_DIR, file), 'utf8'), LAYER_PART_COLUMNS, file).map((r) => ({ ...r, maleMeshIds: r.male_mesh_ids.split(' ').filter(Boolean) }));
+  const rows = { organs: list('organs-parts.csv'), muscles: list('muscles-parts.csv'), skeleton: loadCuration(CURATION_DIR).parts };
+  return rows satisfies LungSourceRows;
 }
 
+/** The BodyParts3D parts the lung checks read, through the definitions the build uses, in glTF space before the offset. */
+async function bp3dLungInputs() {
+  const parts = lungInputParts(committedRows());
+  return { parts, ...(await readLungInputs(await bp3dObjDir(), parts)) };
+}
+
+/** One fit of the real lungs, shared by the tests below (about a minute). */
+let realFit: Promise<{ lobes: Map<string, ObjMesh>; fits: ReturnType<typeof fitLungs>['fits'] }> | undefined;
+const fitReal = () =>
+  (realFit ??= (async () => {
+    const { trees, input } = await bp3dLungInputs();
+    return fitLungs(await readHubmapLung(await fetchSource('hubmap-lung-male')), trees, input);
+  })());
+
 test.skipIf(!hasCache)('real data: the checks read 20 segmental trees, 24 ribs, 3 heart walls and the diaphragm FJ3131', async () => {
-  const { treeRows, ribs, heart, diaphragm } = await bp3dLungInputs();
-  expect(treeRows).toHaveLength(20);
-  expect(treeRows.filter((r) => r.side === 'right')).toHaveLength(10);
-  expect(treeRows.every((r) => r.group_id === (r.side === 'right' ? 'FMA7309' : 'FMA7310'))).toBe(true);
-  expect(ribs).toHaveLength(24);
-  expect(ribs.some((p) => /costal/i.test(p.name))).toBe(false);
-  expect(heart.map((r) => r.male_mesh_ids).sort()).toEqual(['FJ2428', 'FJ2438', 'FJ2439']);
-  expect(diaphragm.male_mesh_ids).toBe('FJ3131');
+  const { parts } = await bp3dLungInputs();
+  expect(parts.trees).toHaveLength(20);
+  expect(parts.trees.filter((t) => t.side === 'right')).toHaveLength(10);
+  const organs = committedRows().organs;
+  for (const t of parts.trees) expect(organs.find((r) => r.name === t.name)!.group_id).toBe(t.side === 'right' ? 'FMA7309' : 'FMA7310');
+  expect(parts.ribs).toHaveLength(24);
+  expect(parts.ribs.some((p) => /costal/i.test(p.name))).toBe(false);
+  expect(parts.heart.flatMap((p) => p.meshIds).sort()).toEqual(['FJ2428', 'FJ2438', 'FJ2439']);
+  expect(parts.diaphragm.meshIds).toEqual(['FJ3131']);
 }, 120_000);
 
 test.skipIf(!hasCache)('real data: the fitted HuBMAP lobes pass the lung gates on each side (ruling C14: pose, axes, warp)', async () => {
-  const { trees, input } = await bp3dLungInputs();
-  const lung = await readHubmapLung(await fetchSource('hubmap-lung-male'));
-  const { lobes, fits } = fitLungs(lung, trees, input);
+  const { input } = await bp3dLungInputs();
+  const { lobes, fits } = await fitReal();
   expect([...lobes.keys()]).toEqual(['FMA7333', 'FMA7383', 'FMA7337', 'FMA7370', 'FMA7371']);
   const checks = checkLungs(lobes, input);
   expect(checks.map((c) => c.side)).toEqual(['right', 'left']);
@@ -216,5 +229,20 @@ test.skipIf(!hasCache)('real data: the fitted HuBMAP lobes pass the lung gates o
     expect(f.warp.radius).toBeGreaterThanOrEqual(0.08);
     expect(f.warp.flipped).toBe(0);
     expect(f.checks.warp).toEqual(c);
+  }
+}, 600_000);
+
+test.skipIf(!hasCache)('real data, ruling C20: the parts, their meshes and the points in another order give byte-identical lobes', async () => {
+  const { lobes } = await fitReal();
+  const { trees, input } = await bp3dLungInputs();
+  const reversed = new Map([...trees].reverse().map(([name, meshes]) => [name, [...meshes].reverse()]));
+  const shuffledInput: LungCheckInput = {
+    airway: { right: [...input.airway.right].reverse(), left: [...input.airway.left].reverse() },
+    ribs: [...input.ribs].reverse(), heart: [...input.heart].reverse(), diaphragm: [...input.diaphragm].reverse(),
+  };
+  const again = fitLungs(await readHubmapLung(await fetchSource('hubmap-lung-male')), reversed, shuffledInput);
+  for (const [id, m] of lobes) {
+    expect(Buffer.from(again.lobes.get(id)!.positions.buffer).equals(Buffer.from(m.positions.buffer)), `${id} positions`).toBe(true);
+    expect(Buffer.from(again.lobes.get(id)!.normals.buffer).equals(Buffer.from(m.normals.buffer)), `${id} normals`).toBe(true);
   }
 }, 600_000);

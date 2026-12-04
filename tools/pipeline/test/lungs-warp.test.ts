@@ -103,3 +103,18 @@ test('warpLobes with nothing to do returns the lobes unchanged', () => {
   expect(r.maxDisplacement).toBe(0);
   expect([...r.meshes[0]!.positions]).toEqual([...lung.positions]);
 });
+
+test('ruling C23: a degenerate triangle (zero normal) neither blocks the warp nor counts as flipped', () => {
+  const lung = sphere(0.1, 4);
+  // One more triangle on two of the sphere's vertices, the first repeated: its normal is zero before and after.
+  const [a, b] = [lung.indices[0]!, lung.indices[1]!];
+  const degenerate: ObjMesh = { ...lung, indices: Uint32Array.from([...lung.indices, a, a, b]) };
+  const obstacle: Vec3 = [0.085, 0, 0]; // 15 mm inside, near +x
+  const r = warpLobes([degenerate], { obstacles: [obstacle], airway: [] }, { radius: 0.08, maxDisplacement: 0.04, airwayInside: 1 });
+  expect(r.rounds).toBeGreaterThan(0);
+  expect(maxPenetration([obstacle], r.meshes)).toBeLessThanOrEqual(0.005);
+  expect(r.flipped).toBe(0);
+  // The same warp as without the degenerate triangle.
+  const plain = warpLobes([lung], { obstacles: [obstacle], airway: [] }, { radius: 0.08, maxDisplacement: 0.04, airwayInside: 1 });
+  expect([...r.meshes[0]!.positions]).toEqual([...plain.meshes[0]!.positions]);
+});

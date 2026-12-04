@@ -46,9 +46,6 @@ export const AIRWAY_PAIRS: readonly { side: LungSide; hubmap: string; bp3d: stri
   { side: 'left', hubmap: 'VH_M_left_posterior_basal_bronchus', bp3d: 'Left posterior basal segmental bronchial tree' },
 ];
 
-/** A BodyParts3D segmental bronchial tree (the lingular trees included), by its FMA label. */
-export const isSegmentalTree = (name: string) => /(segmental|lingular) bronchial tree$/i.test(name);
-
 export function transformPoint(s: Similarity, p: Vec3): Vec3 {
   const r = s.rotation;
   return [0, 1, 2].map((i) => s.scale * (r[i * 3]! * p[0] + r[i * 3 + 1]! * p[1] + r[i * 3 + 2]! * p[2]) + s.translation[i]!) as Vec3;
@@ -180,6 +177,15 @@ export function applySimilarity(m: ObjMesh, s: Similarity): ObjMesh {
   }
   return { ...m, positions, normals, indices: m.indices.slice() };
 }
+
+/**
+ * The version of the fit method: bump it whenever a change to src/lungs/ (the fit, the warp, the checks the fit
+ * optimises against, or the HuBMAP reader) can change what `fitLungs` returns. It is part of the key of the fitted
+ * lobes cached in tools/pipeline/.cache (lungs/cache.ts, ruling C19), so a bump refits.
+ *   1: Task 5 (ruling C14).
+ *   2: points in canonical order (C20), fissures up to 6 mm (C22), degenerate triangles skipped by the warp (C23).
+ */
+export const FIT_METHOD_VERSION = 2;
 
 // ---------------------------------------------------------------- step 1: the pose, from the airway origins
 
@@ -314,6 +320,25 @@ const verticesOf = (meshes: ObjMesh[]): Vec3[] =>
   meshes.flatMap((m) => Array.from({ length: m.positions.length / 3 }, (_, i): Vec3 => [m.positions[i * 3]!, m.positions[i * 3 + 1]!, m.positions[i * 3 + 2]!]));
 const every = <T>(xs: T[], n: number) => xs.filter((_, i) => i % n === 0);
 
+/**
+ * `points` in one canonical order, lexicographic by x, then y, then z (ruling C20): the fit samples points by their
+ * place in a list (every 3rd airway point, every 4th obstacle, a tree's points for its hilum) and sums them in list
+ * order, so sorting first makes the fit depend on the points alone, not on the order of the parts or meshes they came from.
+ */
+export function canonicalPoints(points: readonly Vec3[]): Vec3[] {
+  return [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+}
+
+/** `input` with every point list in canonical order (`canonicalPoints`). */
+function canonicalInput(input: LungCheckInput): LungCheckInput {
+  return {
+    airway: { right: canonicalPoints(input.airway.right), left: canonicalPoints(input.airway.left) },
+    ribs: canonicalPoints(input.ribs),
+    heart: canonicalPoints(input.heart),
+    diaphragm: canonicalPoints(input.diaphragm),
+  };
+}
+
 /** The points of `pts` within `margin` of the box of `meshes`. */
 function near(pts: Vec3[], meshes: ObjMesh[], margin: number): Vec3[] {
   const lo = [Infinity, Infinity, Infinity];
@@ -330,13 +355,15 @@ function near(pts: Vec3[], meshes: ObjMesh[], margin: number): Vec3[] {
 /**
  * Fits each side's lobes into our body (ruling C14) and checks them after each step. `trees`: the BodyParts3D
  * segmental trees' meshes by FMA label; `input`: what the gates test (glTF space, before the offset). The lobes come
- * back by FMA lobe id, in `LOBE_NODES` order.
+ * back by FMA lobe id, in `LOBE_NODES` order. Every point set is put in canonical order first (ruling C20), so the
+ * result depends only on the content of `trees` and `input`, not on the order of their parts, meshes or points.
  */
 export function fitLungs(
   lung: HubmapLung,
   trees: ReadonlyMap<string, ObjMesh[]>,
-  input: LungCheckInput,
+  given: LungCheckInput,
 ): { lobes: Map<string, ObjMesh>; fits: Record<LungSide, SideFit> } {
+  const input = canonicalInput(given);
   const fits = {} as Record<LungSide, SideFit>;
   const fitted = new Map<string, ObjMesh>();
   for (const side of ['right', 'left'] as const) {
@@ -344,12 +371,12 @@ export function fitLungs(
     const hubmapTrees = pairs.map((p) => {
       const b = lung.bronchi.get(p.hubmap);
       if (!b) throw new Error(`fitLungs: HuBMAP has no bronchus ${p.hubmap}`);
-      return verticesOf([b]);
+      return canonicalPoints(verticesOf([b]));
     });
     const bp3dTrees = pairs.map((p) => {
       const t = trees.get(p.bp3d);
       if (!t?.length) throw new Error(`fitLungs: no BodyParts3D meshes for "${p.bp3d}"`);
-      return verticesOf(t);
+      return canonicalPoints(verticesOf(t));
     });
 
     // Step 1: the pose.

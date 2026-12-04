@@ -59,7 +59,7 @@ export interface WarpResult {
   /** Rounds that moved the surface, and the radial-basis centres they used in all. */
   rounds: number;
   centres: number;
-  /** Triangles whose normal turned against its original (0 by construction; checked at the end). */
+  /** Triangles whose normal turned against its original (0 by construction; checked at the end); degenerate ones skipped. */
   flipped: number;
 }
 
@@ -135,6 +135,24 @@ function faceNormals(pos: Float64Array, indices: Uint32Array): Float64Array {
     n[f + 2] = u[0]! * v[1]! - u[1]! * v[0]!;
   }
   return n;
+}
+
+/**
+ * How many triangles turned against their original normal (`normals0`): a non-positive dot product. A triangle that
+ * was degenerate to begin with (zero normal: no orientation to keep) is skipped, as `outerFaces` skips it (ruling
+ * C23). With `first`, stops at the first one.
+ */
+function flippedFaces(normals: Float64Array, normals0: Float64Array, first = false): number {
+  let flipped = 0;
+  for (let k = 0; k < normals.length; k += 3) {
+    const [x, y, z] = [normals0[k]!, normals0[k + 1]!, normals0[k + 2]!];
+    if (x === 0 && y === 0 && z === 0) continue;
+    if (normals[k]! * x + normals[k + 1]! * y + normals[k + 2]! * z <= 0) {
+      flipped++;
+      if (first) break;
+    }
+  }
+  return flipped;
 }
 
 /**
@@ -254,9 +272,7 @@ export function warpLobes(meshes: ObjMesh[], targets: WarpTargets, options: Warp
     const trial = new Float64Array(pos.length);
     const flips = (alpha: number, move: Float64Array) => {
       for (let i = 0; i < pos.length; i++) trial[i] = pos[i]! + alpha * move[i]!;
-      const nn = faceNormals(trial, faces);
-      for (let k = 0; k < nn.length; k += 3) if (nn[k]! * normals0[k]! + nn[k + 1]! * normals0[k + 1]! + nn[k + 2]! * normals0[k + 2]! <= 0) return true;
-      return false;
+      return flippedFaces(faceNormals(trial, faces), normals0, true) > 0;
     };
     // Sharp first; when the step would flip a triangle, a smoother field (λ × 10, up to 1); then shorter steps.
     let lambda = smoothing;
@@ -312,8 +328,6 @@ export function warpLobes(meshes: ObjMesh[], targets: WarpTargets, options: Warp
 
   let largest = 0;
   for (let v = 0; v < total; v++) largest = Math.max(largest, Math.hypot(pos[v * 3]! - orig[v * 3]!, pos[v * 3 + 1]! - orig[v * 3 + 1]!, pos[v * 3 + 2]! - orig[v * 3 + 2]!));
-  const final = faceNormals(pos, faces);
-  let flipped = 0;
-  for (let k = 0; k < final.length; k += 3) if (final[k]! * normals0[k]! + final[k + 1]! * normals0[k + 1]! + final[k + 2]! * normals0[k + 2]! <= 0) flipped++;
+  const flipped = flippedFaces(faceNormals(pos, faces), normals0);
   return { meshes: out, maxDisplacement: largest, radius, rounds: moved, centres: centresUsed, flipped };
 }

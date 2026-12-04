@@ -4,10 +4,19 @@ import type { Vec3 } from '../glb.js';
 import type { ObjMesh } from '../obj.js';
 import { lobeSide, type LungSide } from './hubmap.js';
 
-export const LUNG_GATES = { airwayInside: 0.95, penetration: 0.005 } as const;
+/** The thresholds of the lung gates: the least airway fraction inside, and the deepest obstacle point allowed (m). */
+export interface LungGates {
+  airwayInside: number;
+  penetration: number;
+}
 
-/** How far either side of a face `outerFaces` looks for the union's inside: lobes overlap or nearly touch along fissures. */
-export const FISSURE_OFFSET = 0.002;
+export const LUNG_GATES = { airwayInside: 0.95, penetration: 0.005 } as const satisfies LungGates;
+
+/**
+ * How far either side of a face `outerFaces` looks for the union's inside: lobes overlap or nearly touch along
+ * fissures, so a gap of up to this much between two lobes is a fissure, not lung surface (ruling C22: 6 mm).
+ */
+export const FISSURE_OFFSET = 0.006;
 
 /** A uniform 2D grid over the triangles projected along one axis: each cell lists the triangles whose box meets it. */
 interface AxisGrid {
@@ -350,25 +359,35 @@ export interface LungCheck {
   pass: boolean;
 }
 
-/** The lung gates for one side, over that side's fitted lobes. */
-export function checkSide(side: LungSide, lobes: ObjMesh[], input: LungCheckInput): LungCheck {
+/** The lung gates for one side, over that side's fitted lobes; `gates` replaces the thresholds (a test hook). */
+export function checkSide(side: LungSide, lobes: ObjMesh[], input: LungCheckInput, gates: LungGates = LUNG_GATES): LungCheck {
   if (lobes.length === 0) throw new Error(`checkLungs: no ${side} lobes`);
   const union = new SurfaceUnion(lobes);
   const airwayInside = insideFraction(input.airway[side], union);
   const ribs = maxPenetration(input.ribs, union);
   const heart = maxPenetration(input.heart, union);
   const diaphragm = maxPenetration(input.diaphragm, union);
-  const pass =
-    airwayInside >= LUNG_GATES.airwayInside &&
-    ribs <= LUNG_GATES.penetration &&
-    heart <= LUNG_GATES.penetration &&
-    diaphragm <= LUNG_GATES.penetration;
+  const pass = airwayInside >= gates.airwayInside && ribs <= gates.penetration && heart <= gates.penetration && diaphragm <= gates.penetration;
   return { side, airwayInside, ribs, heart, diaphragm, pass };
 }
 
 /** The lung gates, per side (right, then left), over the fitted lobes keyed by FMA lobe id. */
-export function checkLungs(lobes: Map<string, ObjMesh>, input: LungCheckInput): LungCheck[] {
+export function checkLungs(lobes: ReadonlyMap<string, ObjMesh>, input: LungCheckInput, gates: LungGates = LUNG_GATES): LungCheck[] {
   const bySide: Record<LungSide, ObjMesh[]> = { right: [], left: [] };
   for (const [id, mesh] of lobes) bySide[lobeSide(id)].push(mesh);
-  return (['right', 'left'] as const).map((side) => checkSide(side, bySide[side], input));
+  return (['right', 'left'] as const).map((side) => checkSide(side, bySide[side], input, gates));
+}
+
+/**
+ * Why the checks fail, one clause per number over its gate (`right airway inside 0.9312 < 0.95; left heart 6.1 mm >
+ * 5 mm`); empty when every check passes.
+ */
+export function gateFailures(checks: readonly LungCheck[], gates: LungGates = LUNG_GATES): string {
+  const mm = (m: number) => `${(m * 1000).toFixed(1)} mm`;
+  return checks
+    .flatMap((c) => [
+      ...(c.airwayInside < gates.airwayInside ? [`${c.side} airway inside ${c.airwayInside.toFixed(4)} < ${gates.airwayInside}`] : []),
+      ...(['ribs', 'heart', 'diaphragm'] as const).filter((k) => c[k] > gates.penetration).map((k) => `${c.side} ${k} ${mm(c[k])} > ${mm(gates.penetration)}`),
+    ])
+    .join('; ');
 }
