@@ -24,7 +24,6 @@ import {
   assignmentReport,
   compareIds,
   GENERATED_LAYERS,
-  LAYER_RULES,
   type Assignment,
   type Exclusion,
   type LayeredExclusion,
@@ -37,6 +36,7 @@ import {
 } from './layer-rules.js';
 import { findDuplicateMeshes } from './mesh-hash.js';
 import { readMeshHeaders, type ObjHeader } from './obj.js';
+import { LAYER_RULES } from './rules/index.js';
 
 export interface GenerateInput {
   /** Every source mesh. */

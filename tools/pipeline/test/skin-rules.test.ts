@@ -1,11 +1,12 @@
-// Imported first on purpose: the rules module must load on its own, before layer-rules.ts (no import cycle).
+// Imported first on purpose: the rules module must load on its own, before the registry (no import cycle).
 import { skinRules } from '../src/rules/skin.js';
 import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { bp3dObjDir } from '../src/fetch.js';
 import { loadFmaIndex } from '../src/fma.js';
-import { LAYER_RULES, type MeshInfo } from '../src/layer-rules.js';
+import type { MeshInfo } from '../src/layer-rules.js';
 import { readMeshHeaders } from '../src/obj.js';
+import { LAYER_RULES } from '../src/rules/index.js';
 import { GENITAL_SKIN_ID, SKIN_REGIONS } from '../src/skin/regions.js';
 
 test('the skin rules are registered for the skin layer', () => {

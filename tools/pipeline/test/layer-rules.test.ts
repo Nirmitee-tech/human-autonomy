@@ -9,15 +9,23 @@ import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
 import { generate, generateFromSources, generationErrors, resolveDuplicates, runGenerate } from '../src/generate.js';
 import { checkFresh, parseOverrides, writeLayerCsvs } from '../src/layer-curation.js';
 import { checkLeftoverFiles } from '../src/layer-curation.js';
-import { ASSIGNMENT_GATE, assignmentReport, LAYER_RULES, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
+import { ASSIGNMENT_GATE, assignmentReport, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
 import { findDuplicateMeshes } from '../src/mesh-hash.js';
 import { readMeshHeaders } from '../src/obj.js';
+import { LAYER_RULES } from '../src/rules/index.js';
 
 const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
 
 test('only the skin has rules so far, and unassigned meshes are only reported', () => {
   expect(Object.keys(LAYER_RULES)).toEqual(['skin']);
   expect(ASSIGNMENT_GATE).toBe('report');
+});
+
+// The rules modules import from layer-rules.ts; were it to import them back (the registry once lived there), a
+// rules module loaded first would see its own entry in the registry still uninitialised.
+test('layer-rules.ts imports no rules module', () => {
+  const source = readFileSync(new URL('../src/layer-rules.ts', import.meta.url), 'utf8');
+  expect(source.match(/^import .*$/gm)!.filter((line) => /from '\.\/rules\//.test(line))).toEqual([]);
 });
 
 test('assignmentReport counts assigned, excluded and unassigned meshes', () => {

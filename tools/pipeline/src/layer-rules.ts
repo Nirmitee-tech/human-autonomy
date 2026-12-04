@@ -1,11 +1,11 @@
-// Rules that turn BodyParts3D meshes and FMA into proposed part lists for the generated layers (spec §9.3),
-// and the mesh assignment check across every layer (spec §9.1).
+// What the rules that turn BodyParts3D meshes and FMA into proposed part lists for the generated layers share
+// (spec §9.3), and the mesh assignment check across every layer (spec §9.1). The rules live in rules/<layer>.ts and
+// the registry in rules/index.ts: this module imports no rules module, so any of them may import from it.
 import type { BodyPart } from '../../../packages/human-body/src/core/types.js';
 import type { GroupRow } from './curation.js';
 import type { FmaIndex } from './fma.js';
 import type { LayerId } from './layer-glb.js';
 import type { ObjMesh } from './obj.js';
-import { skinRules } from './rules/skin.js';
 
 /** The skeleton is curated by hand; every other layer is generated from rules plus an overrides file. */
 export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
@@ -65,9 +65,6 @@ export interface LayerRules {
    */
   split?(meshId: string, mesh: ObjMesh, ctx: SplitContext): Map<string, ObjMesh>;
 }
-
-/** The rules of each generated layer that has them; Plans B and C add the rest. */
-export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = { skin: skinRules };
 
 /** What happens to meshes that no layer claims or excludes. Plan C sets 'fail' once every layer exists. */
 export const ASSIGNMENT_GATE: 'report' | 'fail' = 'report';

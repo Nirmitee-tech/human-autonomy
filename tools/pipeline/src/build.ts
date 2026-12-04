@@ -9,11 +9,12 @@ import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
 import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
 import { generatedInput, readPartMeshes, splitContext, variantBase, type GenerationRecord, type LayerInput } from './layer-input.js';
-import { LAYER_RULES, NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
+import { NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
 import { readMeshHeaders } from './obj.js';
+import { LAYER_RULES } from './rules/index.js';
 import { loadTextSources, resolveText } from './text.js';
 
 export type { PartText } from './layer-catalog.js';

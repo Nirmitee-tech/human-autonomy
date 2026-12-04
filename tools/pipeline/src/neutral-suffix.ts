@@ -3,7 +3,7 @@
  * part table, after every real part, and never a catalog part. The renderer draws it, as the part, only while
  * `showGenitals` is off, covering where the hidden sensitive parts would be.
  *
- * In a module of its own, with no imports: the skin split uses it, and layer-rules.ts (which re-exports it) imports
- * the skin rules, so taking it from layer-rules.ts would make an import cycle.
+ * In a module of its own, with no imports: the skin split takes it from here, so the skin's geometry code does not
+ * depend on layer-rules.ts (which re-exports it).
  */
 export const NEUTRAL_SUFFIX = '~neutral';
