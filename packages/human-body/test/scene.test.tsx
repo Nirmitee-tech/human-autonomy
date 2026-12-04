@@ -480,27 +480,69 @@ describe('Scene several layers', () => {
     expect(meshes(r).every(drawn)).toBe(true);
   });
 
-  test('onReady fires once, after both; the first framing waits for it and takes in both', async () => {
+  test('onReady fires once, after both; nothing is drawn until the body is framed, and the framing takes in both', async () => {
     const onReady = vi.fn();
     const poses = vi.mocked(cameraPoseFor).mock.calls.length;
     const catalog = withMuscles();
     const el = () => <Scene catalog={catalog} sex="male" systems={['skeleton', 'muscles']} onReady={onReady} />;
     const r = await mount(el());
     await settle(MALE);
-    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']); // drawn while muscles load
-    expect(meshes(r).every(drawn)).toBe(true);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']); // in the scene...
+    expect(meshes(r).some(drawn)).toBe(false); // ...but not drawn until the body is framed
     await r.advanceFrames(1, 0.02);
     expect(onReady).not.toHaveBeenCalled();
     expect(vi.mocked(cameraPoseFor).mock.calls.length).toBe(poses); // not framed yet
 
     await settle(MUSCLES, musclesLayer());
     expect(onReady).toHaveBeenCalledTimes(1);
+    expect(meshes(r)).toHaveLength(4);
+    expect(meshes(r).every(drawn)).toBe(true);
     await r.advanceFrames(1, 0.02);
     const muscles = readLayer(musclesLayer());
     const both = boxOf(...Object.keys(PLACES)).union(muscles.boxes[0]!);
     expect(vi.mocked(cameraPoseFor).mock.calls.slice(poses).map(([box]) => box)).toEqual([both]);
     await r.update(el());
     expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  test('a tap or hover before the first ready is ignored', async () => {
+    const onPartPress = vi.fn();
+    const onPartHover = vi.fn();
+    const r = await mount(
+      <Scene catalog={withMuscles()} sex="male" systems={['skeleton', 'muscles']} onPartPress={onPartPress} onPartHover={onPartHover} />,
+    );
+    await settle(MALE);
+    await tap(r, [hit(r, 'FMA24474')]);
+    await r.fireEvent(eventTarget(r), 'pointerMove', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] });
+    expect(onPartPress).not.toHaveBeenCalled();
+    expect(onPartHover).not.toHaveBeenCalled();
+
+    await settle(MUSCLES, musclesLayer());
+    await tap(r, [hit(r, 'FMA24474')]);
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
+  });
+
+  test('one layer: drawn in the same commit chain that gives the camera its bounds, with a frame requested', async () => {
+    const onReady = vi.fn();
+    const r = await mount(<Scene sex="male" onReady={onReady} />);
+    const invalidate = vi.fn();
+    threeStore().setState({ invalidate });
+    await settle(MALE);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(meshes(r).every(drawn)).toBe(true);
+    expect(invalidate).toHaveBeenCalled();
+    await r.advanceFrames(1, 0.02); // the first frame frames the body before drawing it
+    expect(three().camera.position.z).toBeGreaterThan(0.5);
+  });
+
+  test('every layer of the set failed: nothing drawn, onReady fires', async () => {
+    const onReady = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs caught errors
+    const r = await mount(<Scene catalog={withMuscles()} sex="male" systems={['skeleton', 'muscles']} onReady={onReady} />);
+    await act(async () => loader.pending.get(MALE)!.reject(new Error('404')));
+    await act(async () => loader.pending.get(MUSCLES)!.reject(new Error('404')));
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(meshes(r)).toEqual([]);
   });
 
   test('onReady waits for a layer still loading after another has failed', async () => {

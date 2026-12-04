@@ -26,7 +26,10 @@ export interface SceneProps extends Omit<HumanBodyProps, 'style' | 'className'> 
 
 type Hit = { partId: string; distance: number; point: Vector3; sex: Sex; system: SystemId };
 
-/** False when the object or any ancestor is hidden, e.g. by an enclosing Suspense boundary that shows its fallback. */
+/**
+ * False when the object or any ancestor is hidden: the layers before the body is first framed, or a model an
+ * enclosing Suspense boundary hides while it shows its fallback.
+ */
 function shown(object: Object3D | null): boolean {
   for (let o = object; o; o = o.parent) if (!o.visible) return false;
   return true;
@@ -250,7 +253,15 @@ export function Scene(props: SceneProps) {
       <ambientLight intensity={0.8} />
       <HeadLight />
       <CameraRig ref={rig} bounds={ready?.box ?? null} initialView={initialView} />
-      <group onClick={press} onPointerMove={hoverable ? move : undefined} onPointerOut={hoverable ? out : undefined}>
+      {/* Hidden until a framed body exists, so the first set appears all at once, framed, and nothing is tapped
+          before onReady. Once framed, the box stays until the next set is ready: loaded layers stay on screen while
+          another downloads. R3F requests a frame when `visible` changes. */}
+      <group
+        visible={ready?.box != null}
+        onClick={press}
+        onPointerMove={hoverable ? move : undefined}
+        onPointerOut={hoverable ? out : undefined}
+      >
         {sources.map(({ info, url }) => (
           <Suspense key={url} fallback={null}>
             <LoadBoundary onFail={(error) => fail(info, url, error)}>
