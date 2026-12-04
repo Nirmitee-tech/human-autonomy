@@ -66,6 +66,14 @@ BodyParts3D, changed as follows:
     gives no concept of their own were joined to their left mirror's concept, which FMA names for both sides.
 11. **Specks removed from the muscles.** Seventy tiny disconnected pieces (2 to 34 triangles, under 1.3 mm
     across) lying 9 mm to 11 cm from the rest of their muscle were removed from nine muscle meshes.
+12. **Two labels corrected and one description dropped.**
+    - Part FMA258850 was renamed from "Right intermediate tendon" to "Intermediate tendon of right digastric":
+      the source label names no muscle.
+    - Group FMA323234 was renamed from "Extensor carpi radiali muscle" to "Extensor carpi radialis muscle":
+      the FMA label has a typo.
+    - Part FMA258850 ships with no description. It would otherwise take NCIt's definition of tendon, through
+      Uberon's *tendon*: "A band of fibrous connective tissue that joins bone to muscle." This tendon joins the
+      digastric's two bellies, not bone to muscle.
 
 The Database Center for Life Science does not endorse this package or any use of it.
 
