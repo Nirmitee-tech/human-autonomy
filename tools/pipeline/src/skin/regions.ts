@@ -97,6 +97,9 @@ const within = (p: Vec3, cuts: readonly Plane[]) => cuts.every((c) => dot(sub(p,
  *    region edges follow the cut instead of the mesh's zigzag.
  * 4. Islands: on each connected surface, every region keeps its largest connected piece; smaller pieces join the
  *    neighbouring region they share most edges with.
+ * 5. Fragments: a stray surface (under FRAGMENT_SHARE of the largest one's triangles) has no inside or outside, so
+ *    the facing test means nothing there; each of its triangles takes the region of the nearest triangle on a main
+ *    surface.
  */
 export function classifySkin(mesh: ObjMesh, lm: SkinLandmarks): Uint16Array {
   const limbs = SKIN_REGIONS.flatMap((r, index) => {
@@ -133,7 +136,32 @@ export function classifySkin(mesh: ObjMesh, lm: SkinLandmarks): Uint16Array {
   }
   smoothLabels(out, surface.neighbours, BORDER_ROUNDS);
   mergeIslands(out, surface);
+  labelFragments(mesh, out, surface);
   return out;
+}
+
+/** A surface with fewer triangles than this share of the largest surface's is a stray fragment. */
+const FRAGMENT_SHARE = 0.01;
+
+/** Gives each fragment triangle the label of the nearest (by centroid) triangle on a main surface. */
+function labelFragments(mesh: ObjMesh, labels: Uint16Array, { of }: Surfaces): void {
+  const size = new Map<number, number>();
+  for (const s of of) size.set(s, (size.get(s) ?? 0) + 1);
+  const largest = Math.max(...size.values());
+  const fragment = (t: number) => size.get(of[t]!)! < largest * FRAGMENT_SHARE;
+  const centres = new Float64Array(labels.length * 3);
+  for (let t = 0; t < labels.length; t++) centres.set(centroid(mesh.positions, mesh.indices, t), t * 3);
+  const main = [...labels.keys()].filter((t) => !fragment(t));
+  for (let t = 0; t < labels.length; t++) {
+    if (!fragment(t)) continue;
+    let best = -1;
+    let bestD = Infinity;
+    for (const u of main) {
+      const d = (centres[u * 3]! - centres[t * 3]!) ** 2 + (centres[u * 3 + 1]! - centres[t * 3 + 1]!) ** 2 + (centres[u * 3 + 2]! - centres[t * 3 + 2]!) ** 2;
+      if (d < bestD) [best, bestD] = [u, d];
+    }
+    if (best >= 0) labels[t] = labels[best]!;
+  }
 }
 
 /** Per surface, keeps each label's largest connected piece and hands smaller pieces to their main neighbour. */

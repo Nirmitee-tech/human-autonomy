@@ -182,11 +182,18 @@ async function landmarkContext(objDir: string): Promise<SplitContext> {
   };
 }
 
+/** FJ2810, its landmark context and its split, read and cut once for the real-data tests. */
+let real: Promise<{ skin: ObjMesh; ctx: SplitContext; pieces: Map<string, ObjMesh> }> | undefined;
+const realSplit = () =>
+  (real ??= (async () => {
+    const objDir = await bp3dObjDir();
+    const skin = await readGltfMesh(objDir, SKIN_MESH_ID);
+    const ctx = await landmarkContext(objDir);
+    return { skin, ctx, pieces: splitSkin(skin, ctx) };
+  })());
+
 test.skipIf(!hasCache)('real data: splitSkin cuts FJ2810 into the 19 regions, the genital skin and the neutral patch', async () => {
-  const objDir = await bp3dObjDir();
-  const skin = await readGltfMesh(objDir, SKIN_MESH_ID);
-  const ctx = await landmarkContext(objDir);
-  const pieces = splitSkin(skin, ctx);
+  const { skin, ctx, pieces } = await realSplit();
 
   const variant = `${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`;
   expect([...pieces.keys()].sort()).toEqual([...SKIN_REGIONS.map((r) => r.id), GENITAL_SKIN_ID, variant].sort());
@@ -230,4 +237,62 @@ test.skipIf(!hasCache)('real data: splitSkin cuts FJ2810 into the 19 regions, th
   // Every source triangle is in exactly one non-variant piece.
   const total = [...pieces].filter(([id]) => id !== variant).reduce((n, [, m]) => n + m.indices.length / 3, 0);
   expect(total).toBe(skin.indices.length / 3);
+}, 120_000);
+
+/** Vertex-connected pieces of a mesh (vertices at one position count as one), largest first, as triangle lists. */
+function pieces(m: ObjMesh): number[][] {
+  const id = new Map<string, number>();
+  const at = Array.from({ length: m.positions.length / 3 }, (_, v) => {
+    const key = posKey(m.positions, v);
+    if (!id.has(key)) id.set(key, id.size);
+    return id.get(key)!;
+  });
+  const parent = Array.from({ length: id.size }, (_, i) => i);
+  const find = (x: number): number => {
+    while (parent[x] !== x) x = parent[x] = parent[parent[x]!]!;
+    return x;
+  };
+  for (let t = 0; t < m.indices.length / 3; t++) {
+    for (let k = 1; k < 3; k++) parent[find(at[m.indices[t * 3 + k]!]!)] = find(at[m.indices[t * 3]!]!);
+  }
+  const groups = new Map<number, number[]>();
+  for (let t = 0; t < m.indices.length / 3; t++) {
+    const r = find(at[m.indices[t * 3]!]!);
+    groups.set(r, [...(groups.get(r) ?? []), t]);
+  }
+  return [...groups.values()].sort((a, b) => b.length - a.length);
+}
+
+// A region is one place on the body: stray skin fragments (FJ2810 has about a hundred, of 1–6 triangles) must take the
+// region they lie on, not one across the body (such as pelvis specks on the hands).
+test.skipIf(!hasCache)('real data: every triangle of a skin region lies within 3 cm of that region\'s largest piece', async () => {
+  const { pieces: split } = await realSplit();
+  const NEAR = 0.03;
+  for (const r of SKIN_REGIONS) {
+    const m = split.get(r.id)!;
+    const [main, ...rest] = pieces(m);
+    // The largest piece's vertices, bucketed in NEAR-sized cells.
+    const cell = (x: number) => Math.floor(x / NEAR);
+    const grid = new Map<string, number[]>();
+    for (const t of main!) {
+      for (let k = 0; k < 3; k++) {
+        const v = m.indices[t * 3 + k]!;
+        const key = [0, 1, 2].map((a) => cell(m.positions[v * 3 + a]!)).join();
+        grid.set(key, [...(grid.get(key) ?? []), v]);
+      }
+    }
+    const nearMain = (p: number[]) => {
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const key = [cell(p[0]!) + dx, cell(p[1]!) + dy, cell(p[2]!) + dz].join();
+        for (const v of grid.get(key) ?? []) {
+          if (Math.hypot(p[0]! - m.positions[v * 3]!, p[1]! - m.positions[v * 3 + 1]!, p[2]! - m.positions[v * 3 + 2]!) <= NEAR) return true;
+        }
+      }
+      return false;
+    };
+    for (const t of rest.flat()) {
+      const c = [0, 1, 2].map((a) => [0, 1, 2].reduce((s, k) => s + m.positions[m.indices[t * 3 + k]! * 3 + a]! / 3, 0));
+      expect(nearMain(c), `${r.key} triangle at ${c.map((x) => x.toFixed(3)).join(', ')}`).toBe(true);
+    }
+  }
 }, 120_000);
