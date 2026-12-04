@@ -72,7 +72,8 @@ const tint = new Color();
  * part colour if set, then tinted halfway towards the selection or highlight tint. A is 0 when hidden, else
  * the opacity × 255 (at least 1, so a drawn part is never mistaken for a hidden one). A part missing from
  * `visuals` shows as default. A neutral variant entry `X~neutral` takes the visual of `X`, and is hidden whenever
- * `opts.showGenitals` is true. Returns true if any byte changed.
+ * `opts.showGenitals` is exactly true (as `resolveVisuals` shows sensitive parts only then). Returns true if any
+ * byte changed.
  */
 export function writeLayerState(
   out: Uint8Array,
@@ -91,7 +92,7 @@ export function writeLayerState(
     const id = tableIds[i]!;
     const base = baseIdOf(id);
     const v = visuals.get(base) ?? DEFAULT_VISUAL;
-    const visible = v.visible && !(base !== id && opts.showGenitals);
+    const visible = v.visible && !(base !== id && opts.showGenitals === true);
     color.set(BASE_COLORS[kinds[i] ?? 'bone'] ?? BASE_COLORS.bone);
     if (v.color !== null) color.set(v.color); // an unknown colour string keeps the base (three warns)
     if (v.emphasis !== 'none') color.lerp(tint.set(v.emphasis === 'selected' ? SELECTED_TINT : HIGHLIGHT_TINT), TINT_AMOUNT);

@@ -950,6 +950,19 @@ describe('Scene showGenitals and the neutral patch', () => {
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual([P, S]);
   });
 
+  test('showGenitals not exactly true (e.g. "false" from an untyped host) is off: the patch is drawn and tapped', async () => {
+    const onPartPress = vi.fn();
+    const untyped = 'false' as never;
+    const r = await mount(<Scene catalog={catalog} sex="male" systems={['skin']} showGenitals={untyped} onPartPress={onPartPress} />);
+    await settle(SKIN, skinLayer());
+    expect(skinTexel(r, 2)).toEqual(skinTexel(r, 0));
+    expect(skinTexel(r, 2)[3]).toBe(255);
+    expect(skinTexel(r, 1)[3]).toBe(0);
+    const intersections = new Raycaster(new Vector3(0.213, 1.007, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true);
+    await r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0, 0), intersections });
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual([P]);
+  });
+
   test('focus on skin of pelvis frames its patch too', async () => {
     const ref = createRef<HumanBodyHandle>();
     const r = await mount(<Scene ref={ref} catalog={catalog} sex="male" systems={['skin']} />);

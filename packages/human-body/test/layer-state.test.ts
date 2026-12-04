@@ -157,4 +157,16 @@ describe('neutral variant entries', () => {
     expect(texel(data, 0)).toEqual([...mix('#00ff00', HIGHLIGHT_TINT), 255]); // the part itself is unchanged
     expect(stateAt(data, 2)).toEqual({ hidden: true, seeThrough: true }); // never hit
   });
+
+  test('showGenitals that is truthy but not true (from untyped hosts) counts as off: the variant is drawn', () => {
+    const { data } = layer(ids, kinds);
+    // resolveVisuals hides the sensitive part for anything but true; the patch must cover the hole.
+    const visuals = new Map([['P', P], ['S', { ...none, visible: false }]]);
+    for (const showGenitals of ['false', 1, 'true', {}] as never[]) {
+      writeLayerState(data, ids, kinds, visuals, { showGenitals });
+      expect(texel(data, 2)).toEqual(texel(data, 0));
+      expect(texel(data, 2)[3]).toBe(255);
+      expect(texel(data, 1)[3]).toBe(0);
+    }
+  });
 });

@@ -83,7 +83,10 @@ function ReadySignal({ readyKey, onReady }: { readyKey: string; onReady: (key: s
 }
 
 export function Scene(props: SceneProps) {
-  const { ref, catalog = bundledCatalog, sex, age, xray = false, showGenitals = false, assetBaseUrl } = props;
+  const { ref, catalog = bundledCatalog, sex, age, xray = false, assetBaseUrl } = props;
+  // On only when exactly true: a truthy non-boolean from an untyped host ('false', 1) must not hide the neutral patch
+  // while the sensitive parts stay hidden too. One value for both the visuals and the layers.
+  const showGenitals = props.showGenitals === true;
   // Unknown views (from untyped code) are ignored, as everywhere a view is taken.
   const initialView = isView(props.initialView) ? props.initialView : 'front';
   useEffect(() => {
