@@ -1,4 +1,5 @@
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { KHRMeshQuantization } from '@gltf-transform/extensions';
 import { expect, test } from 'vitest';
@@ -219,11 +220,42 @@ test('formatDataIndex writes a typed module that imports each layer', () => {
   );
 });
 
-// Needs the downloaded sources (tools/pipeline/.cache). Fails before anything is written.
-test('a GLB over its layer budget fails the build', async () => {
-  const before = readFileSync(glbPath(''));
+// A failed budget gate writes nothing: the model, the catalog modules and the report stay byte-identical.
+// Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
+const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl', '../.cache/uberon-basic', '../.cache/ncit-obo'].every((d) =>
+  existsSync(new URL(d, import.meta.url)),
+);
+const dataDir = dirname(catalogPath('skeleton'));
+const outputs = () => ({
+  glb: readFileSync(glbPath('')),
+  report: readFileSync(REPORT_PATH),
+  data: Object.fromEntries(readdirSync(dataDir).sort().map((f) => [f, readFileSync(join(dataDir, f))])),
+});
+const sameOutputs = (a: ReturnType<typeof outputs>, b: ReturnType<typeof outputs>) =>
+  a.glb.equals(b.glb) && a.report.equals(b.report) && Object.keys(a.data).join() === Object.keys(b.data).join() &&
+  Object.keys(a.data).every((f) => a.data[f]!.equals(b.data[f]!));
+
+test.skipIf(!hasCache)('a GLB over its layer budget fails the build and writes nothing', async () => {
+  const before = outputs();
   await expect(build({ ratio: 0.15, error: 0.002, outSuffix: '', budgetOverride: { skeleton: 1000 } })).rejects.toThrow(
     /over the 1000-byte budget/,
   );
-  expect(readFileSync(glbPath('')).equals(before)).toBe(true);
+  expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
+
+test.skipIf(!hasCache)('a catalog over its gzip budget fails the build, tells the user to decide, and writes nothing', async () => {
+  const before = outputs();
+  const run = build({ ratio: 0.15, error: 0.002, outSuffix: '', catalogBudgetOverride: 1000 });
+  await expect(run).rejects.toThrow(/over the 1000-byte budget.*user must decide/);
+  expect(sameOutputs(before, outputs())).toBe(true);
+}, 240_000);
+
+test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one rejected', () => {
+  expect(parseBuildArgs(['--layer', 'skeleton'])).toMatchObject({ layer: 'skeleton' });
+  expect(parseBuildArgs(['--layer=skeleton']).layer).toBe('skeleton');
+  expect(parseBuildArgs([])).not.toHaveProperty('layer');
+  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, got "liver"/);
+  expect(() => parseBuildArgs(['--layer', 'skin'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
+  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, got ""/);
+  expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
+});

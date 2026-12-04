@@ -18,7 +18,6 @@ const PACKAGE_DIR = resolve(ROOT, '..', '..', 'packages', 'human-body');
 /** A typed TypeScript module, not JSON: the built package then loads in plain Node (no JSON import attributes). */
 const DATA_DIR = join(PACKAGE_DIR, 'src', 'data');
 export const catalogPath = (layer: LayerId) => join(DATA_DIR, `${layer}.ts`);
-const DATA_INDEX_PATH = join(DATA_DIR, 'index.ts');
 export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string, layer: LayerId = 'skeleton') => join(PACKAGE_DIR, 'assets', 'male', `${layer}${suffix}.glb`);
 
@@ -53,6 +52,8 @@ export interface BuildArgs {
   layer?: LayerId;
   /** Test hook: replaces the GLB budget of the layers named. */
   budgetOverride?: Partial<Record<LayerId, number>>;
+  /** Test hook: replaces CATALOG_GZIP_BUDGET_BYTES. */
+  catalogBudgetOverride?: number;
 }
 
 /**
@@ -62,6 +63,7 @@ export interface BuildArgs {
 export function parseBuildArgs(argv: string[]): BuildArgs {
   const values: Record<'ratio' | 'error' | 'out-suffix' | 'layer', string> = { ratio: '0.15', error: '0.002', 'out-suffix': '', layer: '' };
   const args = argv[0] === '--' ? argv.slice(1) : argv;
+  const given = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const m = /^--([a-z-]+)(?:=(.*))?$/s.exec(args[i]!);
     const name = m?.[1];
@@ -69,6 +71,7 @@ export function parseBuildArgs(argv: string[]): BuildArgs {
     const value = m[2] ?? args[++i];
     if (value === undefined) throw new Error(`--${name} needs a value`);
     values[name as keyof typeof values] = value;
+    given.add(name);
   }
   const fraction = (name: string, raw: string): number => {
     const v = Number(raw);
@@ -82,7 +85,7 @@ export function parseBuildArgs(argv: string[]): BuildArgs {
     throw new Error(`--out-suffix may only contain letters, digits, ".", "_" and "-", got "${outSuffix}"`);
   }
   const layer = values.layer;
-  if (layer !== '' && !(BUILT_LAYERS as string[]).includes(layer)) {
+  if (given.has('layer') && !(BUILT_LAYERS as string[]).includes(layer)) {
     throw new Error(`--layer must be one of ${BUILT_LAYERS.join(', ')}, got "${layer}"`);
   }
   return {
@@ -300,14 +303,24 @@ async function readExistingReport(): Promise<BuildReport | undefined> {
   }
 }
 
-async function measureCatalog(): Promise<CatalogReport> {
+/**
+ * Sizes of the modules in src/data as they will be once `pending` (file name to new text) is written: measured
+ * in memory, so the budget can be checked before anything is written. Modules not in `pending` are read from disk.
+ */
+async function measureCatalog(pending: Map<string, string>, budget: number): Promise<CatalogReport> {
+  const names = new Set([...pending.keys()]);
+  try {
+    for (const f of await readdir(DATA_DIR)) if (f.endsWith('.ts')) names.add(f);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+  }
   const modules: CatalogReport['modules'] = {};
-  for (const name of (await readdir(DATA_DIR)).filter((f) => f.endsWith('.ts')).sort()) {
-    const bytes = await readFile(join(DATA_DIR, name));
+  for (const name of [...names].sort()) {
+    const bytes = Buffer.from(pending.get(name) ?? (await readFile(join(DATA_DIR, name))));
     modules[name] = { bytes: bytes.byteLength, gzipBytes: gzipSync(bytes, { level: 9 }).byteLength };
   }
   const totalGzipBytes = Object.values(modules).reduce((n, m) => n + m.gzipBytes, 0);
-  return { modules, totalGzipBytes, budgetGzipBytes: CATALOG_GZIP_BUDGET_BYTES };
+  return { modules, totalGzipBytes, budgetGzipBytes: budget };
 }
 
 interface Shared {
@@ -432,9 +445,27 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     throw new Error(`the placement differs from the one in ${REPORT_PATH}: run the default build (all layers) again first`);
   }
 
-  // Build every layer first (the budget check throws before any file is written), then write.
+  // Build every layer and run every budget gate first: a failed gate writes nothing.
   const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
   for (const layer of layers) built.set(layer, await buildLayer(layer, args, shared, previous?.layers[layer]));
+
+  const catalogBudget = args.catalogBudgetOverride ?? CATALOG_GZIP_BUDGET_BYTES;
+  const pending = new Map<string, string>();
+  let catalogReport: CatalogReport;
+  if (variant) {
+    catalogReport = previous!.catalog;
+  } else {
+    for (const [layer, b] of built) pending.set(`${layer}.ts`, formatCatalog(b.catalog!));
+    pending.set('index.ts', formatDataIndex(BUILT_LAYERS));
+    catalogReport = await measureCatalog(pending, catalogBudget);
+    console.log(`catalog: ${catalogReport.totalGzipBytes} bytes gzipped (budget ${catalogBudget})`);
+    if (catalogReport.totalGzipBytes > catalogBudget) {
+      throw new Error(
+        `the catalog modules are ${catalogReport.totalGzipBytes} bytes gzipped, over the ${catalogBudget}-byte budget: ` +
+          'the user must decide what to cut (lazy descriptions would change the API)',
+      );
+    }
+  }
 
   const reportLayers: BuildReport['layers'] = { ...(variant || args.layer ? previous?.layers : {}) };
   for (const [layer, b] of built) {
@@ -442,26 +473,10 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     await writeAtomic(file, b.glb);
     console.log(`wrote ${file}`);
     reportLayers[layer] = b.report;
-    if (b.catalog) await writeAtomic(catalogPath(layer), formatCatalog(b.catalog));
   }
-
-  let catalogReport: CatalogReport;
-  if (variant) {
-    catalogReport = previous!.catalog;
-  } else {
-    // The index lists every layer that has a module on disk, in BUILT_LAYERS order.
-    await writeAtomic(DATA_INDEX_PATH, formatDataIndex(BUILT_LAYERS));
-    catalogReport = await measureCatalog();
-  }
+  for (const [name, text] of pending) await writeAtomic(join(DATA_DIR, name), text);
   const report: BuildReport = { reportVersion: 2, placement: placed, layers: reportLayers, catalog: catalogReport };
   await writeAtomic(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
-  console.log(`catalog: ${catalogReport.totalGzipBytes} bytes gzipped (budget ${CATALOG_GZIP_BUDGET_BYTES})`);
-  if (catalogReport.totalGzipBytes > CATALOG_GZIP_BUDGET_BYTES) {
-    throw new Error(
-      `the catalog modules are ${catalogReport.totalGzipBytes} bytes gzipped, over the ${CATALOG_GZIP_BUDGET_BYTES}-byte budget: ` +
-        'the user must decide what to cut (lazy descriptions would change the API)',
-    );
-  }
   return report;
 }
 
