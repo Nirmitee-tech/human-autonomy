@@ -151,14 +151,42 @@
           "name": "Skin of back"
         },
         {
+          "id": "FMA37722",
+          "name": "Skin of right arm"
+        },
+        {
+          "id": "FMA37723",
+          "name": "Skin of left arm"
+        },
+        {
+          "id": "FMA37791",
+          "name": "Skin of right thigh"
+        },
+        {
+          "id": "FMA37792",
+          "name": "Skin of left thigh"
+        },
+        {
+          "id": "FMA38266",
+          "name": "Skin of right forearm"
+        },
+        {
+          "id": "FMA38267",
+          "name": "Skin of left forearm"
+        },
+        {
+          "id": "FMA45285",
+          "name": "Skin of buttock"
+        },
+        {
           "id": "FMA322817",
           "name": "Skin of male external genitalia"
         }
       ],
       "descriptionSources": {
-        "ncit": 19,
+        "ncit": 12,
         "uberon": 1,
-        "none": 2
+        "none": 9
       },
       "curationWarnings": 0,
       "simplification": {
@@ -250,11 +278,11 @@
         "gzipBytes": 13911
       },
       "skin.ts": {
-        "bytes": 10513,
-        "gzipBytes": 1565
+        "bytes": 9877,
+        "gzipBytes": 1528
       }
     },
-    "totalGzipBytes": 15647,
+    "totalGzipBytes": 15610,
     "budgetGzipBytes": 350000
   },
   "assignment": {

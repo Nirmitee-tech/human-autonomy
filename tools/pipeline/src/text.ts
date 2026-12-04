@@ -153,34 +153,45 @@ export function parseTextIndex(json: string): Pick<TextSources, 'uberon' | 'ncit
 
 export interface TextSkipRow {
   uberon_id: string;
+  /**
+   * `definition`: only the node's own Uberon definition (defective upstream text, such as a typo); its NCIt text
+   * and synonyms still apply. `node`: the whole node, as if no FMA class matched it, so the parts that reached it
+   * get none of its synonyms, definition or NCIt text.
+   */
+  drop: 'definition' | 'node';
   reason: string;
 }
 
-/** Parses `curation/text-skip.csv` (`uberon_id,reason`); a bad header, row, id or empty reason throws. */
+const DROPS: readonly TextSkipRow['drop'][] = ['definition', 'node'];
+
+/** Parses `curation/text-skip.csv` (`uberon_id,drop,reason`); a bad header, row, id, drop or empty reason throws. */
 export function parseTextSkip(csv: string): TextSkipRow[] {
-  const rows = readTable(csv, ['uberon_id', 'reason'] as const, TEXT_SKIP_FILE);
+  const rows = readTable(csv, ['uberon_id', 'drop', 'reason'] as const, TEXT_SKIP_FILE);
   const comments = /^(?:#[^\n]*(?:\n|$))*/.exec(csv)![0].split('\n').length - 1;
   const seen = new Set<string>();
   rows.forEach((r, i) => {
     if (!/^UBERON_\d+$/.test(r.uberon_id)) throw new Error(`${TEXT_SKIP_FILE} row ${i + 1}: "${r.uberon_id}" is not a UBERON id (UBERON_nnnnnnn)`);
+    if (!(DROPS as string[]).includes(r.drop)) throw new Error(`${TEXT_SKIP_FILE} row ${i + 1}: drop must be "definition" or "node", got "${r.drop}"`);
     if (!r.reason) throw new Error(`${TEXT_SKIP_FILE} row ${i + 1}: a reason is required`);
     if (seen.has(r.uberon_id)) throw new Error(`${TEXT_SKIP_FILE}: duplicate ${r.uberon_id} on line ${comments + i + 2}`);
     seen.add(r.uberon_id);
   });
-  return rows;
+  return rows as TextSkipRow[];
 }
 
 /**
- * Drops the own definition of each listed Uberon node (known-defective upstream text, such as typos), so
- * resolveText falls through to the next described level exactly as for a generated definition. The node's NCIt
- * xref text is still used. This is curation, applied after the (cached) index is loaded.
+ * Applies the skips: a `definition` row drops the node's own definition, so resolveText falls through to the next
+ * described level exactly as for a generated definition (the node's NCIt xref text is still used); a `node` row
+ * drops the node from the index. This is curation, applied after the (cached) index is loaded.
  */
 export function applyTextSkip(uberon: Record<string, UberonEntry>, rows: TextSkipRow[]): void {
-  const entries = Object.values(uberon);
-  for (const { uberon_id } of rows) {
-    const hits = entries.filter((e) => e.uberonId === uberon_id);
+  for (const { uberon_id, drop } of rows) {
+    const hits = Object.entries(uberon).filter(([, e]) => e.uberonId === uberon_id);
     if (hits.length === 0) throw new Error(`${TEXT_SKIP_FILE}: ${uberon_id} is not in the Uberon index`);
-    for (const e of hits) delete e.definition;
+    for (const [fmaId, e] of hits) {
+      if (drop === 'node') delete uberon[fmaId];
+      else delete e.definition;
+    }
   }
 }
 

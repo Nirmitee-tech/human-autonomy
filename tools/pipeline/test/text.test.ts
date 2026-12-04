@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, expect, test } from 'vitest';
-import { loadCuration, CURATION_DIR, TEXT_SKIP_FILE } from '../src/curation.js';
+import { loadCuration, CURATION_DIR, readTable, TEXT_SKIP_FILE } from '../src/curation.js';
+import { LAYER_PART_COLUMNS } from '../src/layer-curation.js';
 import type { FmaIndex } from '../src/fma.js';
 import {
   applyTextSkip,
@@ -183,26 +184,56 @@ test.skipIf(!hasCache)('real data: description coverage over the 275 curated par
   expect(defective).toEqual([]);
 }, 600_000);
 
+// Ruling R12′: Uberon's "skin of limb" (UBERON_0001419), three is-a hops above Skin of buttock, gave it the
+// synonym "skin of limb" (searchParts('skin of limb') found the buttock, and no arm or leg), and gave limb and
+// buttock skin the vague "upper and lower extremities" description. Its text is skipped (curation/text-skip.csv).
+test.skipIf(!hasCache)('real data: no skin part takes text from Uberon\'s "skin of limb"', async () => {
+  const real = await loadTextSources();
+  const csv = readFileSync(join(CURATION_DIR, 'skin-parts.csv'), 'utf8');
+  const ids = readTable(csv, LAYER_PART_COLUMNS, 'skin-parts.csv').map((r) => r.id);
+  expect(ids).toHaveLength(22);
+  expect(resolveText('FMA45285', real).synonyms.filter((s) => /limb/i.test(s))).toEqual([]);
+  const vague = ids.filter((id) => resolveText(id, real).description?.includes('upper and lower extremities'));
+  expect(vague).toEqual([]);
+}, 600_000);
+
 test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {
   expect(resolveText('FMA88040', ctx).description).toBe('A widget that sits on the femur colummn.'); // before: the typo text is used
-  const rows = parseTextSkip('uberon_id,reason\nUBERON_9000040,upstream typo\n');
+  const rows = parseTextSkip('uberon_id,drop,reason\nUBERON_9000040,definition,upstream typo\n');
   applyTextSkip(ctx.uberon, rows);
   const r = resolveText('FMA88040', ctx);
   expect(r.description).toBe(FEMUR_NCIT);
   expect(r.sources).toEqual(['uberon', 'ncit']);
 });
 
+test('a text-skip.csv row with drop "node" drops the whole node: no synonyms, definition or NCIt text from it', () => {
+  const own = structuredClone(ctx); // applyTextSkip changes the index it is given
+  expect(resolveText('FMA24474', own)).toMatchObject({ description: FEMUR_NCIT, synonyms: ['thigh bone', 'femur'] });
+  // "definition" keeps the node's NCIt text and synonyms (femur has an NCIt xref).
+  applyTextSkip(own.uberon, parseTextSkip('uberon_id,drop,reason\nUBERON_0000981,definition,test\n'));
+  expect(resolveText('FMA24474', own)).toMatchObject({ description: FEMUR_NCIT, synonyms: ['thigh bone', 'femur'] });
+  // "node" drops it as a match: Right femur, whose only match within reach it was, gets no text at all.
+  applyTextSkip(own.uberon, parseTextSkip('uberon_id,drop,reason\nUBERON_0000981,node,test\n'));
+  expect(resolveText('FMA24474', own)).toEqual({ synonyms: [], sources: [] });
+  expect(resolveText('FMA24474', ctx)).toMatchObject({ synonyms: ['thigh bone', 'femur'] }); // the shared index is untouched
+});
+
 test('text-skip.csv: a malformed row, a missing reason, or an id not in the Uberon index fails loudly', () => {
-  expect(() => parseTextSkip('id,reason\nUBERON_1,x\n')).toThrow(/header/);
-  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1\n')).toThrow(/expected 2 fields/);
-  expect(() => parseTextSkip('uberon_id,reason\nnot-an-id,x\n')).toThrow(/UBERON_\\d\+|not a UBERON id/);
-  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1,\n')).toThrow(/reason/);
-  expect(() => applyTextSkip(ctx.uberon, [{ uberon_id: 'UBERON_0000001', reason: 'x' }])).toThrow(/not in the Uberon index/);
+  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1,x\n')).toThrow(/header/); // the old two-column layout
+  expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,definition\n')).toThrow(/expected 3 fields/);
+  expect(() => parseTextSkip('uberon_id,drop,reason\nnot-an-id,definition,x\n')).toThrow(/UBERON_\\d\+|not a UBERON id/);
+  expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,definition,\n')).toThrow(/reason/);
+  expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,synonyms,x\n')).toThrow(
+    'text-skip.csv row 1: drop must be "definition" or "node", got "synonyms"',
+  );
+  expect(() => applyTextSkip(ctx.uberon, [{ uberon_id: 'UBERON_0000001', drop: 'definition', reason: 'x' }])).toThrow(/not in the Uberon index/);
 });
 
 test('text-skip.csv: a duplicate id fails with its line number', () => {
-  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1,a\nUBERON_2,b\nUBERON_1,c\n')).toThrow('text-skip.csv: duplicate UBERON_1 on line 4');
-  expect(() => parseTextSkip('# note\nuberon_id,reason\nUBERON_1,a\nUBERON_1,c\n')).toThrow('text-skip.csv: duplicate UBERON_1 on line 4');
+  expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,node,a\nUBERON_2,node,b\nUBERON_1,node,c\n')).toThrow(
+    'text-skip.csv: duplicate UBERON_1 on line 4',
+  );
+  expect(() => parseTextSkip('# note\nuberon_id,drop,reason\nUBERON_1,node,a\nUBERON_1,node,c\n')).toThrow('text-skip.csv: duplicate UBERON_1 on line 4');
 });
 
 test('the committed text-skip.csv parses and every id is in the real Uberon index', async ({ skip }) => {
