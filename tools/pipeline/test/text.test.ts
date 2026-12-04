@@ -197,12 +197,14 @@ test.skipIf(!hasCache)('real data: no skin part takes text from Uberon\'s "skin 
   expect(vague).toEqual([]);
 }, 600_000);
 
-// Ruling R12′, for the muscles: four Uberon nodes reached through non-sided is-a hops name a broader region or another
+// Ruling R12′, for the muscles: three Uberon nodes reached through non-sided is-a hops name a broader region or another
 // structure, so their text is skipped (curation/text-skip.csv):
 // - "pelvic complex muscle" described the extensor hallucis longus as "Muscles of the pelvic girdle, hindlimb or pelvic fin";
 // - "musculature" called four muscle sets "musculature" and described each as "One of the contractile organs of the body";
-// - "zone of organ" and "organ part" gave four parts of the trapezius "organ zone" synonyms and "A multicellular
-//   structure that is a part of an organ".
+// - "zone of organ" gave four parts of the trapezius "organ zone" synonyms, and through it "organ part" (two hops
+//   higher) described them as "A multicellular structure that is a part of an organ". With "zone of organ" skipped,
+//   "organ part" is four hops up, beyond those parts' first-match reach (MAX_HOPS), so it needs no row of its own (one
+//   would drop its text from every part that reaches it, organs included).
 // Category terms from is-a ancestors stay ("thenar muscle", "lumbrical of foot", "muscle head", "tendon").
 test.skipIf(!hasCache)('real data: no muscle part takes text from a broader region or another structure', async () => {
   const real = await loadTextSources();
