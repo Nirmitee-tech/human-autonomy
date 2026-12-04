@@ -12,16 +12,18 @@ export const OVERRIDE_COLUMNS = ['target', 'field', 'value', 'reason'] as const;
 
 /**
  * One row of curation/<layer>-overrides.csv. `target` is a part id for every field, or a group id for `name`,
- * or a mesh id for `exclude`, whose `value` is the exclusion reason shown in the lists and the report.
+ * or a mesh id for `exclude`, whose `value` is the exclusion reason shown in the lists and the report, or a mesh id
+ * for `add_mesh`, whose `value` is the part that gets the mesh: only for a source mesh without a concept, which no
+ * rule can claim (the generator checks that).
  */
 export interface Override {
   target: string;
-  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude';
+  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh';
   value: string;
   reason: string;
 }
 
-const FIELDS: readonly Override['field'][] = ['name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude'];
+const FIELDS: readonly Override['field'][] = ['name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh'];
 /** Every BodyPart kind (a Record, so the compiler flags a kind added to the package type and missing here). */
 const KINDS: Record<BodyPart['kind'], true> = {
   bone: true, cartilage: true, disc: true, tooth: true, skin: true, hair: true, muscle: true, tendon: true, organ: true,
@@ -64,9 +66,9 @@ export function loadOverrides(layer: GeneratedLayerId, dir: string): Override[] 
 }
 
 /**
- * Applies the overrides to a copy of `p`: field changes first, then exclusions (so row order does not matter).
- * An exclusion takes the mesh out of its part, and a part left with no mesh disappears. Overrides whose target
- * is not in the proposal come back in `unused` (the build fails on them). An invalid value throws.
+ * Applies the overrides to a copy of `p`: field changes and added meshes first, then exclusions (so row order does
+ * not matter). An exclusion takes the mesh out of its part, and a part left with no mesh disappears. Overrides
+ * whose target is not in the proposal come back in `unused` (the build fails on them). An invalid value throws.
  */
 export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: Proposal; unused: Override[] } {
   const proposal = structuredClone(p);
@@ -79,6 +81,12 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
 
   for (const o of overrides) {
     if (o.field === 'exclude') continue;
+    if (o.field === 'add_mesh') {
+      const holder = parts.get(o.value);
+      check(o, holder !== undefined, 'a part of this layer');
+      holder!.maleMeshIds.push(o.target);
+      continue;
+    }
     const part = parts.get(o.target);
     if (o.field === 'name') {
       const named = part ?? groups.get(o.target);

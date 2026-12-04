@@ -94,6 +94,7 @@ export function generate(input: GenerateInput): Generation {
   const dropped = new Set(duplicates.map((d) => d.meshId));
   const meshes = input.meshes.filter((m) => !dropped.has(m.fileId));
   const given = new Set(meshes.map((m) => m.fileId));
+  const byId = new Map(meshes.map((m) => [m.fileId, m]));
 
   const layers: Generation['layers'] = {};
   const excluded: LayeredExclusion[] = [...duplicates];
@@ -102,7 +103,9 @@ export function generate(input: GenerateInput): Generation {
     if (!rules) continue;
     if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
     const overrides = input.overrides[layer] ?? [];
-    const { proposal: unsorted, unused } = applyOverrides(rules.propose(meshes, input.fma), overrides);
+    const proposed = rules.propose(meshes, input.fma);
+    checkAddedMeshes(layer, overrides, proposed, byId, claims);
+    const { proposal: unsorted, unused } = applyOverrides(proposed, overrides);
     const proposal = sortProposal(unsorted);
     const repeated = repeatedMesh(proposal.parts);
     if (repeated) throw new Error(`${layer}: ${repeated}`);
@@ -123,6 +126,36 @@ export function generate(input: GenerateInput): Generation {
   }
   const assignment = assignmentReport(input.meshes.map((m) => m.fileId), claims, excluded);
   return { layers, duplicates, claims, meshes: input.meshes.length, assignment };
+}
+
+/**
+ * An `add_mesh` override may give a part only a source mesh without a concept (one no rule can claim by FMA), that
+ * no layer claims yet, once. `claims` holds the curated layers' and the layers generated so far.
+ */
+function checkAddedMeshes(
+  layer: GeneratedLayerId,
+  overrides: Override[],
+  proposed: Proposal,
+  meshes: Map<string, MeshInfo>,
+  claims: Record<LayerId, string[]>,
+): void {
+  const seen = new Set<string>();
+  for (const o of overrides) {
+    if (o.field !== 'add_mesh') continue;
+    const fail = (why: string) => {
+      throw new Error(`${layer}: add_mesh ${o.target}${why}`);
+    };
+    const mesh = meshes.get(o.target);
+    if (!mesh) fail(': not a source mesh, or a dropped duplicate');
+    if (mesh!.conceptId !== '') fail(`: the mesh has concept ${mesh!.conceptId} (${mesh!.name}); add_mesh is for meshes without one`);
+    if (seen.has(o.target)) fail(' is listed twice');
+    seen.add(o.target);
+    const holder = proposed.parts.find((p) => p.maleMeshIds.includes(o.target));
+    if (holder) fail(`: the mesh is already claimed by ${layer} part ${holder.id}`);
+    const claimedBy = ALL_LAYERS.find((l) => claims[l].includes(o.target));
+    if (claimedBy) fail(`: the mesh is already claimed by ${claimedBy}`);
+    if (!proposed.parts.some((p) => p.id === o.value)) fail(`: part ${o.value} is not in the ${layer} proposal`);
+  }
 }
 
 const unusedMessage = (layer: GeneratedLayerId, o: Override) =>

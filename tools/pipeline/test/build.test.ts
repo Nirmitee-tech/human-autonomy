@@ -175,14 +175,14 @@ test('committed report: mesh assignment', () => {
   const a = readFullReport().assignment;
   expect(a.gate).toBe('report');
   expect(a.meshes).toBe(2234);
-  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 398, organs: 0, arteries: 0, veins: 0 });
+  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 405, organs: 0, arteries: 0, veins: 0 });
   expect(a.assigned + a.excluded + a.unassigned).toBe(a.meshes);
   expect(a.doubleAssigned).toEqual([]);
   // The skeleton's FJ3201 is the hyoid; its byte-identical copy is excluded (Phase 1 left it out by hand).
   expect(a.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   // Besides the duplicates, the muscle overrides exclude six ligaments and six mirrored copies (curation/muscles-excluded.csv).
   expect(a.excluded).toBe(a.duplicates.length + 12);
-  expect(a.unassigned).toBe(2234 - 270 - 3 - 398 - a.excluded);
+  expect(a.unassigned).toBe(2234 - 270 - 3 - 405 - a.excluded);
   expect(a.firstUnassigned).toHaveLength(50);
   expect(a.firstUnassigned).toEqual([...a.firstUnassigned].sort((x, y) => Number(x.slice(2)) - Number(y.slice(2))));
 });

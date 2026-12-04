@@ -6,8 +6,8 @@ import { expect, test } from 'vitest';
 import { CURATION_DIR, loadCuration, sideFromName } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
 import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
-import { generate, generateFromSources, generationErrors, resolveDuplicates, runGenerate } from '../src/generate.js';
-import { checkFresh, parseOverrides, writeLayerCsvs } from '../src/layer-curation.js';
+import { generate, generateFromSources, generationErrors, resolveDuplicates, runGenerate, type GenerateInput } from '../src/generate.js';
+import { checkFresh, parseOverrides, writeLayerCsvs, type Override } from '../src/layer-curation.js';
 import { checkLeftoverFiles } from '../src/layer-curation.js';
 import { ASSIGNMENT_GATE, assignmentReport, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
 import { findDuplicateMeshes } from '../src/mesh-hash.js';
@@ -226,6 +226,65 @@ test('generationErrors fails on a part with no region, or with no group of its l
   ]);
 });
 
+/** A synthetic source mesh without a concept, as 17 BodyParts3D files are (none is in the fixture). */
+const noConcept = (fileId: string) => ({ fileId, conceptId: '', name: '' });
+const addMesh = (mesh: string, part: string): Override => ({ target: mesh, field: 'add_mesh', value: part, reason: 'synthetic: mirror of a claimed mesh' });
+
+test('an add_mesh override gives a mesh without a concept to a part of the layer, which then claims it', async () => {
+  const input = await toyInput();
+  const g = generate({
+    ...input,
+    meshes: [...input.meshes, noConcept('FJ9100')],
+    overrides: { arteries: [...input.overrides.arteries, addMesh('FJ9100', 'FMA70249')] },
+  });
+  const arteries = g.layers.arteries!;
+  // Only its meshes change: kind, side, region and group stay the rules' (and the other overrides').
+  expect(arteries.proposal.parts.find((p) => p.id === 'FMA70249')).toEqual({
+    id: 'FMA70249', name: 'Right femoral artery', kind: 'artery', side: 'right', region: 'Abdomen', groupId: 'FMA49894',
+    maleMeshIds: ['FJ2143', 'FJ9100'], sensitive: false,
+  });
+  expect(arteries).toMatchObject({ used: 3, unused: [] });
+  expect(g.claims.arteries).toContain('FJ9100');
+  expect(g.assignment.unassigned).not.toContain('FJ9100');
+  expect(arteries.csvs.parts).toContain('FMA70249,Right femoral artery,artery,right,Abdomen,FMA49894,FJ2143 FJ9100,false\n');
+});
+
+test('add_mesh fails on an unknown part, a mesh with a concept or none at all, a mesh already claimed, and a mesh listed twice', async () => {
+  const input = await toyInput();
+  const run = (extra: Override[], change: Partial<GenerateInput> = {}) => () =>
+    generate({
+      ...input,
+      meshes: [...input.meshes, noConcept('FJ9100'), noConcept('FJ9101')],
+      ...change,
+      overrides: { arteries: [...input.overrides.arteries, ...extra] },
+    });
+  expect(run([addMesh('FJ9100', 'FMA99999')])).toThrow(/^arteries: add_mesh FJ9100: part FMA99999 is not in the arteries proposal$/);
+  expect(run([addMesh('FJ1853', 'FMA70249')])).toThrow(
+    /^arteries: add_mesh FJ1853: the mesh has concept FMA\d+ \(.+\); add_mesh is for meshes without one$/,
+  );
+  expect(run([addMesh('FJ9999', 'FMA70249')])).toThrow(/^arteries: add_mesh FJ9999: not a source mesh, or a dropped duplicate$/);
+  // Claimed by another layer (the skeleton here) or by a part of this layer's own rules.
+  expect(run([addMesh('FJ9101', 'FMA70249')], { curated: { skeleton: ['FJ3201', 'FJ9101'] } })).toThrow(
+    /^arteries: add_mesh FJ9101: the mesh is already claimed by skeleton$/,
+  );
+  const claimsIt: LayerRules = {
+    layer: 'arteries',
+    propose(meshes, fmaIndex) {
+      const p = toyArteries.propose(meshes, fmaIndex);
+      p.parts.find((x) => x.id === 'FMA70250')!.maleMeshIds.push('FJ9100');
+      return p;
+    },
+  };
+  expect(run([addMesh('FJ9100', 'FMA70249')], { rules: { arteries: claimsIt } })).toThrow(
+    /^arteries: add_mesh FJ9100: the mesh is already claimed by arteries part FMA70250$/,
+  );
+  expect(run([addMesh('FJ9100', 'FMA70249'), addMesh('FJ9100', 'FMA70250')])).toThrow(/^arteries: add_mesh FJ9100 is listed twice$/);
+  // In an overrides file, the second row is refused as the file is read.
+  expect(() => parseOverrides('target,field,value,reason\nFJ9100,add_mesh,FMA70249,a\nFJ9100,add_mesh,FMA70250,b\n', 'x.csv')).toThrow(
+    /^x\.csv row 2: a second add_mesh override on FJ9100$/,
+  );
+});
+
 test('a mesh shared by several parts of one layer needs split, and is then assigned once', async () => {
   const input = await toyInput();
   /** A synthetic veins rule set whose two parts share FJ2074, with or without a split. */
@@ -305,16 +364,16 @@ test.skipIf(!hasCache)('real data: the skeleton, the skin and the muscles are as
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
   expect(Object.keys(g.layers)).toEqual(['skin', 'muscles']);
   expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
-  expect(g.claims.muscles).toHaveLength(398);
+  expect(g.claims.muscles).toHaveLength(405);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
   expect(g.assignment.conflicts).toEqual([]);
-  expect(g.assignment.assigned).toBe(270 + 3 + 398);
+  expect(g.assignment.assigned).toBe(270 + 3 + 405);
   // The duplicates, and the muscle overrides' six ligaments and six mirrored copies.
   expect(g.assignment.excluded).toBe(5 + 12);
-  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 671 - 17);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 678 - 17);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);

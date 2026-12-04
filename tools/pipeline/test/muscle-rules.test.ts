@@ -1,14 +1,15 @@
 // Imported first on purpose: the rules module must load on its own, before the registry (no import cycle).
 import { musclesRules } from '../src/rules/muscles.js';
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { CURATION_DIR, loadCuration } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
 import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
 import { generateFromSources, generationErrors } from '../src/generate.js';
-import { applyOverrides, formatLayerCsvs } from '../src/layer-curation.js';
+import { applyOverrides, formatLayerCsvs, loadOverrides } from '../src/layer-curation.js';
 import { sortProposal, type LayerPartRow, type MeshInfo, type Proposal } from '../src/layer-rules.js';
-import { readMeshHeaders } from '../src/obj.js';
+import { parseObj, readMeshHeaders } from '../src/obj.js';
 import { LAYER_RULES } from '../src/rules/index.js';
 import { skinRules } from '../src/rules/skin.js';
 
@@ -175,3 +176,66 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every part has 
   expect(proposal.parts.filter((x) => /papillary/i.test(x.name))).toEqual([]);
   expect(new Set(proposal.parts.map((x) => x.kind))).toEqual(new Set(['muscle', 'tendon']));
 }, 300_000);
+
+/**
+ * For each vertex of `mesh` with x negated, the distance to the nearest vertex of `mirror` (same units), sorted;
+ * and the largest gap between `mesh`'s bounding box, x negated, and `mirror`'s.
+ */
+function mirrorFit(mesh: Float32Array, mirror: Float32Array): { distances: number[]; boxGap: number } {
+  const CELL = 2;
+  const cell = (v: number) => Math.floor(v / CELL);
+  const grid = new Map<string, number[]>();
+  for (let j = 0; j < mirror.length; j += 3) {
+    const key = `${cell(mirror[j]!)},${cell(mirror[j + 1]!)},${cell(mirror[j + 2]!)}`;
+    grid.set(key, [...(grid.get(key) ?? []), j]);
+  }
+  /** Min x, y, z then max x, y, z, with x multiplied by `sx`. */
+  const box = (p: Float32Array, sx: number) => {
+    const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const v = k === 0 ? sx * p[i]! : p[i + k]!;
+        b[k] = Math.min(b[k]!, v);
+        b[k + 3] = Math.max(b[k + 3]!, v);
+      }
+    }
+    return b;
+  };
+  const distances: number[] = [];
+  for (let i = 0; i < mesh.length; i += 3) {
+    const [x, y, z] = [-mesh[i]!, mesh[i + 1]!, mesh[i + 2]!];
+    let best = Infinity;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      for (const j of grid.get(`${cell(x) + dx},${cell(y) + dy},${cell(z) + dz}`) ?? []) {
+        best = Math.min(best, Math.hypot(mirror[j]! - x, mirror[j + 1]! - y, mirror[j + 2]! - z));
+      }
+    }
+    distances.push(best);
+  }
+  const a = box(mesh, -1);
+  const b = box(mirror, 1);
+  return { distances: distances.sort((p, q) => p - q), boxGap: Math.max(...a.map((v, k) => Math.abs(v - b[k]!))) };
+}
+
+// The right-side copies BodyParts3D left without a concept ID (R13'): each joins the part of its left mirror's
+// concept, which FMA defines for both sides. The overrides rest on the mirror; this checks it.
+test.skipIf(!hasCache)('real data: each add_mesh mesh has no concept and is the x-mirror of <mesh>M, whose concept is its part', async () => {
+  const objDir = await bp3dObjDir();
+  const read = (id: string) => parseObj(readFileSync(join(objDir, `${id}.obj`), 'utf8'));
+  const added = loadOverrides('muscles', CURATION_DIR).filter((o) => o.field === 'add_mesh');
+  // FJ1549, FJ1550, FJ1552 and FJ1553 wait for a ruling: their mirrors' concepts are sets under Musculature, which
+  // the claim rules do not claim, so there is no part to join yet.
+  expect(added.map((o) => o.target)).toEqual(['FJ1451', 'FJ1454', 'FJ1455', 'FJ1525', 'FJ1543', 'FJ1547', 'FJ1548']);
+  for (const o of added) {
+    const mesh = read(o.target);
+    const mirror = read(`${o.target}M`);
+    expect(o.reason, o.target).toMatch(new RegExp(`^mirror of ${o.target}M \\(x `));
+    expect(mesh.conceptId, o.target).toBe('');
+    expect(mirror.conceptId, o.target).toBe(o.value);
+    // BodyParts3D millimetres, x across the body: 99% of the vertices within 0.1 mm of a mirrored one, all within 2 mm.
+    const { distances, boxGap } = mirrorFit(mesh.positions, mirror.positions);
+    expect(distances[Math.floor(0.99 * distances.length)]!, o.target).toBeLessThan(0.1);
+    expect(distances.at(-1)!, o.target).toBeLessThan(2);
+    expect(boxGap, o.target).toBeLessThan(0.1);
+  }
+}, 120_000);
