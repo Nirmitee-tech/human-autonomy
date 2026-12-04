@@ -48,12 +48,6 @@ const fma: FmaIndex = {
   FMA88031: { label: 'Chain 1', isA: ['FMA88032'] },
   FMA88032: { label: 'Chain 2', isA: ['FMA88033'] },
   FMA88033: { label: 'Chain 3', isA: ['FMA9611'] },
-  // Synthetic ids for ruling R12 (sided hops); none has a Uberon node of its own.
-  FMA88060: { label: 'Femoral widget', isA: ['FMA9611'] },
-  FMA88061: { label: '  LEFT   femur ', isA: ['FMA9611'] },
-  FMA88062: { label: 'Bright femur', isA: ['FMA9611'] },
-  FMA88063: { label: 'Right widget femur', isA: ['FMA88064'] },
-  FMA88064: { label: 'Widget femur', isA: ['FMA9611'] },
 };
 const FEMUR_NCIT = 'The upper leg bone positioned between the pelvis and the knee.';
 
@@ -66,20 +60,6 @@ test('sided bone reaches Uberon through FMA is_a and prefers NCIt wording', () =
   const r = resolveText('FMA24474', ctx);
   expect(r).toMatchObject({ sources: ['uberon', 'ncit'], synonyms: expect.arrayContaining(['thigh bone', 'femur']) });
   expect(r.description).toBe('The upper leg bone positioned between the pelvis and the knee.');
-});
-
-// Ruling R12: an ancestor's synonym names a different concept, so synonyms survive only sided hops (Right femur →
-// Femur); a broader class's description is still true of the part, so descriptions hop as before.
-test('synonyms come from the part\'s own Uberon match or through sided hops only; descriptions hop as before', () => {
-  const femur = { description: FEMUR_NCIT, sources: ['uberon', 'ncit'] };
-  // Zero hops: the part's own match keeps its synonyms ('clavicle' is the FMA label).
-  expect(resolveText('FMA13321', ctx).synonyms).toEqual(['collarbone', 'clavicle bone']);
-  // A sided hop keeps them, the side word matched in any case and spacing.
-  expect(resolveText('FMA24474', ctx)).toEqual({ ...femur, synonyms: ['thigh bone', 'femur'] });
-  expect(resolveText('FMA88061', ctx)).toEqual({ ...femur, synonyms: ['thigh bone', 'femur'] });
-  // A hop that is not sided drops them but keeps the description: a broader class, a side word inside another
-  // word, or a sided hop followed by one that is not.
-  for (const id of ['FMA88060', 'FMA88062', 'FMA88063']) expect(resolveText(id, ctx)).toEqual({ ...femur, synonyms: [] });
 });
 
 test('Uberon node without a definition still gets NCIt text', () => {
@@ -201,15 +181,6 @@ test.skipIf(!hasCache)('real data: description coverage over the 275 curated par
   // Known upstream defects in curated Uberon disk definitions are skipped (curation/text-skip.csv).
   const defective = withDesc.filter((id) => /colummn|another thoracic vertebra/.test(resolveText(id, real).description!));
   expect(defective).toEqual([]);
-}, 600_000);
-
-test.skipIf(!hasCache)('real data: Skin of buttock does not take the synonyms of Skin of limb, three is-a hops up', async () => {
-  const real = await loadTextSources();
-  expect(real.fma.FMA23100!.label).toBe('Skin of limb');
-  const r = resolveText('FMA45285', real);
-  expect(r.synonyms).not.toContain('skin of limb');
-  expect(r.synonyms).toEqual([]);
-  expect(r.description).toBe('The integumentary covering of the upper and lower extremities.'); // still hops
 }, 600_000);
 
 test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {

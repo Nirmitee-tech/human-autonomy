@@ -208,41 +208,18 @@ async function loadIndexedTextSources(): Promise<TextSources> {
   return built;
 }
 
-const normalName = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-
-/**
- * Ruling R12: an is_a hop is sided when the class hopped to is named as the child without its side word ("Right"
- * or "Left", any case, as a whole word), ignoring case and spacing: Right femur → Femur. A sided hop names the same
- * concept, so its synonyms still apply; any other hop goes to a broader concept.
- */
-function isSidedHop(child: string, parent: string): boolean {
-  return normalName(child.replace(/\b(?:right|left)\b/gi, ' ')) === normalName(parent);
-}
-
-/** A Uberon match of the part or an ancestor; `sided` when every is_a hop on the way to it is sided (or there is none). */
-interface LevelMatch {
-  entry: UberonEntry;
-  sided: boolean;
-}
-
 /** The Uberon matches of `fmaId` and its FMA is_a ancestors, level by level (breadth-first; level 0 is the part). */
-function* uberonLevels(fmaId: string, ctx: TextSources): Generator<LevelMatch[]> {
-  /** Per class reached: whether it is reached through sided hops only. */
-  const sided = new Map([[fmaId, true]]);
+function* uberonLevels(fmaId: string, ctx: TextSources): Generator<UberonEntry[]> {
+  const seen = new Set([fmaId]);
   let level = [fmaId];
   while (level.length > 0) {
-    yield level.flatMap((id) => (ctx.uberon[id] ? [{ entry: ctx.uberon[id], sided: sided.get(id)! }] : []));
+    yield level.flatMap((id) => (ctx.uberon[id] ? [ctx.uberon[id]] : []));
     const next: string[] = [];
     for (const id of level) {
-      const label = ctx.fma[id]?.label;
       for (const p of ctx.fma[id]?.isA ?? []) {
-        const parentLabel = ctx.fma[p]?.label;
-        const viaSided = sided.get(id)! && label !== undefined && parentLabel !== undefined && isSidedHop(label, parentLabel);
-        if (!sided.has(p)) {
-          sided.set(p, viaSided);
+        if (!seen.has(p)) {
+          seen.add(p);
           next.push(p);
-        } else if (viaSided && next.includes(p)) {
-          sided.set(p, true); // reached at this level both ways
         }
       }
     }
@@ -250,8 +227,7 @@ function* uberonLevels(fmaId: string, ctx: TextSources): Generator<LevelMatch[]>
   }
 }
 
-const bestOf = <T extends { entry: UberonEntry }>(matches: T[]) =>
-  matches.reduce<T | undefined>((b, m) => (!b || better(m.entry, b.entry) ? m : b), undefined);
+const bestOf = (entries: UberonEntry[]) => entries.reduce<UberonEntry | undefined>((b, e) => (!b || better(e, b) ? e : b), undefined);
 
 /** A node's description: its NCIt definition (plain clinical wording), else its own human-written one. */
 function describe(e: UberonEntry, ctx: TextSources): { text: string; source: 'ncit' | 'uberon' } | undefined {
@@ -262,35 +238,33 @@ function describe(e: UberonEntry, ctx: TextSources): { text: string; source: 'nc
 }
 
 /**
- * Synonyms come from the closest Uberon match (the first is_a level with one, at most MAX_HOPS up), and only if it
- * is the part's own or reached through sided hops (ruling R12: "Right femur" takes "Femur"'s, but "Skin of buttock"
- * does not take "Skin of limb"'s). The description comes from the closest level, starting there and at most
- * MAX_DESCRIPTION_HOPS further up, with a node that has one, sided or not: e.g. "Right clavicle" (whose own Uberon
- * definition is generated) is described by "Clavicle"'s NCIt text.
+ * Synonyms come from the closest Uberon match (the first is_a level with one, at most MAX_HOPS up). The
+ * description comes from the closest level, starting there and at most MAX_DESCRIPTION_HOPS further up, with
+ * a node that has one: e.g. "Right clavicle" (whose own Uberon definition is generated) is described by
+ * "Clavicle"'s NCIt text.
  */
 export function resolveText(fmaId: string, ctx: TextSources): ResolvedText {
-  let match: LevelMatch | undefined;
+  let node: UberonEntry | undefined;
   let description: ReturnType<typeof describe>;
   let hop = 0;
   let firstHop = 0;
   for (const level of uberonLevels(fmaId, ctx)) {
-    if (!match) {
+    if (!node) {
       if (hop > MAX_HOPS) break;
-      match = bestOf(level);
+      node = bestOf(level);
       firstHop = hop;
     }
-    if (match) {
+    if (node) {
       if (hop > firstHop + MAX_DESCRIPTION_HOPS) break;
-      const described = bestOf(level.filter((m) => describe(m.entry, ctx)));
+      const described = bestOf(level.filter((e) => describe(e, ctx)));
       if (described) {
-        description = describe(described.entry, ctx);
+        description = describe(described, ctx);
         break;
       }
     }
     hop++;
   }
-  if (!match) return { synonyms: [], sources: [] };
-  const node = match.entry;
+  if (!node) return { synonyms: [], sources: [] };
 
   const synonyms: string[] = [];
   const partLabel = ctx.fma[fmaId]?.label;
@@ -302,10 +276,8 @@ export function resolveText(fmaId: string, ctx: TextSources): ResolvedText {
       synonyms.push(s);
     }
   };
-  if (match.sided) {
-    for (const s of node.exact) add(s);
-    add(node.label); // skipped automatically when it equals the part's FMA label
-  }
+  for (const s of node.exact) add(s);
+  add(node.label); // skipped automatically when it equals the part's FMA label
 
   if (!description) return { synonyms, sources: ['uberon'] };
   return { description: description.text, synonyms, sources: description.source === 'ncit' ? ['uberon', 'ncit'] : ['uberon'] };

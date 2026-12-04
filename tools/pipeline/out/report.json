@@ -246,15 +246,15 @@
         "gzipBytes": 171
       },
       "skeleton.ts": {
-        "bytes": 174006,
-        "gzipBytes": 13625
+        "bytes": 180321,
+        "gzipBytes": 13911
       },
       "skin.ts": {
-        "bytes": 10430,
-        "gzipBytes": 1552
+        "bytes": 10513,
+        "gzipBytes": 1565
       }
     },
-    "totalGzipBytes": 15348,
+    "totalGzipBytes": 15647,
     "budgetGzipBytes": 350000
   },
   "assignment": {
