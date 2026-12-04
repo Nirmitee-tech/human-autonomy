@@ -42,6 +42,9 @@ that owns the code, before that task's layer depends on it. The decisions taken 
 - **Passes switch per layer, not per chunk.** Plan B's fix draws a pass only when the layer has parts in it; a layer
   that mixes opaque and see-through parts still draws all three passes in every chunk. Per-chunk flags would trim
   that further if phone run 2 asks for it.
+- **See-through shader compiles on first use.** Since passes draw only when they have parts, a view with only opaque
+  layers never compiles the see-through program at load; it compiles at the first x-ray, opacity or skin toggle. Watch
+  for a hitch in phone run 2; `gl.compile` at load avoids it.
 - **Depth pre-pass** shares the full PBR program, which doubles fragment cost on see-through pixels. Let phone run 2
   decide whether a depth-only program is worth the risk of a depth mismatch.
 - **Picking-tree prebuild pacing:** without `requestIdleCallback` (Safari), the `setTimeout(0)` fallback runs the steps
@@ -51,6 +54,9 @@ that owns the code, before that task's layer depends on it. The decisions taken 
 
 - **Native demo** downloads every GLB before it mounts the viewer, so one failed download blocks every layer,
   including the skeleton. Mount each layer once its own file is ready.
+- **README signature of `layerOpacities`** says `systemOpacity: Partial<Record<SystemId, number>> | undefined`, while
+  the export takes `Record<string, unknown> | undefined` and names its first parameter `shownSystems`. Make the docs
+  match the `.d.ts`.
 - **Tarball size limit** in `packages/human-body/test/pack.test.ts` is 20 MB (ruling R23). Raise it with the new layers;
   the spec's per-layer budgets sum to about 33 MB.
 - **Muscles the source lacks.** BodyParts3D has no mesh for the face and jaw muscles, latissimus dorsi, rectus

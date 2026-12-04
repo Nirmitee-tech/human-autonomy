@@ -34,6 +34,7 @@ authority; rework any of these freely.
 | R23 | The tarball size limit is 20 MB for Plan B. | Plan C raises it with its layers. | One number. |
 | R24 | An effective layer opacity of 0 means its parts are neither drawn nor tappable, except selected or highlighted parts. | A slider at 0 that still catches taps surprises everyone. | A dev wanting an invisible-but-tappable layer must use a tiny opacity. |
 | R25 | Several final-review items go to Plan C's carry-over instead of this fix wave (see `2026-12-04-body-layers-C-carryover.md`). | They are Plan C prerequisites or phone-check work. | Plan C starts with a longer first task. |
+| R26 | Two minor findings of the last re-check are parked into Plan C's carry-over: the see-through shader now compiles on first use, and the README's `layerOpacities` signature differs from the export. | Neither breaks behaviour; there is no second fix wave. | A possible one-off hitch on the first see-through toggle on a phone; a doc mismatch until Plan C. |
 
 ## Renders of the neutral groin
 
