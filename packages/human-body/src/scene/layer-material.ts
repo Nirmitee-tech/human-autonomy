@@ -24,7 +24,7 @@ diffuseColor = vec4(vPartState.rgb, vPartState.a);`;
 
 /**
  * The see-through layers' drawing order, inside out (spec §9.7): opaque meshes draw first (render order 0), then
- * each layer's see-through pre-pass and colour pass together, skeleton first and skin after the layers it covers. A
+ * each layer's see-through pre-pass and colour pass together, skeleton first and skin, the outermost, last. A
  * layer's pre-pass then never hides a see-through layer beneath it, which has already been drawn.
  */
 export const SEE_THROUGH_ORDER: readonly SystemId[] = [
@@ -32,10 +32,10 @@ export const SEE_THROUGH_ORDER: readonly SystemId[] = [
   'organs',
   'arteries',
   'veins',
-  'muscles',
-  'skin',
   'nervous',
   'lymphatic',
+  'muscles',
+  'skin',
 ];
 
 /**

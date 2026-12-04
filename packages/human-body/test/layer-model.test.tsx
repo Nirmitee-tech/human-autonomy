@@ -78,14 +78,14 @@ describe('LayerModel', () => {
     await r.unmount();
   });
 
-  test('a skin layer draws its see-through passes at render orders 11 and 12 (after the layers inside it)', async () => {
+  test('a skin layer draws its see-through passes at render orders 15 and 16 (last: after every layer inside it)', async () => {
     sources.set(URL_A, fakeLayerSource(PARTS, 'skin'));
     const skin: ModelInfo = { ...INFO, system: 'skin', file: 'male/skin.glb' };
     const r = await mount(<LayerModel url={URL_A} info={skin} catalog={catalog} visuals={visualsOf()} onLoaded={() => () => {}} />);
     expect(meshes(r).map((m) => [m.name, m.renderOrder])).toEqual([
       ['skin', 0],
-      ['skin:see-through-depth', 11],
-      ['skin:see-through', 12],
+      ['skin:see-through-depth', 15],
+      ['skin:see-through', 16],
     ]);
     await r.unmount();
   });

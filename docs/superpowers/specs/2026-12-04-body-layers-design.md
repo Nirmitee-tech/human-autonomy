@@ -413,8 +413,8 @@ too slow on a phone. Each layer is therefore drawn as its merged mesh:
   *Status: the pre-pass and the inside-out order are implemented (Plan B
   Task 4): three draw calls per chunk. A layer's pre-pass and colour pass
   take render orders 1 + 2·rank and 2 + 2·rank, where rank is its place in
-  `SEE_THROUGH_ORDER` (skeleton, organs, arteries, veins, muscles, skin,
-  nervous, lymphatic); opaque meshes keep 0. The pre-pass shares the colour
+  `SEE_THROUGH_ORDER` (skeleton, organs, arteries, veins, nervous,
+  lymphatic, muscles, skin); opaque meshes keep 0. The pre-pass shares the colour
   pass's shader program, so both compute the same depth for a surface.*
 - **Taps and hover** map the hit triangle to its part through the vertex
   part index. Phase 1's rules still apply:

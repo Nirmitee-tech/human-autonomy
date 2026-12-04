@@ -85,14 +85,14 @@ describe('layer materials', () => {
 });
 
 describe('see-through drawing order', () => {
-  test('inside out: skeleton first, skin after muscles, nervous and lymphatic last', () => {
-    expect(SEE_THROUGH_ORDER).toEqual(['skeleton', 'organs', 'arteries', 'veins', 'muscles', 'skin', 'nervous', 'lymphatic']);
+  test('inside out: skeleton first, then muscles, and skin (the outermost) last', () => {
+    expect(SEE_THROUGH_ORDER).toEqual(['skeleton', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic', 'muscles', 'skin']);
     expect([...SEE_THROUGH_ORDER].sort()).toEqual([...SYSTEM_IDS].sort()); // every system, once
   });
 
   test('each layer pre-pass draws just before its own colour pass, after every layer inside it', () => {
     expect(seeThroughRenderOrder('skeleton')).toEqual({ depth: 1, colour: 2 });
-    expect(seeThroughRenderOrder('skin')).toEqual({ depth: 11, colour: 12 });
+    expect(seeThroughRenderOrder('skin')).toEqual({ depth: 15, colour: 16 });
     const orders = SEE_THROUGH_ORDER.flatMap((s) => {
       const { depth, colour } = seeThroughRenderOrder(s);
       return [depth, colour];
