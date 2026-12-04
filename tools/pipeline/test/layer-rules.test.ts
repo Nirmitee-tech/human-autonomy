@@ -15,8 +15,8 @@ import { readMeshHeaders } from '../src/obj.js';
 
 const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
 
-test('no layer has rules yet, and unassigned meshes are only reported', () => {
-  expect(LAYER_RULES).toEqual({});
+test('only the skin has rules so far, and unassigned meshes are only reported', () => {
+  expect(Object.keys(LAYER_RULES)).toEqual(['skin']);
   expect(ASSIGNMENT_GATE).toBe('report');
 });
 
@@ -253,7 +253,7 @@ test('a part that lists a mesh twice is an error, whether or not the rules split
 });
 
 test('pnpm pipeline:generate: needs a layer with rules', async () => {
-  await expect(runGenerate(['skin'])).rejects.toThrow(/^no rules for skin yet$/);
+  await expect(runGenerate(['muscles'])).rejects.toThrow(/^no rules for muscles yet$/);
   await expect(runGenerate(['--', 'veins'])).rejects.toThrow(/^no rules for veins yet$/);
   await expect(runGenerate(['skeleton'])).rejects.toThrow(/skeleton is curated by hand/);
   await expect(runGenerate(['liver'])).rejects.toThrow(/usage: pnpm pipeline:generate <skin\|muscles\|organs\|arteries\|veins>/);
@@ -263,18 +263,19 @@ test('pnpm pipeline:generate: needs a layer with rules', async () => {
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
 const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl'].every((d) => existsSync(new URL(d, import.meta.url)));
 
-test.skipIf(!hasCache)('real data: only the skeleton is assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
+test.skipIf(!hasCache)('real data: the skeleton and the skin are assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
   const objDir = await bp3dObjDir();
   const [meshHeaders, fmaIndex] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
-  expect(g.layers).toEqual({});
+  expect(Object.keys(g.layers)).toEqual(['skin']);
+  expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
-  expect(g.assignment.assigned).toBe(270);
+  expect(g.assignment.assigned).toBe(270 + 3);
   expect(g.assignment.excluded).toBe(5);
-  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 270 - 5);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 273 - 5);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);

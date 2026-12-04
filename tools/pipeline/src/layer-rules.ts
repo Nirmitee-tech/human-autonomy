@@ -5,6 +5,7 @@ import type { GroupRow } from './curation.js';
 import type { FmaIndex } from './fma.js';
 import type { LayerId } from './layer-glb.js';
 import type { ObjMesh } from './obj.js';
+import { skinRules } from './rules/skin.js';
 
 /** The skeleton is curated by hand; every other layer is generated from rules plus an overrides file. */
 export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
@@ -42,12 +43,7 @@ export interface Proposal {
   excluded: Exclusion[];
 }
 
-/**
- * A split piece keyed `<partId>~neutral` is a neutral variant of that part (spec §9.5a): its own entry in the GLB
- * part table, after every real part, and never a catalog part. The renderer draws it, as the part, only while
- * `showGenitals` is off, covering where the hidden sensitive parts would be.
- */
-export const NEUTRAL_SUFFIX = '~neutral';
+export { NEUTRAL_SUFFIX } from './neutral-suffix.js';
 
 /** What a split may look at besides the mesh it cuts. */
 export interface SplitContext {
@@ -70,8 +66,8 @@ export interface LayerRules {
   split?(meshId: string, mesh: ObjMesh, ctx: SplitContext): Map<string, ObjMesh>;
 }
 
-/** Empty in this plan; Plans B/C add entries. */
-export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = {};
+/** The rules of each generated layer that has them; Plans B and C add the rest. */
+export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = { skin: skinRules };
 
 /** What happens to meshes that no layer claims or excludes. Plan C sets 'fail' once every layer exists. */
 export const ASSIGNMENT_GATE: 'report' | 'fail' = 'report';

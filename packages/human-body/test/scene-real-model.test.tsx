@@ -60,7 +60,7 @@ test('real model: all 268 parts load and frame; a tap through the right femur re
     expect(chunk.geometry.index!.array).toBeInstanceOf(Uint16Array);
   }
   const { partIds, boxes } = readLayer(loaded.scene);
-  const modelled = listParts().filter((p) => p.models.male).map((p) => p.id);
+  const modelled = listParts({ system: 'skeleton' }).filter((p) => p.models.male).map((p) => p.id);
   expect(modelled).toHaveLength(268);
   expect(partIds).toEqual(modelled);
 

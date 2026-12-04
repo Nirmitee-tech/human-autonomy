@@ -4,11 +4,11 @@ async function waitReady(page: Page) {
   await expect(page.locator('[data-ready="true"]')).toBeVisible({ timeout: 45_000 });
 }
 
-/** Clicks the middle of the canvas. */
-async function tapCentre(page: Page) {
+/** Clicks the canvas at `at`, as fractions of its width and height (default: the middle). */
+async function tapCentre(page: Page, at: [number, number] = [0.5, 0.5]) {
   const box = await page.locator('canvas').boundingBox();
   if (!box) throw new Error('canvas has no box');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.click(box.x + box.width * at[0], box.y + box.height * at[1]);
 }
 
 /**
@@ -28,11 +28,11 @@ async function waitSettled(page: Page) {
   }).toPass({ timeout: 20_000, intervals: [0] });
 }
 
-/** Taps the centre until `last-press` shows `text`; retries cover slow software-WebGL frames and the focus animation. */
-async function tapUntil(page: Page, text: string | RegExp) {
+/** Taps the centre (or `at`) until `last-press` shows `text`; retries cover slow software-WebGL frames and the focus animation. */
+async function tapUntil(page: Page, text: string | RegExp, at?: [number, number]) {
   await waitSettled(page);
   await expect(async () => {
-    await tapCentre(page);
+    await tapCentre(page, at);
     await expect(page.getByTestId('last-press')).toContainText(text, { timeout: 1000 });
   }).toPass({ timeout: 20_000 });
 }
@@ -199,4 +199,50 @@ test('skeleton opacity 0.3 makes bones see-through but still tappable', async ({
   expect(seeThrough.equals(solid)).toBe(false);
 
   await tapUntil(page, '"id": "FMA24474"');
+});
+
+// ---------------------------------------------------------------- the skin layer
+
+/** Turns the skin on and the skeleton off, then waits until the skin alone has loaded (and the focus has run). */
+async function skinOnly(page: Page) {
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+}
+
+test('skin alone: a chest tap reports Skin of anterior chest', async ({ page }) => {
+  await page.goto('/?focus=FMA10461');
+  await waitReady(page);
+  await skinOnly(page);
+  await tapUntil(page, '"id": "FMA10461"');
+});
+
+// With another layer on, the skin defaults to opacity 0.3: see-through for taps, so the bone behind it wins.
+test('skin over skeleton is see-through by default: a chest tap reports a bone', async ({ page }) => {
+  const lastPress = page.getByTestId('last-press');
+  await page.goto('/?focus=FMA7487');
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+  await tapUntil(page, '"kind": "bone"');
+  await expect(lastPress).toContainText('"system": "skeleton"');
+  await expect(lastPress).not.toContainText('"system": "skin"');
+});
+
+// Focus frames the genital skin even while it is hidden. By default the neutral patch covers that spot and a tap
+// on it reports Skin of pelvis; with "Show genitals" the real genital skin is drawn there and the same tap reports it.
+// The patch is U-shaped round the pocket between the thighs, so straight in front of the genital skin's centre the
+// thighs' inner walls show through the U. The tap goes a sixth of the canvas above the centre instead: there the
+// patch spans the whole width (and, with "Show genitals", the penis lies in front of it).
+test('neutral groin by default; show genitals swaps it', async ({ page }) => {
+  const onPatch: [number, number] = [0.5, 0.5 - 1 / 6];
+  await page.goto('/?focus=FMA322817');
+  await waitReady(page);
+  await skinOnly(page);
+  await tapUntil(page, '"id": "FMA22984"', onPatch);
+
+  await page.getByRole('checkbox', { name: 'Show genitals' }).check();
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await tapUntil(page, '"id": "FMA322817"', onPatch);
 });

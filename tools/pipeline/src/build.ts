@@ -28,7 +28,7 @@ export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string, layer: LayerId = 'skeleton') => join(PACKAGE_DIR, 'assets', 'male', `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
-export const BUILT_LAYERS: LayerId[] = ['skeleton'];
+export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin'];
 /** The build fails when a layer's GLB is larger. */
 export const GLB_BUDGET_BYTES: Record<LayerId, number> = {
   skeleton: 5_000_000,
@@ -58,9 +58,11 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   // 0.15 (Phase 1: 0.22) keeps the chunked skeleton layer, with its per-vertex part index, inside the 5 MB budget;
   // the 0.2% error bound is Phase 1's.
   skeleton: { ratio: 0.15, error: 0.002, lockBorder: false },
-  // Not built yet: each layer's own task tunes its ratio and error to its budget. The skin's regions are cut from
-  // one surface, so they lock their borders to stay crack-free.
-  skin: { ratio: 0.15, error: 0.002, lockBorder: true },
+  // The skin's regions are cut from one surface, so they lock their borders to stay crack-free. At 0.2% error the
+  // face and palms show faceted shading; at 0.1% they are smooth and the layer is 1.4 MB (budget 2 MB) in one chunk.
+  // Every skin part stops at the error bound, so the ratio never binds.
+  skin: { ratio: 0.15, error: 0.001, lockBorder: true },
+  // Not built yet: each layer's own task tunes its ratio and error to its budget.
   muscles: { ratio: 0.15, error: 0.002, lockBorder: false },
   organs: { ratio: 0.15, error: 0.002, lockBorder: false },
   arteries: { ratio: 0.15, error: 0.002, lockBorder: false },

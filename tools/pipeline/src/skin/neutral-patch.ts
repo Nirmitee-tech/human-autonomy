@@ -1,5 +1,6 @@
 // The skin's genital zone, the neutral patch that fills it (spec §9.5a), and the whole skin split (spec §9.5).
-import { NEUTRAL_SUFFIX, type SplitContext } from '../layer-rules.js';
+import type { SplitContext } from '../layer-rules.js';
+import { NEUTRAL_SUFFIX } from '../neutral-suffix.js';
 import type { ObjMesh } from '../obj.js';
 import { fillHole, vertexNormals } from './fill.js';
 import { skinLandmarks, type SkinLandmarks } from './landmarks.js';

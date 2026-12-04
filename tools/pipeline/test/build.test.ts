@@ -24,16 +24,19 @@ import {
   type LayerReport,
 } from '../src/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
+import { bp3dObjDir } from '../src/fetch.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
-import { inspectLayerGlb, type LayerPart } from '../src/layer-glb.js';
-import { splitLayerParts } from '../src/layer-input.js';
-import { ALL_LAYERS, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
+import { inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
+import { readPartMeshes, splitLayerParts } from '../src/layer-input.js';
+import { ALL_LAYERS, compareIds, NEUTRAL_SUFFIX, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
 import type { ObjMesh } from '../src/obj.js';
+import { GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from '../src/skin/regions.js';
 import { isGeneratedDefinition } from '../src/text.js';
 
 const readFullReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
 const readReport = (): LayerReport => readFullReport().layers.skeleton!;
-const readCatalog = (): CatalogData => parseCatalogModule(readFileSync(catalogPath('skeleton'), 'utf8'));
+const readLayerCatalog = (layer: LayerId): CatalogData => parseCatalogModule(readFileSync(catalogPath(layer), 'utf8'));
+const readCatalog = () => readLayerCatalog('skeleton');
 
 const part = (id: string, name: string, groupId: string, maleMeshIds: string[]) => ({
   id, name, kind: 'bone' as const, side: 'midline' as const, region: 'Skull' as const,
@@ -127,7 +130,7 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
   // build() checks the same before reading anything.
   await expect(build({ outSuffix: '', ratio: 0.1 })).rejects.toThrow(/^--ratio needs --layer/);
   await expect(build({ outSuffix: '', error: 0.1 })).rejects.toThrow(/^--error needs --layer/);
-  await expect(build({ outSuffix: '', layer: 'skin' })).rejects.toThrow(/^--layer must be one of skeleton, got "skin"$/);
+  await expect(build({ outSuffix: '', layer: 'muscles' })).rejects.toThrow(/^--layer must be one of skeleton, skin, got "muscles"$/);
 });
 
 test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002 and the skin locks its borders', () => {
@@ -172,22 +175,54 @@ test('committed report: mesh assignment', () => {
   const a = readFullReport().assignment;
   expect(a.gate).toBe('report');
   expect(a.meshes).toBe(2234);
-  expect(a.claimed).toEqual({ skeleton: 270, skin: 0, muscles: 0, organs: 0, arteries: 0, veins: 0 });
+  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 0, organs: 0, arteries: 0, veins: 0 });
   expect(a.assigned + a.excluded + a.unassigned).toBe(a.meshes);
   expect(a.doubleAssigned).toEqual([]);
   // The skeleton's FJ3201 is the hyoid; its byte-identical copy is excluded (Phase 1 left it out by hand).
   expect(a.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(a.excluded).toBe(a.duplicates.length);
-  expect(a.unassigned).toBe(2234 - 270 - a.excluded);
+  expect(a.unassigned).toBe(2234 - 270 - 3 - a.excluded);
   expect(a.firstUnassigned).toHaveLength(50);
   expect(a.firstUnassigned).toEqual([...a.firstUnassigned].sort((x, y) => Number(x.slice(2)) - Number(y.slice(2))));
 });
 
 // The CI guard for spec §9.2's plain wording: no Uberon text generated from logical axioms ships.
 test('committed catalog: no generated description ships', () => {
-  const generated = readCatalog().parts.filter((p) => p.description && isGeneratedDefinition(p.description));
-  expect(generated.map((p) => `${p.name}: ${p.description}`)).toEqual([]);
+  for (const layer of BUILT_LAYERS) {
+    const generated = readLayerCatalog(layer).parts.filter((p) => p.description && isGeneratedDefinition(p.description));
+    expect(generated.map((p) => `${p.name}: ${p.description}`)).toEqual([]);
+  }
 });
+
+// The skin layer as committed (spec §9.5, §9.5a): within its budget, and its report, catalog and GLB table agree.
+test('committed skin: 22 parts, two of them sensitive; the GLB table is the catalog order plus the neutral patch', async () => {
+  const r = readFullReport().layers.skin!;
+  const data = readLayerCatalog('skin');
+  const bytes = readFileSync(glbPath('', 'skin'));
+  expect(bytes.byteLength).toBe(r.glbBytes);
+  expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skin);
+  expect(r).toMatchObject({ parts: 22, groups: 7, partsWithMaleModel: 22, maleMeshes: 3, missingMale: [], curationWarnings: 0, glbBudgetBytes: 2_000_000 });
+  expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skin);
+  expect(r.generation).toEqual({ excluded: [], overrides: [] });
+
+  // The catalog: parts in id order (the generated lists' order); the genital skin and pubic hair are sensitive.
+  const ids = data.parts.map((p) => p.id);
+  expect(ids).toEqual([...ids].sort(compareIds));
+  expect(data.parts.filter((p) => p.sensitive).map((p) => p.id)).toEqual(['FMA54319', 'FMA322817']);
+  expect(data.parts.filter((p) => p.kind === 'hair').map((p) => p.id)).toEqual(['FMA54241', 'FMA54319']);
+  expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA7163', 'FMA53667']);
+  expect(data.models).toEqual([{ sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
+
+  // The GLB: every part in catalog order, then the neutral patch; uint16 chunks; the skin's soles on the floor.
+  const info = await inspectLayerGlb(bytes);
+  expect(info.layer).toBe('skin');
+  expect(info.parts.map((p) => p.id)).toEqual([...ids, 'FMA22984~neutral']);
+  expect(info.triangles).toBe(r.triangles);
+  expect(info.chunks).toHaveLength(r.chunks);
+  for (const c of info.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
+  expect(info.bounds.min[1]).toBeCloseTo(0, 3);
+}, 60_000);
 
 test('committed catalog, GLB and report agree', async () => {
   const r = readReport();
@@ -250,7 +285,7 @@ test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
     skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000,
   });
   expect(CATALOG_GZIP_BUDGET_BYTES).toBe(350_000);
-  expect(BUILT_LAYERS).toEqual(['skeleton']);
+  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin']);
 });
 
 test('formatDataIndex writes a typed module that imports each layer', () => {
@@ -273,13 +308,14 @@ const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl', '../.cache/uber
 );
 const dataDir = dirname(catalogPath('skeleton'));
 const outputs = () => ({
-  glb: readFileSync(glbPath('')),
+  glbs: Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])),
   report: readFileSync(REPORT_PATH),
   data: Object.fromEntries(readdirSync(dataDir).sort().map((f) => [f, readFileSync(join(dataDir, f))])),
 });
+const sameFiles = (a: Record<string, Buffer>, b: Record<string, Buffer>) =>
+  Object.keys(a).join() === Object.keys(b).join() && Object.keys(a).every((f) => a[f]!.equals(b[f]!));
 const sameOutputs = (a: ReturnType<typeof outputs>, b: ReturnType<typeof outputs>) =>
-  a.glb.equals(b.glb) && a.report.equals(b.report) && Object.keys(a.data).join() === Object.keys(b.data).join() &&
-  Object.keys(a.data).every((f) => a.data[f]!.equals(b.data[f]!));
+  sameFiles(a.glbs, b.glbs) && a.report.equals(b.report) && sameFiles(a.data, b.data);
 
 test.skipIf(!hasCache)('a GLB over its layer budget fails the build and writes nothing', async () => {
   const before = outputs();
@@ -326,9 +362,10 @@ test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one
   expect(parseBuildArgs(['--layer', 'skeleton'])).toMatchObject({ layer: 'skeleton' });
   expect(parseBuildArgs(['--layer=skeleton']).layer).toBe('skeleton');
   expect(parseBuildArgs([])).not.toHaveProperty('layer');
-  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, got "liver"/);
-  expect(() => parseBuildArgs(['--layer', 'skin'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
-  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, got ""/);
+  expect(parseBuildArgs(['--layer', 'skin'])).toMatchObject({ layer: 'skin' });
+  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, got "liver"/);
+  expect(() => parseBuildArgs(['--layer', 'muscles'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
+  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, got ""/);
   expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
 });
 
@@ -476,8 +513,7 @@ test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a var
   ]);
   // prepareBuild writes nothing, and the skeleton comes out exactly as committed.
   expect(sameOutputs(before, outputs())).toBe(true);
-  expect(existsSync(glbPath('', 'skin'))).toBe(false);
-  expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glb)).toBe(true);
+  expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glbs.skeleton!)).toBe(true);
   expect(file(join(dataDir, 'skeleton.ts'))).toBe(before.data['skeleton.ts']!.toString('utf8'));
   expect(file(join(dataDir, 'index.ts'))).toBe(formatDataIndex(['skeleton', 'skin']));
   expect(file(REPORT_PATH)).toBe(`${JSON.stringify(report, null, 2)}\n`);
@@ -512,7 +548,7 @@ test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a var
 
   // SplitContext.skeletonMesh: the hyoid's source meshes in glTF space before the offset (plus the offset, they
   // sit where the committed skeleton GLB has the hyoid).
-  const committed = (await inspectLayerGlb(before.glb)).parts.find((p) => p.id === HYOID)!;
+  const committed = (await inspectLayerGlb(before.glbs.skeleton!)).parts.find((p) => p.id === HYOID)!;
   const ys = Array.from({ length: seen.hyoid!.positions.length / 3 }, (_, i) => seen.hyoid!.positions[i * 3 + 1]!);
   expect(Math.min(...ys) + offsetY).toBeCloseTo(committed.box.min[1], 2);
   expect(Math.max(...ys) + offsetY).toBeCloseTo(committed.box.max[1], 2);
@@ -539,3 +575,95 @@ test.skipIf(!hasCache)('a mesh claimed by one layer and excluded by another fail
   );
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
+
+// ---------------------------------------------------------------- the skin's seams (spec §9.5; review focus 3)
+
+/** Edges of each part in a layer GLB, as pairs of quantised positions, with how many of the part's triangles use each. */
+async function glbPartEdges(bytes: Uint8Array) {
+  const node = (await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(bytes)).getRoot().listNodes()[0]!;
+  const ids = (node.getExtras() as { humanBody: { parts: string[] } }).humanBody.parts;
+  const m = node.getWorldMatrix();
+  const edges = new Map(ids.map((id) => [id, new Map<string, number>()]));
+  /** World position (metres, after the offset) of each quantised position key. */
+  const world = new Map<string, [number, number, number]>();
+  const el = [0, 0, 0];
+  for (const prim of node.getMesh()!.listPrimitives()) {
+    const position = prim.getAttribute('POSITION')!;
+    const raw = position.getArray()!;
+    const part = prim.getAttribute('_PART')!.getArray()!;
+    const index = prim.getIndices()!.getArray()!;
+    const keys = Array.from({ length: position.getCount() }, (_, v) => {
+      const key = `${raw[v * 3]},${raw[v * 3 + 1]},${raw[v * 3 + 2]}`;
+      if (!world.has(key)) {
+        position.getElement(v, el);
+        world.set(key, [0, 1, 2].map((a) => m[a]! * el[0]! + m[a + 4]! * el[1]! + m[a + 8]! * el[2]! + m[a + 12]!) as [number, number, number]);
+      }
+      return key;
+    });
+    for (let t = 0; t < index.length; t += 3) {
+      const e = edges.get(ids[part[index[t]!]!]!)!;
+      for (let k = 0; k < 3; k++) {
+        const a = keys[index[t + k]!]!;
+        const b = keys[index[t + ((k + 1) % 3)]!]!;
+        const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+        e.set(key, (e.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  return { edges, world };
+}
+
+/** How many triangles of `mesh` use each edge, the edge given by its two vertex positions (welded by position). */
+function edgeUses(mesh: ObjMesh): Map<string, number> {
+  const at = (v: number) => `${mesh.positions[v * 3]},${mesh.positions[v * 3 + 1]},${mesh.positions[v * 3 + 2]}`;
+  const uses = new Map<string, number>();
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = at(mesh.indices[t + k]!);
+      const b = at(mesh.indices[t + ((k + 1) % 3)]!);
+      const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+    }
+  }
+  return uses;
+}
+
+/**
+ * The skin's regions and genital skin are cut from one surface and simplified one by one with locked borders, so
+ * they must still meet edge to edge: every border edge of a piece is an edge of another piece. That puts both of its
+ * vertices in the neighbour too (the brief's "every border vertex appears in a neighbouring region", made stricter).
+ * Ruling R2 leaves out the edges FJ2810 itself has open; welded by position it has none (its outer and inner
+ * surfaces meet at the eye, nose and mouth openings), so every border edge counts. The neutral patch's rim meets
+ * the regions round it the same way. Rebuilds the skin in memory, and checks that the rebuilt GLB is the committed one.
+ */
+test.skipIf(!hasCache)('skin seams: after simplification the pieces of FJ2810, and the neutral patch, still meet edge to edge', async () => {
+  const { files } = await prepareBuild({ outSuffix: '', layer: 'skin' });
+  const bytes = files.find((f) => f.path === glbPath('', 'skin'))!.data as Uint8Array;
+  expect(Buffer.from(bytes).equals(readFileSync(glbPath('', 'skin')))).toBe(true);
+
+  // Ruling R2's exclusions: FJ2810's own open edges. There are none: every edge has a triangle on each side.
+  const [source] = await readPartMeshes(await bp3dObjDir(), ['FJ2810']);
+  expect([...edgeUses(source!).values()].filter((n) => n !== 2)).toEqual([]);
+
+  const { edges, world } = await glbPartEdges(bytes);
+  const border = (id: string) => [...edges.get(id)!].filter(([, n]) => n === 1).map(([e]) => e);
+  const where = (e: string) => e.split('|').map((k) => world.get(k)!.map((x) => x.toFixed(4)).join(' ')).join(' – ');
+  const pieces = [...SKIN_REGIONS.map((r) => r.id), GENITAL_SKIN_ID];
+  let shared = 0;
+  const cracks: string[] = [];
+  for (const id of pieces) {
+    const others = pieces.filter((o) => o !== id).map((o) => edges.get(o)!);
+    for (const e of border(id)) {
+      if (others.some((o) => o.has(e))) shared++;
+      else cracks.push(`${id}: ${where(e)}`);
+    }
+  }
+  expect(cracks).toEqual([]);
+  expect(shared).toBeGreaterThan(2000); // the seams between the regions, and round the genital skin
+
+  // The neutral patch closes the outer genital hole: its whole rim lies on region borders (no gap while it is drawn).
+  const regionEdges = SKIN_REGIONS.map((r) => edges.get(r.id)!);
+  const rim = border(`${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`);
+  expect(rim.length).toBeGreaterThan(50);
+  expect(rim.filter((e) => !regionEdges.some((r) => r.get(e) === 1)).map(where)).toEqual([]);
+}, 300_000);

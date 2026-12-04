@@ -41,14 +41,19 @@ describe('catalog', () => {
     expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds).toHaveLength(3);
   });
   test('listParts filters by sex model', () => {
-    expect(listParts({ sex: 'male' })).toHaveLength(268);
+    // The skeleton's 275 parts (268 with a mesh) and the skin's 22 (all with a mesh).
+    expect(listParts({ sex: 'male' })).toHaveLength(268 + 22);
     expect(listParts({ sex: 'female' })).toHaveLength(0);
-    expect(listParts()).toHaveLength(275);
+    expect(listParts()).toHaveLength(275 + 22);
+    expect(listParts({ system: 'skin' })).toHaveLength(22);
     expect(listParts({ side: 'left', kind: 'bone' }).every((p) => p.side === 'left' && p.kind === 'bone')).toBe(true);
   });
   test('coccyx is listed without a male model', () => expect(getPart('FMA20229')).toMatchObject({ models: {} }));
-  test('getAvailableModels lists the male skeleton', () =>
-    expect(getAvailableModels()).toEqual([{ sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 }]));
+  test('getAvailableModels lists the male skeleton and skin', () =>
+    expect(getAvailableModels()).toEqual([
+      { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
+    ]));
 
   test('expandIds on the root skeleton group yields all 275 parts', () => {
     const r = expandIds([Groups.skeleton]);
@@ -88,7 +93,7 @@ describe('catalog', () => {
     expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(1);
+    expect(getAvailableModels()).toHaveLength(2);
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

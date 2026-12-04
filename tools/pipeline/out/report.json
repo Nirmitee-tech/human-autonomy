@@ -120,28 +120,149 @@
         ]
       },
       "variants": {}
+    },
+    "skin": {
+      "parts": 22,
+      "groups": 7,
+      "partsWithMaleModel": 22,
+      "maleMeshes": 3,
+      "chunks": 1,
+      "triangles": 86913,
+      "vertices": 54438,
+      "glbBytes": 1395008,
+      "glbBudgetBytes": 2000000,
+      "heightM": 1.7295,
+      "bounds": {
+        "min": [
+          -0.3334,
+          0,
+          -0.146
+        ],
+        "max": [
+          0.3334,
+          1.7295,
+          0.146
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA10462",
+          "name": "Skin of back"
+        },
+        {
+          "id": "FMA322817",
+          "name": "Skin of male external genitalia"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 19,
+        "uberon": 1,
+        "none": 2
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.001,
+        "lockBorder": true,
+        "sourceTriangles": 225749,
+        "triangles": 86913,
+        "kept": 0.385,
+        "partsAboveRatio": 23,
+        "largestParts": [
+          {
+            "id": "FMA54241",
+            "name": "Hair of head",
+            "sourceTriangles": 18006,
+            "triangles": 9294
+          },
+          {
+            "id": "FMA38296",
+            "name": "Skin of right hand",
+            "sourceTriangles": 19712,
+            "triangles": 8562
+          },
+          {
+            "id": "FMA38297",
+            "name": "Skin of left hand",
+            "sourceTriangles": 19316,
+            "triangles": 8476
+          },
+          {
+            "id": "FMA12166",
+            "name": "Skin of head",
+            "sourceTriangles": 22471,
+            "triangles": 8267
+          },
+          {
+            "id": "FMA322817",
+            "name": "Skin of male external genitalia",
+            "sourceTriangles": 9732,
+            "triangles": 6908
+          },
+          {
+            "id": "FMA37835",
+            "name": "Skin of right foot",
+            "sourceTriangles": 11414,
+            "triangles": 5170
+          },
+          {
+            "id": "FMA37836",
+            "name": "Skin of left foot",
+            "sourceTriangles": 11408,
+            "triangles": 5144
+          },
+          {
+            "id": "FMA23021",
+            "name": "Skin of neck",
+            "sourceTriangles": 3783,
+            "triangles": 3123
+          },
+          {
+            "id": "FMA54319",
+            "name": "Pubic hair",
+            "sourceTriangles": 2960,
+            "triangles": 2834
+          },
+          {
+            "id": "FMA37722",
+            "name": "Skin of right arm",
+            "sourceTriangles": 9272,
+            "triangles": 2682
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": []
+      }
     }
   },
   "catalog": {
     "modules": {
       "index.ts": {
-        "bytes": 212,
-        "gzipBytes": 163
+        "bytes": 245,
+        "gzipBytes": 171
       },
       "skeleton.ts": {
         "bytes": 180321,
         "gzipBytes": 13911
+      },
+      "skin.ts": {
+        "bytes": 10513,
+        "gzipBytes": 1565
       }
     },
-    "totalGzipBytes": 14074,
+    "totalGzipBytes": 15647,
     "budgetGzipBytes": 350000
   },
   "assignment": {
     "gate": "report",
     "meshes": 2234,
-    "assigned": 270,
+    "assigned": 273,
     "excluded": 5,
-    "unassigned": 1959,
+    "unassigned": 1956,
     "firstUnassigned": [
       "FJ1252",
       "FJ1253",
@@ -197,7 +318,7 @@
     "doubleAssigned": [],
     "claimed": {
       "skeleton": 270,
-      "skin": 0,
+      "skin": 3,
       "muscles": 0,
       "organs": 0,
       "arteries": 0,

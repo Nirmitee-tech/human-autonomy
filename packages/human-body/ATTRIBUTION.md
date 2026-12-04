@@ -14,8 +14,9 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 
 ## BodyParts3D: the 3D model
 
-- **What:** the meshes in `assets/male/skeleton.glb`, and the part names and part-to-mesh mapping in the catalog
-  (`src/data/skeleton.ts`, built to `lib/module/data/skeleton.js`).
+- **What:** the meshes in `assets/male/skeleton.glb` and `assets/male/skin.glb`, and the part names and
+  part-to-mesh mapping in the catalog (`src/data/skeleton.ts` and `src/data/skin.ts`, built to
+  `lib/module/data/`).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -34,15 +35,27 @@ BodyParts3D, changed as follows:
 2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0). The
    placement is taken from the skeleton together with the whole-body skin mesh (FJ2810), whose soles are lowest.
 3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
-   size.
+   size for the skeleton and 0.1% for the skin. The skin's parts kept their borders, so they still meet edge
+   to edge.
 4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
    (`KHR_mesh_quantization`).
 5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
-   parts of the skeleton were then merged into one mesh, stored in chunks of at most 65,535 vertices, each vertex
-   tagged with its part's index.
+   parts of a layer (the skeleton, the skin) were then merged into one mesh per layer, stored in chunks of at
+   most 65,535 vertices, each vertex tagged with its part's index.
 6. **Curated grouping.** Meshes were selected and arranged into a curated skeleton hierarchy (skull, vertebral
    column, limbs, hands, feet and so on), keyed by FMA IDs, with a side, region and kind for every part.
 7. **One duplicate removed.** Mesh FJ2772 (hyoid bone), a byte-identical duplicate of FJ3201, was dropped.
+8. **Skin cut into regions.** BodyParts3D's skin is one mesh (FJ2810). This package's build pipeline cut it into
+   19 regional parts, each an FMA "Skin of …" concept (head, neck, anterior chest, abdomen, back, pelvis,
+   buttock, and each side's arm, forearm, hand, thigh, leg and foot), at planes placed at the joints of the
+   skeleton. The skin of the male external genitalia was cut out as a part of its own. The pieces were grouped
+   under FMA's skin concepts (skin of trunk, skin of each limb); hair of head (FJ2813) and pubic hair (FJ2815)
+   are parts of their own, under Hair.
+9. **Genital area replaced by a smoothed surface in the default model.** The build pipeline also filled the
+   hole left by the genital skin with a new, smoothed surface (a neutral, mannequin-like groin), shipped in
+   `skin.glb` as a stand-in for Skin of pelvis. The viewer draws it unless the app sets `showGenitals`. The
+   real genital skin and the pubic hair still ship, unchanged apart from the steps above, as parts marked
+   `sensitive`, drawn only when `showGenitals` is true.
 
 The Database Center for Life Science does not endorse this package or any use of it.
 
