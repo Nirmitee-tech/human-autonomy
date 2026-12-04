@@ -52,7 +52,8 @@ export function assembleSystemCatalog(
     const { description, synonyms } = textOf(p.id);
     const path = lineage(p.groupId);
     // The nearest group (deepest on the path) with a palette entry gives the part's own colour.
-    const defaultColor = path.findLast((g) => palette[g] !== undefined);
+    let defaultColor: string | undefined;
+    for (let i = path.length - 1; i >= 0 && defaultColor === undefined; i--) defaultColor = palette[path[i]!];
     return {
       id: p.id,
       name: p.name,
@@ -61,7 +62,7 @@ export function assembleSystemCatalog(
       side: p.side,
       region: p.region,
       path,
-      ...(defaultColor !== undefined ? { defaultColor: palette[defaultColor]! } : {}),
+      ...(defaultColor !== undefined ? { defaultColor } : {}),
       ...(p.sensitive ? { sensitive: true as const } : {}),
       models: p.maleMeshIds.length > 0 ? { male: { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] } } : {},
       ...(description ? { description } : {}),
