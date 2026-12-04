@@ -178,6 +178,9 @@ test.skipIf(!hasCache)('real data: description coverage over the 275 curated par
   // No generated text survives: the descriptions come from NCIt or human-written Uberon definitions.
   const generated = withDesc.filter((id) => isGeneratedDefinition(resolveText(id, real).description!));
   expect(generated).toEqual([]);
+  // Known upstream defects in curated Uberon disk definitions are skipped (curation/text-skip.csv).
+  const defective = withDesc.filter((id) => /colummn|another thoracic vertebra/.test(resolveText(id, real).description!));
+  expect(defective).toEqual([]);
 }, 600_000);
 
 test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {
