@@ -180,6 +180,11 @@ describe('LayerModel', () => {
     expect(() => readLayer(new Group())).toThrow(/no humanBody part table/);
   });
 
+  test('readLayer rejects a file holding another layer than the one expected', () => {
+    expect(() => readLayer(fakeLayerSource(PARTS, 'skin'), 'skeleton')).toThrow('wrong layer: expected the "skeleton" layer, the file holds "skin"');
+    expect(readLayer(fakeLayerSource(PARTS, 'skin'), 'skin').partIds).toEqual(PARTS.map((p) => p.id));
+  });
+
   test('readLayer rejects a _part value outside the part table', () => {
     const source = fakeLayerSource(PARTS, 'skeleton', 1);
     const chunk = readLayer(source).meshes[2]!;

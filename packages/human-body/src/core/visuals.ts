@@ -32,7 +32,8 @@ export const SKIN_COMBINED_OPACITY = 0.3;
 
 /**
  * Each layer's opacity: 1, except skin shown with another system (0.3); `systemOpacity` values win, clamped to
- * [0, 1]. Non-numbers and unknown keys are ignored. Problems come back as dev-warning messages.
+ * [0, 1]. Non-numbers and unknown keys are ignored. Problems come back as dev-warning messages. An `undefined`
+ * value (which the `Partial` type allows) is skipped silently, like a missing key.
  */
 export function layerOpacities(
   systems: SystemId[] | undefined,
@@ -42,6 +43,7 @@ export function layerOpacities(
   if (systems?.includes('skin') && systems.some((s) => s !== 'skin')) opacity.skin = SKIN_COMBINED_OPACITY;
   const warnings: string[] = [];
   for (const [key, value] of Object.entries(systemOpacity ?? {})) {
+    if (value === undefined) continue;
     if (!(SYSTEM_IDS as readonly string[]).includes(key)) {
       warnings.push(`systemOpacity.${key} is not a system; ignored.`);
     } else if (typeof value !== 'number' || Number.isNaN(value)) {

@@ -100,6 +100,13 @@ describe('layer opacity and sensitive parts', () => {
     expect(layerOpacities(['skeleton'], { vascular: 0.5 }).warnings).toEqual(['systemOpacity.vascular is not a system; ignored.']);
     expect(layerOpacities(undefined, undefined).opacity.skeleton).toBe(1);
   });
+  test('layerOpacities: an undefined value (the Partial type allows it) is skipped silently; null still warns', () => {
+    expect(layerOpacities(['skin', 'skeleton'], { skin: undefined, skeleton: 0.5 })).toEqual({
+      opacity: expect.objectContaining({ skin: 0.3, skeleton: 0.5 }),
+      warnings: [],
+    });
+    expect(layerOpacities(['skin'], { skin: null }).warnings).toEqual(['systemOpacity.skin null is not a number; ignored.']);
+  });
   test('resolveVisuals: xray composes with layer opacity as a minimum; emphasis is always 1', () => {
     const systems = ['skin', 'skeleton'] as const;
     const s = [...systems];

@@ -210,7 +210,7 @@ render does not reset anything.
 | `hiddenIds` | `string[]` | none | Parts or groups to hide. Hidden parts cannot be tapped. |
 | `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array, or one holding only unknown IDs, isolates nothing. |
 | `xray` | `boolean` | `false` | Everything not selected or highlighted becomes translucent. Translucent parts can still be tapped, but an opaque part behind them wins. |
-| `systemOpacity` | `Partial<Record<SystemId, number>>` | none | Opacity per layer, 0-1 (clamped, with a development warning; non-numbers and unknown keys are ignored). Default 1, except skin is 0.3 when shown with another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Parts below 0.5 are see-through for taps: a solid part behind them wins. |
+| `systemOpacity` | `Partial<Record<SystemId, number>>` | none | Opacity per layer, 0-1. Values outside it are clamped, and non-numbers and unknown keys ignored, each with a development warning; `undefined` means the default. Default 1, except skin is 0.3 when shown with another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Parts below 0.5 are see-through for taps: a solid part behind them wins. |
 | `showGenitals` | `boolean` | `false` | Show parts marked sensitive. While false they are neither drawn nor tappable, whatever the other props say. |
 | `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. Any other value means `'front'` (with a console warning in development builds). |
 | `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/male/skeleton.glb`. See [hosting](#model-files-and-hosting). |
@@ -270,7 +270,7 @@ reported once, until it goes away and comes back.
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
 | `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`). Nothing renders for that combination. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
-| `model-load-failed` | A model file could not be downloaded or parsed. Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
+| `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
 ## Handle methods
 
@@ -307,7 +307,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `VERSION` | This package's version, e.g. `'0.1.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
 | `modelUrl(model, { assetBaseUrl?, modelUrls? })` | The URL `<HumanBody>` would load for a `ModelInfo`. |
-| `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
+| `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`, or over an array of them (for example one per layer), merged into one: their parts, groups and models together. An ID may appear only once across the array; a duplicate throws. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
 | `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
 | `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, opacity) for the selection props, plus their unknown IDs. |
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
@@ -326,7 +326,10 @@ getPart('FMA24474');
 // }
 ```
 
-- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth'`. `side`: `'left' | 'right' | 'midline'`.
+- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'`
+  (the bundled skeleton uses the first four). `side`: `'left' | 'right' | 'midline'`.
+- `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
+  every other part.
 - `region`: `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`, `'Pectoral girdle'`,
   `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`.
 - `path`: group IDs from the system root down to the part's own group.
@@ -360,7 +363,7 @@ from the main entry.
 
 ## Model files and hosting
 
-The 3D model is a separate file, `assets/male/skeleton.glb` (4.4 MB, about 3 MB gzipped), so it does not
+The 3D model is a separate file, `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), so it does not
 bloat your JavaScript bundle. `<HumanBody>` loads it from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -418,7 +421,7 @@ export function OfflineBody() {
 }
 ```
 
-This adds the 4.4 MB model to your app. In Expo Go and development builds, `downloadAsync` fetches it from the
+This adds the 4.8 MB model to your app. In Expo Go and development builds, `downloadAsync` fetches it from the
 dev server once; release builds take it from the app binary without a network request.
 
 ## Attribution

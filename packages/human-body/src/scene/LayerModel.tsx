@@ -39,9 +39,10 @@ const isBox = (b: unknown): b is LayerExtras['boxes'][number] =>
 /**
  * The chunk meshes of a loaded layer GLB, with its one part table. The table is in the `userData` of the layer's
  * node: the Mesh itself for a one-chunk layer, else a Group with one child Mesh per chunk. Throws if `source` is not
- * a layer model, including when a vertex's `_part` value is outside the table.
+ * a layer model, including when a vertex's `_part` value is outside the table, or holds another layer than
+ * `layer` (a system id) when that is given.
  */
-export function readLayer(source: Object3D): { meshes: Mesh[]; partIds: string[]; boxes: Box3[] } {
+export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; partIds: string[]; boxes: Box3[] } {
   const found: Object3D[] = [];
   source.traverse((o) => void (o.userData[LAYER_EXTRAS_KEY] !== undefined && found.push(o)));
   const node = found[0];
@@ -49,6 +50,9 @@ export function readLayer(source: Object3D): { meshes: Mesh[]; partIds: string[]
   if (found.length > 1) throw new Error(`not a layer model: ${found.length} objects have a ${LAYER_EXTRAS_KEY} part table`);
   const extras = node.userData[LAYER_EXTRAS_KEY] as Partial<LayerExtras>;
   if (extras.formatVersion !== 1) throw new Error(`unsupported layer format version: ${String(extras.formatVersion)}`);
+  if (layer !== undefined && extras.layer !== layer) {
+    throw new Error(`wrong layer: expected the ${JSON.stringify(layer)} layer, the file holds ${JSON.stringify(extras.layer)}`);
+  }
   const { parts, boxes } = extras;
   if (!Array.isArray(parts) || !parts.every((p) => typeof p === 'string')) throw new Error('not a layer model: bad part list');
   if (!Array.isArray(boxes) || boxes.length !== parts.length || !boxes.every(isBox)) {
@@ -87,7 +91,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   // A copy per mount: the loader caches `source`, and two viewers must not share parents, materials or
   // state. Geometry (and the raycast tree cached on it) stays shared with the cache.
   const root = source.clone(true);
-  const { meshes, partIds, boxes } = readLayer(root);
+  const { meshes, partIds, boxes } = readLayer(root, info.system); // a mis-keyed modelUrls entry fails here
 
   const { width, height } = stateTextureSize(partIds.length);
   const data = new Uint8Array(width * height * 4);

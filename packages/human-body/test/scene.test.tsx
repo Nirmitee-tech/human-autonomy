@@ -380,6 +380,17 @@ describe('Scene state', () => {
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
   });
 
+  test('Scene: a model URL that holds another layer (mis-keyed modelUrls) reports model-load-failed', async () => {
+    const onError = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs caught errors
+    const r = await mount(<Scene sex="male" onError={onError} />);
+    await settle(MALE, layerOf(['FMA24474'], 'skin')); // e.g. modelUrls { 'male/skeleton': <the skin GLB> }
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', system: 'skeleton', url: MALE } });
+    expect(onError.mock.calls[0]![0].message).toContain('expected the "skeleton" layer, the file holds "skin"');
+    expect(meshes(r)).toEqual([]);
+  });
+
   test('Scene: selection, colour, x-ray and hiding reach the materials', async () => {
     const r = await mount(<Scene sex="male" />);
     await settle(MALE);
