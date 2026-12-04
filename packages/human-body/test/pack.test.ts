@@ -32,12 +32,14 @@ describe('npm package', () => {
         'lib/module/core/index.js',
         'lib/module/HumanBody.native.js',
         'lib/module/data/skeleton.js',
+        'lib/module/data/index.js',
         'lib/typescript/src/index.d.ts',
         'lib/typescript/src/core/index.d.ts',
         'src/index.ts',
         'src/core/index.ts',
         'src/HumanBody.native.tsx',
         'src/data/skeleton.ts',
+        'src/data/index.ts',
         'assets/male/skeleton.glb',
         'ATTRIBUTION.md',
         'README.md',
@@ -144,9 +146,9 @@ describe('npm package', () => {
     );
     const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
     expect(src.bare).toEqual([]);
-    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat('src/data/skeleton.ts').sort());
+    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat('src/data/index.ts', 'src/data/skeleton.ts').sort());
     expect(lib.bare).toEqual([]);
-    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat('lib/module/data/skeleton.js').sort());
+    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat('lib/module/data/index.js', 'lib/module/data/skeleton.js').sort());
   });
 
   test('plain Node (no bundler) loads both entries', () => {

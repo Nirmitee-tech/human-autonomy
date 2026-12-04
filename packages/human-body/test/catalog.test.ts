@@ -100,4 +100,31 @@ describe('catalog', () => {
     expect(c.getPart(own.parts[0]!.id)!.name).not.toBe('Changed');
     expect(Object.isFrozen(c.getPart(own.parts[0]!.id))).toBe(true);
   });
+
+  describe('several layers', () => {
+    const part = (id: string, system: BodyPart['system']): BodyPart => ({
+      id, name: id, system, kind: 'bone', side: 'midline', region: 'Skull', path: [`G${system}`], models: {},
+    });
+    const layer = (system: BodyPart['system'], ids: string[]) => ({
+      version: 1 as const,
+      parts: ids.map((id) => part(id, system)),
+      groups: [{ id: `G${system}`, name: system, system, path: [], childIds: ids }],
+      models: [],
+    });
+    const a = layer('skeleton', ['FMA1', 'FMA2']);
+    const b = layer('skin', ['FMA3']);
+
+    test('createCatalog([a, b]) finds parts from both layers and filters by system', () => {
+      const c = createCatalog([a, b]);
+      expect(c.getPart('FMA1')).toBeDefined();
+      expect(c.getPart('FMA3')).toBeDefined();
+      expect(c.getPart('Gskin')).toBeDefined();
+      expect(c.listParts({ system: 'skin' }).map((p) => p.id)).toEqual(['FMA3']);
+      expect(c.listParts({ system: 'skeleton' }).map((p) => p.id)).toEqual(['FMA1', 'FMA2']);
+      expect(c.listParts()).toHaveLength(3);
+    });
+    test('a duplicate id across layers throws', () => {
+      expect(() => createCatalog([a, layer('skin', ['FMA2'])])).toThrow(/duplicate id FMA2/);
+    });
+  });
 });

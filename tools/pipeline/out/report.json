@@ -1,4 +1,5 @@
 {
+  "reportVersion": 2,
   "placement": {
     "offset": [
       0.000647,
@@ -7,113 +8,131 @@
     ],
     "floorMeshId": "FJ2810"
   },
-  "parts": 275,
-  "groups": 52,
-  "partsWithMaleModel": 268,
-  "maleMeshes": 270,
-  "chunks": 3,
-  "triangles": 290756,
-  "vertices": 190910,
-  "glbBytes": 4816400,
-  "glbBudgetBytes": 5000000,
-  "heightM": 1.7067,
-  "bounds": {
-    "min": [
-      -0.3233,
-      0.0076,
-      -0.1188
-    ],
-    "max": [
-      0.3246,
-      1.7144,
-      0.1353
-    ]
+  "layers": {
+    "skeleton": {
+      "parts": 275,
+      "groups": 52,
+      "partsWithMaleModel": 268,
+      "maleMeshes": 270,
+      "chunks": 3,
+      "triangles": 290756,
+      "vertices": 190910,
+      "glbBytes": 4816400,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.7067,
+      "bounds": {
+        "min": [
+          -0.3233,
+          0.0076,
+          -0.1188
+        ],
+        "max": [
+          0.3246,
+          1.7144,
+          0.1353
+        ]
+      },
+      "missingMale": [
+        "FMA74050",
+        "FMA74052",
+        "FMA74048",
+        "FMA74051",
+        "FMA74053",
+        "FMA74049",
+        "FMA20229"
+      ],
+      "withoutDescription": [],
+      "descriptionSources": {
+        "ncit": 270,
+        "uberon": 5,
+        "none": 0
+      },
+      "curationWarnings": 32,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "sourceTriangles": 621562,
+        "triangles": 290756,
+        "kept": 0.4678,
+        "partsAboveRatio": 247,
+        "largestParts": [
+          {
+            "id": "FMA52740",
+            "name": "Ethmoid",
+            "sourceTriangles": 22276,
+            "triangles": 8634
+          },
+          {
+            "id": "FMA52734",
+            "name": "Frontal bone",
+            "sourceTriangles": 14510,
+            "triangles": 5084
+          },
+          {
+            "id": "FMA16202",
+            "name": "Sacrum",
+            "sourceTriangles": 9922,
+            "triangles": 5044
+          },
+          {
+            "id": "FMA52735",
+            "name": "Occipital bone",
+            "sourceTriangles": 12450,
+            "triangles": 4914
+          },
+          {
+            "id": "FMA52736",
+            "name": "Sphenoid bone",
+            "sourceTriangles": 8154,
+            "triangles": 4230
+          },
+          {
+            "id": "FMA13396",
+            "name": "Left scapula",
+            "sourceTriangles": 28106,
+            "triangles": 4214
+          },
+          {
+            "id": "FMA13395",
+            "name": "Right scapula",
+            "sourceTriangles": 26172,
+            "triangles": 3924
+          },
+          {
+            "id": "FMA52788",
+            "name": "Right parietal bone",
+            "sourceTriangles": 13002,
+            "triangles": 3712
+          },
+          {
+            "id": "FMA52789",
+            "name": "Left parietal bone",
+            "sourceTriangles": 13210,
+            "triangles": 3708
+          },
+          {
+            "id": "FMA53649",
+            "name": "Right maxilla",
+            "sourceTriangles": 5324,
+            "triangles": 3664
+          }
+        ]
+      },
+      "variants": {}
+    }
   },
-  "missingMale": [
-    "FMA74050",
-    "FMA74052",
-    "FMA74048",
-    "FMA74051",
-    "FMA74053",
-    "FMA74049",
-    "FMA20229"
-  ],
-  "withoutDescription": [],
-  "descriptionSources": {
-    "ncit": 270,
-    "uberon": 5,
-    "none": 0
-  },
-  "curationWarnings": 32,
-  "simplification": {
-    "ratio": 0.15,
-    "error": 0.002,
-    "sourceTriangles": 621562,
-    "triangles": 290756,
-    "kept": 0.4678,
-    "partsAboveRatio": 247,
-    "largestParts": [
-      {
-        "id": "FMA52740",
-        "name": "Ethmoid",
-        "sourceTriangles": 22276,
-        "triangles": 8634
+  "catalog": {
+    "modules": {
+      "index.ts": {
+        "bytes": 212,
+        "gzipBytes": 163
       },
-      {
-        "id": "FMA52734",
-        "name": "Frontal bone",
-        "sourceTriangles": 14510,
-        "triangles": 5084
-      },
-      {
-        "id": "FMA16202",
-        "name": "Sacrum",
-        "sourceTriangles": 9922,
-        "triangles": 5044
-      },
-      {
-        "id": "FMA52735",
-        "name": "Occipital bone",
-        "sourceTriangles": 12450,
-        "triangles": 4914
-      },
-      {
-        "id": "FMA52736",
-        "name": "Sphenoid bone",
-        "sourceTriangles": 8154,
-        "triangles": 4230
-      },
-      {
-        "id": "FMA13396",
-        "name": "Left scapula",
-        "sourceTriangles": 28106,
-        "triangles": 4214
-      },
-      {
-        "id": "FMA13395",
-        "name": "Right scapula",
-        "sourceTriangles": 26172,
-        "triangles": 3924
-      },
-      {
-        "id": "FMA52788",
-        "name": "Right parietal bone",
-        "sourceTriangles": 13002,
-        "triangles": 3712
-      },
-      {
-        "id": "FMA52789",
-        "name": "Left parietal bone",
-        "sourceTriangles": 13210,
-        "triangles": 3708
-      },
-      {
-        "id": "FMA53649",
-        "name": "Right maxilla",
-        "sourceTriangles": 5324,
-        "triangles": 3664
+      "skeleton.ts": {
+        "bytes": 180321,
+        "gzipBytes": 13911
       }
-    ]
-  },
-  "variants": {}
+    },
+    "totalGzipBytes": 14074,
+    "budgetGzipBytes": 350000
+  }
 }

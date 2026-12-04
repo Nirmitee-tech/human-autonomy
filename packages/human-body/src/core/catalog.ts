@@ -1,4 +1,4 @@
-import skeleton from '../data/skeleton';
+import { layers } from '../data/index';
 import { createSearchIndex } from './search';
 import type { BodyGroup, BodyPart, CatalogData, ModelInfo, Sex, SystemId } from './types';
 
@@ -33,10 +33,25 @@ function frozenCopy<T>(value: T): T {
  * A catalog over `data`. It keeps a frozen copy, so the parts, groups and models it hands out cannot be
  * changed by a host (writes throw in strict mode), and later changes to `data` do not reach it.
  */
-export function createCatalog(data: CatalogData): Catalog {
-  const catalogData = frozenCopy(data);
+export function createCatalog(data: CatalogData | readonly CatalogData[]): Catalog {
+  const layerData = (Array.isArray(data) ? data : [data]) as readonly CatalogData[];
   const parts = new Map<string, BodyPart>();
   const groups = new Map<string, BodyGroup>();
+  const seen = new Set<string>();
+  const claim = (id: string) => {
+    if (seen.has(id)) throw new Error(`duplicate id ${id} across the catalog layers`);
+    seen.add(id);
+  };
+  for (const layer of layerData) {
+    for (const p of layer.parts) claim(p.id);
+    for (const g of layer.groups) claim(g.id);
+  }
+  const catalogData: CatalogData = frozenCopy({
+    version: layerData[0]?.version ?? 1,
+    parts: layerData.flatMap((l) => l.parts),
+    groups: layerData.flatMap((l) => l.groups),
+    models: layerData.flatMap((l) => l.models),
+  } as CatalogData);
   for (const p of catalogData.parts) parts.set(p.id, p);
   for (const g of catalogData.groups) groups.set(g.id, g);
   const index = createSearchIndex(catalogData.parts);
@@ -118,7 +133,7 @@ export function createCatalog(data: CatalogData): Catalog {
 }
 
 /** The catalog of the bundled data (used by the scene; the functions below are bound to it). */
-export const catalog = createCatalog(skeleton);
+export const catalog = createCatalog(layers);
 
 export const getPart = catalog.getPart;
 export const listParts = catalog.listParts;
