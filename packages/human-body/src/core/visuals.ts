@@ -13,7 +13,17 @@ export interface PartVisual {
   visible: boolean;
   emphasis: 'selected' | 'highlighted' | 'none';
   color: string | null;
-  translucent: boolean;
+  /** 0–1. Selected and highlighted parts are always drawn at 1. */
+  opacity: number;
+}
+
+/** The opacity `xray` gives parts that are neither selected nor highlighted. */
+export const XRAY_OPACITY = 0.15;
+/** A part drawn below this opacity is see-through for taps (a solid part behind it wins); at or above it, solid. */
+export const SEE_THROUGH_BELOW = 0.5;
+
+export function isSeeThrough(v: PartVisual): boolean {
+  return v.opacity < SEE_THROUGH_BELOW;
 }
 
 export function resolveVisuals(
@@ -55,7 +65,7 @@ export function resolveVisuals(
       visible: (!isolating || isolated.has(id)) && !hidden.has(id),
       emphasis,
       color,
-      translucent: !!v.xray && emphasis === 'none',
+      opacity: v.xray && emphasis === 'none' ? XRAY_OPACITY : 1,
     });
   }
   return { visuals, unknownIds: [...unknown] };

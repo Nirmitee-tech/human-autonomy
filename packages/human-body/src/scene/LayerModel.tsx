@@ -1,0 +1,131 @@
+import { useEffect, useLayoutEffect, useMemo } from 'react';
+import {
+  Box3,
+  DataTexture,
+  Mesh,
+  NearestFilter,
+  NoColorSpace,
+  RGBAFormat,
+  UnsignedByteType,
+  Vector3,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
+import type { Catalog } from '../core/catalog';
+import type { BodyPart, ModelInfo } from '../core/types';
+import type { PartVisual } from '../core/visuals';
+import { createLayerMaterials } from './layer-material';
+import { layerRaycast } from './layer-raycast';
+import { LAYER_EXTRAS_KEY, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
+import { useModelScene } from './useModelScene';
+
+/** A loaded layer as placed in this scene: its own copy of the nodes, state texture and materials. */
+export interface LoadedLayer {
+  url: string;
+  info: ModelInfo;
+  root: Object3D;
+  /** The part table: a vertex's `_part` value indexes it. */
+  partIds: readonly string[];
+  /** World-space bounds of each part, from the table. */
+  partBoxes: Map<string, Box3>;
+  /** World-space bounds of the whole layer. */
+  box: Box3;
+}
+
+const isBox = (b: unknown): b is LayerExtras['boxes'][number] =>
+  Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number');
+
+/** The layer mesh in a loaded layer GLB, with its part table. Throws if `source` is not a layer model. */
+export function readLayer(source: Object3D): { mesh: Mesh; partIds: string[]; boxes: Box3[] } {
+  const found: Mesh[] = [];
+  source.traverse((o) => void ((o as Mesh).isMesh && o.userData[LAYER_EXTRAS_KEY] !== undefined && found.push(o as Mesh)));
+  const mesh = found[0];
+  if (!mesh) throw new Error(`not a layer model: no ${LAYER_EXTRAS_KEY} part table`);
+  if (found.length > 1) throw new Error(`not a layer model: ${found.length} meshes have a ${LAYER_EXTRAS_KEY} part table`);
+  const extras = mesh.userData[LAYER_EXTRAS_KEY] as Partial<LayerExtras>;
+  if (extras.formatVersion !== 1) throw new Error(`unsupported layer format version: ${String(extras.formatVersion)}`);
+  const { parts, boxes } = extras;
+  if (!Array.isArray(parts) || !parts.every((p) => typeof p === 'string')) throw new Error('not a layer model: bad part list');
+  if (!Array.isArray(boxes) || boxes.length !== parts.length || !boxes.every(isBox)) {
+    throw new Error('not a layer model: the part boxes do not match the part list');
+  }
+  if (!mesh.geometry.getAttribute('_part')) throw new Error('not a layer model: no _part vertex attribute');
+  return {
+    mesh,
+    partIds: [...parts],
+    boxes: boxes.map(([x0, y0, z0, x1, y1, z1]) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1))),
+  };
+}
+
+interface LayerMount {
+  layer: LoadedLayer;
+  kinds: BodyPart['kind'][];
+  /** The state texture's bytes (see layer-state.ts). */
+  data: Uint8Array;
+  texture: DataTexture;
+  materials: { opaque: MeshStandardMaterial; seeThrough: MeshStandardMaterial };
+}
+
+function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Catalog): LayerMount {
+  // A copy per mount: the loader caches `source`, and two viewers must not share parents, materials or
+  // state. Geometry (and the raycast tree cached on it) stays shared with the cache.
+  const root = source.clone(true);
+  const { mesh, partIds, boxes } = readLayer(root);
+
+  const { width, height } = stateTextureSize(partIds.length);
+  const data = new Uint8Array(width * height * 4);
+  const texture = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
+  texture.colorSpace = NoColorSpace; // the texels already hold linear working-space colour
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  const materials = createLayerMaterials(texture);
+
+  // Opaque pass: the mesh itself, which also does the picking for both passes.
+  mesh.material = materials.opaque;
+  mesh.userData = { sex: info.sex, system: info.system };
+  mesh.raycast = (raycaster, intersects) => layerRaycast(mesh, raycaster, intersects, data, partIds);
+  // See-through pass: the same geometry and transform (as a child), drawn after the opaque pass.
+  const seeThrough = new Mesh(mesh.geometry, materials.seeThrough);
+  seeThrough.name = `${mesh.name}:see-through`;
+  seeThrough.raycast = () => {};
+  seeThrough.renderOrder = 1;
+  mesh.add(seeThrough);
+  root.updateMatrixWorld(true);
+
+  const partBoxes = new Map(partIds.map((id, i) => [id, boxes[i]!]));
+  const box = boxes.reduce((all, b) => all.union(b), new Box3());
+  const kinds = partIds.map((id) => {
+    const part = catalog.getPart(id);
+    return part && 'kind' in part ? part.kind : 'bone';
+  });
+  return { layer: { url, info, root, partIds, partBoxes, box }, kinds, data, texture, materials };
+}
+
+/** One body layer drawn as its merged mesh: two draw calls, with each part's look in a state texture. */
+export function LayerModel(props: {
+  url: string;
+  info: ModelInfo;
+  catalog: Catalog;
+  visuals: Map<string, PartVisual>;
+  /** Called once the layer is in the scene; returns the cleanup for when it leaves. */
+  onLoaded: (layer: LoadedLayer) => () => void;
+}): React.JSX.Element {
+  const { url, info, catalog, visuals, onLoaded } = props;
+  const source = useModelScene(url);
+  const built = useMemo(() => buildLayer(source, info, url, catalog), [source, info, url, catalog]);
+  useLayoutEffect(() => {
+    if (writeLayerState(built.data, built.layer.partIds, built.kinds, visuals)) built.texture.needsUpdate = true;
+  }, [built, visuals]);
+  useLayoutEffect(() => onLoaded(built.layer), [built, onLoaded]);
+  useEffect(
+    () => () => {
+      built.texture.dispose();
+      built.materials.opaque.dispose();
+      built.materials.seeThrough.dispose();
+    },
+    [built],
+  );
+  return <primitive object={built.layer.root} />;
+}

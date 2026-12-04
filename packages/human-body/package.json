@@ -54,6 +54,9 @@
       ]
     ]
   },
+  "dependencies": {
+    "three-mesh-bvh": "~0.10.0"
+  },
   "devDependencies": {
     "@react-three/fiber": "~9.8.2",
     "@react-three/test-renderer": "9.1.1",

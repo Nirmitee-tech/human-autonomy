@@ -306,7 +306,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `modelUrl(model, { assetBaseUrl?, modelUrls? })` | The URL `<HumanBody>` would load for a `ModelInfo`. |
 | `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
 | `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
-| `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, translucent) for the selection props, plus their unknown IDs. |
+| `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, opacity) for the selection props, plus their unknown IDs. |
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
 | `HumanBody` | The component. |
 

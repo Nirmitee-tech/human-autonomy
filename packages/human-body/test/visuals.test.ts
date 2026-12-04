@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/index';
 import { resolveVisuals, type ViewInputs } from '../src/index';
+import { isSeeThrough, SEE_THROUGH_BELOW, XRAY_OPACITY, type PartVisual } from '../src/core/visuals';
 
 const catalog = createCatalog(data);
 const ids = catalog.listParts().map((p) => p.id);
@@ -9,7 +10,7 @@ const vis = (v: ViewInputs) => resolveVisuals(catalog, ids, v).visuals;
 
 describe('resolveVisuals', () => {
   test('defaults', () => {
-    expect(vis({}).get('FMA24474')).toEqual({ visible: true, emphasis: 'none', color: null, translucent: false });
+    expect(vis({}).get('FMA24474')).toEqual({ visible: true, emphasis: 'none', color: null, opacity: 1 });
     expect(vis({}).size).toBe(ids.length);
   });
   test('hidden beats isolate', () => expect(vis({ isolateIds: ['FMA7485'], hiddenIds: ['FMA7486'] }).get('FMA7486')!.visible).toBe(false));
@@ -46,10 +47,18 @@ describe('resolveVisuals', () => {
     const m = vis({ partColors: { [path[0]]: '#111', [path[path.length - 1]!]: '#222' } });
     expect(m.get('FMA7487')!.color).toBe('#222');
   });
-  test('xray makes only un-emphasised parts translucent', () => {
-    const m = vis({ xray: true, selectedIds: ['FMA24474'] });
-    expect(m.get('FMA24474')!.translucent).toBe(false);
-    expect(m.get('FMA24475')!.translucent).toBe(true);
+  test('xray draws only un-emphasised parts at the x-ray opacity', () => {
+    const m = vis({ xray: true, selectedIds: ['FMA24474'], highlightedIds: ['FMA7486'] });
+    expect(XRAY_OPACITY).toBe(0.15);
+    expect(m.get('FMA24474')!.opacity).toBe(1);
+    expect(m.get('FMA7486')!.opacity).toBe(1);
+    expect(m.get('FMA24475')!.opacity).toBe(XRAY_OPACITY);
+    expect(vis({}).get('FMA24475')!.opacity).toBe(1);
+  });
+  test('below 50% opacity a part is see-through; at 50% it is solid', () => {
+    const at = (opacity: number): PartVisual => ({ visible: true, emphasis: 'none', color: null, opacity });
+    expect(SEE_THROUGH_BELOW).toBe(0.5);
+    expect([at(0.15), at(0.49), at(0.5), at(1)].map(isSeeThrough)).toEqual([true, true, false, false]);
   });
   test('unknown ids are reported once, in order, incl. empty and colour keys', () => {
     expect(resolveVisuals(catalog, ids, { selectedIds: ['x'], hiddenIds: ['x'] }).unknownIds).toEqual(['x']);

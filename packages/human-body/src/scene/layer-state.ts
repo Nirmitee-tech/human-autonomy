@@ -1,0 +1,91 @@
+// The per-part look of a merged layer mesh, as one RGBA8 texel per part (spec §9.7). The layer materials read
+// it in the shader; changing a prop rewrites texels, not materials.
+import { Color } from 'three';
+import type { BodyPart } from '../core/types';
+import type { PartVisual } from '../core/visuals';
+
+/**
+ * The part table in a layer GLB's node extras (written by tools/pipeline/src/layer-glb.ts; GLTFLoader puts
+ * it in the mesh's `userData`). Redeclared here: the package must not import the pipeline.
+ */
+export const LAYER_EXTRAS_KEY = 'humanBody';
+export interface LayerExtras {
+  formatVersion: 1;
+  /** The layer's system id, e.g. 'skeleton'. */
+  layer: string;
+  /** FMA IDs; a vertex's `_part` value indexes this list. */
+  parts: string[];
+  /** Per part, world-space bounds in metres: [minX, minY, minZ, maxX, maxY, maxZ]. */
+  boxes: [number, number, number, number, number, number][];
+}
+
+/** The state texture is this many texels wide; part `i` is at column `i % 256`, row `floor(i / 256)`. */
+export const STATE_COLUMNS = 256;
+
+export const BASE_COLORS: Record<BodyPart['kind'], string> = {
+  bone: '#e8dcc4',
+  cartilage: '#b9d3e6',
+  disc: '#9fc5e8',
+  tooth: '#f5f1e6',
+};
+export const SELECTED_TINT = '#3b82f6';
+export const HIGHLIGHT_TINT = '#f59e0b';
+const TINT_AMOUNT = 0.5;
+/** Alpha below this is see-through (opacity 0.5 encodes as 128, which is solid). */
+const SOLID_ALPHA = 128;
+const DEFAULT_VISUAL: PartVisual = { visible: true, emphasis: 'none', color: null, opacity: 1 };
+
+export function stateTextureSize(partCount: number): { width: number; height: number } {
+  return { width: STATE_COLUMNS, height: Math.max(1, Math.ceil(partCount / STATE_COLUMNS)) };
+}
+
+export function texelOf(index: number): { x: number; y: number } {
+  return { x: index % STATE_COLUMNS, y: Math.floor(index / STATE_COLUMNS) };
+}
+
+const color = new Color();
+const tint = new Color();
+
+/**
+ * Writes each part's texel into `out` (RGBA8, `stateTextureSize` texels, row-major, so part `i` starts at
+ * byte `4i`). RGB is the final colour in three's linear working space × 255: the kind's base colour, or the
+ * part colour if set, then tinted halfway towards the selection or highlight tint. A is 0 when hidden, else
+ * the opacity × 255 (at least 1, so a drawn part is never mistaken for a hidden one). A part missing from
+ * `visuals` shows as default. Returns true if any byte changed.
+ */
+export function writeLayerState(
+  out: Uint8Array,
+  partIds: readonly string[],
+  kinds: readonly BodyPart['kind'][],
+  visuals: Map<string, PartVisual>,
+): boolean {
+  let changed = false;
+  const put = (at: number, value: number) => {
+    if (out[at] === value) return;
+    out[at] = value;
+    changed = true;
+  };
+  for (let i = 0; i < partIds.length; i++) {
+    const v = visuals.get(partIds[i]!) ?? DEFAULT_VISUAL;
+    color.set(BASE_COLORS[kinds[i] ?? 'bone'] ?? BASE_COLORS.bone);
+    if (v.color !== null) color.set(v.color); // an unknown colour string keeps the base (three warns)
+    if (v.emphasis !== 'none') color.lerp(tint.set(v.emphasis === 'selected' ? SELECTED_TINT : HIGHLIGHT_TINT), TINT_AMOUNT);
+    const o = i * 4;
+    put(o, byte(color.r));
+    put(o + 1, byte(color.g));
+    put(o + 2, byte(color.b));
+    put(o + 3, v.visible ? Math.max(1, byte(v.opacity)) : 0);
+  }
+  return changed;
+}
+
+/** A 0–1 value as a byte, rounded; out-of-range values are clamped and NaN reads as 0. */
+function byte(x: number): number {
+  return x > 0 ? Math.min(255, Math.round(x * 255)) : 0;
+}
+
+/** How taps treat part `index`: hidden parts are never hit; see-through ones lose to any solid part. */
+export function stateAt(data: Uint8Array, index: number): { hidden: boolean; seeThrough: boolean } {
+  const a = data[index * 4 + 3] ?? 0;
+  return { hidden: a === 0, seeThrough: a < SOLID_ALPHA };
+}

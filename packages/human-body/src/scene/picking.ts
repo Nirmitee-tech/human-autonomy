@@ -1,5 +1,5 @@
 import type { Sex, SystemId } from '../core/types';
-import type { PartVisual } from '../core/visuals';
+import { isSeeThrough, type PartVisual } from '../core/visuals';
 
 /** Pointer travel (px) between press and release that still counts as a tap, not a drag. */
 export const TAP_MOVE_TOLERANCE_PX = 6;
@@ -13,18 +13,18 @@ export type PartPressInfo = {
   system: SystemId;
 };
 
-/** The nearest visible opaque part, else the nearest visible translucent (x-ray) part, else null. */
+/** The nearest visible solid part, else the nearest visible see-through part (below 50% opacity), else null. */
 export function pickPart(hits: { partId: string; distance: number }[], visuals: Map<string, PartVisual>): string | null {
-  let opaque: { partId: string; distance: number } | null = null;
-  let translucent: { partId: string; distance: number } | null = null;
+  let solid: { partId: string; distance: number } | null = null;
+  let seeThrough: { partId: string; distance: number } | null = null;
   for (const hit of hits) {
     const v = visuals.get(hit.partId);
     if (!v?.visible) continue;
-    if (v.translucent) {
-      if (!translucent || hit.distance < translucent.distance) translucent = hit;
-    } else if (!opaque || hit.distance < opaque.distance) opaque = hit;
+    if (isSeeThrough(v)) {
+      if (!seeThrough || hit.distance < seeThrough.distance) seeThrough = hit;
+    } else if (!solid || hit.distance < solid.distance) solid = hit;
   }
-  return (opaque ?? translucent)?.partId ?? null;
+  return (solid ?? seeThrough)?.partId ?? null;
 }
 
 export function toPressInfo(

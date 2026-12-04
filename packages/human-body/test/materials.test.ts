@@ -1,9 +1,10 @@
 import { BoxGeometry, Color, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, test } from 'vitest';
 import type { PartVisual } from '../src/core/visuals';
-import { BASE_COLORS, createModelPart, HIGHLIGHT_TINT, SELECTED_TINT, updateVisuals, type ModelPart } from '../src/scene/materials';
+import { BASE_COLORS, HIGHLIGHT_TINT, SELECTED_TINT } from '../src/scene/layer-state';
+import { createModelPart, updateVisuals, type ModelPart } from '../src/scene/materials';
 
-const none: PartVisual = { visible: true, emphasis: 'none', color: null, translucent: false };
+const none: PartVisual = { visible: true, emphasis: 'none', color: null, opacity: 1 };
 const part = (id: string, kind: ModelPart['kind'] = 'bone') => createModelPart(id, kind, new Mesh(new BoxGeometry()));
 const hex = (p: ModelPart) => `#${p.material.color.getHexString()}`;
 const mix = (a: string, b: string) => `#${new Color(a).lerp(new Color(b), 0.5).getHexString()}`;
@@ -36,9 +37,9 @@ describe('part materials', () => {
     expect(hex(c)).toBe('#00ff00');
     expect([SELECTED_TINT, HIGHLIGHT_TINT]).toEqual(['#3b82f6', '#f59e0b']);
   });
-  test('translucent and hidden', () => {
+  test('see-through and hidden', () => {
     const a = part('A');
-    updateVisuals([a], new Map([['A', { ...none, translucent: true, visible: false }]]));
+    updateVisuals([a], new Map([['A', { ...none, opacity: 0.15, visible: false }]]));
     expect(a.material.transparent).toBe(true);
     expect(a.material.opacity).toBe(0.15);
     expect(a.material.depthWrite).toBe(false);

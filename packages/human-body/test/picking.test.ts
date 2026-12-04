@@ -4,20 +4,20 @@ import { pickPart, TAP_MOVE_TOLERANCE_PX, toPressInfo } from '../src/scene/picki
 
 const vis = (m: Record<string, Partial<PartVisual>>) =>
   new Map<string, PartVisual>(
-    Object.entries(m).map(([id, v]) => [id, { visible: true, emphasis: 'none', color: null, translucent: false, ...v }]),
+    Object.entries(m).map(([id, v]) => [id, { visible: true, emphasis: 'none', color: null, opacity: 1, ...v }]),
   );
 
 describe('pickPart', () => {
-  test('pickPart prefers opaque over nearer translucent', () =>
-    expect(pickPart([{ partId: 'A', distance: 1 }, { partId: 'B', distance: 2 }], vis({ A: { translucent: true }, B: {} }))).toBe('B'));
+  test('pickPart prefers a solid part over a nearer see-through one', () =>
+    expect(pickPart([{ partId: 'A', distance: 1 }, { partId: 'B', distance: 2 }], vis({ A: { opacity: 0.15 }, B: { opacity: 0.5 } }))).toBe('B'));
   test('pickPart ignores hidden parts', () => expect(pickPart([{ partId: 'A', distance: 1 }], vis({ A: { visible: false } }))).toBeNull());
   test('nearest opaque wins regardless of order', () =>
     expect(pickPart([{ partId: 'B', distance: 3 }, { partId: 'A', distance: 2 }], vis({ A: {}, B: {} }))).toBe('A'));
-  test('nearest translucent when nothing opaque is hit', () =>
+  test('nearest see-through part when nothing solid is hit', () =>
     expect(
       pickPart(
         [{ partId: 'A', distance: 3 }, { partId: 'B', distance: 2 }, { partId: 'C', distance: 1 }],
-        vis({ A: { translucent: true }, B: { translucent: true }, C: { visible: false } }),
+        vis({ A: { opacity: 0.3 }, B: { opacity: 0.49 }, C: { visible: false } }),
       ),
     ).toBe('B'));
   test('no hits, or hits on parts without a visual, pick nothing', () => {
