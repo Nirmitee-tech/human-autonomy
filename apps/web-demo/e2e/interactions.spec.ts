@@ -144,6 +144,40 @@ test('idle: nothing is drawn while nothing changes', async ({ page }) => {
   await expect.poll(draws).toBeGreaterThan(beforeResize);
 });
 
+// Under render on demand the first frame after an idle spell gets the whole gap as its delta; a view
+// move started then must still animate over several drawn frames instead of jumping in one.
+test('a view move after an idle spell animates over several frames', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Counts drawn frames: one synchronous burst of draw calls is one frame.
+    const w = window as unknown as { __frames: number; __inFrame: boolean };
+    w.__frames = 0;
+    w.__inFrame = false;
+    for (const name of ['drawElements', 'drawArrays'] as const) {
+      const original = WebGL2RenderingContext.prototype[name] as (...args: unknown[]) => void;
+      (WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[name] = function (this: unknown, ...args: unknown[]) {
+        if (!w.__inFrame) {
+          w.__inFrame = true;
+          w.__frames++;
+          queueMicrotask(() => void (w.__inFrame = false));
+        }
+        return original.apply(this, args);
+      };
+    }
+  });
+  const frames = () => page.evaluate(() => (window as unknown as { __frames: number }).__frames);
+  await page.goto('/');
+  await waitReady(page);
+  await waitSettled(page);
+  await page.waitForTimeout(1500); // idle: nothing is drawn
+  const before = await frames();
+
+  await page.getByRole('button', { name: 'left', exact: true }).click();
+  await waitSettled(page);
+  // Each frame of the 0.6 s move advances it by at most 0.1 s: 1 start frame + at least 6 more.
+  // A move that jumps on its first frame draws 1–2 frames.
+  expect((await frames()) - before).toBeGreaterThanOrEqual(5);
+});
+
 test('turning on arteries reports it unavailable and the skeleton still taps', async ({ page }) => {
   await page.goto('/?focus=FMA24474');
   await waitReady(page);

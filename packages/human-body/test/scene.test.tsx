@@ -499,6 +499,30 @@ describe('Scene camera', () => {
     expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'nope' } });
   });
 
+  test('Scene: a move started on an idle canvas animates (the first delta is the idle gap)', async () => {
+    // Under frameloop="demand", the first frame after an idle spell gets the whole gap as its delta.
+    const connect = vi.spyOn(OrbitControls.prototype, 'connect');
+    const ref = createRef<HumanBodyHandle>();
+    const r = await mount(<Scene ref={ref} sex="male" />);
+    await settle(MALE);
+    await r.advanceFrames(1, 0.02); // frames the body
+    const controls = connect.mock.contexts.at(-1) as OrbitControls;
+    const start = controls.target.clone();
+
+    await act(async () => ref.current!.focus('FMA24474'));
+    await r.advanceFrames(1, 3); // the first frame after 3 s idle
+    const afterGap = controls.target.clone();
+    await r.advanceFrames(1, 3); // a long frame mid-move (tab in the background) counts as at most 0.1 s
+    const afterLongFrame = controls.target.clone();
+    await r.advanceFrames(40, 0.02);
+    const end = controls.target.clone();
+    expect(end.distanceTo(start)).toBeGreaterThan(0.1);
+    /** How far the orbit target had come, 0 to 1, from `start` to `end`. */
+    const progress = (p: Vector3) => p.distanceTo(start) / end.distanceTo(start);
+    expect(progress(afterGap)).toBeLessThan(0.5);
+    expect(progress(afterLongFrame)).toBeLessThan(0.5);
+  });
+
   test('Scene: focus or setView called from onReady animates from the framed view', async () => {
     const ref = createRef<HumanBodyHandle>();
     const r = await mount(<Scene ref={ref} sex="male" initialView="back" onReady={() => ref.current!.focus('FMA24474')} />);

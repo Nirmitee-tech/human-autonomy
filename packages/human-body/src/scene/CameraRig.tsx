@@ -20,6 +20,9 @@ const MIN_DISTANCE = 0.1; // m
 const MAX_DISTANCE_FITS = 3; // × the distance that fits the whole body
 const TARGET_SLACK = 0.25; // m the orbit target may leave the body's box
 const ANIMATION_SECONDS = 0.6;
+// Under frameloop="demand", delta is the time since the last drawn frame: on the frame a move starts it
+// is the whole idle gap, so that frame adds nothing; later long frames (a background tab) count as at most this.
+const MAX_STEP_SECONDS = 0.1;
 const FALLBACK_FOV = 40;
 
 type Tween = { from: { target: Vec3; orbit: Orbit }; to: { target: Vec3; orbit: Orbit }; elapsed: number };
@@ -132,6 +135,7 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
       place(controls, pose.target, pose.position);
     }
     const ask = request.current;
+    const step = ask ? 0 : Math.min(delta, MAX_STEP_SECONDS); // a new move starts from its first pose
     if (ask) {
       request.current = null;
       const to = ask(controls, body);
@@ -140,7 +144,7 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
     }
     const t = tween.current;
     if (t) {
-      t.elapsed += delta;
+      t.elapsed += step;
       const k = Math.min(1, t.elapsed / ANIMATION_SECONDS);
       const e = easeInOutCubic(k);
       const at = lerp3(t.from.target, t.to.target, e);
