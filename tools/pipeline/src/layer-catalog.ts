@@ -34,6 +34,7 @@ export function assembleSystemCatalog(
   rows: CatalogPartRow[],
   groupRows: GroupRow[],
   textOf: (id: string) => PartText,
+  palette: Readonly<Record<string, string>> = {},
 ): CatalogData {
   const parentOf = new Map(groupRows.map((g) => [g.id, g.parentId]));
   /** Group IDs from the root down to `id`, inclusive. */
@@ -49,6 +50,9 @@ export function assembleSystemCatalog(
 
   const parts = rows.map((p): BodyPart => {
     const { description, synonyms } = textOf(p.id);
+    const path = lineage(p.groupId);
+    // The nearest group (deepest on the path) with a palette entry gives the part's own colour.
+    const defaultColor = path.findLast((g) => palette[g] !== undefined);
     return {
       id: p.id,
       name: p.name,
@@ -56,7 +60,8 @@ export function assembleSystemCatalog(
       kind: p.kind,
       side: p.side,
       region: p.region,
-      path: lineage(p.groupId),
+      path,
+      ...(defaultColor !== undefined ? { defaultColor: palette[defaultColor]! } : {}),
       ...(p.sensitive ? { sensitive: true as const } : {}),
       models: p.maleMeshIds.length > 0 ? { male: { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] } } : {},
       ...(description ? { description } : {}),
@@ -86,9 +91,14 @@ export function assembleSystemCatalog(
  * The catalog of a generated layer, from its proposal (after overrides). Variant pieces (`<partId>~neutral`) are
  * GLB table entries only: the catalog lists the part they stand in for.
  */
-export function assembleLayerCatalog(layer: GeneratedLayerId, p: Proposal, textOf: (id: string) => PartText): CatalogData {
+export function assembleLayerCatalog(
+  layer: GeneratedLayerId,
+  p: Proposal,
+  textOf: (id: string) => PartText,
+  palette?: Readonly<Record<string, string>>,
+): CatalogData {
   for (const part of p.parts) {
     if (part.id.endsWith(NEUTRAL_SUFFIX)) throw new Error(`${part.id}: a ${NEUTRAL_SUFFIX} variant is a piece of a split mesh, not a part`);
   }
-  return assembleSystemCatalog(layer, p.parts, p.groups, textOf);
+  return assembleSystemCatalog(layer, p.parts, p.groups, textOf, palette);
 }

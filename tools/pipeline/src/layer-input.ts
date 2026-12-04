@@ -144,7 +144,7 @@ export async function generatedInput(
   return {
     rows: proposal.parts,
     glbParts: splitLayerParts(proposal.parts, meshes, rules.split?.bind(rules), ctx),
-    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf),
+    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette),
     curationWarnings: 0,
     generation: { excluded: proposal.excluded, overrides: generated.overrides },
   };

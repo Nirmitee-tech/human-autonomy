@@ -63,13 +63,14 @@ export function texelOf(index: number): { x: number; y: number } {
   return { x: index % STATE_COLUMNS, y: Math.floor(index / STATE_COLUMNS) };
 }
 
+const NO_DEFAULT_COLORS: ReadonlyMap<string, string> = new Map();
 const color = new Color();
 const tint = new Color();
 
 /**
  * Writes each table entry's texel into `out` (RGBA8, `stateTextureSize` texels, row-major, so entry `i` starts at
- * byte `4i`). RGB is the final colour in three's linear working space × 255: the kind's base colour, or the
- * part colour if set, then tinted halfway towards the selection or highlight tint. A is 0 when hidden, else
+ * byte `4i`). RGB is the final colour in three's linear working space × 255: the part's default colour (from
+ * `defaultColors`, by part id) else its kind's base colour, or the part colour if set, then tinted halfway towards the selection or highlight tint. A is 0 when hidden, else
  * the opacity × 255 (at least 1, so a drawn part is never mistaken for a hidden one). A part missing from
  * `visuals` shows as default. A neutral variant entry `X~neutral` takes the visual of `X`, and is hidden whenever
  * `opts.showGenitals` is exactly true (as `resolveVisuals` shows sensitive parts only then). Returns true if any
@@ -81,6 +82,7 @@ export function writeLayerState(
   kinds: readonly BodyPart['kind'][],
   visuals: Map<string, PartVisual>,
   opts: { showGenitals: boolean },
+  defaultColors: ReadonlyMap<string, string> = NO_DEFAULT_COLORS,
 ): boolean {
   let changed = false;
   const put = (at: number, value: number) => {
@@ -93,7 +95,7 @@ export function writeLayerState(
     const base = baseIdOf(id);
     const v = visuals.get(base) ?? DEFAULT_VISUAL;
     const visible = v.visible && !(base !== id && opts.showGenitals === true);
-    color.set(BASE_COLORS[kinds[i] ?? 'bone'] ?? BASE_COLORS.bone);
+    color.set(defaultColors.get(base) ?? BASE_COLORS[kinds[i] ?? 'bone'] ?? BASE_COLORS.bone);
     if (v.color !== null) color.set(v.color); // an unknown colour string keeps the base (three warns)
     if (v.emphasis !== 'none') color.lerp(tint.set(v.emphasis === 'selected' ? SELECTED_TINT : HIGHLIGHT_TINT), TINT_AMOUNT);
     const o = i * 4;

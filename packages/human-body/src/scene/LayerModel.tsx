@@ -100,6 +100,8 @@ interface LayerMount {
   /** The opaque chunk meshes: they pick for the layer. */
   meshes: Mesh[];
   kinds: BodyPart['kind'][];
+  /** Part id → its own default colour, for the parts that have one. */
+  defaultColors: Map<string, string>;
   /** The state texture's bytes (see layer-state.ts). */
   data: Uint8Array;
   texture: DataTexture;
@@ -161,7 +163,12 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
     const part = catalog.getPart(id);
     return part && 'kind' in part ? part.kind : 'skin';
   });
-  return { layer: { url, info, root, partIds, partBoxes, box }, meshes, kinds, data, texture, materials };
+  const defaultColors = new Map<string, string>();
+  for (const id of partIds) {
+    const part = catalog.getPart(baseIdOf(id));
+    if (part && 'kind' in part && part.defaultColor) defaultColors.set(baseIdOf(id), part.defaultColor);
+  }
+  return { layer: { url, info, root, partIds, partBoxes, box }, meshes, kinds, defaultColors, data, texture, materials };
 }
 
 /**
@@ -185,7 +192,7 @@ export function LayerModel(props: {
   const store = useStore();
   // Visuals and showGenitals only rewrite texels, and switch passes on or off: the layer is not rebuilt.
   useLayoutEffect(() => {
-    const written = writeLayerState(built.data, built.layer.partIds, built.kinds, visuals, { showGenitals });
+    const written = writeLayerState(built.data, built.layer.partIds, built.kinds, visuals, { showGenitals }, built.defaultColors);
     if (written) built.texture.needsUpdate = true;
     // A pass with no parts is not drawn. Its material is switched off, not its mesh: the opaque mesh picks for the
     // layer and is the parent of the see-through ones, and taps go by object visibility (Scene's `shown`).

@@ -116,6 +116,31 @@ describe('layer state texture', () => {
   });
 });
 
+describe('per-part default colours', () => {
+  const ids = ['LIVER', 'PLAIN', 'LIVER~neutral'];
+  const defaults = new Map([['LIVER', '#7a2e22']]);
+  const run = (visuals: Map<string, PartVisual>) => {
+    const { kinds, data } = layer(ids, ['organ', 'organ', 'organ']);
+    writeLayerState(data, ids, kinds, visuals, HIDE_GENITALS, defaults);
+    return data;
+  };
+
+  test('a part with a default colour and no part colour writes that colour; others keep their kind colour', () => {
+    const data = run(new Map());
+    expect(texel(data, 0)).toEqual([...rgb(new Color('#7a2e22')), 255]);
+    expect(texel(data, 1)).toEqual([...rgb(new Color(BASE_COLORS.organ)), 255]);
+  });
+
+  test('a part colour overrides it, and a selected part is tinted from it', () => {
+    expect(texel(run(new Map([['LIVER', { ...none, color: '#00ff00' }]])), 0)).toEqual([...rgb(new Color('#00ff00')), 255]);
+    expect(texel(run(new Map([['LIVER', { ...none, emphasis: 'selected' }]])), 0)).toEqual([...mix('#7a2e22', SELECTED_TINT), 255]);
+  });
+
+  test('a neutral variant entry uses its part default colour', () => {
+    expect(texel(run(new Map()), 2)).toEqual(texel(run(new Map()), 0));
+  });
+});
+
 describe('neutral variant entries', () => {
   test('NEUTRAL_SUFFIX and baseIdOf: a variant entry names its part; any other id is its own', () => {
     expect(NEUTRAL_SUFFIX).toBe('~neutral');

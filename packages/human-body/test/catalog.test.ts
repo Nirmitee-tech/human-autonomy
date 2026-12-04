@@ -110,6 +110,13 @@ describe('catalog', () => {
     expect(Object.isFrozen(c.getPart(own.parts[0]!.id))).toBe(true);
   });
 
+  test('a part keeps its defaultColor through createCatalog; shipped parts have none', () => {
+    const own = structuredClone(data);
+    own.parts[0]!.defaultColor = '#7a2e22';
+    expect(createCatalog(own).getPart(own.parts[0]!.id)).toMatchObject({ defaultColor: '#7a2e22' });
+    expect(data.parts.some((p) => 'defaultColor' in p)).toBe(false);
+  });
+
   describe('several layers', () => {
     const part = (id: string, system: BodyPart['system']): BodyPart => ({
       id, name: id, system, kind: 'bone', side: 'midline', region: 'Skull', path: [`G${system}`], models: {},

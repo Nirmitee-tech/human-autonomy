@@ -21,6 +21,8 @@ export interface BodyPart {
   name: string;
   system: SystemId;
   kind: 'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein';
+  /** The part's own default colour, when it differs from its kind's (organs). */
+  defaultColor?: string;
   /** Hidden unless `showGenitals` is set, and never tappable while hidden. */
   sensitive?: true;
   side: 'left' | 'right' | 'midline';

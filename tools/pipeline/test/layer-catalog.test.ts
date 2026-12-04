@@ -67,3 +67,17 @@ test('assembleLayerCatalog: a variant id is never a catalog part; unknown groups
   const cycle = { ...proposal, groups: [{ id: 'FMA1', name: 'A', parentId: 'FMA2' }, { id: 'FMA2', name: 'B', parentId: 'FMA1' }], parts: [] };
   expect(() => assembleLayerCatalog('skin', { ...cycle, parts: [row('FMA3', 'C', 'FMA1', [])] }, text)).toThrow(/group cycle at FMA1/);
 });
+
+test('assembleLayerCatalog: defaultColor is the palette colour of the nearest group on the part path; absent without a palette', () => {
+  const data = assembleLayerCatalog('skin', proposal, text, { FMA7163: '#112233' });
+  const colourOf = (id: string) => data.parts.find((p) => p.id === id)?.defaultColor;
+  expect(colourOf('FMA12166')).toBe('#112233'); // directly under the palette group
+  expect(colourOf('FMA22984')).toBe('#112233'); // under a child group of it
+  expect(colourOf('FMA54319')).toBeUndefined(); // another root with no palette entry
+  const nearest = assembleLayerCatalog('skin', proposal, text, { FMA7163: '#112233', FMA12167: '#445566' });
+  expect(nearest.parts.find((p) => p.id === 'FMA22984')?.defaultColor).toBe('#445566');
+  expect(nearest.parts.find((p) => p.id === 'FMA12166')?.defaultColor).toBe('#112233');
+  for (const d of [assembleLayerCatalog('skin', proposal, text), assembleLayerCatalog('skin', proposal, text, {})]) {
+    expect(d.parts.some((p) => 'defaultColor' in p)).toBe(false);
+  }
+});
