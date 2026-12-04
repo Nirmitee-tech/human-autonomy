@@ -3,25 +3,17 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
-import { placement, SKIN_MESH_ID, toYUpMeters, toYUpNormals, type Box3 } from './coords.js';
+import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
-import { assembleLayerCatalog, assembleSystemCatalog, type PartText } from './layer-catalog.js';
-import type { Override } from './layer-curation.js';
-import {
-  LAYER_RULES,
-  NEUTRAL_SUFFIX,
-  type Exclusion,
-  type GeneratedLayerId,
-  type LayerPartRow,
-  type LayerRules,
-  type SplitContext,
-} from './layer-rules.js';
-import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary, type GeneratedLayer } from './generate.js';
-import { mergeMeshes, type GlbBounds, type Vec3 } from './glb.js';
+import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
+import { generatedInput, readPartMeshes, splitContext, variantBase, type GenerationRecord, type LayerInput } from './layer-input.js';
+import { LAYER_RULES, NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
+import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
+import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
-import { parseObj, readMeshHeaders, type ObjMesh } from './obj.js';
+import { readMeshHeaders } from './obj.js';
 import { loadTextSources, resolveText } from './text.js';
 
 export type { PartText } from './layer-catalog.js';
@@ -240,7 +232,7 @@ export interface LayerReport {
   /** Extra models written with `--out-suffix`, keyed by suffix. */
   variants: Record<string, VariantReport>;
   /** Only for generated layers (those with rules): what the rules excluded and the overrides applied. */
-  generation?: { excluded: Exclusion[]; overrides: Override[] };
+  generation?: GenerationRecord;
 }
 
 export interface CatalogReport {
@@ -274,16 +266,6 @@ function boundsOf(positions: Float32Array): Box3 {
     }
   }
   return { min, max };
-}
-
-async function readPartMeshes(objDir: string, meshIds: string[]): Promise<ObjMesh[]> {
-  return Promise.all(
-    meshIds.map(async (id) => {
-      const m = parseObj(await readFile(join(objDir, `${id}.obj`), 'utf8'));
-      if (m.fileId !== id) throw new Error(`${id}.obj: header says File ID ${m.fileId}`);
-      return { ...m, positions: toYUpMeters(m.positions), normals: toYUpNormals(m.normals) };
-    }),
-  );
 }
 
 async function writeAtomic(path: string, data: string | Uint8Array): Promise<void> {
@@ -322,122 +304,8 @@ async function measureCatalog(pending: Map<string, string>, budget: number): Pro
   return { modules, totalGzipBytes, budgetGzipBytes: budget };
 }
 
-// ---------------------------------------------------------------- generated layers
-
-/** The part a `<partId>~neutral` table entry stands in for; undefined for any other id. */
-const variantBase = (id: string): string | undefined => (id.endsWith(NEUTRAL_SUFFIX) ? id.slice(0, -NEUTRAL_SUFFIX.length) : undefined);
-
-/**
- * The GLB parts of a generated layer: its parts with meshes, in `rows` order, then the variant entries
- * (`<partId>~neutral`). A mesh several parts share is cut once by the rules' `split`: each sharing part gets its
- * non-empty piece, and a `~neutral` piece becomes its own entry. `meshes` holds every mesh the rows list, in glTF
- * space before the offset.
- */
-export function splitLayerParts(
-  rows: LayerPartRow[],
-  meshes: Map<string, ObjMesh>,
-  split: LayerRules['split'],
-  ctx: SplitContext,
-): LayerPart[] {
-  const meshOf = (id: string): ObjMesh => {
-    const mesh = meshes.get(id);
-    if (!mesh) throw new Error(`mesh ${id} was not read`);
-    return mesh;
-  };
-  const holders = new Map<string, string[]>();
-  for (const r of rows) for (const id of new Set(r.maleMeshIds)) holders.set(id, [...(holders.get(id) ?? []), r.id]);
-
-  /** Shared mesh id → its pieces by key. */
-  const pieces = new Map<string, Map<string, ObjMesh>>();
-  for (const [meshId, ids] of holders) {
-    if (ids.length < 2) continue;
-    if (!split) throw new Error(`mesh ${meshId} is in parts ${ids.join(', ')}, but the rules define no split`);
-    const cut = split(meshId, meshOf(meshId), ctx);
-    for (const key of cut.keys()) {
-      if (!ids.includes(variantBase(key) ?? key)) {
-        throw new Error(
-          `${meshId}: split returned "${key}", which is neither a part sharing the mesh (${ids.join(', ')}) nor the ${NEUTRAL_SUFFIX} variant of one`,
-        );
-      }
-    }
-    for (const key of [...ids, ...[...cut.keys()].filter((k) => variantBase(k) !== undefined)]) {
-      if (!cut.get(key)?.indices.length) throw new Error(`${meshId}: split left ${key} empty`);
-    }
-    pieces.set(meshId, cut);
-  }
-
-  const parts: LayerPart[] = rows
-    .filter((r) => r.maleMeshIds.length > 0)
-    .map((r) => ({ id: r.id, meshes: [...new Set(r.maleMeshIds)].map((m) => pieces.get(m)?.get(r.id) ?? meshOf(m)) }));
-  const variants = new Map<string, ObjMesh[]>();
-  for (const r of rows) {
-    const id = `${r.id}${NEUTRAL_SUFFIX}`;
-    for (const m of new Set(r.maleMeshIds)) {
-      const piece = pieces.get(m)?.get(id);
-      if (piece) variants.set(id, [...(variants.get(id) ?? []), piece]);
-    }
-  }
-  return [...parts, ...[...variants].map(([id, ms]) => ({ id, meshes: ms }))];
-}
-
-/** `SplitContext` over the skeleton meshes the build has read (glTF space, before the offset); merged once per part. */
-function splitContext(curation: Curation, skeletonParts: LayerPart[]): SplitContext {
-  const parts = new Map(skeletonParts.map((p) => [p.id, p]));
-  const names = new Map(curation.parts.map((p) => [p.id, p.name]));
-  const merged = new Map<string, ObjMesh>();
-  return {
-    skeletonMesh(partId) {
-      const part = parts.get(partId);
-      if (!part) throw new Error(`skeletonMesh: ${partId} is not a modelled skeleton part`);
-      let mesh = merged.get(partId);
-      if (!mesh) {
-        const fileId = part.meshes.map((m) => m.fileId).join('+');
-        mesh = { fileId, conceptId: partId, name: names.get(partId)!, ...mergeMeshes(part.meshes, [0, 0, 0]) };
-        merged.set(partId, mesh);
-      }
-      return mesh;
-    },
-  };
-}
-
-// ---------------------------------------------------------------- build
-
-/** What the build needs of one layer, whether hand-curated (the skeleton) or generated from rules. */
-interface LayerInput {
-  /** Every part of the layer, in catalog order. */
-  rows: { id: string; name: string; maleMeshIds: string[] }[];
-  /** The GLB part table: the parts with meshes, in `rows` order, then any variant entries. */
-  glbParts: LayerPart[];
-  catalog(textOf: (id: string) => PartText): CatalogData;
-  curationWarnings: number;
-  /** Generated layers only: what the rules excluded and the overrides applied. */
-  generation?: LayerReport['generation'];
-}
-
 function skeletonInput(curation: Curation, skeletonParts: LayerPart[], warnings: number): LayerInput {
   return { rows: curation.parts, glbParts: skeletonParts, catalog: (textOf) => assembleCatalog(curation, textOf), curationWarnings: warnings };
-}
-
-/** A generated layer from its proposal (already regenerated and checked fresh): its meshes read and split. */
-async function generatedInput(
-  layer: GeneratedLayerId,
-  generated: GeneratedLayer | undefined,
-  rules: LayerRules | undefined,
-  objDir: string,
-  ctx: SplitContext,
-): Promise<LayerInput> {
-  if (!generated || !rules) throw new Error(`${layer} has no rules (LAYER_RULES): nothing to build`);
-  const { proposal } = generated;
-  const ids = [...new Set(proposal.parts.flatMap((p) => p.maleMeshIds))];
-  const read = await readPartMeshes(objDir, ids);
-  const meshes = new Map(ids.map((id, i) => [id, read[i]!]));
-  return {
-    rows: proposal.parts,
-    glbParts: splitLayerParts(proposal.parts, meshes, rules.split?.bind(rules), ctx),
-    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf),
-    curationWarnings: 0,
-    generation: { excluded: proposal.excluded, overrides: generated.overrides },
-  };
 }
 
 /** One layer: its GLB and report, and (for a full build) its catalog. Throws over the layer's budget, before anything is written. */

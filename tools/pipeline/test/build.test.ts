@@ -12,7 +12,6 @@ import {
   catalogPath,
   LAYER_BUILD_SETTINGS,
   prepareBuild,
-  splitLayerParts,
   CATALOG_GZIP_BUDGET_BYTES,
   formatDataIndex,
   GLB_BUDGET_BYTES,
@@ -27,6 +26,7 @@ import {
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
 import { inspectLayerGlb, type LayerPart } from '../src/layer-glb.js';
+import { splitLayerParts } from '../src/layer-input.js';
 import { ALL_LAYERS, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
 import type { ObjMesh } from '../src/obj.js';
 import { isGeneratedDefinition } from '../src/text.js';
