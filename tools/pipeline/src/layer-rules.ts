@@ -84,6 +84,30 @@ export function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** `part <id> lists mesh <mesh> twice` for the first part that repeats a mesh id, else undefined. */
+export function repeatedMesh(parts: { id: string; maleMeshIds: string[] }[]): string | undefined {
+  for (const p of parts) {
+    const seen = new Set<string>();
+    for (const id of p.maleMeshIds) {
+      if (seen.has(id)) return `part ${p.id} lists mesh ${id} twice`;
+      seen.add(id);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Ruling R5: the committed lists, the GLB part table and the catalog share one order, so a rules change that only
+ * reorders its proposal changes no output. Parts, each part's meshes, groups and exclusions are sorted by id.
+ */
+export function sortProposal(p: Proposal): Proposal {
+  return {
+    parts: p.parts.map((x) => ({ ...x, maleMeshIds: [...x.maleMeshIds].sort(compareIds) })).sort((a, b) => compareIds(a.id, b.id)),
+    groups: [...p.groups].sort((a, b) => compareIds(a.id, b.id)),
+    excluded: [...p.excluded].sort((a, b) => compareIds(a.meshId, b.meshId)),
+  };
+}
+
 export interface Assignment {
   /** Meshes claimed by at least one layer. */
   assigned: number;

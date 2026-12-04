@@ -208,6 +208,50 @@ test('a mesh shared by several parts of one layer needs split, and is then assig
   expect(g.assignment).toMatchObject({ assigned: 2, doubleAssigned: [], conflicts: [] });
 });
 
+// Ruling R5: the committed lists, the GLB table and the catalog share one order, so a rules change that only
+// reorders what it proposes changes no output.
+test('generate puts each proposal in one order: parts, each part\'s meshes, groups and exclusions by id', async () => {
+  const input = await toyInput();
+  /** The toy arteries plus a second group and a rule-level exclusion, every list in the order `order` gives. */
+  const arteries = (order: <T>(xs: T[]) => T[]): LayerRules => ({
+    layer: 'arteries',
+    propose(meshes, fmaIndex) {
+      const p = toyArteries.propose(meshes, fmaIndex);
+      return {
+        parts: order(p.parts.map((x) => ({ ...x, maleMeshIds: order(x.maleMeshIds) }))),
+        groups: order([...p.groups, { id: 'FMA3734', name: 'Toy branch', parentId: 'FMA49894' }]),
+        excluded: order([{ meshId: 'FJ1853', reason: 'toy: not an artery' }, { meshId: 'FJ3201', reason: 'toy: a bone' }]),
+      };
+    },
+  });
+  const run = (order: <T>(xs: T[]) => T[]) => generate({ ...input, rules: { arteries: arteries(order) }, overrides: {} }).layers.arteries!.proposal;
+  const reversed = run((xs) => [...xs].reverse());
+  expect(reversed.parts.map((p) => [p.id, p.maleMeshIds])).toEqual([
+    ['FMA14735', ['FJ3632', 'FJ3636']],
+    ['FMA50737', ['FJ1846']],
+    ['FMA70249', ['FJ2143']],
+    ['FMA70250', ['FJ2074']],
+  ]);
+  expect(reversed.groups.map((g) => g.id)).toEqual(['FMA3734', 'FMA49894']);
+  expect(reversed.excluded.map((e) => e.meshId)).toEqual(['FJ1853', 'FJ3201']);
+  expect(run((xs) => xs)).toEqual(reversed);
+});
+
+test('a part that lists a mesh twice is an error, whether or not the rules split', async () => {
+  const input = await toyInput();
+  const twice = (split?: LayerRules['split']): LayerRules => ({
+    layer: 'veins',
+    propose: () => ({
+      parts: [{ id: 'FMA1', name: 'Toy vein', kind: 'vein', side: 'midline', region: 'Abdomen', groupId: 'FMA2', maleMeshIds: ['FJ2074', 'FJ2074'], sensitive: false }],
+      groups: [{ id: 'FMA2', name: 'Toy veins', parentId: null }],
+      excluded: [],
+    }),
+    ...(split ? { split } : {}),
+  });
+  expect(() => generate({ ...input, rules: { veins: twice() } })).toThrow(/^veins: part FMA1 lists mesh FJ2074 twice$/);
+  expect(() => generate({ ...input, rules: { veins: twice(() => new Map()) } })).toThrow(/^veins: part FMA1 lists mesh FJ2074 twice$/);
+});
+
 test('pnpm pipeline:generate: needs a layer with rules', async () => {
   await expect(runGenerate(['skin'])).rejects.toThrow(/^no rules for skin yet$/);
   await expect(runGenerate(['--', 'veins'])).rejects.toThrow(/^no rules for veins yet$/);

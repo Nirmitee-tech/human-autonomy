@@ -183,6 +183,8 @@ export function parseCatalogModule(source: string): CatalogData {
 export interface SimplificationReport {
   ratio: number;
   error: number;
+  /** Whether parts kept their open borders (LAYER_BUILD_SETTINGS). */
+  lockBorder: boolean;
   sourceTriangles: number;
   triangles: number;
   /** Output triangles / source triangles. */
@@ -350,6 +352,7 @@ async function buildLayer(
   const simplification: SimplificationReport = {
     ratio: settings.ratio,
     error: settings.error,
+    lockBorder: settings.lockBorder,
     sourceTriangles: totalSource,
     triangles: info.triangles,
     kept: round(info.triangles / totalSource),

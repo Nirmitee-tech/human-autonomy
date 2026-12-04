@@ -51,6 +51,7 @@
       "simplification": {
         "ratio": 0.15,
         "error": 0.002,
+        "lockBorder": false,
         "sourceTriangles": 621562,
         "triangles": 290756,
         "kept": 0.4678,

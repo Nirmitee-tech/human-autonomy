@@ -17,6 +17,7 @@ import {
   type LayerPartRow,
   type LayerRules,
   type SplitContext,
+  repeatedMesh,
 } from './layer-rules.js';
 import { parseObj, type ObjMesh } from './obj.js';
 
@@ -51,8 +52,10 @@ export function splitLayerParts(
     if (!mesh) throw new Error(`mesh ${id} was not read`);
     return mesh;
   };
+  const repeated = repeatedMesh(rows);
+  if (repeated) throw new Error(repeated);
   const holders = new Map<string, string[]>();
-  for (const r of rows) for (const id of new Set(r.maleMeshIds)) holders.set(id, [...(holders.get(id) ?? []), r.id]);
+  for (const r of rows) for (const id of r.maleMeshIds) holders.set(id, [...(holders.get(id) ?? []), r.id]);
 
   /** Shared mesh id → its pieces by key. */
   const pieces = new Map<string, Map<string, ObjMesh>>();
@@ -75,11 +78,11 @@ export function splitLayerParts(
 
   const parts: LayerPart[] = rows
     .filter((r) => r.maleMeshIds.length > 0)
-    .map((r) => ({ id: r.id, meshes: [...new Set(r.maleMeshIds)].map((m) => pieces.get(m)?.get(r.id) ?? meshOf(m)) }));
+    .map((r) => ({ id: r.id, meshes: r.maleMeshIds.map((m) => pieces.get(m)?.get(r.id) ?? meshOf(m)) }));
   const variants = new Map<string, ObjMesh[]>();
   for (const r of rows) {
     const id = `${r.id}${NEUTRAL_SUFFIX}`;
-    for (const m of new Set(r.maleMeshIds)) {
+    for (const m of r.maleMeshIds) {
       const piece = pieces.get(m)?.get(id);
       if (piece) variants.set(id, [...(variants.get(id) ?? []), piece]);
     }

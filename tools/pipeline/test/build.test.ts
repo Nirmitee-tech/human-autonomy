@@ -164,7 +164,7 @@ test('committed report: counts and budgets', () => {
   expect(r.withoutDescription).toEqual([]);
   expect(r.descriptionSources).toEqual({ ncit: 270, uberon: 5, none: 0 });
   // The 0.2% error bound of Phase 1; the ratio target is what keeps the chunked layer inside the budget.
-  expect(r.simplification).toMatchObject({ ratio: 0.15, error: 0.002 });
+  expect(r.simplification).toMatchObject({ ratio: 0.15, error: 0.002, lockBorder: false });
 });
 
 // Every BodyParts3D mesh is assigned, excluded with a reason, or (until every layer exists) reported as unassigned.
@@ -394,6 +394,15 @@ test('splitLayerParts: an unknown piece key, a part left empty, or a shared mesh
   expect(() => splitLayerParts(rows, meshes, undefined, noSkeleton)).toThrow(/^mesh FJ1 is in parts FMA1, FMA2, but the rules define no split$/);
 });
 
+test('splitLayerParts: a part that lists a mesh twice fails, shared or not', () => {
+  const meshes = new Map(['FJ1', 'FJ5'].map((id) => [id, triangles(id, 4)]));
+  const split: LayerRules['split'] = () => new Map([['FMA1', triangles('a', 1)], ['FMA2', triangles('b', 1)]]);
+  expect(() => splitLayerParts([layerRow('FMA1', ['FJ5', 'FJ5'])], meshes, undefined, noSkeleton)).toThrow(/^part FMA1 lists mesh FJ5 twice$/);
+  expect(() => splitLayerParts([layerRow('FMA1', ['FJ1', 'FJ1']), layerRow('FMA2', ['FJ1'])], meshes, split, noSkeleton)).toThrow(
+    /^part FMA1 lists mesh FJ1 twice$/,
+  );
+});
+
 // Real data, synthetic toy rules: the whole-body skin FJ2810 shared by two parts, cut at the hyoid's height.
 const HYOID = 'FMA52749';
 /** The triangles of `mesh` that `keep` accepts (by triangle index), with only the vertices they use. */
@@ -495,7 +504,8 @@ test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a var
   expect(skin.generation).toEqual({ excluded: [{ meshId: 'FJ2813', reason: 'toy exclusion' }], overrides: [] });
   expect(report.layers.skeleton).not.toHaveProperty('generation');
   expect(skin).toMatchObject({ parts: 2, groups: 1, partsWithMaleModel: 2, maleMeshes: 1, glbBudgetBytes: 2_000_000, missingMale: [] });
-  expect(skin.simplification).toMatchObject({ ratio: LAYER_BUILD_SETTINGS.skin.ratio, error: LAYER_BUILD_SETTINGS.skin.error });
+  expect(skin.simplification).toMatchObject({ ratio: LAYER_BUILD_SETTINGS.skin.ratio, error: LAYER_BUILD_SETTINGS.skin.error, lockBorder: true });
+  expect(report.layers.skeleton!.simplification).toMatchObject({ ratio: 0.15, error: 0.002, lockBorder: false });
   expect(skin.simplification.largestParts.map((p) => p.name).sort()).toEqual(['Toy lower skin', 'Toy lower skin (neutral)', 'Toy upper skin']);
   expect(report.assignment).toMatchObject({ claimed: { skeleton: 270, skin: 1 }, doubleAssigned: [] });
   expect(report.catalog.modules['skin.ts']!.gzipBytes).toBeGreaterThan(0);
@@ -508,16 +518,15 @@ test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a var
   expect(Math.max(...ys) + offsetY).toBeCloseTo(committed.box.max[1], 2);
 }, 240_000);
 
-test.skipIf(!hasCache)('a split returning an unknown key or leaving a part empty fails the build and writes nothing', async () => {
-  const before = outputs();
+// prepareBuild, not build: should the check ever regress, the test still writes no tracked file.
+test.skipIf(!hasCache)('a split returning an unknown key or leaving a part empty fails the build', async () => {
   for (const [o, message] of [
     [{ badKey: 'FMA99999' }, /^FJ2810: split returned "FMA99999", which is neither a part sharing the mesh \(FMA12166, FMA22984\)/],
     [{ dropLower: true }, /^FJ2810: split left FMA22984 empty$/],
   ] as [ToySkinOptions, RegExp][]) {
     const { rules } = toySkin(o);
-    const run = build({ outSuffix: '', layer: 'skin', layersOverride: ['skeleton', 'skin'], rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) });
+    const run = prepareBuild({ outSuffix: '', layer: 'skin', layersOverride: ['skeleton', 'skin'], rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) });
     await expect(run).rejects.toThrow(message);
-    expect(sameOutputs(before, outputs())).toBe(true);
   }
 }, 240_000);
 

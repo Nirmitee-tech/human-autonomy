@@ -32,6 +32,8 @@ import {
   type LayerRules,
   type MeshInfo,
   type Proposal,
+  repeatedMesh,
+  sortProposal,
 } from './layer-rules.js';
 import { findDuplicateMeshes } from './mesh-hash.js';
 import { readMeshHeaders, type ObjHeader } from './obj.js';
@@ -100,7 +102,10 @@ export function generate(input: GenerateInput): Generation {
     if (!rules) continue;
     if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
     const overrides = input.overrides[layer] ?? [];
-    const { proposal, unused } = applyOverrides(rules.propose(meshes, input.fma), overrides);
+    const { proposal: unsorted, unused } = applyOverrides(rules.propose(meshes, input.fma), overrides);
+    const proposal = sortProposal(unsorted);
+    const repeated = repeatedMesh(proposal.parts);
+    if (repeated) throw new Error(`${layer}: ${repeated}`);
     for (const id of [...proposal.parts.flatMap((p) => p.maleMeshIds), ...proposal.excluded.map((e) => e.meshId)]) {
       if (!given.has(id)) throw new Error(`${layer} rules claim ${id}, which is not a source mesh or is a dropped duplicate`);
     }
