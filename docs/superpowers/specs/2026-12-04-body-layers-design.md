@@ -392,10 +392,27 @@ too slow on a phone. Each layer is therefore drawn as its merged mesh:
   (visible, hidden, see-through). The layer's material reads it in the
   shader, which is injected into `MeshStandardMaterial`. Changing a prop
   rewrites texels, not materials.
-- **See-through parts.** The layer is drawn twice from the same geometry:
-  an opaque pass that skips see-through parts, and a translucent pass
-  (no depth write) that draws only them. That makes at most two draw calls
-  per layer. Opaque layers draw before see-through ones.
+- **See-through parts.** The layer is drawn from the same geometry in up
+  to three passes:
+  1. an opaque pass that skips see-through parts;
+  2. a depth-only pre-pass (no colour) of the see-through parts, which
+     leaves each pixel with the depth of the layer's nearest see-through
+     surface;
+  3. a translucent colour pass of the see-through parts (no depth write,
+     depth test "less or equal"), so only that nearest surface blends
+     over what lies behind it.
+
+  Without the pre-pass, overlapping see-through parts of one layer blend
+  in the order they sit in the merged mesh (part index order), not by
+  depth. That looks wrong at opacities of about 0.5–0.99, where a farther
+  part can show over a nearer one. Opaque layers draw before see-through
+  ones, and see-through layers draw from the inside out (skin last), each
+  with its pre-pass and colour pass together, so one layer's pre-pass
+  never hides a see-through layer beneath it.
+
+  *Status: Plan A draws passes 1 and 3 only (two draw calls per chunk),
+  with no set order among see-through layers; the depth pre-pass and the
+  inside-out order land in Plan B.*
 - **Taps and hover** map the hit triangle to its part through the vertex
   part index. Phase 1's rules still apply:
   - an opaque part beats a see-through one;
