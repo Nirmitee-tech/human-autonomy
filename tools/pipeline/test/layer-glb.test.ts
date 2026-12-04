@@ -115,3 +115,10 @@ test('inspectLayerGlb: per-part triangles, vertices and boxes from _PART; totals
   [0, 0.5, 0].forEach((v, i) => expect(info.bounds.min[i]).toBeCloseTo(v, 3));
   [1.1, 0.6, 0.1].forEach((v, i) => expect(info.bounds.max[i]).toBeCloseTo(v, 3));
 });
+
+test('buildLayerGlb: a part simplified to nothing is rejected', async () => {
+  // ratio 0 with a generous error lets meshoptimizer collapse the whole part (collinear or coincident
+  // triangles are not removed by weld/simplify at ratio 1, so those do not reach the guard).
+  const lone = cube('FMA7', [0, 0, 0]);
+  await expect(buildLayerGlb([lone], { ...base, ratio: 0, error: 1 })).rejects.toThrow(/FMA7: simplification left no triangles/);
+});
