@@ -423,6 +423,7 @@ too slow on a phone. Each layer is therefore drawn as its merged mesh:
 <HumanBody
   systems={['skeleton', 'organs', 'skin']}    // any combination of the six layers
   systemOpacity={{ skin: 0.3 }}               // new: 0–1 per layer; out-of-range values are clamped (dev warning)
+  showGenitals={false}                        // new: default false, neutral groin (§9.5a)
   ...                                         // every Phase 1 prop unchanged
 />
 ```
