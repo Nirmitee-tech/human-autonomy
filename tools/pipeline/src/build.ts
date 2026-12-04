@@ -223,7 +223,10 @@ export interface SimplificationReport {
 
 export interface VariantReport {
   file: string;
-  /** Primitives of at most 65,535 vertices: each is drawn twice (opaque and see-through passes). */
+  /**
+   * Primitives of at most 65,535 vertices: each is drawn once per pass that has parts, so up to three times (opaque,
+   * see-through pre-pass and see-through colour).
+   */
   chunks: number;
   triangles: number;
   vertices: number;
@@ -244,7 +247,10 @@ export interface LayerReport {
   groups: number;
   partsWithMaleModel: number;
   maleMeshes: number;
-  /** Primitives of at most 65,535 vertices: each is drawn twice (opaque and see-through passes). */
+  /**
+   * Primitives of at most 65,535 vertices: each is drawn once per pass that has parts, so up to three times (opaque,
+   * see-through pre-pass and see-through colour).
+   */
   chunks: number;
   triangles: number;
   vertices: number;
