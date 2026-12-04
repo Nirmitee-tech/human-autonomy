@@ -38,7 +38,7 @@ New in this plan:
   - It is drawn exactly when `showGenitals` is not `true`, and taps on it report `FMA22984`.
   - `NEUTRAL_SUFFIX = '~neutral'`.
 - **Muscles layer root group:** Musculature `FMA32558`.
-- **Muscle claims:** a mesh is claimed when its FMA is-a chain contains Muscle organ `FMA5022`, Tendon `FMA9721`, Aponeurosis `FMA9722` or Zone of muscle organ `FMA10474`. It is also claimed when its name is "<part> of right|left <muscle>" and "Right|Left <muscle>" is a Muscle organ label, or when its name contains "tendon".
+- **Muscle claims:** a mesh is claimed when its FMA is-a chain contains Muscle organ `FMA5022`, Tendon `FMA9721`, Aponeurosis `FMA9722` or Zone of muscle organ `FMA10474`, or Musculature `FMA32558` (muscle sets such as the hand's interossei and lumbricals; ruling R17). It is also claimed when its name is "<part> of right|left <muscle>" and "Right|Left <muscle>" is a Muscle organ label, or when its name contains "tendon".
 - **See-through drawing order, inside out:** `SEE_THROUGH_ORDER = ['skeleton', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic', 'muscles', 'skin']`.
 - **Body regions for new layers:** `Head`, `Neck`, `Thorax`, `Abdomen`, `Pelvis`, `Back`, `Upper limb`, `Lower limb`.
 - **Text:** new parts get descriptions through the existing `resolveText`. Text is never invented; parts without a description are allowed and counted.
