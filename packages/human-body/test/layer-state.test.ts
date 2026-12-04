@@ -4,7 +4,9 @@ import type { BodyPart } from '../src/core/types';
 import { XRAY_OPACITY, type PartVisual } from '../src/core/visuals';
 import {
   BASE_COLORS,
+  baseIdOf,
   HIGHLIGHT_TINT,
+  NEUTRAL_SUFFIX,
   SELECTED_TINT,
   STATE_COLUMNS,
   stateAt,
@@ -18,6 +20,7 @@ const none: PartVisual = { visible: true, emphasis: 'none', color: null, opacity
 const rgb = (c: Color) => [c.r, c.g, c.b].map((x) => Math.round(x * 255));
 const mix = (a: string, b: string) => rgb(new Color(a).lerp(new Color(b), 0.5));
 const texel = (data: Uint8Array, i: number) => [...data.subarray(i * 4, i * 4 + 4)];
+const HIDE_GENITALS = { showGenitals: false };
 
 function layer(ids: string[], kinds: BodyPart['kind'][] = ids.map(() => 'bone')) {
   const { width, height } = stateTextureSize(ids.length);
@@ -65,7 +68,7 @@ describe('layer state texture', () => {
       ['HI', { ...none, emphasis: 'highlighted', color: '#ff0000' }],
       ['ZERO', { ...none, opacity: 0 }],
     ]);
-    expect(writeLayerState(data, ids, kinds, visuals)).toBe(true);
+    expect(writeLayerState(data, ids, kinds, visuals, HIDE_GENITALS)).toBe(true);
     const bone = rgb(new Color(BASE_COLORS.bone));
     expect(texel(data, 0)).toEqual([...bone, 0]);
     expect(stateAt(data, 0)).toEqual({ hidden: true, seeThrough: true });
@@ -88,7 +91,7 @@ describe('layer state texture', () => {
     const { kinds, data } = layer(ids);
     expect(data.length).toBe(256 * 2 * 4);
     const visuals = new Map(ids.map((id) => [id, id === 'P267' ? { ...none, color: '#00ff00' } : none]));
-    writeLayerState(data, ids, kinds, visuals);
+    writeLayerState(data, ids, kinds, visuals, HIDE_GENITALS);
     const { x, y } = texelOf(267);
     expect(texel(data, y * STATE_COLUMNS + x)).toEqual([...rgb(new Color('#00ff00')), 255]);
     expect(texel(data, 266)).toEqual([...rgb(new Color(BASE_COLORS.bone)), 255]);
@@ -98,17 +101,60 @@ describe('layer state texture', () => {
   test('writeLayerState: content-equal visuals change nothing and return false', () => {
     const { ids, kinds, data } = layer(['A', 'B']);
     const make = () => new Map<string, PartVisual>([['A', { ...none, emphasis: 'selected' }], ['B', { ...none, opacity: 0.3 }]]);
-    expect(writeLayerState(data, ids, kinds, make())).toBe(true);
+    expect(writeLayerState(data, ids, kinds, make(), HIDE_GENITALS)).toBe(true);
     const before = data.slice();
-    expect(writeLayerState(data, ids, kinds, make())).toBe(false);
+    expect(writeLayerState(data, ids, kinds, make(), HIDE_GENITALS)).toBe(false);
     expect(data).toEqual(before);
-    expect(writeLayerState(data, ids, kinds, new Map([['A', none], ['B', { ...none, opacity: 0.3 }]]))).toBe(true);
+    expect(writeLayerState(data, ids, kinds, new Map([['A', none], ['B', { ...none, opacity: 0.3 }]]), HIDE_GENITALS)).toBe(true);
   });
 
   test('writeLayerState: a part missing from the visuals shows as default', () => {
     const { ids, kinds, data } = layer(['A']);
-    writeLayerState(data, ids, kinds, new Map([['A', { ...none, visible: false }]]));
-    expect(writeLayerState(data, ids, kinds, new Map())).toBe(true);
+    writeLayerState(data, ids, kinds, new Map([['A', { ...none, visible: false }]]), HIDE_GENITALS);
+    expect(writeLayerState(data, ids, kinds, new Map(), HIDE_GENITALS)).toBe(true);
     expect(texel(data, 0)).toEqual([...rgb(new Color(BASE_COLORS.bone)), 255]);
+  });
+});
+
+describe('neutral variant entries', () => {
+  test('NEUTRAL_SUFFIX and baseIdOf: a variant entry names its part; any other id is its own', () => {
+    expect(NEUTRAL_SUFFIX).toBe('~neutral');
+    expect(baseIdOf('FMA22984~neutral')).toBe('FMA22984');
+    expect(baseIdOf('FMA22984')).toBe('FMA22984');
+    expect(baseIdOf('FMA22984~neutralish')).toBe('FMA22984~neutralish');
+  });
+
+  // Skin of pelvis (P), the genital skin (S, sensitive) and the neutral patch over where S is cut out (P~neutral).
+  const ids = ['P', 'S', 'P~neutral'];
+  const kinds: BodyPart['kind'][] = ['skin', 'skin', 'skin'];
+  const P: PartVisual = { ...none, emphasis: 'highlighted', color: '#00ff00', opacity: 1 };
+
+  test('showGenitals false: the variant draws exactly as its part; the sensitive part (hidden by resolveVisuals) has alpha 0', () => {
+    const { data } = layer(ids, kinds);
+    writeLayerState(data, ids, kinds, new Map([['P', P], ['S', { ...none, visible: false }]]), { showGenitals: false });
+    expect(texel(data, 2)).toEqual(texel(data, 0));
+    expect(texel(data, 0)).toEqual([...mix('#00ff00', HIGHLIGHT_TINT), 255]);
+    expect(texel(data, 1)[3]).toBe(0);
+    // It follows the part's opacity and hiding too.
+    writeLayerState(data, ids, kinds, new Map([['P', { ...P, emphasis: 'none', opacity: 0.3 }], ['S', { ...none, visible: false }]]), {
+      showGenitals: false,
+    });
+    expect(texel(data, 2)).toEqual(texel(data, 0));
+    expect(texel(data, 2)[3]).toBe(77);
+    const hidden = new Map([['P', { ...P, visible: false }], ['S', { ...none, visible: false }]]);
+    writeLayerState(data, ids, kinds, hidden, { showGenitals: false });
+    expect(texel(data, 2)[3]).toBe(0);
+  });
+
+  test('showGenitals true: the variant has alpha 0; the sensitive part follows its own visual', () => {
+    const { data } = layer(ids, kinds);
+    const skin = rgb(new Color(BASE_COLORS.skin));
+    writeLayerState(data, ids, kinds, new Map([['P', P], ['S', { ...none, visible: false }]]), { showGenitals: false });
+    const changed = writeLayerState(data, ids, kinds, new Map([['P', P], ['S', { ...none, opacity: 0.4 }]]), { showGenitals: true });
+    expect(changed).toBe(true);
+    expect(texel(data, 2)[3]).toBe(0);
+    expect(texel(data, 1)).toEqual([...skin, 102]);
+    expect(texel(data, 0)).toEqual([...mix('#00ff00', HIGHLIGHT_TINT), 255]); // the part itself is unchanged
+    expect(stateAt(data, 2)).toEqual({ hidden: true, seeThrough: true }); // never hit
   });
 });

@@ -64,11 +64,12 @@ test('real model: all 268 parts load and frame; a tap through the right femur re
   expect(modelled).toHaveLength(268);
   expect(partIds).toEqual(modelled);
 
-  // In the scene, each chunk is drawn by its opaque mesh (which picks) and a see-through twin on the same geometry.
+  // In the scene, each chunk is drawn by its opaque mesh (which picks) and two see-through passes on the same
+  // geometry: the depth pre-pass and the colour pass.
   const chunks = r.scene.instance.getObjectByName('skeleton')!.children as Mesh[];
   expect(chunks.map((c) => c.name)).toEqual(node.children.map((c) => c.name));
-  expect(meshes(r)).toHaveLength(2 * chunks.length);
-  for (const c of chunks) expect(c.children.map((x) => x.name)).toEqual([`${c.name}:see-through`]);
+  expect(meshes(r)).toHaveLength(3 * chunks.length);
+  for (const c of chunks) expect(c.children.map((x) => x.name)).toEqual([`${c.name}:see-through-depth`, `${c.name}:see-through`]);
 
   // Every part's vertices, found by their `_part` index in whichever chunk holds them and placed by the node's
   // dequantisation, fill its table box (so `_part`, POSITION and the table line up as three reads them).

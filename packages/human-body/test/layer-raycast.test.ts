@@ -21,10 +21,11 @@ function scene() {
   return { mesh: meshes[0]!, partIds };
 }
 
-function cast(mesh: Mesh, partIds: string[], visuals: Record<string, Partial<PartVisual>> = {}) {
+function cast(mesh: Mesh, partIds: string[], visuals: Record<string, Partial<PartVisual>> = {}, showGenitals = false) {
   const { width, height } = stateTextureSize(partIds.length);
   const state = new Uint8Array(width * height * 4);
-  writeLayerState(state, partIds, partIds.map(() => 'bone'), new Map(partIds.map((id) => [id, { ...none, ...visuals[id] }])));
+  const resolved = new Map(partIds.map((id) => [id, { ...none, ...visuals[id] }]));
+  writeLayerState(state, partIds, partIds.map(() => 'bone'), resolved, { showGenitals });
   // Off the cube centres, so the ray never runs along the diagonal shared by two triangles.
   const raycaster = new Raycaster(new Vector3(0.013, 1.021, 5), new Vector3(0, 0, -1));
   const intersects: Intersection[] = [];
@@ -78,6 +79,25 @@ describe('layer raycast', () => {
     const clone = m.clone();
     expect(cast(clone, ids).map((h) => h.partId)).toEqual(['A']);
     expect(clone.geometry.boundsTree).toBe(tree);
+  });
+
+  test('a ray through a neutral variant entry reports its part (the base id); with showGenitals the variant is never hit', () => {
+    // B's neutral variant (last in the table, as the pipeline writes it) in front of A, B and C.
+    const { meshes, partIds: ids } = readLayer(
+      fakeLayerSource([
+        { id: 'A', at: [0, 1, 0.5] },
+        { id: 'B', at: [0, 1, 0] },
+        { id: 'C', at: [0, 1, -0.5] },
+        { id: 'B~neutral', at: [0, 1, 1] },
+      ]),
+    );
+    expect(ids).toEqual(['A', 'B', 'C', 'B~neutral']);
+    const [hit] = cast(meshes[0]!, ids);
+    expect(hit!.partId).toBe('B');
+    expect(hit!.point.z).toBeCloseTo(1.05, 3); // on the variant's cube
+    expect(cast(meshes[0]!, ids, {}, true).map((h) => [h.partId, Math.round(h.point.z * 100)])).toEqual([['A', 55]]);
+    // The variant follows its part: hidden with it.
+    expect(cast(meshes[0]!, ids, { B: HIDDEN }).map((h) => h.partId)).toEqual(['A']);
   });
 });
 

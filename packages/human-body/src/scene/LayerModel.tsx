@@ -16,9 +16,9 @@ import {
 import type { Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
-import { createLayerMaterials } from './layer-material';
+import { createLayerMaterials, seeThroughRenderOrder } from './layer-material';
 import { layerRaycast, prebuildPicking } from './layer-raycast';
-import { LAYER_EXTRAS_KEY, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
+import { baseIdOf, LAYER_EXTRAS_KEY, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
 import { useModelScene } from './useModelScene';
 
 /** A loaded layer as placed in this scene: its own copy of the nodes, state texture and materials. */
@@ -26,9 +26,9 @@ export interface LoadedLayer {
   url: string;
   info: ModelInfo;
   root: Object3D;
-  /** The part table: a vertex's `_part` value indexes it. */
+  /** The part table: a vertex's `_part` value indexes it. It may hold neutral variant entries (`X~neutral`). */
   partIds: readonly string[];
-  /** World-space bounds of each part, from the table. */
+  /** World-space bounds of each part, from the table; a part's box holds its neutral variant's too. */
   partBoxes: Map<string, Box3>;
   /** World-space bounds of the whole layer. */
   box: Box3;
@@ -46,9 +46,9 @@ const scanned = new WeakSet<BufferGeometry>();
 /**
  * The chunk meshes of a loaded layer GLB, with its one part table. The table is in the `userData` of the layer's
  * node: the Mesh itself for a one-chunk layer, else a Group with one child Mesh per chunk. Throws if `source` is not
- * a layer model, including when a vertex's `_part` value is outside the table, or holds another layer than
- * `layer` (a system id) when that is given. The table is checked on every call; each geometry's `_part` values
- * only the first time it is seen.
+ * a layer model, including when a vertex's `_part` value is outside the table, when a neutral variant entry
+ * (`X~neutral`) is not of a part `X` in the table, or when it holds another layer than `layer` (a system id) when
+ * that is given. The table is checked on every call; each geometry's `_part` values only the first time it is seen.
  */
 export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; partIds: string[]; boxes: Box3[] } {
   const found: Object3D[] = [];
@@ -65,6 +65,13 @@ export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; p
   if (!Array.isArray(parts) || !parts.every((p) => typeof p === 'string')) throw new Error('not a layer model: bad part list');
   if (!Array.isArray(boxes) || boxes.length !== parts.length || !boxes.every(isBox)) {
     throw new Error('not a layer model: the part boxes do not match the part list');
+  }
+  const ids = new Set(parts);
+  for (const id of parts) {
+    const base = baseIdOf(id);
+    if (base !== id && (baseIdOf(base) !== base || !ids.has(base))) {
+      throw new Error(`not a layer model: ${id} is a variant of ${base}, which is not a part in the table`);
+    }
   }
   const meshes: Mesh[] = [];
   node.traverse((o) => void ((o as Mesh).isMesh && meshes.push(o as Mesh)));
@@ -96,7 +103,7 @@ interface LayerMount {
   /** The state texture's bytes (see layer-state.ts). */
   data: Uint8Array;
   texture: DataTexture;
-  materials: { opaque: MeshStandardMaterial; seeThrough: MeshStandardMaterial };
+  materials: { opaque: MeshStandardMaterial; seeThroughDepth: MeshStandardMaterial; seeThrough: MeshStandardMaterial };
 }
 
 function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Catalog): LayerMount {
@@ -114,51 +121,73 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   texture.generateMipmaps = false;
   texture.needsUpdate = true;
   const materials = createLayerMaterials(texture);
+  const order = seeThroughRenderOrder(info.system);
 
-  // Every chunk is drawn twice, all with the layer's one texture and pair of materials.
+  // Every chunk is drawn three times, all with the layer's one texture and set of materials (spec §9.7).
   for (const mesh of meshes) {
-    // Opaque pass: the chunk mesh itself, which also does the picking for both passes (at most one hit per chunk;
+    // Opaque pass: the chunk mesh itself, which also does the picking for every pass (at most one hit per chunk;
     // the scene picks among the chunks by the same rule).
     mesh.material = materials.opaque;
     mesh.userData = { sex: info.sex, system: info.system };
     mesh.raycast = (raycaster, intersects) => layerRaycast(mesh, raycaster, intersects, data, partIds);
-    // See-through pass: the same geometry and transform (as a child), drawn after the opaque pass.
-    const seeThrough = new Mesh(mesh.geometry, materials.seeThrough);
-    seeThrough.name = `${mesh.name}:see-through`;
-    seeThrough.raycast = () => {};
-    seeThrough.renderOrder = 1;
-    mesh.add(seeThrough);
+    // See-through passes: the same geometry and transform (as children), drawn after every opaque mesh, in the
+    // layer's place in the inside-out order: first the depth pre-pass, then the colour pass. They never pick.
+    const passes: [string, MeshStandardMaterial, number][] = [
+      ['see-through-depth', materials.seeThroughDepth, order.depth],
+      ['see-through', materials.seeThrough, order.colour],
+    ];
+    for (const [suffix, material, renderOrder] of passes) {
+      const pass = new Mesh(mesh.geometry, material);
+      pass.name = `${mesh.name}:${suffix}`;
+      pass.raycast = () => {};
+      pass.renderOrder = renderOrder;
+      mesh.add(pass);
+    }
   }
   root.updateMatrixWorld(true);
 
-  const partBoxes = new Map(partIds.map((id, i) => [id, boxes[i]!]));
+  // Per part, not per entry: a neutral variant's box joins its part's, so focusing the part frames both.
+  const partBoxes = new Map<string, Box3>();
+  partIds.forEach((id, i) => {
+    const base = baseIdOf(id);
+    const known = partBoxes.get(base);
+    if (known) known.union(boxes[i]!);
+    else partBoxes.set(base, boxes[i]!.clone());
+  });
   const box = boxes.reduce((all, b) => all.union(b), new Box3());
+  // Table entries the catalog does not know (the neutral variants, all of skin) take the skin colour.
   const kinds = partIds.map((id) => {
     const part = catalog.getPart(id);
-    return part && 'kind' in part ? part.kind : 'bone';
+    return part && 'kind' in part ? part.kind : 'skin';
   });
   return { layer: { url, info, root, partIds, partBoxes, box }, meshes, kinds, data, texture, materials };
 }
 
-/** One body layer drawn as its merged mesh: two draw calls per chunk, with each part's look in a state texture. */
+/**
+ * One body layer drawn as its merged mesh: three draw calls per chunk (opaque, see-through pre-pass, see-through
+ * colour), with each part's look in a state texture.
+ */
 export function LayerModel(props: {
   url: string;
   info: ModelInfo;
   catalog: Catalog;
   visuals: Map<string, PartVisual>;
+  /** Whether neutral variant entries give way to the real anatomy (default false: the variants are drawn). */
+  showGenitals?: boolean;
   /** Called once the layer is in the scene; returns the cleanup for when it leaves. */
   onLoaded: (layer: LoadedLayer) => () => void;
 }): React.JSX.Element {
-  const { url, info, catalog, visuals, onLoaded } = props;
+  const { url, info, catalog, visuals, showGenitals = false, onLoaded } = props;
   const source = useModelScene(url);
   const built = useMemo(() => buildLayer(source, info, url, catalog), [source, info, url, catalog]);
   const store = useStore();
+  // Visuals and showGenitals only rewrite texels: the layer is not rebuilt.
   useLayoutEffect(() => {
-    if (writeLayerState(built.data, built.layer.partIds, built.kinds, visuals)) {
+    if (writeLayerState(built.data, built.layer.partIds, built.kinds, visuals, { showGenitals })) {
       built.texture.needsUpdate = true;
       store.getState().invalidate(); // a texture write does not trigger a frame on its own
     }
-  }, [built, visuals, store]);
+  }, [built, visuals, showGenitals, store]);
   useLayoutEffect(() => onLoaded(built.layer), [built, onLoaded]);
   // Picking trees, while idle after the layer is on screen (a tap before then builds its chunk's tree itself).
   useEffect(() => prebuildPicking(built.meshes), [built]);
@@ -166,6 +195,7 @@ export function LayerModel(props: {
     () => () => {
       built.texture.dispose();
       built.materials.opaque.dispose();
+      built.materials.seeThroughDepth.dispose();
       built.materials.seeThrough.dispose();
     },
     [built],

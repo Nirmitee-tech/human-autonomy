@@ -1,11 +1,12 @@
 import { act } from '@react-three/test-renderer';
-import { Box3, Group, Mesh, Raycaster, Vector3, type DataTexture, type Material, type Object3D } from 'three';
+import { Box3, Color, Group, Mesh, Raycaster, Vector3, type DataTexture, type Intersection, type Material, type Object3D } from 'three';
 import { describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/core/catalog';
-import type { ModelInfo } from '../src/core/types';
-import type { PartVisual } from '../src/core/visuals';
+import type { BodyPart, ModelInfo } from '../src/core/types';
+import { resolveVisuals, type PartVisual } from '../src/core/visuals';
 import type { LayerHit } from '../src/scene/layer-raycast';
+import { BASE_COLORS } from '../src/scene/layer-state';
 import { LayerModel, readLayer, type LoadedLayer } from '../src/scene/LayerModel';
 import { fakeLayerSource, stateOf } from './layer-fixture';
 import { meshes, mount } from './r3f';
@@ -57,19 +58,35 @@ function setup(partsPerChunk?: number) {
 }
 
 describe('LayerModel', () => {
-  test('a mount draws two meshes on one shared geometry: the opaque one picks, the see-through one draws after', async () => {
+  test('a mount draws three meshes on one geometry: the opaque one picks; the see-through pre-pass and colour pass follow', async () => {
     const { source, el } = setup();
     const r = await mount(el(visualsOf()));
-    const [opaque, seeThrough] = meshes(r);
-    expect(meshes(r)).toHaveLength(2);
-    expect(seeThrough!.geometry).toBe(opaque!.geometry);
+    const [opaque, depth, seeThrough] = meshes(r);
+    expect(meshes(r)).toHaveLength(3);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through-depth', 'skeleton:see-through']);
+    for (const m of [depth, seeThrough]) expect(m!.geometry).toBe(opaque!.geometry);
     expect(opaque!.geometry).toBe(readLayer(source).meshes[0]!.geometry); // shared with the loader's cache
     expect(opaque!.userData).toEqual({ sex: 'male', system: 'skeleton' });
-    expect(seeThrough!.renderOrder).toBe(1);
-    expect(opaque!.material).not.toBe(seeThrough!.material);
-    expect(stateOf(opaque!)).toBe(stateOf(seeThrough!));
+    // The skeleton is innermost: its pre-pass and colour pass draw first among the see-through passes.
+    expect([opaque!.renderOrder, depth!.renderOrder, seeThrough!.renderOrder]).toEqual([0, 1, 2]);
+    expect((depth!.material as Material).colorWrite).toBe(false);
+    expect(new Set([opaque!.material, depth!.material, seeThrough!.material]).size).toBe(3);
+    expect(stateOf(depth!)).toBe(stateOf(opaque!));
+    expect(stateOf(seeThrough!)).toBe(stateOf(opaque!));
     // Only the opaque mesh picks, and it reports one hit, carrying the part.
     expect(throughFemur(r).map((h) => [h.object, h.partId])).toEqual([[opaque, 'FMA24474']]);
+    await r.unmount();
+  });
+
+  test('a skin layer draws its see-through passes at render orders 11 and 12 (after the layers inside it)', async () => {
+    sources.set(URL_A, fakeLayerSource(PARTS, 'skin'));
+    const skin: ModelInfo = { ...INFO, system: 'skin', file: 'male/skin.glb' };
+    const r = await mount(<LayerModel url={URL_A} info={skin} catalog={catalog} visuals={visualsOf()} onLoaded={() => () => {}} />);
+    expect(meshes(r).map((m) => [m.name, m.renderOrder])).toEqual([
+      ['skin', 0],
+      ['skin:see-through-depth', 11],
+      ['skin:see-through', 12],
+    ]);
     await r.unmount();
   });
 
@@ -107,7 +124,7 @@ describe('LayerModel', () => {
       </group>
     );
     const r = await mount(both(visualsOf(), visualsOf()));
-    const [a, , b] = meshes(r);
+    const [a, , , b] = meshes(r);
     expect(a!.geometry).toBe(b!.geometry);
     const [stateA, stateB] = [stateOf(a!), stateOf(b!)];
     expect(stateA).not.toBe(stateB);
@@ -138,33 +155,47 @@ describe('LayerModel', () => {
     await r.unmount();
   });
 
-  test('unmounting disposes the texture and both materials', async () => {
+  test('unmounting disposes the texture and all three materials', async () => {
     const { el } = setup();
     const r = await mount(el(visualsOf()));
-    const [opaque, seeThrough] = meshes(r);
+    const [opaque, depth, seeThrough] = meshes(r);
     const disposed: string[] = [];
     stateOf(opaque!).addEventListener('dispose', () => void disposed.push('texture'));
     (opaque!.material as Material).addEventListener('dispose', () => void disposed.push('opaque'));
+    (depth!.material as Material).addEventListener('dispose', () => void disposed.push('see-through-depth'));
     (seeThrough!.material as Material).addEventListener('dispose', () => void disposed.push('see-through'));
     await act(async () => r.unmount());
-    expect(disposed.sort()).toEqual(['opaque', 'see-through', 'texture']);
+    expect(disposed.sort()).toEqual(['opaque', 'see-through', 'see-through-depth', 'texture']);
   });
 
-  test('a layer of several chunks: an opaque and a see-through mesh per chunk, one texture and one pair of materials', async () => {
+  test('a layer of several chunks: three meshes per chunk, one of them raycastable; one texture and one set of materials', async () => {
     const { el } = setup(1); // three chunks, one part each
     const r = await mount(el(visualsOf({ FMA7486: { opacity: 0.3 } })));
-    expect(meshes(r)).toHaveLength(6);
+    expect(meshes(r)).toHaveLength(9);
     const opaque = meshes(r).filter((m) => m.userData.system === 'skeleton');
     expect(opaque.map((m) => m.name)).toEqual(['skeleton_1', 'skeleton_2', 'skeleton_3']);
     for (const m of opaque) {
-      const seeThrough = m.children[0] as Mesh;
-      expect(seeThrough.name).toBe(`${m.name}:see-through`);
-      expect(seeThrough.geometry).toBe(m.geometry);
-      expect(seeThrough.renderOrder).toBe(1);
+      const [depth, seeThrough] = m.children as Mesh[];
+      expect(m.children).toHaveLength(2);
+      expect(depth!.name).toBe(`${m.name}:see-through-depth`);
+      expect(seeThrough!.name).toBe(`${m.name}:see-through`);
+      expect([m.renderOrder, depth!.renderOrder, seeThrough!.renderOrder]).toEqual([0, 1, 2]);
+      for (const pass of [depth!, seeThrough!]) {
+        expect(pass.geometry).toBe(m.geometry);
+        expect(stateOf(pass)).toBe(stateOf(opaque[0]!));
+      }
       expect(m.material).toBe(opaque[0]!.material);
-      expect(seeThrough.material).toBe((opaque[0]!.children[0] as Mesh).material);
+      expect(depth!.material).toBe((opaque[0]!.children[0] as Mesh).material);
+      expect(seeThrough!.material).toBe((opaque[0]!.children[1] as Mesh).material);
       expect(stateOf(m)).toBe(stateOf(opaque[0]!));
     }
+    // Every mesh's own raycast, straight through each cube: only the opaque chunk meshes report anything.
+    const reporting = meshes(r).filter((m) => {
+      const out: Intersection[] = [];
+      for (const { at } of PARTS) m.raycast(new Raycaster(new Vector3(at[0] + 0.013, at[1] + 0.007, 5), new Vector3(0, 0, -1)), out);
+      return out.length > 0;
+    });
+    expect(reporting).toEqual(opaque);
     expect(alpha(stateOf(opaque[0]!), 2)).toBe(77); // one texture: the chunk-3 part's texel
     // Each opaque chunk picks for its own parts.
     expect(throughFemur(r).map((h) => [h.object, h.partId])).toEqual([[opaque[0], 'FMA24474']]);
@@ -180,6 +211,17 @@ describe('LayerModel', () => {
     expect(three.meshes.map((m) => m.name)).toEqual(['skeleton_1', 'skeleton_2', 'skeleton_3']);
     expect(three.partIds).toEqual(PARTS.map((p) => p.id));
     expect(three.boxes).toHaveLength(3);
+  });
+
+  test('readLayer accepts a neutral variant entry of a part in the table, and rejects one of a part not in it', () => {
+    const at: [number, number, number] = [0, 1, 0];
+    expect(readLayer(fakeLayerSource([{ id: 'A', at }, { id: 'A~neutral', at }])).partIds).toEqual(['A', 'A~neutral']);
+    expect(() => readLayer(fakeLayerSource([{ id: 'A', at }, { id: 'B~neutral', at }]))).toThrow(
+      'not a layer model: B~neutral is a variant of B, which is not a part in the table',
+    );
+    expect(() => readLayer(fakeLayerSource([{ id: 'A', at }, { id: 'A~neutral', at }, { id: 'A~neutral~neutral', at }]))).toThrow(
+      'not a layer model: A~neutral~neutral is a variant of A~neutral, which is not a part in the table',
+    );
   });
 
   test('readLayer rejects a model without a part table', () => {
@@ -277,5 +319,107 @@ describe('LayerModel', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  describe('neutral variant entries', () => {
+    // Skin of pelvis (P) with its genital skin (S, sensitive) cut out, and the neutral patch over the hole (P~neutral).
+    const P = 'FMA22984';
+    const S = 'FMA322817';
+    const V = `${P}~neutral`;
+    const part = (id: string, more: Partial<BodyPart> = {}): BodyPart => ({
+      id,
+      name: id,
+      system: 'skin',
+      kind: 'skin',
+      side: 'midline',
+      region: 'Pelvis',
+      path: [],
+      models: {},
+      ...more,
+    });
+    const skinCatalog = createCatalog({ ...data, parts: [...data.parts, part(P), part(S, { sensitive: true })] });
+    const SKIN: ModelInfo = { ...INFO, system: 'skin', file: 'male/skin.glb' };
+    const visualsFor = (showGenitals: boolean, more: { partColors?: Record<string, string> } = {}) =>
+      resolveVisuals(skinCatalog, [P, S], { showGenitals, ...more }).visuals;
+    const texel = (t: DataTexture, index: number) => Array.from((t.image.data as Uint8Array).subarray(index * 4, index * 4 + 4));
+    /** What three's raycaster finds on a ray down -z at (x, 1). */
+    const along = (r: Awaited<ReturnType<typeof mount>>, x: number) =>
+      new Raycaster(new Vector3(x, 1.007, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
+
+    function setupSkin() {
+      // P at the left, S at the right, the patch in front of S (as it covers where S was cut out).
+      sources.set(
+        URL_A,
+        fakeLayerSource(
+          [
+            { id: P, at: [-0.2, 1, 0] },
+            { id: S, at: [0.2, 1, 0] },
+            { id: V, at: [0.2, 1, 0.1], size: 0.12 },
+          ],
+          'skin',
+        ),
+      );
+      const loaded: LoadedLayer[] = [];
+      // One callback for every render, as the scene's: a call after the first means the layer was rebuilt.
+      const onLoaded = (layer: LoadedLayer) => {
+        loaded.push(layer);
+        return () => {};
+      };
+      const el = (showGenitals: boolean, visuals = visualsFor(showGenitals)) => (
+        <LayerModel url={URL_A} info={SKIN} catalog={skinCatalog} visuals={visuals} showGenitals={showGenitals} onLoaded={onLoaded} />
+      );
+      return { loaded, el };
+    }
+
+    test('showGenitals false: the patch draws as its part (skin colour); the sensitive part is hidden; a tap reports the part', async () => {
+      const { el } = setupSkin();
+      const r = await mount(el(false));
+      const state = stateOf(meshes(r)[0]!);
+      const { r: red, g, b } = new Color(BASE_COLORS.skin);
+      const skin = [red, g, b].map((x) => Math.round(x * 255));
+      expect(texel(state, 2)).toEqual([...skin, 255]); // the catalog does not know the entry: skin colour
+      expect(texel(state, 2)).toEqual(texel(state, 0));
+      expect(texel(state, 1)[3]).toBe(0);
+      expect(along(r, 0.213).map((h) => [h.partId, Math.round(h.point.z * 100)])).toEqual([[P, 16]]); // on the patch
+      // A colour given to the part reaches the patch too.
+      await r.update(el(false, visualsFor(false, { partColors: { [P]: '#00ff00' } })));
+      expect(texel(state, 2)).toEqual([0, 255, 0, 255]);
+      await r.unmount();
+    });
+
+    test('toggling showGenitals rewrites the texels without rebuilding the layer (onLoaded once), and swaps patch for part', async () => {
+      const { loaded, el } = setupSkin();
+      const r = await mount(el(false));
+      const [opaque] = meshes(r);
+      const state = stateOf(opaque!);
+      const version = state.version;
+      await r.update(el(true));
+      expect(loaded).toHaveLength(1);
+      expect(meshes(r)[0]).toBe(opaque);
+      expect(stateOf(meshes(r)[0]!)).toBe(state);
+      expect(state.version).toBe(version + 1);
+      expect(texel(state, 2)[3]).toBe(0); // the patch is hidden...
+      expect(texel(state, 1)[3]).toBe(255); // ...and the genital skin drawn
+      expect(along(r, 0.213).map((h) => [h.partId, Math.round(h.point.z * 100)])).toEqual([[S, 5]]);
+      // Only showGenitals changes (the same visuals): the texels still follow it.
+      const same = visualsFor(false);
+      await r.update(el(false, same));
+      await r.update(el(true, same));
+      expect(texel(state, 2)[3]).toBe(0);
+      await r.update(el(false, same));
+      expect(texel(state, 2)[3]).toBe(255);
+      expect(loaded).toHaveLength(1);
+      await r.unmount();
+    });
+
+    test('the part box in onLoaded holds its patch too, so focusing the part frames both', async () => {
+      const { loaded, el } = setupSkin();
+      const r = await mount(el(false));
+      const layer = loaded[0]!;
+      expect(layer.partIds).toEqual([P, S, V]);
+      expect([...layer.partBoxes.keys()]).toEqual([P, S]);
+      expect(layer.partBoxes.get(P)).toEqual(new Box3(new Vector3(-0.25, 0.94, -0.05), new Vector3(0.26, 1.06, 0.16)));
+      await r.unmount();
+    });
   });
 });

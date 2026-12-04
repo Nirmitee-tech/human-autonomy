@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog, getPart } from '../src/core/catalog';
-import type { SystemId, View } from '../src/core/types';
+import type { BodyPart, SystemId, View } from '../src/core/types';
 import { HumanBodyError } from '../src/core/validate';
 import type { HumanBodyHandle } from '../src/props';
 import { DEFAULT_ASSET_BASE } from '../src/scene/assets';
@@ -81,7 +81,7 @@ const boxOf = (...ids: string[]) => ids.reduce((box, id) => box.union(TABLE.boxe
 const centreOf = (...ids: string[]) => boxOf(...ids).getCenter(new Vector3());
 
 const settle = (url: string, model: unknown = layerOf()) => act(async () => loader.pending.get(url)!.resolve(model));
-/** A mounted layer's opaque mesh: the one that picks for the layer (the see-through mesh never does). */
+/** A mounted layer's opaque mesh: the one that picks for the layer (its see-through pass meshes never do). */
 const layerMesh = (r: ReactThreeTest.Renderer, layer = 'skeleton') => mesh(r, layer);
 /** A layer intersection as the layer raycast reports it: on the opaque mesh, naming the part. */
 const hit = (r: ReactThreeTest.Renderer, id: string, distance = 2, layer = 'skeleton') => ({
@@ -211,7 +211,7 @@ describe('Scene picking', () => {
     await r.update(el(['muscles']));
     expect(meshes(r)).toEqual([]);
     await settle(MUSCLES, layerOf(['FMA24475'], 'muscles'));
-    expect(meshes(r).map((m) => m.name)).toEqual(['muscles', 'muscles:see-through']);
+    expect(meshes(r).map((m) => m.name)).toEqual(['muscles', 'muscles:see-through-depth', 'muscles:see-through']);
   });
 
   test('Scene: a hidden part in one chunk in front of a solid part in another chunk: the solid part is reported', async () => {
@@ -301,7 +301,7 @@ describe('Scene state', () => {
     const onPartPress = vi.fn();
     const r = await mount(<Scene sex="male" isolateIds={['FMA_stale']} onError={onError} onPartPress={onPartPress} />);
     await settle(MALE);
-    expect(meshes(r)).toHaveLength(2);
+    expect(meshes(r)).toHaveLength(3);
     expect(meshes(r).filter((m) => !m.visible).map((m) => m.name)).toEqual([]);
     expect(Object.keys(PLACES).map((id) => texel(r, id)[3])).toEqual([255, 255, 255, 255, 255]); // every part drawn, opaque
     expect(onError).toHaveBeenCalledTimes(1);
@@ -336,7 +336,7 @@ describe('Scene state', () => {
     expect(meshes(r)).toHaveLength(0);
     await settle(MUSCLES, layerOf(['FMA24475'], 'muscles'));
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(meshes(r).map((m) => m.name)).toEqual(['muscles', 'muscles:see-through']);
+    expect(meshes(r).map((m) => m.name)).toEqual(['muscles', 'muscles:see-through-depth', 'muscles:see-through']);
     await tap(r, [hit(r, 'FMA24475', 2, 'muscles')]);
   });
 
@@ -352,7 +352,7 @@ describe('Scene state', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
     await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />); // the skeleton leaves while muscles load
     await r.update(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />); // shown again, unchanged
-    expect(meshes(r)).toHaveLength(2);
+    expect(meshes(r)).toHaveLength(3);
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
@@ -360,8 +360,8 @@ describe('Scene state', () => {
     const a = await mount(<Scene sex="male" selectedIds={['FMA24474']} />);
     await settle(MALE);
     const b = await mount(<Scene sex="male" />);
-    expect(meshes(a)).toHaveLength(2);
-    expect(meshes(b)).toHaveLength(2);
+    expect(meshes(a)).toHaveLength(3);
+    expect(meshes(b)).toHaveLength(3);
     expect(layerMesh(a)).not.toBe(layerMesh(b));
     expect(layerMesh(a).material).not.toBe(layerMesh(b).material);
     expect(stateOf(layerMesh(a))).not.toBe(stateOf(layerMesh(b)));
@@ -405,7 +405,7 @@ describe('Scene state', () => {
     expect(onError.mock.calls[0]![0].message).toMatch(/no humanBody part table/);
     expect(loader.released).toEqual([MUSCLES]);
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through-depth', 'skeleton:see-through']);
     await tap(r, [hit(r, 'FMA24474')]);
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
   });
@@ -445,7 +445,7 @@ describe('Scene state', () => {
       </StrictMode>,
     );
     await settle(MALE);
-    expect(meshes(r)).toHaveLength(2);
+    expect(meshes(r)).toHaveLength(3);
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
     await r.unmount();
@@ -469,14 +469,21 @@ describe('Scene several layers', () => {
     const skeleton = meshes(r);
     await r.update(el(['skeleton', 'muscles']));
     expect(loader.requests).toEqual([MALE, MUSCLES]); // muscles still downloading
-    expect(meshes(r)).toHaveLength(2);
+    expect(meshes(r)).toHaveLength(3);
     meshes(r).forEach((m, i) => expect(m).toBe(skeleton[i]));
     expect(skeleton.every(drawn)).toBe(true);
     await tap(r, [hit(r, 'FMA24474')]);
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
 
     await settle(MUSCLES, musclesLayer());
-    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through', 'muscles', 'muscles:see-through']);
+    expect(meshes(r).map((m) => m.name)).toEqual([
+      'skeleton',
+      'skeleton:see-through-depth',
+      'skeleton:see-through',
+      'muscles',
+      'muscles:see-through-depth',
+      'muscles:see-through',
+    ]);
     expect(meshes(r).every(drawn)).toBe(true);
   });
 
@@ -487,7 +494,7 @@ describe('Scene several layers', () => {
     const el = () => <Scene catalog={catalog} sex="male" systems={['skeleton', 'muscles']} onReady={onReady} />;
     const r = await mount(el());
     await settle(MALE);
-    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']); // in the scene...
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through-depth', 'skeleton:see-through']); // in the scene...
     expect(meshes(r).some(drawn)).toBe(false); // ...but not drawn until the body is framed
     await r.advanceFrames(1, 0.02);
     expect(onReady).not.toHaveBeenCalled();
@@ -495,7 +502,7 @@ describe('Scene several layers', () => {
 
     await settle(MUSCLES, musclesLayer());
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(meshes(r)).toHaveLength(4);
+    expect(meshes(r)).toHaveLength(6);
     expect(meshes(r).every(drawn)).toBe(true);
     await r.advanceFrames(1, 0.02);
     const muscles = readLayer(musclesLayer());
@@ -556,7 +563,7 @@ describe('Scene several layers', () => {
     expect(onReady).not.toHaveBeenCalled(); // the skeleton is still loading
     await settle(MALE);
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through-depth', 'skeleton:see-through']);
   });
 
   test('the camera is not re-framed when muscles resolves', async () => {
@@ -866,5 +873,93 @@ describe('Scene systemOpacity', () => {
     ]);
     await r.update(el({ skin: 2 }));
     expect(ours()).toHaveLength(3);
+  });
+});
+
+describe('Scene showGenitals and the neutral patch', () => {
+  const SKIN = `${DEFAULT_ASSET_BASE}/male/skin.glb`;
+  // Skin of pelvis (P) with the genital skin (S, sensitive) cut out of it, and the neutral patch over the hole (V).
+  const P = 'FMA22984';
+  const S = 'FMA322817';
+  const V = `${P}~neutral`;
+  const skinPart = (id: string, more: Partial<BodyPart> = {}): BodyPart => ({
+    id,
+    name: id,
+    system: 'skin',
+    kind: 'skin',
+    side: 'midline',
+    region: 'Pelvis',
+    path: [],
+    models: {},
+    ...more,
+  });
+  const catalog = createCatalog({
+    ...data,
+    parts: [...data.parts, skinPart(P), skinPart(S, { sensitive: true })],
+    models: [...data.models, { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }],
+  });
+  const skinLayer = () =>
+    fakeLayerSource(
+      [
+        { id: P, at: [-0.2, 1, 0] },
+        { id: S, at: [0.2, 1, 0] },
+        { id: V, at: [0.2, 1, 0.1], size: 0.12 },
+      ],
+      'skin',
+    );
+  /** Table entry `index`'s RGBA bytes in the skin layer's state texture. */
+  const skinTexel = (r: ReactThreeTest.Renderer, index: number) =>
+    Array.from((stateOf(layerMesh(r, 'skin')).image.data as Uint8Array).subarray(index * 4, index * 4 + 4));
+
+  test('off: the patch draws as skin of pelvis, the genital skin is hidden; on: the reverse, in one frame, without a rebuild', async () => {
+    const el = (showGenitals?: boolean) => <Scene catalog={catalog} sex="male" systems={['skin']} showGenitals={showGenitals} />;
+    const r = await mount(el());
+    await settle(SKIN, skinLayer());
+    expect(skinTexel(r, 2)).toEqual(skinTexel(r, 0));
+    expect(skinTexel(r, 0)[3]).toBe(255);
+    expect(skinTexel(r, 1)[3]).toBe(0);
+    const before = meshes(r);
+    expect(before).toHaveLength(3);
+    const invalidate = vi.fn();
+    threeStore().setState({ invalidate });
+    await r.update(el(true));
+    expect(skinTexel(r, 2)[3]).toBe(0);
+    expect(skinTexel(r, 1)[3]).toBe(255);
+    expect(skinTexel(r, 0)[3]).toBe(255);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    meshes(r).forEach((m, i) => expect(m).toBe(before[i])); // the same layer: only its texels changed
+    await r.update(el(false));
+    expect(skinTexel(r, 2)).toEqual(skinTexel(r, 0));
+    expect(skinTexel(r, 1)[3]).toBe(0);
+  });
+
+  test('a tap on the patch reports skin of pelvis; with showGenitals the same tap reports the genital skin', async () => {
+    const onPartPress = vi.fn();
+    const el = (showGenitals: boolean) => (
+      <Scene catalog={catalog} sex="male" systems={['skin']} showGenitals={showGenitals} onPartPress={onPartPress} />
+    );
+    const r = await mount(el(false));
+    await settle(SKIN, skinLayer());
+    const tapThroughPatch = () => {
+      const intersections = new Raycaster(new Vector3(0.213, 1.007, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true);
+      return r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0, 0), intersections });
+    };
+    await tapThroughPatch();
+    await r.update(el(true));
+    await tapThroughPatch();
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual([P, S]);
+  });
+
+  test('focus on skin of pelvis frames its patch too', async () => {
+    const ref = createRef<HumanBodyHandle>();
+    const r = await mount(<Scene ref={ref} catalog={catalog} sex="male" systems={['skin']} />);
+    await settle(SKIN, skinLayer());
+    await act(async () => ref.current!.focus(P));
+    await r.advanceFrames(40, 0.02);
+    const table = readLayer(skinLayer());
+    const both = table.boxes[0]!.clone().union(table.boxes[2]!);
+    const centre = onScreen(both.getCenter(new Vector3()));
+    expect(Math.abs(centre.x)).toBeLessThan(1e-3);
+    expect(Math.abs(centre.y)).toBeLessThan(1e-3);
   });
 });

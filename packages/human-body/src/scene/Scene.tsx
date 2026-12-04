@@ -265,7 +265,7 @@ export function Scene(props: SceneProps) {
         {sources.map(({ info, url }) => (
           <Suspense key={url} fallback={null}>
             <LoadBoundary onFail={(error) => fail(info, url, error)}>
-              <LayerModel url={url} info={info} catalog={catalog} visuals={visuals} onLoaded={register} />
+              <LayerModel url={url} info={info} catalog={catalog} visuals={visuals} showGenitals={showGenitals} onLoaded={register} />
             </LoadBoundary>
             <LayerSettled url={url} onSettled={layerSettled} />
           </Suspense>

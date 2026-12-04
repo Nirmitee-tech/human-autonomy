@@ -2,9 +2,9 @@
 // the tap rule picks among every part along the ray. A bounding-volume tree (three-mesh-bvh) keeps this fast.
 import type { BufferGeometry, Intersection, Mesh, Raycaster } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { stateAt } from './layer-state';
+import { baseIdOf, stateAt } from './layer-state';
 
-/** A layer mesh intersection, naming the part that was hit. */
+/** A layer mesh intersection, naming the part that was hit (for a neutral variant entry, its part). */
 export type LayerHit = Intersection & { partId: string };
 
 /**
@@ -65,7 +65,7 @@ export function partIndexOfFace(geometry: BufferGeometry, faceIndex: number): nu
  * The raycast of one of a layer's opaque chunk meshes. Among all its hits along the ray, hidden parts are skipped
  * and the nearest solid part wins, else the nearest see-through part (`state` is the layer's state texture data).
  * Pushes at most one intersection, carrying `partId`: R3F keeps only one intersection per object. The scene picks
- * among the chunks' hits by the same rule.
+ * among the chunks' hits by the same rule. A hit on a neutral variant entry (`X~neutral`) reports its part, `X`.
  *
  * The chunk's picking tree is built here if `prebuildPicking` has not reached it yet.
  */
@@ -93,5 +93,5 @@ export function layerRaycast(
     } else if (!solid || hit.distance < solid.hit.distance) solid = { hit, part };
   }
   const best = solid ?? seeThrough;
-  if (best) intersects.push(Object.assign(best.hit, { partId: partIds[best.part]! }) satisfies LayerHit);
+  if (best) intersects.push(Object.assign(best.hit, { partId: baseIdOf(partIds[best.part]!) }) satisfies LayerHit);
 }

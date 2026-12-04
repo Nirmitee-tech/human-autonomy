@@ -14,10 +14,22 @@ export interface LayerExtras {
   formatVersion: 1;
   /** The layer's system id, e.g. 'skeleton'. */
   layer: string;
-  /** FMA IDs; a vertex's `_part` value indexes this list. */
+  /** FMA IDs, or neutral variant entries (`<FMA ID>~neutral`); a vertex's `_part` value indexes this list. */
   parts: string[];
   /** Per part, world-space bounds in metres: [minX, minY, minZ, maxX, maxY, maxZ]. */
   boxes: [number, number, number, number, number, number][];
+}
+
+/**
+ * A table entry `<partId>~neutral` is a neutral variant of part `partId` (spec §9.5a): the smoothed patch drawn over
+ * where the hidden sensitive parts would be. It is drawn as its part, and only while `showGenitals` is off; taps on
+ * it report the part. Redeclared from tools/pipeline/src/layer-rules.ts: the package must not import the pipeline.
+ */
+export const NEUTRAL_SUFFIX = '~neutral';
+
+/** The part a table entry draws: `X` for a neutral variant entry `X~neutral`, else the entry itself. */
+export function baseIdOf(tableId: string): string {
+  return tableId.endsWith(NEUTRAL_SUFFIX) ? tableId.slice(0, -NEUTRAL_SUFFIX.length) : tableId;
 }
 
 /** The state texture is this many texels wide; part `i` is at column `i % 256`, row `floor(i / 256)`. */
@@ -55,17 +67,19 @@ const color = new Color();
 const tint = new Color();
 
 /**
- * Writes each part's texel into `out` (RGBA8, `stateTextureSize` texels, row-major, so part `i` starts at
+ * Writes each table entry's texel into `out` (RGBA8, `stateTextureSize` texels, row-major, so entry `i` starts at
  * byte `4i`). RGB is the final colour in three's linear working space × 255: the kind's base colour, or the
  * part colour if set, then tinted halfway towards the selection or highlight tint. A is 0 when hidden, else
  * the opacity × 255 (at least 1, so a drawn part is never mistaken for a hidden one). A part missing from
- * `visuals` shows as default. Returns true if any byte changed.
+ * `visuals` shows as default. A neutral variant entry `X~neutral` takes the visual of `X`, and is hidden whenever
+ * `opts.showGenitals` is true. Returns true if any byte changed.
  */
 export function writeLayerState(
   out: Uint8Array,
-  partIds: readonly string[],
+  tableIds: readonly string[],
   kinds: readonly BodyPart['kind'][],
   visuals: Map<string, PartVisual>,
+  opts: { showGenitals: boolean },
 ): boolean {
   let changed = false;
   const put = (at: number, value: number) => {
@@ -73,8 +87,11 @@ export function writeLayerState(
     out[at] = value;
     changed = true;
   };
-  for (let i = 0; i < partIds.length; i++) {
-    const v = visuals.get(partIds[i]!) ?? DEFAULT_VISUAL;
+  for (let i = 0; i < tableIds.length; i++) {
+    const id = tableIds[i]!;
+    const base = baseIdOf(id);
+    const v = visuals.get(base) ?? DEFAULT_VISUAL;
+    const visible = v.visible && !(base !== id && opts.showGenitals);
     color.set(BASE_COLORS[kinds[i] ?? 'bone'] ?? BASE_COLORS.bone);
     if (v.color !== null) color.set(v.color); // an unknown colour string keeps the base (three warns)
     if (v.emphasis !== 'none') color.lerp(tint.set(v.emphasis === 'selected' ? SELECTED_TINT : HIGHLIGHT_TINT), TINT_AMOUNT);
@@ -82,7 +99,7 @@ export function writeLayerState(
     put(o, byte(color.r));
     put(o + 1, byte(color.g));
     put(o + 2, byte(color.b));
-    put(o + 3, v.visible ? Math.max(1, byte(v.opacity)) : 0);
+    put(o + 3, visible ? Math.max(1, byte(v.opacity)) : 0);
   }
   return changed;
 }
