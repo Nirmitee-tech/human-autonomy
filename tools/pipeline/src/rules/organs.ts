@@ -102,7 +102,7 @@ const TABLE: Placement[] = [
     ],
     labels: exactly('Right hepatic duct', 'Left hepatic duct'),
   },
-  { group: SMALL_INTESTINE, classes: ['FMA323907'], labels: exactly('Ileocecal junction') }, // Zone of small intestine
+  { group: SMALL_INTESTINE, classes: ['FMA323907'], labels: exactly('Ileocecal junction', 'Duodenum') }, // Zone of small intestine (ruling C8: the duodenum is its first part)
   {
     group: LARGE_INTESTINE,
     classes: [
@@ -118,7 +118,7 @@ const TABLE: Placement[] = [
       'FMA59762', // Gingiva
     ],
     labels: exactly(
-      'Tongue', 'Lip', 'Esophagus', 'Stomach', 'Duodenum', 'Gallbladder', 'Common hepatic duct', 'Cystic duct', 'Pancreas',
+      'Tongue', 'Lip', 'Esophagus', 'Stomach', 'Gallbladder', 'Common hepatic duct', 'Cystic duct', 'Pancreas',
       'Pancreatic duct', 'Pancreatic duct tree', 'Parenchyma of pancreas',
     ),
   },
@@ -203,6 +203,14 @@ const EXCLUSIONS: ExclusionRule[] = [
   { reason: 'facial hair: the skin layer ships hair of head and pubic hair only', labels: exactly('Eyebrow') },
 ];
 
+/**
+ * Meshes whose BodyParts3D concept is unsided though the mesh is one-sided (ruling C11): the stria terminalis FJ1825
+ * has 93% of its vertices right of the midline (centroid x -12.2 mm; BodyParts3D's right is -x), as its partner FJ1778,
+ * the Left stria terminalis (FMA72940), lies wholly left. It is filed under FMA72939 Right stria terminalis. This is
+ * not an overrides row because move_mesh only moves a mesh to a part the rules already propose, and no mesh has FMA72939.
+ */
+const MESH_CONCEPT: Readonly<Record<string, string>> = { FJ1825: 'FMA72939' };
+
 /** Body regions a group stands for; the other groups' parts take the region where they sit. */
 const REGION_OF_GROUP: Record<string, BodyRegion> = {
   [HEART]: 'Thorax',
@@ -242,23 +250,26 @@ export const organsRules: LayerRules = {
     const parts = new Map<string, { part: LayerPartRow; row: Placement }>();
     const excluded: Exclusion[] = [];
     for (const m of meshes) {
-      const label = fma[m.conceptId]?.label;
+      // A mesh may be filed under a concept of its own (MESH_CONCEPT): the part is then that concept's.
+      const conceptId = MESH_CONCEPT[m.fileId] ?? m.conceptId;
+      const label = fma[conceptId]?.label;
       if (label === undefined) continue;
-      const exclusion = EXCLUSIONS.find((e) => matches(m.conceptId, label, e) && !(e.except ?? []).some((re) => re.test(label)));
+      const exclusion = EXCLUSIONS.find((e) => matches(conceptId, label, e) && !(e.except ?? []).some((re) => re.test(label)));
       if (exclusion) {
         excluded.push({ meshId: m.fileId, reason: `${label}: ${exclusion.reason}` });
         continue;
       }
-      const row = TABLE.find((r) => matches(m.conceptId, label, r));
+      const row = TABLE.find((r) => matches(conceptId, label, r));
       if (!row) continue;
-      const known = parts.get(m.conceptId);
+      const known = parts.get(conceptId);
       if (known) {
         known.part.maleMeshIds.push(m.fileId);
         continue;
       }
-      parts.set(m.conceptId, {
+      parts.set(conceptId, {
         part: {
-          id: m.conceptId, name: label, kind: 'organ', side: sideFromName(label), sensitive: SENSITIVE.has(m.conceptId),
+          // Ruling C10: a heart part's "right" and "left" name chambers, not body sides.
+          id: conceptId, name: label, kind: 'organ', side: row.group === HEART ? 'midline' : sideFromName(label), sensitive: SENSITIVE.has(m.conceptId),
           maleMeshIds: [m.fileId], region: '', groupId: '',
         },
         row,

@@ -30,7 +30,9 @@ export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string, layer: LayerId = 'skeleton') => join(PACKAGE_DIR, 'assets', 'male', `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
-export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles'];
+export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs'];
+/** Every built layer's box lies within the skin's box grown by this much (metres) on each side (spec §9.4). */
+export const BOUNDS_MARGIN_M = 0.01;
 /** The build fails when a layer's GLB is larger. */
 export const GLB_BUDGET_BYTES: Record<LayerId, number> = {
   skeleton: 5_000_000,
@@ -84,8 +86,8 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   // even 0.02 / 0.2 leaves 10.4 MB (budget 8 MB). Welded within the 60° crease angle, 0.15 / 0.003 gives 7.6 MB in
   // 5 chunks (0.0025 is 8.07 MB). Specks go first, so the boxes focus frames hold only the muscles.
   muscles: { ratio: 0.15, error: 0.003, lockBorder: false, weld: true, specks: MUSCLE_SPECKS },
-  // Not built yet: each layer's own task tunes its ratio and error to its budget.
   organs: { ratio: 0.15, error: 0.002, lockBorder: false },
+  // Not built yet: each layer's own task tunes its ratio and error to its budget.
   arteries: { ratio: 0.15, error: 0.002, lockBorder: false },
   veins: { ratio: 0.15, error: 0.002, lockBorder: false },
 };
@@ -502,6 +504,20 @@ export function duplicateIdError(idsByLayer: Partial<Record<LayerId, string[]>>)
   return undefined;
 }
 
+/** A message naming the layer and the first axis on which its box leaves the skin layer's box grown by BOUNDS_MARGIN_M, else undefined. */
+export function boundsGateError(layer: LayerId, box: GlbBounds, skin: GlbBounds, margin = BOUNDS_MARGIN_M): string | undefined {
+  const AXES = ['x', 'y', 'z'];
+  // The GLBs quantise positions to 16 bits: a box is exact to a few tenths of a millimetre.
+  const slack = 5e-4;
+  for (let a = 0; a < 3; a++) {
+    const lo = skin.min[a]! - margin;
+    const hi = skin.max[a]! + margin;
+    if (box.min[a]! < lo - slack) return `${layer} lies outside the skin's box on ${AXES[a]}: min ${box.min[a]!.toFixed(4)} m, below the skin's ${skin.min[a]!.toFixed(4)} m less ${margin} m`;
+    if (box.max[a]! > hi + slack) return `${layer} lies outside the skin's box on ${AXES[a]}: max ${box.max[a]!.toFixed(4)} m, above the skin's ${skin.max[a]!.toFixed(4)} m plus ${margin} m`;
+  }
+  return undefined;
+}
+
 export interface PreparedBuild {
   report: BuildReport;
   /** Everything `build` writes, in order: the GLBs, the catalog modules, then the report. */
@@ -577,6 +593,13 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
         ? skeletonInput(curation, skeletonParts, check.warnings.length)
         : await generatedInput(layer, generation.layers[layer], rules[layer], objDir, ctx);
     built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
+  }
+
+  // The skin layer's box (the body mesh and the hair of head) is the reference: from this build, else from the last report.
+  const skinBox = built.has('skin') ? (await inspectLayerGlb(built.get('skin')!.glb)).bounds : previous?.layers.skin?.bounds;
+  for (const [layer, b] of skinBox ? built : []) {
+    const outside = layer === 'skin' ? undefined : boundsGateError(layer, (await inspectLayerGlb(b.glb)).bounds, skinBox!);
+    if (outside) throw new Error(outside);
   }
 
   const catalogBudget = args.catalogBudgetOverride ?? CATALOG_GZIP_BUDGET_BYTES;

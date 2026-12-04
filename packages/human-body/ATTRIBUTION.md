@@ -14,9 +14,9 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 
 ## BodyParts3D: the 3D model
 
-- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb` and `assets/male/muscles.glb`, and
-  the part names and part-to-mesh mapping in the catalog (`src/data/skeleton.ts`, `src/data/skin.ts` and
-  `src/data/muscles.ts`, built to `lib/module/data/`).
+- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb`, `assets/male/muscles.glb` and `assets/male/organs.glb`, and
+  the part names and part-to-mesh mapping in the catalog (`src/data/skeleton.ts`, `src/data/skin.ts`,
+  `src/data/muscles.ts` and `src/data/organs.ts`, built to `lib/module/data/`).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -35,14 +35,14 @@ BodyParts3D, changed as follows:
 2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0). The
    placement is taken from the skeleton together with the whole-body skin mesh (FJ2810), whose soles are lowest.
 3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
-   size for the skeleton, 0.1% for the skin and 0.3% for the muscles. The skin's parts kept their borders, so
+   size for the skeleton, 0.1% for the skin, 0.3% for the muscles and 0.2% for the organs. The skin's parts kept their borders, so
    they still meet edge to edge. Before that, each muscle mesh was welded: BodyParts3D gives a vertex one copy
    per normal along creases, and copies whose normals lie within 60° of each other were merged into one vertex
    with their mean normal, so the muscles are shaded smooth across gentle creases; sharper folds stay sharp.
 4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
    (`KHR_mesh_quantization`).
 5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
-   parts of a layer (the skeleton, the skin, the muscles) were then merged into one mesh per layer, stored in
+   parts of a layer (the skeleton, the skin, the muscles, the organs) were then merged into one mesh per layer, stored in
    chunks of at most 65,535 vertices, each vertex tagged with its part's index.
 6. **Curated grouping.** Meshes were selected and arranged into a curated skeleton hierarchy (skull, vertebral
    column, limbs, hands, feet and so on), keyed by FMA IDs, with a side, region and kind for every part.
@@ -74,6 +74,22 @@ BodyParts3D, changed as follows:
     - Part FMA258850 ships with no description. It would otherwise take NCIt's definition of tendon, through
       Uberon's *tendon*: "A band of fibrous connective tissue that joins bone to muscle." This tendon joins the
       digastric's two bellies, not bone to muscle.
+13. **Organs selected and grouped.** The organ layer's meshes were chosen by their FMA classes and names and grouped
+    by body system (heart, brain, respiratory system with each lung's segmental bronchial trees, alimentary system
+    with the liver, small intestine and large intestine, urinary, genital, visual and endocrine systems, thymus),
+    keyed by FMA IDs; the spleen and the external ear are parts directly under the root. Ninety-four meshes were
+    left out: 17 anatomical spaces and cavities, 36 nerves and ganglia, 40 ligaments, membranes and fasciae, and the
+    eyebrow. One part per FMA concept holds its meshes; the heart's parts all have side `midline`, since "right
+    ventricle" names a chamber, not a side of the body.
+    - Rulings: the urethra and both epididymides are marked `sensitive` (the urethra's mesh runs into the penis; the
+      epididymides lie in the scrotum with the testes); the external ear ships as an organ because the skin
+      mesh has no auricle; the eyebrow is left out because the skin layer ships hair of head and pubic hair only.
+    - The duodenum is grouped under the small intestine.
+    - Mesh FJ1825 (labelled Stria terminalis, with no side) lies on the right of the midline and is the Right stria
+      terminalis (FMA72939); FJ1735 and FJ1736 (brachia of the superior colliculi) were labelled with the wrong side
+      and were moved to the other side's part.
+    - Uberon text that reached an organ part through is-a hops and named a broader structure was dropped: "organ
+      part", "organ subunit", "respiratory tube" and "anatomical structure".
 
 The Database Center for Life Science does not endorse this package or any use of it.
 

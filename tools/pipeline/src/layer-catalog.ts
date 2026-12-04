@@ -51,8 +51,9 @@ export function assembleSystemCatalog(
   const parts = rows.map((p): BodyPart => {
     const { description, synonyms } = textOf(p.id);
     const path = lineage(p.groupId);
-    // The nearest group (deepest on the path) with a palette entry gives the part's own colour.
-    let defaultColor: string | undefined;
+    // The part's own id first (a part directly under the root, such as the Spleen, is a palette key), then the nearest
+    // group (deepest on the path) with a palette entry (ruling C7).
+    let defaultColor: string | undefined = palette[p.id];
     for (let i = path.length - 1; i >= 0 && defaultColor === undefined; i--) defaultColor = palette[path[i]!];
     return {
       id: p.id,

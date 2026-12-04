@@ -3,5 +3,6 @@ import type { CatalogData } from '../core/types';
 import skeleton from './skeleton';
 import skin from './skin';
 import muscles from './muscles';
+import organs from './organs';
 
-export const layers: CatalogData[] = [skeleton, skin, muscles];
+export const layers: CatalogData[] = [skeleton, skin, muscles, organs];

@@ -133,7 +133,7 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
   // build() checks the same before reading anything.
   await expect(build({ outSuffix: '', ratio: 0.1 })).rejects.toThrow(/^--ratio needs --layer/);
   await expect(build({ outSuffix: '', error: 0.1 })).rejects.toThrow(/^--error needs --layer/);
-  await expect(build({ outSuffix: '', layer: 'organs' })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, got "organs"$/);
+  await expect(build({ outSuffix: '', layer: 'arteries' })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, organs, got "arteries"$/);
 });
 
 test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002, the skin locks its borders, only the muscles are welded and despeckled', () => {
@@ -417,7 +417,7 @@ test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
     skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000,
   });
   expect(CATALOG_GZIP_BUDGET_BYTES).toBe(350_000);
-  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles']);
+  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles', 'organs']);
 });
 
 test('formatDataIndex writes a typed module that imports each layer', () => {
@@ -496,9 +496,10 @@ test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one
   expect(parseBuildArgs([])).not.toHaveProperty('layer');
   expect(parseBuildArgs(['--layer', 'skin'])).toMatchObject({ layer: 'skin' });
   expect(parseBuildArgs(['--layer', 'muscles'])).toMatchObject({ layer: 'muscles' });
-  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, got "liver"/);
-  expect(() => parseBuildArgs(['--layer', 'organs'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
-  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, got ""/);
+  expect(parseBuildArgs(['--layer', 'organs'])).toMatchObject({ layer: 'organs' });
+  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, got "liver"/);
+  expect(() => parseBuildArgs(['--layer', 'arteries'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
+  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, got ""/);
   expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
 });
 
@@ -839,3 +840,12 @@ test.skipIf(!hasCache)('skin seams: after simplification the pieces of FJ2810, a
   expect(rim.length).toBeGreaterThan(50);
   expect(rim.filter((e) => !regionEdges.some((r) => r.get(e) === 1)).map(where)).toEqual([]);
 }, 300_000);
+
+test('boundsGateError: names the layer and the axis when a layer leaves the skin box grown by 0.01 m', async () => {
+  const { boundsGateError } = await import('../src/build.js');
+  const skin = { min: [-0.5, 0, -0.1], max: [0.5, 1.7, 0.1] } as const;
+  const inside = { min: [-0.505, 0.005, -0.105], max: [0.505, 1.705, 0.105] } as const;
+  expect(boundsGateError('organs', inside as never, skin as never)).toBeUndefined();
+  expect(boundsGateError('organs', { ...inside, max: [0.505, 1.72, 0.105] } as never, skin as never)).toMatch(/^organs lies outside the skin's box on y: max 1\.7200/);
+  expect(boundsGateError('veins', { ...inside, min: [-0.52, 0, -0.1] } as never, skin as never)).toMatch(/^veins lies outside the skin's box on x: min -0\.5200/);
+});

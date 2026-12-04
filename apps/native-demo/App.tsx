@@ -1,5 +1,5 @@
 // Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
-// the layer GLBs (skeleton, skin and muscles) bundled as app assets, and a readout of drawn frames' times for device checks.
+// the layer GLBs (skeleton, skin, muscles and organs) bundled as app assets, and a readout of drawn frames' times for device checks.
 import {
   HumanBody,
   SYSTEM_IDS,
@@ -38,6 +38,7 @@ const BUNDLED_MODELS = {
   'male/skeleton': require('@nirmitee/human-body/assets/male/skeleton.glb'),
   'male/skin': require('@nirmitee/human-body/assets/male/skin.glb'),
   'male/muscles': require('@nirmitee/human-body/assets/male/muscles.glb'),
+  'male/organs': require('@nirmitee/human-body/assets/male/organs.glb'),
 } satisfies Partial<Record<keyof ModelUrls, number>>;
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;

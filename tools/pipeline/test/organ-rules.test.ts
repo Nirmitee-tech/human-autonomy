@@ -64,7 +64,8 @@ test('the registry holds the organ rules', () => {
 type Case = [name: string, side: LayerPartRow['side'], sensitive?: boolean];
 const PLACEMENTS: [row: string, group: string, cases: Case[]][] = [
   ['Heart', 'FMA7088', [
-    ['Wall of left atrium', 'left'], ['Anterior papillary muscle of right ventricle', 'right'],
+    // Ruling C10: chambers, not body sides, so every heart part is midline.
+    ['Wall of left atrium', 'midline'], ['Anterior papillary muscle of right ventricle', 'midline'],
     ['Anterior leaflet of mitral valve', 'midline'], ['Anterior cusp of aortic valve', 'midline'],
   ]],
   ['Brain', 'FMA50801', [
@@ -108,6 +109,20 @@ test.each(PLACEMENTS)('%s: its labels are organ parts in group %s', (_row, group
   for (const [name, side, sensitive = false] of cases) {
     expect(named(p, name), name).toMatchObject({ kind: 'organ', groupId: group, side, sensitive });
   }
+});
+
+test('ruling C11: the stria terminalis mesh FJ1825 is the Right stria terminalis (FMA72939), as the right-sided mesh it is', () => {
+  const fma: FmaIndex = { ...fixture.fma, FMA72939: { label: 'Right stria terminalis', isA: ['FMA61974'] }, FMA61974: { label: 'Stria terminalis', isA: ['FMA83143'] } };
+  const meshes: MeshInfo[] = [{ fileId: 'FJ1825', conceptId: 'FMA61974', name: 'Stria terminalis' }];
+  const p = sortProposal(organsRules.propose(meshes, fma, fixtureContext({ FJ1825: [-0.012, 1.5, 0] }).ctx));
+  expect(p.parts).toMatchObject([{ id: 'FMA72939', name: 'Right stria terminalis', side: 'right', groupId: 'FMA50801', maleMeshIds: ['FJ1825'] }]);
+});
+
+test('ruling C8: the duodenum is in the Small intestine group, not directly in the Alimentary system', () => {
+  const fma: FmaIndex = { ...fixture.fma, FMA7206: { label: 'Duodenum', isA: ['FMA7200'] } };
+  const meshes: MeshInfo[] = [{ fileId: 'FJ2573', conceptId: 'FMA7206', name: 'Duodenum' }];
+  const p = organsRules.propose(meshes, fma, fixtureContext({ FJ2573: fixture.centroids.FJ2564! }).ctx);
+  expect(p.parts).toMatchObject([{ id: 'FMA7206', name: 'Duodenum', groupId: 'FMA7200', side: 'midline' }]);
 });
 
 test('one part per FMA concept, named by its FMA label, holding every mesh of it', () => {

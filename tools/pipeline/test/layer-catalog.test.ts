@@ -81,3 +81,13 @@ test('assembleLayerCatalog: defaultColor is the palette colour of the nearest gr
     expect(d.parts.some((p) => 'defaultColor' in p)).toBe(false);
   }
 });
+
+test('assembleLayerCatalog: a part that is itself a palette key takes its own colour first (ruling C7: the Spleen under the root)', () => {
+  const root = { id: 'FMA67498', name: 'Organ', parentId: null };
+  const spleen = row('FMA7196', 'Spleen', 'FMA67498', ['FJ1']);
+  const heart = row('FMA7088x', 'Wall', 'FMA67498', ['FJ2']);
+  const p = { parts: [spleen, heart], groups: [root], excluded: [] };
+  const data = assembleLayerCatalog('organs', p, text, { FMA7196: '#6e2b3a', FMA67498: '#999999' });
+  expect(data.parts.find((x) => x.id === 'FMA7196')?.defaultColor).toBe('#6e2b3a');
+  expect(data.parts.find((x) => x.id === 'FMA7088x')?.defaultColor).toBe('#999999');
+});

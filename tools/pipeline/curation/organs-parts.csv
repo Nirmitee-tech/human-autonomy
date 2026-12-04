@@ -7,7 +7,7 @@ FMA7198,Pancreas,organ,midline,Abdomen,FMA7152,FJ1895,false
 FMA7202,Gallbladder,organ,midline,Abdomen,FMA7152,FJ2817,false
 FMA7204,Right kidney,organ,right,Abdomen,FMA7159,FJ3147,false
 FMA7205,Left kidney,organ,left,Abdomen,FMA7159,FJ3145,false
-FMA7206,Duodenum,organ,midline,Abdomen,FMA7152,FJ2573,false
+FMA7206,Duodenum,organ,midline,Abdomen,FMA7200,FJ2573,false
 FMA7211,Right testis,organ,right,Pelvis,FMA7160,FJ3142,true
 FMA7212,Left testis,organ,left,Pelvis,FMA7160,FJ3138,true
 FMA7238,Anterior leaflet of tricuspid valve,organ,midline,Thorax,FMA7088,FJ2421,false
@@ -15,21 +15,21 @@ FMA7239,Posterior leaflet of tricuspid valve,organ,midline,Thorax,FMA7088,FJ2433
 FMA7240,Septal leaflet of tricuspid valve,organ,midline,Thorax,FMA7088,FJ2436,false
 FMA7242,Anterior leaflet of mitral valve,organ,midline,Thorax,FMA7088,FJ2420,false
 FMA7243,Posterior leaflet of mitral valve,organ,midline,Thorax,FMA7088,FJ2432,false
-FMA7247,Left anterior cusp of pulmonary valve,organ,left,Thorax,FMA7088,FJ2417,false
-FMA7249,Right anterior cusp of pulmonary valve,organ,right,Thorax,FMA7088,FJ2434,false
+FMA7247,Left anterior cusp of pulmonary valve,organ,midline,Thorax,FMA7088,FJ2417,false
+FMA7249,Right anterior cusp of pulmonary valve,organ,midline,Thorax,FMA7088,FJ2434,false
 FMA7250,Posterior cusp of pulmonary valve,organ,midline,Thorax,FMA7088,FJ2427,false
-FMA7252,Right posterior cusp of aortic valve,organ,right,Thorax,FMA7088,FJ2431,false
+FMA7252,Right posterior cusp of aortic valve,organ,midline,Thorax,FMA7088,FJ2431,false
 FMA7253,Anterior cusp of aortic valve,organ,midline,Thorax,FMA7088,FJ2435,false
-FMA7254,Left posterior cusp of aortic valve,organ,left,Thorax,FMA7088,FJ2426,false
-FMA7260,Anterior papillary muscle of right ventricle,organ,right,Thorax,FMA7088,FJ2419,false
-FMA7261,Posterior papillary muscle of right ventricle,organ,right,Thorax,FMA7088,FJ2430,false
-FMA7262,Septal papillary muscle of right ventricle,organ,right,Thorax,FMA7088,FJ2437,false
-FMA7264,Anterior papillary muscle of left ventricle,organ,left,Thorax,FMA7088,FJ2429,false
-FMA7265,Anterolateral head of lateral papillary muscle of left ventricle,organ,left,Thorax,FMA7088,FJ2418,false
+FMA7254,Left posterior cusp of aortic valve,organ,midline,Thorax,FMA7088,FJ2426,false
+FMA7260,Anterior papillary muscle of right ventricle,organ,midline,Thorax,FMA7088,FJ2419,false
+FMA7261,Posterior papillary muscle of right ventricle,organ,midline,Thorax,FMA7088,FJ2430,false
+FMA7262,Septal papillary muscle of right ventricle,organ,midline,Thorax,FMA7088,FJ2437,false
+FMA7264,Anterior papillary muscle of left ventricle,organ,midline,Thorax,FMA7088,FJ2429,false
+FMA7265,Anterolateral head of lateral papillary muscle of left ventricle,organ,midline,Thorax,FMA7088,FJ2418,false
 FMA7394,Trachea,organ,midline,Thorax,FMA7158,FJ2541,false
 FMA7396,Left main bronchus,organ,left,Thorax,FMA7158,FJ2450,false
-FMA9457,Wall of right atrium,organ,right,Thorax,FMA7088,FJ2439,false
-FMA9531,Wall of left atrium,organ,left,Thorax,FMA7088,FJ2438,false
+FMA9457,Wall of right atrium,organ,midline,Thorax,FMA7088,FJ2439,false
+FMA9531,Wall of left atrium,organ,midline,Thorax,FMA7088,FJ2438,false
 FMA9600,Prostate,organ,midline,Pelvis,FMA7160,FJ3139,false
 FMA9615,Cricoid cartilage,organ,midline,Neck,FMA7158,FJ2440,false
 FMA10419,Pancreatic duct,organ,midline,Abdomen,FMA7152,FJ1896,false
@@ -132,7 +132,6 @@ FMA61842,Septum of telencephalon,organ,midline,Head,FMA50801,FJ1832,false
 FMA61934,Choroid plexus of cerebral hemisphere,organ,midline,Head,FMA50801,FJ1755 FJ1803,false
 FMA61961,Anterior commissure,organ,midline,Head,FMA50801,FJ1734,false
 FMA61970,Commissure of fornix of forebrain,organ,midline,Head,FMA50801,FJ1741,false
-FMA61974,Stria terminalis,organ,midline,Head,FMA50801,FJ1825,false
 FMA61975,Lamina terminalis,organ,midline,Head,FMA50801,FJ1764 FJ1812,false
 FMA61993,Midbrain,organ,midline,Head,FMA50801,FJ1770 FJ1817,false
 FMA62004,Medulla oblongata,organ,midline,Head,FMA50801,FJ1769 FJ1831,false
@@ -225,6 +224,7 @@ FMA72906,Right internal capsule,organ,right,Head,FMA50801,FJ1751,false
 FMA72907,Left internal capsule,organ,left,Head,FMA50801,FJ1750,false
 FMA72924,Right fornix of forebrain,organ,right,Head,FMA50801,FJ1804,false
 FMA72925,Left fornix of forebrain,organ,left,Head,FMA50801,FJ1756,false
+FMA72939,Right stria terminalis,organ,right,Head,FMA50801,FJ1825,false
 FMA72940,Left stria terminalis,organ,left,Head,FMA50801,FJ1778,false
 FMA72975,Right occipital lobe,organ,right,Head,FMA50801,FJ1792,false
 FMA72976,Left occipital lobe,organ,left,Head,FMA50801,FJ1791,false

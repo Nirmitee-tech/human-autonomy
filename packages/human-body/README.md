@@ -45,7 +45,7 @@ export function Viewer() {
 
 ## What is in this version
 
-This version ships three layers of the **male** body, the skeleton, the skin and the muscles:
+This version ships four layers of the **male** body, the skeleton, the skin, the muscles and the organs:
 
 - **Skeleton** (`'skeleton'`): 275 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups;
   268 of them have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
@@ -73,10 +73,32 @@ This version ships three layers of the **male** body, the skeleton, the skin and
     either, and `searchParts` finds nothing for them: the jaw muscles (masseter, temporalis and the pterygoids),
     the face muscles (occipitofrontalis, orbicularis oculi and oris, zygomaticus and buccinator), the latissimus
     dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum and pyramidalis.
+- **Organs** (`'organs'`): 252 parts in 15 groups, all with a mesh, under one root, `Groups.organs`. Every part has
+  kind `'organ'` and its own default colour (`defaultColor`), by body system.
+  - The groups are the body systems, each an FMA concept: `Groups.heart`, `Groups.brain`, `Groups.respiratorySystem`
+    (with `Groups.rightLung` and `Groups.leftLung`), `Groups.alimentarySystem` (with `Groups.liver`, the small
+    intestine and the large intestine), `Groups.urinarySystem`, `Groups.genitalSystem`, `Groups.visualSystem`,
+    `Groups.endocrineSystem` and the thymus. The spleen and the external ear are parts directly under the root:
+    the lymphatic system is not a group of the layer.
+  - The heart's parts (the atrial and ventricle walls, the valve leaflets and cusps, the papillary muscles) are all
+    side `'midline'`: "right ventricle" names a chamber, not a side of the body.
+  - Each lung holds its segmental bronchial trees, the part of the lungs BodyParts3D models. The main bronchi,
+    trachea, larynx cartilages and nasal cartilages are in the respiratory system.
+  - The brain is 89 parts: gyri, lobes, nuclei, tracts and the brain stem.
+  - **Sensitive parts.** Eight parts are marked `sensitive` and drawn only when `showGenitals` is true: the glans
+    penis, the corpus cavernosum and corpus spongiosum of the penis, both testes, both epididymides (they lie in the
+    scrotum with the testes) and the urethra (its mesh runs through the prostate into the penis).
+  - **Left out.** Meshes that are anatomical spaces or cavities (such as the chambers of the heart and the
+    ventricles of the brain), nerves and ganglia, ligaments, membranes and fasciae, and the eyebrow (facial hair:
+    the skin layer ships hair of head and pubic hair only) are not parts. The external ear is shipped as an organ
+    because the skin model has no ear.
+  - **Not in this model.** BodyParts3D has no mesh for some well-known organs, so they are not in the catalog and
+    `searchParts` finds nothing for them: the thyroid gland (only the thyroid cartilage), the parathyroid glands and
+    the pancreatic islets.
 - `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
   the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
-- No organs or other systems yet. `organs`, `arteries`, `veins`, `nervous` and `lymphatic` are valid names that
+- No other systems yet. `arteries`, `veins`, `nervous` and `lymphatic` are valid names that
   report `model-unavailable`; the other layers still render beside them. `vascular` no longer exists: it is now
   `arteries` plus `veins`, and asking for it reports `unknown-system`. The full list is exported as
   `SYSTEM_IDS`.
@@ -292,7 +314,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`, `skin` and `muscles`). Nothing renders for that combination. | `{ sex, system }` |
+| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`, `skin`, `muscles` and `organs`). Nothing renders for that combination. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
@@ -324,9 +346,9 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `male/skin.glb` and `male/muscles.glb`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `male/skin.glb`, `male/muscles.glb` and `male/organs.glb`. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
-| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; and the muscles layer's root, `musculature`. |
+| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; and the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
 | `VERSION` | This package's version, e.g. `'0.1.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
@@ -352,7 +374,7 @@ getPart('FMA24474');
 ```
 
 - `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'`
-  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`).
+  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`).
   `side`: `'left' | 'right' | 'midline'`.
 - `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
   every other part.
@@ -394,7 +416,7 @@ from the main entry.
 
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
 `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
-`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped).
+`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped) and `assets/male/organs.glb` (7.1 MB, 4.1 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -452,8 +474,8 @@ export function OfflineBody() {
 }
 ```
 
-Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles). This adds
-the 4.8 MB skeleton model to your app, 1.4 MB more for the skin and 7.6 MB more for the muscles. In Expo Go
+Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs). This adds
+the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.1 MB more for the organs. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
 app binary without a network request.
 

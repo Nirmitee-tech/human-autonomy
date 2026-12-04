@@ -320,3 +320,54 @@ test('hiding the muscles group lets taps reach bone', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear last press' }).click();
   await tapUntil(page, '"id": "FMA24474"');
 });
+
+// ---------------------------------------------------------------- the organs layer
+
+/** Wall of ventricle, as the generated catalog (packages/human-body/src/data/organs.ts) lists it. */
+const WALL_OF_VENTRICLE = 'FMA13884';
+/** Hidden unless "Show genitals" (spec §9.5a): the glans penis, the corpora, the testes, the epididymides and the urethra. */
+const SENSITIVE_ORGANS = ['FMA18247', 'FMA19618', 'FMA19617', 'FMA7211', 'FMA7212', 'FMA18256', 'FMA18257', 'FMA19667'];
+
+/** Turns the organs on and the skeleton off, then waits until the organs alone have loaded (and the focus has run). */
+async function organsOnly(page: Page) {
+  await page.getByRole('checkbox', { name: 'organs', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+}
+
+test('organs: a tap on the heart reports a heart part', async ({ page }) => {
+  await page.goto(`/?focus=${WALL_OF_VENTRICLE}`);
+  await waitReady(page);
+  await organsOnly(page);
+  await tapUntil(page, /"path":[^\]]*FMA7088/);
+  await expect(page.getByTestId('last-press')).toContainText('"system": "organs"');
+});
+
+// With the skin on too (0.3 beside another layer: see-through for taps), the organ behind it wins the chest tap.
+test('skin and organs: a chest tap reports a heart part, not skin', async ({ page }) => {
+  await page.goto(`/?focus=${WALL_OF_VENTRICLE}`);
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await organsOnly(page);
+  await tapUntil(page, /"path":[^\]]*FMA7088/);
+  await expect(page.getByTestId('last-press')).not.toContainText('"system": "skin"');
+});
+
+// Bracketed in one camera view (the glans penis at the centre): by default the sensitive parts are not drawn, so the
+// centre tap reports none of them (checked after the view has settled, so it is not just too early); with "Show genitals"
+// the same tap reports one.
+test('organs: sensitive parts are hidden by default', async ({ page }) => {
+  const lastPress = page.getByTestId('last-press');
+  await page.goto('/?focus=FMA18247');
+  await waitReady(page);
+  await organsOnly(page);
+  await waitSettled(page);
+  await tapCentre(page);
+  await page.waitForTimeout(1500);
+  for (const id of SENSITIVE_ORGANS) await expect(lastPress).not.toContainText(`"id": "${id}"`);
+
+  await page.getByRole('checkbox', { name: 'Show genitals' }).check();
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await tapUntil(page, new RegExp(`"id": "(${SENSITIVE_ORGANS.join('|')})"`));
+});
