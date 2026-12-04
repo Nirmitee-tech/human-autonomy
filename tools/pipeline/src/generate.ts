@@ -17,7 +17,8 @@ import {
   type LayerCsvs,
   type Override,
 } from './layer-curation.js';
-import type { LayerId } from './layer-glb.js';
+import type { LayerId, LayerPart } from './layer-glb.js';
+import { readPartMeshes, splitContext } from './layer-input.js';
 import {
   ALL_LAYERS,
   ASSIGNMENT_GATE,
@@ -31,12 +32,15 @@ import {
   type LayerRules,
   type MeshInfo,
   type Proposal,
+  type RuleContext,
+  type SplitContext,
   repeatedMesh,
   sortProposal,
 } from './layer-rules.js';
-import { findDuplicateMeshes } from './mesh-hash.js';
+import { scanMeshes } from './mesh-hash.js';
 import { readMeshHeaders, type ObjHeader } from './obj.js';
 import { LAYER_RULES } from './rules/index.js';
+import { skinLandmarks, SKIN_LANDMARK_PARTS, type SkinLandmarks } from './skin/landmarks.js';
 
 export interface GenerateInput {
   /** Every source mesh. */
@@ -48,6 +52,8 @@ export interface GenerateInput {
   curated: Partial<Record<LayerId, string[]>>;
   rules: Partial<Record<GeneratedLayerId, LayerRules>>;
   overrides: Partial<Record<GeneratedLayerId, Override[]>>;
+  /** What the rules see besides the meshes and FMA. */
+  ctx: RuleContext;
 }
 
 export interface GeneratedLayer {
@@ -103,7 +109,7 @@ export function generate(input: GenerateInput): Generation {
     if (!rules) continue;
     if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
     const overrides = input.overrides[layer] ?? [];
-    const proposed = rules.propose(meshes, input.fma);
+    const proposed = rules.propose(meshes, input.fma, input.ctx);
     checkMeshOverrides(layer, overrides, proposed, byId, claims);
     const { proposal: unsorted, unused } = applyOverrides(proposed, overrides);
     const proposal = sortProposal(unsorted);
@@ -222,20 +228,49 @@ export interface Sources {
   skeleton: Curation;
   /** Where curation/<layer>-overrides.csv are read from. */
   curationDir: string;
+  /**
+   * The skeleton's meshes, for the landmarks the rules' context gives. Default: the skeleton parts `skinLandmarks`
+   * reads, read here.
+   */
+  splitContext?: SplitContext;
   /** Test hook: replaces LAYER_RULES. */
   rulesOverride?: Partial<Record<GeneratedLayerId, LayerRules>>;
 }
 
-/** `generate` over the real sources, with LAYER_RULES and the committed overrides. Hashes every OBJ (cached). */
+/** The skeleton parts `skinLandmarks` reads, as a `SplitContext`. */
+async function landmarkContext(s: Sources): Promise<SplitContext> {
+  const wanted = s.skeleton.parts.filter((p) => SKIN_LANDMARK_PARTS.includes(p.id) && p.maleMeshIds.length > 0);
+  const parts: LayerPart[] = [];
+  for (const p of wanted) parts.push({ id: p.id, meshes: await readPartMeshes(s.objDir, p.maleMeshIds) });
+  return splitContext(s.skeleton, parts);
+}
+
+/**
+ * `generate` over the real sources, with LAYER_RULES and the committed overrides. Hashes and centroids every OBJ
+ * (cached). The rules' `landmarks` are worked out on first use, so a rule that never reads them costs nothing.
+ */
 export async function generateFromSources(s: Sources): Promise<Generation> {
   const meshes = [...s.meshHeaders.values()]
     .map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }))
     .sort((a, b) => compareIds(a.fileId, b.fileId));
-  const duplicates = await findDuplicateMeshes(s.objDir, meshes.map((m) => m.fileId));
+  const { duplicates, centroids } = await scanMeshes(s.objDir, meshes.map((m) => m.fileId));
   const rules = s.rulesOverride ?? LAYER_RULES;
   const overrides: GenerateInput['overrides'] = {};
   for (const layer of GENERATED_LAYERS) if (rules[layer]) overrides[layer] = loadOverrides(layer, s.curationDir);
-  return generate({ meshes, fma: s.fma, duplicates, curated: { skeleton: s.skeleton.parts.flatMap((p) => p.maleMeshIds) }, rules, overrides });
+  const split = s.splitContext ?? (await landmarkContext(s));
+  let landmarks: SkinLandmarks | undefined;
+  const ctx: RuleContext = {
+    centroid(meshId) {
+      const c = centroids.get(meshId);
+      if (!c) throw new Error(`centroid: ${meshId} is not a source mesh`);
+      return c;
+    },
+    get landmarks() {
+      landmarks ??= skinLandmarks(split);
+      return landmarks;
+    },
+  };
+  return generate({ meshes, fma: s.fma, duplicates, curated: { skeleton: s.skeleton.parts.flatMap((p) => p.maleMeshIds) }, rules, overrides, ctx });
 }
 
 /** The `assignment` section of the build report. */

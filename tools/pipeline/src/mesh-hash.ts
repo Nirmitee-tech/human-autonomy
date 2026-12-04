@@ -5,29 +5,49 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareIds } from './layer-rules.js';
+import type { Vec3 } from './glb.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Hashing every OBJ reads ~460 MB, so hashes are cached per file, keyed by its size and mtime. */
+/** Hashing every OBJ reads ~460 MB, so hashes (and centroids, from the same pass) are cached per file, keyed by its size and mtime. */
 export const MESH_HASH_CACHE = join(ROOT, '.cache', 'mesh-hashes.json');
 const CACHE_VERSION = 1;
 
 interface HashCache {
   version: typeof CACHE_VERSION;
   /** Keyed by absolute file path. */
-  files: Record<string, { size: number; mtimeMs: number; hash: string }>;
+  files: Record<string, { size: number; mtimeMs: number; hash: string; centroid: Vec3 }>;
 }
 
 const GEOMETRY_LINE = /^(?:v|vn|f) /;
 
-/** sha256 of the v/vn/f lines only (header comments, groups and materials ignored; CRLF read as LF). */
-export function geometryHash(objText: string, id = 'OBJ'): string {
+export interface MeshScan {
+  hash: string;
+  /** The mean vertex position in glTF space (metres, Y-up), before the placement offset. */
+  centroid: Vec3;
+}
+
+/**
+ * One pass over an OBJ: sha256 of the v/vn/f lines only (header comments, groups and materials ignored; CRLF read as
+ * LF), and the mean of the `v` lines, mapped from BodyParts3D millimetres to metres, Y-up (`toYUpMeters`' mapping).
+ */
+export function scanObj(objText: string, id = 'OBJ'): MeshScan {
   const hash = createHash('sha256');
   const lines = objText.split('\n');
   let run: string[] = [];
   let vertices = 0;
+  let sx = 0;
+  let sy = 0;
+  let sz = 0;
   for (const raw of lines) {
     const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
-    if (line.startsWith('v ')) vertices++;
+    if (line.startsWith('v ')) {
+      const [x, y, z] = line.slice(2).trim().split(/\s+/).map(Number);
+      if (![x, y, z].every((n) => Number.isFinite(n))) throw new Error(`${id}: bad vertex line "${line}"`);
+      sx += x!;
+      sy += y!;
+      sz += z!;
+      vertices++;
+    }
     if (GEOMETRY_LINE.test(line)) run.push(line);
     if (run.length >= 4096) {
       hash.update(`${run.join('\n')}\n`);
@@ -36,7 +56,14 @@ export function geometryHash(objText: string, id = 'OBJ'): string {
   }
   if (vertices === 0) throw new Error(`${id}: no geometry lines`);
   if (run.length > 0) hash.update(`${run.join('\n')}\n`);
-  return hash.digest('hex');
+  // BodyParts3D (mm; +X left, -Y anterior, +Z superior) to Y-up metres: (x, y, z) -> (x, z, -y) / 1000, as coords.ts.
+  const k = 1 / (1000 * vertices);
+  return { hash: hash.digest('hex'), centroid: [sx * k, sz * k, -sy * k] };
+}
+
+/** sha256 of the v/vn/f lines only (header comments, groups and materials ignored; CRLF read as LF). */
+export function geometryHash(objText: string, id = 'OBJ'): string {
+  return scanObj(objText, id).hash;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -61,20 +88,27 @@ async function writeCache(path: string, cache: HashCache): Promise<void> {
   await rename(tmp, path);
 }
 
+export interface MeshScans {
+  /** canonical (lowest FJ id) → the others, for groups of two or more, in canonical order. */
+  duplicates: Map<string, string[]>;
+  /** Mesh id → its centroid (see `MeshScan`). */
+  centroids: Map<string, Vec3>;
+}
+
+const isVec3 = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+
 /**
- * Groups `meshIds` (files `<id>.obj` in `objDir`) by geometry: canonical (lowest FJ id) → the others, for groups of
- * two or more, in canonical order. Hashes are cached in `.cache/mesh-hashes.json` (or `opts.cachePath`).
+ * Hashes and centroids `meshIds` (files `<id>.obj` in `objDir`) in one pass per file, and groups them by geometry.
+ * Both are cached in `.cache/mesh-hashes.json` (or `opts.cachePath`); an entry without a hash or a numeric centroid
+ * triple is a miss.
  */
-export async function findDuplicateMeshes(
-  objDir: string,
-  meshIds: string[],
-  opts: { cachePath?: string } = {},
-): Promise<Map<string, string[]>> {
+export async function scanMeshes(objDir: string, meshIds: string[], opts: { cachePath?: string } = {}): Promise<MeshScans> {
   const ids = [...new Set(meshIds)];
   const cachePath = opts.cachePath ?? MESH_HASH_CACHE;
   const cache = await readCache(cachePath);
   let changed = false;
   const hashOf = new Map<string, string>();
+  const centroids = new Map<string, Vec3>();
   const BATCH = 16;
   for (let i = 0; i < ids.length; i += BATCH) {
     await Promise.all(
@@ -82,13 +116,15 @@ export async function findDuplicateMeshes(
         const path = resolve(objDir, `${id}.obj`);
         const { size, mtimeMs } = await stat(path);
         const cached = cache.files[path];
-        if (isObject(cached) && typeof cached.hash === 'string' && cached.size === size && cached.mtimeMs === mtimeMs) {
+        if (isObject(cached) && typeof cached.hash === 'string' && isVec3(cached.centroid) && cached.size === size && cached.mtimeMs === mtimeMs) {
           hashOf.set(id, cached.hash);
+          centroids.set(id, cached.centroid);
           return;
         }
-        const hash = geometryHash(await readFile(path, 'utf8'), id);
-        cache.files[path] = { size, mtimeMs, hash };
+        const { hash, centroid } = scanObj(await readFile(path, 'utf8'), id);
+        cache.files[path] = { size, mtimeMs, hash, centroid };
         hashOf.set(id, hash);
+        centroids.set(id, centroid);
         changed = true;
       }),
     );
@@ -106,5 +142,10 @@ export async function findDuplicateMeshes(
     .filter((same) => same.length > 1)
     .map((same) => same.sort(compareIds))
     .sort((a, b) => compareIds(a[0]!, b[0]!));
-  return new Map(groups.map(([canonical, ...others]) => [canonical!, others]));
+  return { duplicates: new Map(groups.map(([canonical, ...others]) => [canonical!, others])), centroids };
+}
+
+/** The duplicate groups of `scanMeshes`: canonical (lowest FJ id) → the others. */
+export async function findDuplicateMeshes(objDir: string, meshIds: string[], opts: { cachePath?: string } = {}): Promise<Map<string, string[]>> {
+  return (await scanMeshes(objDir, meshIds, opts)).duplicates;
 }

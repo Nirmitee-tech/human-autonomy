@@ -9,7 +9,7 @@ import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
 import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
 import { generatedInput, readPartMeshes, splitContext, variantBase, type GenerationRecord, type LayerInput } from './layer-input.js';
-import { NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
+import { ALL_LAYERS, GENERATED_LAYERS, NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
@@ -486,6 +486,22 @@ async function buildLayer(
   return { report, glb, catalog };
 }
 
+/**
+ * `duplicate id <id> in layers <a> and <b>` for the first part or group id (in layer order, then id order) that two
+ * built layers both use, else undefined. The catalog needs each id once across the layers.
+ */
+export function duplicateIdError(idsByLayer: Partial<Record<LayerId, string[]>>): string | undefined {
+  const seen = new Map<string, LayerId>();
+  for (const layer of ALL_LAYERS) {
+    for (const id of new Set(idsByLayer[layer] ?? [])) {
+      const other = seen.get(id);
+      if (other !== undefined) return `duplicate id ${id} in layers ${other} and ${layer}`;
+      seen.set(id, layer);
+    }
+  }
+  return undefined;
+}
+
 export interface PreparedBuild {
   report: BuildReport;
   /** Everything `build` writes, in order: the GLBs, the catalog modules, then the report. */
@@ -511,23 +527,35 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   }
   console.log(`curation: ${curation.parts.length} parts, ${curation.groups.length} groups, ${check.warnings.length} warnings`);
 
+  const modelled = curation.parts.filter((p) => p.maleMeshIds.length > 0);
+  const skeletonParts: LayerPart[] = [];
+  for (const p of modelled) skeletonParts.push({ id: p.id, meshes: await readPartMeshes(objDir, p.maleMeshIds) });
+  const ctx = splitContext(curation, skeletonParts);
+
   // The generated layers are regenerated in memory first: stale lists or overrides, and double assignments, fail here.
   const rules = args.rulesOverride ?? LAYER_RULES;
   const generationDir = args.curationDirOverride ?? CURATION_DIR;
-  const generation = await generateFromSources({ objDir, meshHeaders, fma, skeleton: curation, curationDir: generationDir, rulesOverride: rules });
+  const generation = await generateFromSources({ objDir, meshHeaders, fma, skeleton: curation, curationDir: generationDir, rulesOverride: rules, splitContext: ctx });
   const generationProblems = generationErrors(generation, generationDir);
   if (generationProblems.length > 0) {
     throw new Error(`layer generation has ${generationProblems.length} error(s):\n  ${generationProblems.join('\n  ')}`);
   }
+  const clash = duplicateIdError(
+    Object.fromEntries([
+      ['skeleton', [...curation.parts.map((p) => p.id), ...curation.groups.map((g) => g.id)]],
+      ...GENERATED_LAYERS.flatMap((l) => {
+        const proposal = generation.layers[l]?.proposal;
+        return proposal && builtLayers.includes(l) ? [[l, [...proposal.parts.map((p) => p.id), ...proposal.groups.map((g) => g.id)]]] : [];
+      }),
+    ]) as Partial<Record<LayerId, string[]>>,
+  );
+  if (clash) throw new Error(clash);
   const assignment = assignmentSummary(generation);
   console.log(
     `assignment: ${assignment.assigned} assigned, ${assignment.excluded} excluded (${assignment.duplicates.length} duplicates), ` +
       `${assignment.unassigned} unassigned of ${assignment.meshes} meshes (gate: ${assignment.gate})`,
   );
 
-  const modelled = curation.parts.filter((p) => p.maleMeshIds.length > 0);
-  const skeletonParts: LayerPart[] = [];
-  for (const p of modelled) skeletonParts.push({ id: p.id, meshes: await readPartMeshes(objDir, p.maleMeshIds) });
   // The skin's soles are the lowest point of the body: with the skeleton, it sets the floor for every layer.
   const [skin] = await readPartMeshes(objDir, [SKIN_MESH_ID]);
   const { offset } = placement([...skeletonParts.flatMap((p) => p.meshes.map((m) => boundsOf(m.positions))), boundsOf(skin!.positions)]);
@@ -542,7 +570,6 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   }
 
   // Build every layer and run every budget gate first: a failed gate writes nothing.
-  const ctx = splitContext(curation, skeletonParts);
   const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
   for (const layer of layers) {
     const input =

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { bp3dObjDir } from '../src/fetch.js';
-import { findDuplicateMeshes, geometryHash } from '../src/mesh-hash.js';
+import { findDuplicateMeshes, geometryHash, scanMeshes, scanObj } from '../src/mesh-hash.js';
 import { readMeshHeaders } from '../src/obj.js';
 
 /** Real BodyParts3D header excerpts with synthetic geometry (each file says so); FJ2013/FJ1846 and FJ2772/FJ3201 share theirs. */
@@ -83,6 +83,47 @@ test('findDuplicateMeshes reuses cached hashes while size and mtime are unchange
   // A new mtime invalidates the entry: the file is hashed again.
   utimesSync(file, T + 1, T + 1);
   expect([...(await findDuplicateMeshes(dir, fixtureIds, { cachePath })).keys()]).toEqual(['FJ2772']);
+});
+
+test('scanObj: the centroid is the mean vertex, from BodyParts3D mm to metres, Y-up', () => {
+  // Synthetic: vertices (0,0,0), (3000,0,0), (0,6000,9000) mm; mean (1000, 2000, 3000) mm -> (x, z, -y) / 1000.
+  const text = '# File ID : FJ1\nv 0 0 0\nv 3000 0 0\nv 0 6000 9000\nvn 0 0 1\nf 1//1 2//1 3//1\n';
+  const { centroid, hash } = scanObj(text);
+  expect(centroid[0]).toBeCloseTo(1, 12);
+  expect(centroid[1]).toBeCloseTo(3, 12);
+  expect(centroid[2]).toBeCloseTo(-2, 12);
+  expect(hash).toBe(geometryHash(text));
+});
+
+test('scanMeshes: centroids round-trip through the cache; an entry without a centroid triple is recomputed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mesh-hash-objs-'));
+  cpSync(fixtureDir, dir, { recursive: true });
+  const cachePath = tempCache();
+  const first = await scanMeshes(dir, fixtureIds, { cachePath });
+  expect([...first.centroids.keys()].sort()).toEqual([...fixtureIds].sort());
+  const cache = JSON.parse(readFileSync(cachePath, 'utf8'));
+  const probe = join(dir, 'FJ2013.obj');
+  expect(cache.files[probe].centroid).toEqual(first.centroids.get('FJ2013'));
+
+  // A cached centroid is used as it is while size and mtime are unchanged (made-up here to show it is not recomputed).
+  cache.files[probe].centroid = [7, 8, 9];
+  writeFileSync(cachePath, JSON.stringify(cache));
+  expect((await scanMeshes(dir, fixtureIds, { cachePath })).centroids.get('FJ2013')).toEqual([7, 8, 9]);
+
+  // Without a numeric triple (missing, short, or not numbers) the file is read again.
+  for (const bad of [undefined, [1, 2], ['a', 'b', 'c'], null]) {
+    const c = JSON.parse(readFileSync(cachePath, 'utf8'));
+    if (bad === undefined) delete c.files[probe].centroid;
+    else c.files[probe].centroid = bad;
+    writeFileSync(cachePath, JSON.stringify(c));
+    const again = await scanMeshes(dir, fixtureIds, { cachePath });
+    expect(again.centroids.get('FJ2013')).toEqual(first.centroids.get('FJ2013'));
+    expect(JSON.parse(readFileSync(cachePath, 'utf8')).files[probe].centroid).toEqual(first.centroids.get('FJ2013'));
+  }
+  // A cache from before centroids existed (hash only) is a miss for every file.
+  const old = tempCache();
+  writeFileSync(old, JSON.stringify({ version: 1, files: Object.fromEntries(Object.entries(cache.files).map(([f, e]) => [f, { ...(e as object), centroid: undefined }])) }));
+  expect((await scanMeshes(dir, fixtureIds, { cachePath: old })).centroids.get('FJ2013')).toEqual(first.centroids.get('FJ2013'));
 });
 
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them. Uses the default hash cache.

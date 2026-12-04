@@ -10,6 +10,7 @@ import {
   BUILT_LAYERS,
   build,
   catalogPath,
+  duplicateIdError,
   LAYER_BUILD_SETTINGS,
   MUSCLE_SPECKS,
   prepareBuild,
@@ -27,6 +28,7 @@ import {
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
+import { fakeRuleContext } from './fake-context.js';
 import { inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
 import { readPartMeshes, splitLayerParts } from '../src/layer-input.js';
 import { ALL_LAYERS, compareIds, NEUTRAL_SUFFIX, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
@@ -625,7 +627,7 @@ function toySkin(o: ToySkinOptions = {}): { rules: LayerRules; seen: { hyoid?: O
 /** A fresh curation dir holding the toy skin lists, as `pnpm pipeline:generate skin` would write them. */
 function toyCurationDir(rules: LayerRules): string {
   const dir = mkdtempSync(join(tmpdir(), 'curation-'));
-  writeLayerCsvs('skin', formatLayerCsvs('skin', rules.propose([], {})), dir);
+  writeLayerCsvs('skin', formatLayerCsvs('skin', rules.propose([], {}, fakeRuleContext)), dir);
   return dir;
 }
 
@@ -703,6 +705,45 @@ test.skipIf(!hasCache)('a mesh claimed by one layer and excluded by another fail
   );
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
+
+test('duplicateIdError names the first id two layers share, in layer order', () => {
+  expect(duplicateIdError({ skeleton: ['A', 'B'], skin: ['C', 'B'], muscles: ['A'] })).toBe('duplicate id B in layers skeleton and skin');
+  expect(duplicateIdError({ skeleton: ['A'], skin: ['C', 'C'], muscles: ['D'] })).toBeUndefined(); // within one layer is the layer's own check
+});
+
+test.skipIf(!hasCache)('a group id shared by two layers fails the build before anything is written', async () => {
+  // prepareBuild, not build: should the check ever regress, the test still writes no tracked file.
+  // Toy skin and toy muscles, both with the group FMA7163 (a real concept, so the lists are valid otherwise).
+  const { rules: skin } = toySkin({ excluded: [] });
+  const muscles: LayerRules = {
+    layer: 'muscles',
+    propose: () => ({
+      groups: [{ id: 'FMA7163', name: 'Skin', parentId: null }],
+      parts: [{ id: 'FMA54319', name: 'Toy muscle', kind: 'muscle', side: 'midline', region: 'Pelvis', groupId: 'FMA7163', maleMeshIds: ['FJ2815'], sensitive: false }],
+      excluded: [],
+    }),
+  };
+  const dir = toyCurationDir(skin);
+  writeLayerCsvs('muscles', formatLayerCsvs('muscles', muscles.propose([], {}, fakeRuleContext)), dir);
+  const before = outputs();
+  await expect(
+    prepareBuild({ outSuffix: '', layersOverride: ['skeleton', 'skin', 'muscles'], rulesOverride: { skin, muscles }, curationDirOverride: dir }),
+  ).rejects.toThrow('duplicate id FMA7163 in layers skin and muscles');
+  expect(sameOutputs(before, outputs())).toBe(true);
+}, 240_000);
+
+// The committed catalog modules and report are what the pipeline writes now (the GLBs are checked by the size gates).
+test.skipIf(!hasCache)('freshness: the committed src/data modules and report.json equal what the build would write', async () => {
+  const { files } = await prepareBuild({ outSuffix: '' });
+  const checked = files.filter((f) => f.path.startsWith(dataDir) || f.path === REPORT_PATH);
+  expect(checked.map((f) => f.path)).toContain(REPORT_PATH);
+  expect(checked.length).toBeGreaterThan(2);
+  for (const f of checked) {
+    expect(readFileSync(f.path, 'utf8') === (f.data as string), `${f.path} is stale: run pnpm pipeline:build`).toBe(true);
+  }
+  // No committed module is left over that the build no longer writes.
+  expect(readdirSync(dataDir).filter((n) => n.endsWith('.ts')).sort()).toEqual(checked.filter((f) => f.path.startsWith(dataDir)).map((f) => f.path.slice(dataDir.length + 1)).sort());
+}, 600_000);
 
 // ---------------------------------------------------------------- the skin's seams (spec §9.5; review focus 3)
 

@@ -12,7 +12,9 @@ import { checkLeftoverFiles } from '../src/layer-curation.js';
 import { ASSIGNMENT_GATE, assignmentReport, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
 import { findDuplicateMeshes } from '../src/mesh-hash.js';
 import { readMeshHeaders } from '../src/obj.js';
+import { fakeRuleContext } from './fake-context.js';
 import { LAYER_RULES } from '../src/rules/index.js';
+import { collapseSingleChildGroups, isAChains, sidedWholeByName } from '../src/rules/shared.js';
 
 const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
 
@@ -98,6 +100,45 @@ test('resolveDuplicates keeps the copy a layer claims, else the lowest FJ id', (
 
 // ---------------------------------------------------------------- toy rules on fixture headers
 
+test('collapseSingleChildGroups: a group with one child goes, unless it is in keep; the root stays', () => {
+  const row = (id: string, groupId: string): LayerPartRow => ({
+    id, name: id, kind: 'artery', side: 'midline', region: 'Thorax', groupId, maleMeshIds: [], sensitive: false,
+  });
+  const groups = () => new Map([
+    ['R', { id: 'R', name: 'R', parentId: null }],
+    ['A', { id: 'A', name: 'A', parentId: 'R' }], // one child: part p1
+    ['B', { id: 'B', name: 'B', parentId: 'R' }], // two children
+  ]);
+  const parts = () => [row('p1', 'A'), row('p2', 'B'), row('p3', 'B')];
+
+  const [g, p] = [groups(), parts()];
+  collapseSingleChildGroups(g, p);
+  expect([...g.keys()]).toEqual(['R', 'B']);
+  expect(p[0]!.groupId).toBe('R');
+
+  const [gk, pk] = [groups(), parts()];
+  collapseSingleChildGroups(gk, pk, new Set(['A']));
+  expect([...gk.keys()]).toEqual(['R', 'A', 'B']);
+  expect(pk[0]!.groupId).toBe('A');
+});
+
+test('sidedWholeByName: "<part> of right|left <X>" names Right|Left <X> when it is under one of the classes', () => {
+  // Synthetic FMA excerpt: the cerebral artery under "Artery", and a sided concept that is not an artery.
+  const synthetic: FmaIndex = {
+    FMA50: { label: 'Artery', isA: [] },
+    FMA51: { label: 'Cerebral artery', isA: ['FMA50'] },
+    FMA52: { label: 'Right middle cerebral artery', isA: ['FMA51'] },
+    FMA53: { label: 'Left middle cerebral artery', isA: ['FMA51'] },
+    FMA60: { label: 'Right middle thing', isA: [] },
+  };
+  const whole = sidedWholeByName(synthetic, isAChains(synthetic), ['FMA50']);
+  expect(whole('Insular part of right middle cerebral artery')).toBe('FMA52');
+  expect(whole('Insular part of left middle cerebral artery')).toBe('FMA53');
+  expect(whole('Insular part of right middle thing')).toBeUndefined(); // not under the classes
+  expect(whole('Insular part of right nothing')).toBeUndefined(); // no such concept
+  expect(whole('Middle cerebral artery')).toBeUndefined(); // not a "<part> of <side> <X>" name
+});
+
 /** Real BodyParts3D header excerpts with synthetic geometry; FJ2013/FJ1846 and FJ2772/FJ3201 share theirs. */
 const objDir = fileURLToPath(new URL('./fixtures/layer-objs/', import.meta.url));
 /** Synthetic FMA excerpt: just the label the toy rule needs. */
@@ -105,7 +146,7 @@ const fma: FmaIndex = { FMA49894: { label: 'Systemic arterial tree', isA: [] } }
 /** A toy rule set: every mesh whose name contains "artery", one part per concept, all in one group. */
 const toyArteries: LayerRules = {
   layer: 'arteries',
-  propose(meshes, fmaIndex) {
+  propose(meshes, fmaIndex, ctx) {
     const parts = new Map<string, LayerPartRow>();
     for (const m of meshes) {
       if (!m.name.includes('artery')) continue;
@@ -125,7 +166,7 @@ async function toyInput() {
   const cachePath = join(mkdtempSync(join(tmpdir(), 'layer-rules-')), 'mesh-hashes.json');
   const duplicates = await findDuplicateMeshes(objDir, meshes.map((m) => m.fileId), { cachePath });
   const overrides = parseOverrides(readFileSync(new URL('./fixtures/arteries-overrides.csv', import.meta.url), 'utf8'), 'arteries-overrides.csv');
-  return { meshes, fma, duplicates, curated: { skeleton: ['FJ3201'] }, rules: { arteries: toyArteries }, overrides: { arteries: overrides } };
+  return { meshes, fma, duplicates, curated: { skeleton: ['FJ3201'] }, rules: { arteries: toyArteries }, overrides: { arteries: overrides }, ctx: fakeRuleContext };
 }
 
 test('toy rules: generate, apply overrides and check freshness on fixture headers', async () => {
@@ -269,8 +310,8 @@ test('add_mesh fails on an unknown part, a mesh with a concept or none at all, a
   );
   const claimsIt: LayerRules = {
     layer: 'arteries',
-    propose(meshes, fmaIndex) {
-      const p = toyArteries.propose(meshes, fmaIndex);
+    propose(meshes, fmaIndex, ctx) {
+      const p = toyArteries.propose(meshes, fmaIndex, ctx);
       p.parts.find((x) => x.id === 'FMA70250')!.maleMeshIds.push('FJ9100');
       return p;
     },
@@ -347,8 +388,8 @@ test('generate puts each proposal in one order: parts, each part\'s meshes, grou
   /** The toy arteries plus a second group and a rule-level exclusion, every list in the order `order` gives. */
   const arteries = (order: <T>(xs: T[]) => T[]): LayerRules => ({
     layer: 'arteries',
-    propose(meshes, fmaIndex) {
-      const p = toyArteries.propose(meshes, fmaIndex);
+    propose(meshes, fmaIndex, ctx) {
+      const p = toyArteries.propose(meshes, fmaIndex, ctx);
       return {
         parts: order(p.parts.map((x) => ({ ...x, maleMeshIds: order(x.maleMeshIds) }))),
         groups: order([...p.groups, { id: 'FMA3734', name: 'Toy branch', parentId: 'FMA49894' }]),

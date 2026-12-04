@@ -12,6 +12,7 @@ import { sortProposal, type LayerPartRow, type MeshInfo, type Proposal } from '.
 import { parseObj, readMeshHeaders } from '../src/obj.js';
 import { LAYER_RULES } from '../src/rules/index.js';
 import { skinRules } from '../src/rules/skin.js';
+import { fakeRuleContext } from './fake-context.js';
 import { sideViolations } from './midline-side.js';
 
 /**
@@ -23,7 +24,7 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/muscle-headers.json'
   musculatureSets: MeshInfo[];
   fma: FmaIndex;
 };
-const propose = (meshes = fixture.meshes): Proposal => sortProposal(musclesRules.propose(meshes, fixture.fma));
+const propose = (meshes = fixture.meshes): Proposal => sortProposal(musclesRules.propose(meshes, fixture.fma, fakeRuleContext));
 const partOf = (p: Proposal, id: string): LayerPartRow | undefined => p.parts.find((x) => x.id === id);
 /** Group IDs from the root down to `id`. */
 const lineage = (p: Proposal, id: string): string[] => {
@@ -162,7 +163,7 @@ test('an FMA concept that would be both a part and a group fails', () => {
     { fileId: 'FJ9002', conceptId: 'FMA22360', name: 'Right biceps femoris' },
     { fileId: 'FJ9003', conceptId: 'FMA22361', name: 'Left biceps femoris' },
   ];
-  expect(() => musclesRules.propose(meshes, fma)).toThrow(/^muscle rules: FMA22356 \(Biceps femoris\) is both a part and a group$/);
+  expect(() => musclesRules.propose(meshes, fma, fakeRuleContext)).toThrow(/^muscle rules: FMA22356 \(Biceps femoris\) is both a part and a group$/);
 });
 
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
@@ -268,7 +269,7 @@ async function meshesUnder(classId: string): Promise<{ under: string[]; unclaime
     return parent ? [parent, ...chain(parent)] : [];
   };
   const under = meshes.filter((m) => chain(m.conceptId).includes(classId)).map((m) => m.fileId).sort();
-  const claimed = new Set(musclesRules.propose(meshes, fma).parts.flatMap((p) => p.maleMeshIds));
+  const claimed = new Set(musclesRules.propose(meshes, fma, fakeRuleContext).parts.flatMap((p) => p.maleMeshIds));
   return { under, unclaimed: under.filter((id) => !claimed.has(id)) };
 }
 

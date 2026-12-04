@@ -4,8 +4,8 @@
 // Musculature. What the rules cannot place (a part with no region, or no group) is fixed in
 // curation/muscles-overrides.csv; the build fails until it is.
 import { sideFromName, type GroupRow } from '../curation.js';
-import type { FmaIndex } from '../fma.js';
 import type { LayerPartRow, LayerRules } from '../layer-rules.js';
+import { collapseSingleChildGroups, isAChains, sidedWholeByName } from './shared.js';
 
 const MUSCLE_ORGAN = 'FMA5022';
 const TENDON = 'FMA9721';
@@ -31,15 +31,12 @@ const REGION_OF_CLASS: Record<string, string> = {
   FMA9622: 'Lower limb', // Muscle of lower limb
 };
 
-/** "<part> of right|left <muscle>": the side and the muscle. */
-const PART_OF_SIDED = /^.+? of (right|left) (.+)$/i;
-
 export const musclesRules: LayerRules = {
   layer: 'muscles',
 
   propose(meshes, fma) {
     const ancestors = isAChains(fma);
-    const wholeMuscle = wholeMuscleByName(fma, ancestors);
+    const wholeMuscle = sidedWholeByName(fma, ancestors, [MUSCLE_ORGAN]);
     const isUnder = (id: string, classes: string[]) => ancestors(id).some((a) => classes.includes(a));
 
     // Claims: one part per FMA concept, holding every claimed mesh of it.
@@ -106,54 +103,3 @@ export const musclesRules: LayerRules = {
     return { parts: [...parts.values()], groups: [...groups.values()], excluded: [] };
   },
 };
-
-/**
- * Each concept's is-a ancestors, nearest first (memoised). FMA's is-a has one parent per class (none of the
- * index's 104,720 entries has two), so the chain is a line.
- */
-function isAChains(fma: FmaIndex): (id: string) => string[] {
-  const memo = new Map<string, string[]>();
-  const chain = (id: string): string[] => {
-    let hit = memo.get(id);
-    if (!hit) {
-      const parent = fma[id]?.isA[0];
-      hit = parent ? [parent, ...chain(parent)] : [];
-      memo.set(id, hit);
-    }
-    return hit;
-  };
-  return chain;
-}
-
-/** The whole muscle a "<part> of right|left <muscle>" name names, when "Right|Left <muscle>" is a Muscle organ label. */
-function wholeMuscleByName(fma: FmaIndex, ancestors: (id: string) => string[]): (name: string) => string | undefined {
-  const sidedLabels = new Map<string, string>();
-  for (const [id, c] of Object.entries(fma)) if (/^(Right|Left) /.test(c.label)) sidedLabels.set(c.label, id);
-  return (name) => {
-    const m = PART_OF_SIDED.exec(name);
-    if (!m) return undefined;
-    const side = m[1]!.toLowerCase() === 'right' ? 'Right' : 'Left';
-    const id = sidedLabels.get(`${side} ${m[2]}`);
-    return id && ancestors(id).includes(MUSCLE_ORGAN) ? id : undefined;
-  };
-}
-
-/**
- * Removes every group but the root that has exactly one child (group or part), moving the child up to the
- * group's parent. The result does not depend on the order: a removal leaves every other group's child count as it was.
- */
-function collapseSingleChildGroups(groups: Map<string, GroupRow>, parts: LayerPartRow[]): void {
-  for (;;) {
-    const children = new Map<string, number>();
-    const count = (id: string | null) => {
-      if (id) children.set(id, (children.get(id) ?? 0) + 1);
-    };
-    for (const g of groups.values()) count(g.parentId);
-    for (const p of parts) count(p.groupId);
-    const single = [...groups.values()].find((g) => g.parentId !== null && children.get(g.id) === 1);
-    if (!single) return;
-    for (const g of groups.values()) if (g.parentId === single.id) g.parentId = single.parentId;
-    for (const p of parts) if (p.groupId === single.id) p.groupId = single.parentId!;
-    groups.delete(single.id);
-  }
-}

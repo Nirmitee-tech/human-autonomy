@@ -4,8 +4,10 @@
 import type { BodyPart } from '../../../packages/human-body/src/core/types.js';
 import type { GroupRow } from './curation.js';
 import type { FmaIndex } from './fma.js';
+import type { Vec3 } from './glb.js';
 import type { LayerId } from './layer-glb.js';
 import type { ObjMesh } from './obj.js';
+import type { SkinLandmarks } from './skin/landmarks.js';
 
 /** The skeleton is curated by hand; every other layer is generated from rules plus an overrides file. */
 export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
@@ -52,8 +54,22 @@ export { NEUTRAL_SUFFIX } from './neutral-suffix.js';
 
 /** What a split may look at besides the mesh it cuts. */
 export interface SplitContext {
-  /** A modelled skeleton part's source meshes, merged, in glTF space (metres, Y-up), before the placement offset. */
+  /**
+   * A modelled skeleton part's source meshes, merged, in glTF space (metres, Y-up), before the placement offset. The
+   * mesh is cached and shared by every caller: treat it as read-only.
+   */
   skeletonMesh(partId: string): ObjMesh;
+}
+
+/** The body regions a generated part can lie in; `Back` stays a muscle-class region, `regionAt` never returns it. */
+export type BodyRegion = 'Head' | 'Neck' | 'Thorax' | 'Abdomen' | 'Pelvis' | 'Back' | 'Upper limb' | 'Lower limb';
+
+/** What a rule may look at when it proposes parts, besides the meshes and FMA: where meshes sit, and the skeleton's landmarks. */
+export interface RuleContext {
+  /** The mean vertex position of a source mesh in glTF space (metres, Y-up), before the placement offset. */
+  centroid(meshId: string): Vec3;
+  /** Landmarks from the skeleton, as the skin split uses them. */
+  landmarks: SkinLandmarks;
 }
 
 /** Claims the meshes that belong to its layer (by FMA ancestry); meshes it does not mention are left for other layers. */
@@ -63,12 +79,14 @@ export interface LayerRules {
    * `meshes` is every source mesh except dropped duplicates, the skeleton's included: a rule that claims a
    * skeleton mesh shows up as a double assignment.
    */
-  propose(meshes: MeshInfo[], fma: FmaIndex): Proposal;
+  propose(meshes: MeshInfo[], fma: FmaIndex, ctx: RuleContext): Proposal;
   /**
    * Cuts one source mesh into pieces keyed by part id (or `<partId>~neutral`); only for meshes several parts share.
    * The build calls it once per shared mesh (in glTF space, before the offset) and gives each sharing part its piece.
    */
   split?(meshId: string, mesh: ObjMesh, ctx: SplitContext): Map<string, ObjMesh>;
+  /** Group id → default colour (`#rrggbb`) for the parts under it. */
+  palette?: Readonly<Record<string, string>>;
 }
 
 /** What happens to meshes that no layer claims or excludes. Plan C sets 'fail' once every layer exists. */

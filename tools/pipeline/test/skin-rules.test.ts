@@ -7,6 +7,7 @@ import { loadFmaIndex } from '../src/fma.js';
 import type { MeshInfo } from '../src/layer-rules.js';
 import { readMeshHeaders } from '../src/obj.js';
 import { LAYER_RULES } from '../src/rules/index.js';
+import { fakeRuleContext } from './fake-context.js';
 import { GENITAL_SKIN_ID, SKIN_REGIONS } from '../src/skin/regions.js';
 
 test('the skin rules are registered for the skin layer', () => {
@@ -26,8 +27,8 @@ test('the skin rules fail when a mesh they claim is missing or names another con
     { fileId: 'FJ2813', conceptId: 'FMA54241', name: 'Hair of head' },
     { fileId: 'FJ2815', conceptId: 'FMA54319', name: 'Pubic hair' },
   ];
-  expect(() => skinRules.propose(meshes.slice(1), {})).toThrow(/^skin rules: mesh FJ2810 \(Skin, FMA7163\) is not among the source meshes$/);
-  expect(() => skinRules.propose([meshes[0]!, meshes[1]!, { ...meshes[2]!, conceptId: 'FMA1' }], {})).toThrow(
+  expect(() => skinRules.propose(meshes.slice(1), {}, fakeRuleContext)).toThrow(/^skin rules: mesh FJ2810 \(Skin, FMA7163\) is not among the source meshes$/);
+  expect(() => skinRules.propose([meshes[0]!, meshes[1]!, { ...meshes[2]!, conceptId: 'FMA1' }], {}, fakeRuleContext)).toThrow(
     /^skin rules: mesh FJ2815 is FMA1 \(Pubic hair\), expected FMA54319$/,
   );
 });
@@ -38,7 +39,7 @@ const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl'].every((d) => ex
 test.skipIf(!hasCache)('real headers: 22 parts (19 regions, the genital skin, 2 hair), 20 sharing FJ2810; hair and sensitive flags', async () => {
   const [headers, fma] = await Promise.all([bp3dObjDir().then(readMeshHeaders), loadFmaIndex()]);
   const meshes = [...headers.values()].map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }));
-  const p = skinRules.propose(meshes, fma);
+  const p = skinRules.propose(meshes, fma, fakeRuleContext);
 
   expect(p.parts).toHaveLength(22);
   const byId = new Map(p.parts.map((x) => [x.id, x]));

@@ -246,6 +246,7 @@ function spineLine(ctx: SplitContext): (y: number) => number {
  *   the arms' roots (across each humerus at its top) and the thighs' roots (`hipCuts`);
  * - levels: chest/abdomen at the xiphoid's bottom, abdomen/pelvis at the iliac crests' top; the spine's z by height
  *   over the vertebrae's box centres; the pubic symphysis.
+ * `ctx.skeletonMesh` returns shared, cached meshes: they are only read here, never changed.
  */
 export function skinLandmarks(ctx: SplitContext): SkinLandmarks {
   const mandible = ctx.skeletonMesh(BONES.mandible);
