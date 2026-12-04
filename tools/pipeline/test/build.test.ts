@@ -9,6 +9,7 @@ import {
   assembleCatalog,
   BUILT_LAYERS,
   boundsGate,
+  boundsGateError,
   build,
   catalogPath,
   duplicateIdError,
@@ -302,6 +303,83 @@ const SPECK_CHECK_REACH_M = 0.01;
 // Focus frames a part's table box, so a speck far from its part would stretch the box (BodyParts3D's right
 // sternocleidomastoid carries one 11 cm off, across the midline). Every small piece of a muscle part, as committed,
 // lies within 1 cm of a large piece of the same part; a part may have several large pieces (a set of lumbricals).
+// The organs as committed (spec §9.4, Task 6): HuBMAP's five lobes among BodyParts3D's organs, fitted, gated and shipped
+// unsimplified, within the organs budget and the skin's box.
+test('committed organs: 257 parts, five of them HuBMAP lobes (registered-mesh), unsimplified; the lung gates passed', async () => {
+  const full = readFullReport();
+  const r = full.layers.organs!;
+  const data = readLayerCatalog('organs');
+  const bytes = readFileSync(glbPath('', 'organs'));
+  expect(bytes.byteLength).toBe(r.glbBytes);
+  expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.organs);
+  // 252 BodyParts3D parts on 396 meshes, and the five lobes.
+  expect(r).toMatchObject({ parts: 257, groups: 15, partsWithMaleModel: 257, maleMeshes: 396, missingMale: [] });
+
+  const LOBES = [
+    ['FMA7333', 'Upper lobe of right lung', 'right', 'FMA7309'],
+    ['FMA7337', 'Lower lobe of right lung', 'right', 'FMA7309'],
+    ['FMA7370', 'Upper lobe of left lung', 'left', 'FMA7310'],
+    ['FMA7371', 'Lower lobe of left lung', 'left', 'FMA7310'],
+    ['FMA7383', 'Middle lobe of right lung', 'right', 'FMA7309'],
+  ];
+  const lobes = data.parts.filter((p) => p.models.male?.method === 'registered-mesh');
+  expect(lobes.map((p) => [p.id, p.name, p.side, p.path.at(-1)])).toEqual(LOBES);
+  for (const p of lobes) {
+    expect(p).toMatchObject({ system: 'organs', kind: 'organ', region: 'Thorax', defaultColor: '#e3a6a1' });
+    expect(p.path).toEqual(['FMA67498', 'FMA7158', p.side === 'right' ? 'FMA7309' : 'FMA7310']);
+    expect(p.models.male).toMatchObject({ dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0' });
+    // The HuBMAP nodes merged into the lobe: its segment surfaces and its hilum piece.
+    const lungs = r.lungs!.lobes.find((l) => l.id === p.id)!;
+    expect(p.models.male!.sourceIds).toEqual(lungs.sourceIds);
+    expect(lungs.sourceIds.filter((n) => /^VH_M_hilum_(upper|middle|lower)_[RL]$/.test(n))).toHaveLength(1);
+    expect(lungs.sourceIds.filter((n) => /_bronchopulmonary_segment$/.test(n)).length).toBe(lungs.sourceIds.length - 1);
+  }
+  expect(data.parts.filter((p) => !lobes.includes(p)).every((p) => p.models.male?.method === 'source-mesh' && p.models.male.dataset === 'BodyParts3D 4.0')).toBe(true);
+  expect(data.groups.find((g) => g.id === 'FMA7309')!.childIds).toEqual(expect.arrayContaining(['FMA7333', 'FMA7383', 'FMA7337']));
+  expect(data.groups.find((g) => g.id === 'FMA7310')!.childIds).toEqual(expect.arrayContaining(['FMA7370', 'FMA7371']));
+
+  // The lung gates (spec §9.4), on each side's fitted lobes, all passed; the fit kept ruling C14's bounds.
+  const lungs = r.lungs!;
+  expect(lungs.source).toEqual({ id: 'hubmap-lung-male', dataset: 'HuBMAP VH_M Lung v1.4', sha256: 'bba95516fa993ac45c3b1c53f32b58d97232ffd78ae56397e5a2589c6ce4903d' });
+  expect(lungs.gates).toEqual({ airwayInside: 0.95, penetration: 0.005 });
+  expect(lungs.checks.map((c) => c.side)).toEqual(['right', 'left']);
+  for (const c of lungs.checks) {
+    expect(c.pass).toBe(true);
+    expect(c.airwayInside).toBeGreaterThanOrEqual(0.95);
+    for (const k of ['ribs', 'heart', 'diaphragm'] as const) expect(c[k]).toBeLessThanOrEqual(0.005);
+  }
+  for (const side of ['right', 'left'] as const) {
+    const f = lungs.fit[side];
+    for (const a of f.axisScale) expect(a >= 0.75 && a <= 1.25).toBe(true);
+    expect(f.warp.maxDisplacementM).toBeLessThanOrEqual(0.04);
+    expect(f.warp.radiusM).toBeGreaterThanOrEqual(0.08);
+    expect(f.warp.flipped).toBe(0);
+  }
+
+  // ATTRIBUTION.md records the fit as a change made to the data: its numbers are this build's.
+  const attribution = readFileSync(new URL('../../../packages/human-body/ATTRIBUTION.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const fit = lungs.fit;
+  const fixed = (v: number, d: number) => v.toFixed(d);
+  const factors = (f: (typeof fit)['right']) => f.axisScale.map((a) => fixed(a, 3)).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  expect(attribution).toContain(`${fixed(fit.right.poseRotationDeg, 1)}° on the right and ${fixed(fit.left.poseRotationDeg, 1)}° on the left`);
+  expect(attribution).toContain(`are ${factors(fit.right)} for the right lung and ${factors(fit.left)} for the left`);
+  expect(attribution).toContain(`${fixed(fit.right.warp.maxDisplacementM * 1000, 1)} mm on the right and ${fixed(fit.left.warp.maxDisplacementM * 1000, 1)} mm on the left`);
+  const moved = Math.max(...[...fit.right.axisShiftM, ...fit.left.axisShiftM].map(Math.abs));
+  expect(attribution).toContain(`moved by at most ${Math.ceil(moved * 1000)} mm`);
+  const pct = (c: (typeof lungs.checks)[number]) => `${(c.airwayInside * 100).toFixed(1)}%, deepest ${(Math.max(c.ribs, c.heart, c.diaphragm) * 1000).toFixed(1)} mm`;
+  expect(attribution).toContain(`right ${pct(lungs.checks[0]!)}; left ${pct(lungs.checks[1]!)}`);
+  expect(attribution).toContain(`(${lungs.lobes.reduce((n, l) => n + l.triangles, 0).toLocaleString('en-US')} in all)`);
+
+  // The GLB: each lobe with every triangle of its HuBMAP surfaces (not simplified), inside the skin's box.
+  const glb = await inspectLayerGlb(bytes);
+  expect(glb.parts.map((p) => p.id)).toEqual(data.parts.map((p) => p.id));
+  for (const l of lungs.lobes) {
+    const part = glb.parts.find((p) => p.id === l.id)!;
+    expect([part.triangles, part.vertices], l.id).toEqual([l.triangles, l.vertices]);
+  }
+  expect(boundsGateError('organs', r.bounds, full.layers.skin!.bounds)).toBeUndefined();
+});
+
 test('committed muscles: every triangle of a part lies within 1 cm of a piece of it with 20 triangles or more', async () => {
   const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(readFileSync(glbPath('', 'muscles')));
   const node = doc.getRoot().listNodes()[0]!;
@@ -464,6 +542,17 @@ test.skipIf(!hasCache)('a catalog over its gzip budget fails the build, tells th
   await expect(run).rejects.toThrow(/over the 1000-byte budget.*user must decide/);
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
+
+// The lung gates run in the build, on the lobes from the cache or a fresh fit (spec §9.4): a failing gate (forced here
+// by the test hook's stricter threshold) fails the build before anything is written.
+const hasLungSources = hasCache && existsSync(new URL('../.cache/hubmap-lung-male', import.meta.url));
+test.skipIf(!hasLungSources)('a failing lung gate fails the build and writes nothing', async () => {
+  const before = outputs();
+  await expect(build({ outSuffix: '', layer: 'organs', lungGatesOverride: { airwayInside: 1.01 } })).rejects.toThrow(
+    /^lung gates fail \(spec §9\.4\): right airway inside 0\.\d{4} < 1\.01; left airway inside 0\.\d{4} < 1\.01$/,
+  );
+  expect(sameOutputs(before, outputs())).toBe(true);
+}, 600_000);
 
 // A toy rule that claims a fixture mesh nobody else claims, and a stale override: the build fails and writes nothing.
 test.skipIf(!hasCache)('a stale override of a generated layer fails the build and writes nothing', async () => {

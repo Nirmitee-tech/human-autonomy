@@ -25,6 +25,8 @@ import {
   assignmentReport,
   compareIds,
   GENERATED_LAYERS,
+  HUBMAP_MESH_PREFIX,
+  isRegisteredMesh,
   type Assignment,
   type Exclusion,
   type LayeredExclusion,
@@ -109,13 +111,24 @@ export function generate(input: GenerateInput): Generation {
     if (!rules) continue;
     if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
     const overrides = input.overrides[layer] ?? [];
-    const proposed = rules.propose(meshes, input.fma, input.ctx);
+    const own = rules.propose(meshes, input.fma, input.ctx);
+    // Parts on meshes from another source (spec §9.4: HuBMAP's lobes) join the rules' own, before the overrides.
+    const registered = rules.registered?.(input.fma) ?? [];
+    for (const r of registered) {
+      const other = r.maleMeshIds.find((id) => !isRegisteredMesh(id));
+      if (other !== undefined) {
+        throw new Error(`${layer}: registered part ${r.id} lists ${other}, which is not a registered mesh id (${HUBMAP_MESH_PREFIX}<node>)`);
+      }
+    }
+    const registeredIds = new Set(registered.flatMap((r) => r.maleMeshIds));
+    const proposed: Proposal = { ...own, parts: [...own.parts, ...registered] };
     checkMeshOverrides(layer, overrides, proposed, byId, claims);
     const { proposal: unsorted, unused } = applyOverrides(proposed, overrides);
     const proposal = sortProposal(unsorted);
     const repeated = repeatedMesh(proposal.parts);
     if (repeated) throw new Error(`${layer}: ${repeated}`);
     for (const id of [...proposal.parts.flatMap((p) => p.maleMeshIds), ...proposal.excluded.map((e) => e.meshId)]) {
+      if (registeredIds.has(id) && !proposal.excluded.some((e) => e.meshId === id)) continue;
       if (!given.has(id)) throw new Error(`${layer} rules claim ${id}, which is not a source mesh or is a dropped duplicate`);
     }
     // A mesh several parts share is cut into pieces by the rules' split, and counts as one claim.
@@ -126,7 +139,8 @@ export function generate(input: GenerateInput): Generation {
         throw new Error(`${layer}: mesh ${id} is in parts ${parts.join(', ')}, but the ${layer} rules define no split`);
       }
     }
-    claims[layer] = [...holders.keys()];
+    // Registered meshes are not BodyParts3D meshes: they claim nothing (the assignment counts source meshes only).
+    claims[layer] = [...holders.keys()].filter((id) => !registeredIds.has(id));
     excluded.push(...proposal.excluded.map((e) => ({ ...e, layer })));
     layers[layer] = { proposal, overrides, used: overrides.length - unused.length, unused, csvs: formatLayerCsvs(layer, proposal) };
   }
@@ -328,10 +342,11 @@ export async function runGenerate(argv: string[]): Promise<void> {
   writeLayerCsvs(layer, generated.csvs, CURATION_DIR);
 
   const { proposal } = generated;
-  const meshes = new Set(proposal.parts.flatMap((p) => p.maleMeshIds)).size;
+  const ids = new Set(proposal.parts.flatMap((p) => p.maleMeshIds));
+  const registered = [...ids].filter(isRegisteredMesh).length;
   console.log(
-    `${layer}: ${proposal.parts.length} parts, ${proposal.groups.length} groups, ${meshes} meshes, ` +
-      `${proposal.excluded.length} excluded, ${generated.used} overrides used`,
+    `${layer}: ${proposal.parts.length} parts, ${proposal.groups.length} groups, ${ids.size - registered} meshes` +
+      `${registered > 0 ? ` and ${registered} registered meshes (HuBMAP)` : ''}, ${proposal.excluded.length} excluded, ${generated.used} overrides used`,
   );
   for (const kind of ['parts', 'groups', 'excluded'] as const) console.log(`wrote curation/${layerCsvFile(layer, kind)}`);
   const a = g.assignment;

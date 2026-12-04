@@ -1354,14 +1354,14 @@
       ]
     },
     "organs": {
-      "parts": 252,
+      "parts": 257,
       "groups": 15,
-      "partsWithMaleModel": 252,
+      "partsWithMaleModel": 257,
       "maleMeshes": 396,
       "chunks": 5,
-      "triangles": 415506,
-      "vertices": 284792,
-      "glbBytes": 7067352,
+      "triangles": 432170,
+      "vertices": 293881,
+      "glbBytes": 7313036,
       "glbBudgetBytes": 8000000,
       "heightM": 0.9407,
       "bounds": {
@@ -1371,7 +1371,7 @@
           -0.1111
         ],
         "max": [
-          0.1235,
+          0.1272,
           1.7086,
           0.1077
         ]
@@ -1620,7 +1620,7 @@
         }
       ],
       "descriptionSources": {
-        "ncit": 149,
+        "ncit": 154,
         "uberon": 43,
         "none": 60
       },
@@ -1629,10 +1629,10 @@
         "ratio": 0.15,
         "error": 0.002,
         "lockBorder": false,
-        "sourceTriangles": 1161836,
-        "triangles": 415506,
-        "kept": 0.3576,
-        "partsAboveRatio": 235,
+        "sourceTriangles": 1178500,
+        "triangles": 432170,
+        "kept": 0.3667,
+        "partsAboveRatio": 240,
         "largestParts": [
           {
             "id": "FMA58483",
@@ -2192,6 +2192,153 @@
             "reason": "labelled Brachium of right superior colliculus but on the left: x 2.0 to 17.0 mm, all of it left of the midline (BodyParts3D's right is -x), beside the left superior colliculus FJ1779 (x -0.6 to 7.2) (ruling R18)"
           }
         ]
+      },
+      "lungs": {
+        "source": {
+          "id": "hubmap-lung-male",
+          "dataset": "HuBMAP VH_M Lung v1.4",
+          "sha256": "bba95516fa993ac45c3b1c53f32b58d97232ffd78ae56397e5a2589c6ce4903d"
+        },
+        "gates": {
+          "airwayInside": 0.95,
+          "penetration": 0.005
+        },
+        "checks": [
+          {
+            "side": "right",
+            "airwayInside": 0.9576,
+            "ribs": 0.0034,
+            "heart": 0.00342,
+            "diaphragm": 0.00347,
+            "pass": true
+          },
+          {
+            "side": "left",
+            "airwayInside": 0.9616,
+            "ribs": 0.00347,
+            "heart": 0.00339,
+            "diaphragm": 0.00325,
+            "pass": true
+          }
+        ],
+        "fit": {
+          "right": {
+            "pairs": 10,
+            "poseRotationDeg": 7.78,
+            "poseTranslationM": [
+              0.0408,
+              0.7529,
+              0.1468
+            ],
+            "poseRmsM": 0.0172,
+            "axisScale": [
+              1.0713,
+              1.12,
+              0.91
+            ],
+            "axisShiftM": [
+              -0.0025,
+              -0.0094,
+              0.0025
+            ],
+            "warp": {
+              "maxDisplacementM": 0.0274,
+              "radiusM": 0.08,
+              "rounds": 5,
+              "centres": 285,
+              "flipped": 0
+            }
+          },
+          "left": {
+            "pairs": 9,
+            "poseRotationDeg": 7.21,
+            "poseTranslationM": [
+              -0.0134,
+              0.7502,
+              0.1521
+            ],
+            "poseRmsM": 0.0245,
+            "axisScale": [
+              0.965,
+              1.16,
+              0.9363
+            ],
+            "axisShiftM": [
+              -0.0094,
+              -0.0156,
+              0
+            ],
+            "warp": {
+              "maxDisplacementM": 0.0209,
+              "radiusM": 0.08,
+              "rounds": 4,
+              "centres": 279,
+              "flipped": 0
+            }
+          }
+        },
+        "lobes": [
+          {
+            "id": "FMA7333",
+            "sourceIds": [
+              "VH_M_right_apical_bronchopulmonary_segment",
+              "VH_M_right_posterior_bronchopulmonary_segment",
+              "VH_M_right_anterior_bronchopulmonary_segment",
+              "VH_M_hilum_upper_R"
+            ],
+            "triangles": 2542,
+            "vertices": 1370
+          },
+          {
+            "id": "FMA7383",
+            "sourceIds": [
+              "VH_M_right_lateral_bronchopulmonary_segment",
+              "VH_M_right_medial_bronchopulmonary_segment",
+              "VH_M_hilum_middle_R"
+            ],
+            "triangles": 2648,
+            "vertices": 1404
+          },
+          {
+            "id": "FMA7337",
+            "sourceIds": [
+              "VH_M_hilum_lower_R",
+              "VH_M_right_anterior_basal_bronchopulmonary_segment",
+              "VH_M_right_lateral_basal_bronchopulmonary_segment",
+              "VH_M_right_medial_basal_bronchopulmonary_segment",
+              "VH_M_right_posterior_basal_bronchopulmonary_segment",
+              "VH_M_right_superior_bronchopulmonary_segment"
+            ],
+            "triangles": 4012,
+            "vertices": 2197
+          },
+          {
+            "id": "FMA7370",
+            "sourceIds": [
+              "VH_M_hilum_upper_L",
+              "VH_M_left_lingula_superior_bronchopulmonary_segment",
+              "VH_M_left_posterior_bronchopulmonary_segment",
+              "VH_M_left_anterior_bronchopulmonary_segment",
+              "VH_M_left_apical_bronchopulmonary_segment",
+              "VH_M_left_lingula_inferior_bronchopulmonary_segment"
+            ],
+            "triangles": 3994,
+            "vertices": 2202
+          },
+          {
+            "id": "FMA7371",
+            "sourceIds": [
+              "VH_M_hilum_lower_L",
+              "VH_M_left_anterior_basal_bronchopulmonary_segment",
+              "VH_M_left_lateral_basal_bronchopulmonary_segment",
+              "VH_M_left_medial_basal_bronchopulmonary_segment",
+              "VH_M_left_posetrior_basal_bronchopulmonary_segment",
+              "VH_M_left_superior_bronchopulmonary_segment"
+            ],
+            "triangles": 3468,
+            "vertices": 1916
+          }
+        ]
       }
     }
   },
@@ -2206,8 +2353,8 @@
         "gzipBytes": 28773
       },
       "organs.ts": {
-        "bytes": 137103,
-        "gzipBytes": 17056
+        "bytes": 141227,
+        "gzipBytes": 17651
       },
       "skeleton.ts": {
         "bytes": 180321,
@@ -2218,7 +2365,7 @@
         "gzipBytes": 1528
       }
     },
-    "totalGzipBytes": 61465,
+    "totalGzipBytes": 62060,
     "budgetGzipBytes": 350000
   },
   "assignment": {

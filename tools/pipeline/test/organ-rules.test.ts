@@ -10,7 +10,8 @@ import { generateFromSources, generationErrors } from '../src/generate.js';
 import type { Vec3 } from '../src/glb.js';
 import { formatLayerCsvs } from '../src/layer-curation.js';
 import { readPartMeshes } from '../src/layer-input.js';
-import { sortProposal, type LayerPartRow, type MeshInfo, type Proposal, type RuleContext } from '../src/layer-rules.js';
+import { compareIds, isRegisteredMesh, sortProposal, type LayerPartRow, type MeshInfo, type Proposal, type RuleContext } from '../src/layer-rules.js';
+import { LOBE_NODES } from '../src/lungs/hubmap.js';
 import { readMeshHeaders } from '../src/obj.js';
 import { LAYER_RULES } from '../src/rules/index.js';
 import { isAChains, sidedWholeByName } from '../src/rules/shared.js';
@@ -131,6 +132,29 @@ test('ruling C12: both deferent ducts are sensitive', () => {
   const c = fixture.centroids.FJ2564!;
   const p = organsRules.propose(meshes, fma, fixtureContext({ FJ9101: c, FJ9102: c }).ctx);
   expect(p.parts).toMatchObject([{ name: 'Right deferent duct', sensitive: true }, { name: 'Left deferent duct', sensitive: true }]);
+});
+
+// Spec §9.4: the lungs are HuBMAP's five lobes, parts whose meshes come from HuBMAP's lung (ids `hubmap:<node>`).
+test('the lobes: five registered parts, one per HuBMAP lobe node, in their lung group, in the Thorax', () => {
+  const fma: FmaIndex = {
+    FMA7333: { label: 'Upper lobe of right lung', isA: [] }, FMA7383: { label: 'Middle lobe of right lung', isA: [] },
+    FMA7337: { label: 'Lower lobe of right lung', isA: [] }, FMA7370: { label: 'Upper lobe of left lung', isA: [] },
+    FMA7371: { label: 'Lower lobe of left lung', isA: [] },
+  };
+  const lobe = (id: string, name: string, side: 'right' | 'left', node: string): LayerPartRow => ({
+    id, name, kind: 'organ', side, region: 'Thorax', groupId: side === 'right' ? 'FMA7309' : 'FMA7310', maleMeshIds: [`hubmap:${node}`], sensitive: false,
+  });
+  expect(organsRules.registered!(fma)).toEqual([
+    lobe('FMA7333', 'Upper lobe of right lung', 'right', 'VH_M_lungs_R_upper_lobe'),
+    lobe('FMA7383', 'Middle lobe of right lung', 'right', 'VH_M_lungs_R_middle_lobe'),
+    lobe('FMA7337', 'Lower lobe of right lung', 'right', 'VH_M_lungs_R_lower_lobe'),
+    lobe('FMA7370', 'Upper lobe of left lung', 'left', 'VH_M_lungs_L_upper_lobe'),
+    lobe('FMA7371', 'Lower lobe of left lung', 'left', 'VH_M_lungs_L_lower_lobe'),
+  ]);
+  // Names are FMA's labels, never written by hand.
+  expect(() => organsRules.registered!({})).toThrow(/^organ rules: lobe FMA7333 is not in the FMA index$/);
+  // The rules' own proposal claims no lung surface: BodyParts3D has none.
+  expect(propose().parts.flatMap((x) => x.maleMeshIds).filter((id) => id.startsWith('hubmap:'))).toEqual([]);
 });
 
 test('one part per FMA concept, named by its FMA label, holding every mesh of it', () => {
@@ -333,7 +357,10 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascu
     const label = fma[h.conceptId]?.label ?? h.name;
     return ancestors(h.conceptId).some((a) => [...ARTERY_CLASSES, ...VEIN_CLASSES].includes(a)) || VESSEL_NAME.test(label) || sidedArtery(label) !== undefined;
   };
-  const organMeshes = [...proposal.parts.flatMap((p) => p.maleMeshIds), ...proposal.excluded.map((e) => e.meshId)];
+  // The lobes' meshes are HuBMAP's (spec §9.4), not source meshes: five registered ids, on the five lobes.
+  const registered = proposal.parts.filter((p) => p.maleMeshIds.some(isRegisteredMesh));
+  expect(registered.map((p) => [p.id, p.maleMeshIds])).toEqual(Object.entries(LOBE_NODES).map(([id, node]) => [id, [`hubmap:${node}`]]).sort((a, b) => compareIds(a[0] as string, b[0] as string)));
+  const organMeshes = [...proposal.parts.flatMap((p) => p.maleMeshIds).filter((id) => !isRegisteredMesh(id)), ...proposal.excluded.map((e) => e.meshId)];
   expect(organMeshes.filter(vascular)).toEqual([]);
   expect(g.assignment.unassigned.filter((id) => !vascular(id))).toEqual(CONCEPTLESS);
 
@@ -349,7 +376,7 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascu
   expect(ctx!.landmarks.pubicSymphysis[1] - lowest).toBeGreaterThan(0.02);
 
   // Each bronchial tree lies on its lung's side (x < 0 is right), sided name or not.
-  for (const part of proposal.parts.filter((p) => p.groupId === 'FMA7309' || p.groupId === 'FMA7310')) {
+  for (const part of proposal.parts.filter((p) => (p.groupId === 'FMA7309' || p.groupId === 'FMA7310') && !registered.includes(p))) {
     const x = partCentroid(part.maleMeshIds, ctx!)[0];
     expect(part.groupId === 'FMA7309' ? x < 0 : x > 0, `${part.name} x ${x}`).toBe(true);
     expect(part.side, part.name).toBe(part.groupId === 'FMA7309' ? 'right' : 'left');

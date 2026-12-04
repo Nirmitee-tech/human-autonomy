@@ -238,6 +238,19 @@ test('buildLayerGlb: simplifies each part towards the ratio within the error bou
   expect(info.parts[0]!.triangles).toBeLessThanOrEqual(Math.floor(0.22 * 49 * 49 * 2));
 });
 
+// Spec §9.4: the lobes ship as fitted (about 1k triangles per segment already): neither welded nor simplified.
+test('buildLayerGlb: a part with simplify: false keeps every triangle and vertex as given', async () => {
+  const kept: LayerPart = { ...grid('FMA2', 50, 50), simplify: false };
+  const info = await inspectLayerGlb(await buildLayerGlb([grid('FMA1', 50, 50), kept], { ...base, ratio: 0.22, error: 0.002 }));
+  expect(info.parts[0]!.triangles).toBeLessThanOrEqual(Math.floor(0.22 * 49 * 49 * 2));
+  expect([info.parts[1]!.triangles, info.parts[1]!.vertices]).toEqual([49 * 49 * 2, 50 * 50]);
+  // Not welded either: two triangles that share a position (but not a vertex) keep their own vertices.
+  const twins: LayerPart = { ...scatter('FMA3', 2), simplify: false };
+  twins.meshes[0]!.positions.set(twins.meshes[0]!.positions.subarray(0, 9), 9);
+  const both = await inspectLayerGlb(await buildLayerGlb([twins], base));
+  expect([both.parts[0]!.triangles, both.parts[0]!.vertices]).toEqual([2, 6]);
+});
+
 // ---------------------------------------------------------------- Plan B: split parts, uint16 boundary, lockBorder, variants, box check
 
 /** Dequantised world positions of every triangle corner per part index: `[x, y, z]` rounded to `digits` decimals. */

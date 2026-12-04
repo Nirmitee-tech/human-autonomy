@@ -5,7 +5,8 @@
 // of them (spaces, nerves, ligaments and the like). What they cannot place is fixed in curation/organs-overrides.csv.
 import { partCentroid, regionAt } from '../body-region.js';
 import { sideFromName, type GroupRow } from '../curation.js';
-import type { BodyRegion, Exclusion, LayerPartRow, LayerRules } from '../layer-rules.js';
+import { HUBMAP_MESH_PREFIX, type BodyRegion, type Exclusion, type LayerPartRow, type LayerRules } from '../layer-rules.js';
+import { LOBE_NODES, lobeSide } from '../lungs/hubmap.js';
 import { collapseSingleChildGroups, isAChains } from './shared.js';
 
 const ORGAN = 'FMA67498';
@@ -307,6 +308,18 @@ export const organsRules: LayerRules = {
       if (parts.has(g.id)) throw new Error(`organ rules: ${g.id} (${g.name}) is both a part and a group`);
     }
     return { parts: rows, groups: [...groups.values()], excluded };
+  },
+
+  // The lungs (spec §9.4): HuBMAP's five lobes, each the merge of its lobe node's surfaces, fitted into the body by the
+  // build (lungs/prepare.ts). BodyParts3D has no lung surface: its lung groups hold the segmental bronchial trees.
+  registered(fma) {
+    return Object.entries(LOBE_NODES).map(([id, node]): LayerPartRow => {
+      const name = fma[id]?.label;
+      if (!name) throw new Error(`organ rules: lobe ${id} is not in the FMA index`);
+      const side = lobeSide(id);
+      const groupId = side === 'right' ? RIGHT_LUNG : LEFT_LUNG;
+      return { id, name, kind: 'organ', side, region: REGION_OF_GROUP[groupId]!, groupId, maleMeshIds: [`${HUBMAP_MESH_PREFIX}${node}`], sensitive: false };
+    });
   },
 
   palette: {

@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import { CURATION_DIR, loadCuration, sideFromName } from '../src/curation.js';
+import { CURATION_DIR, loadCuration, readTable, sideFromName } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
 import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
 import { generate, generateFromSources, generationErrors, resolveDuplicates, runGenerate, type GenerateInput } from '../src/generate.js';
-import { checkFresh, parseOverrides, writeLayerCsvs, type Override } from '../src/layer-curation.js';
+import { checkFresh, LAYER_PART_COLUMNS, parseOverrides, writeLayerCsvs, type Override } from '../src/layer-curation.js';
 import { checkLeftoverFiles } from '../src/layer-curation.js';
-import { ASSIGNMENT_GATE, assignmentReport, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
+import { ASSIGNMENT_GATE, assignmentReport, compareIds, isRegisteredMesh, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
 import { findDuplicateMeshes } from '../src/mesh-hash.js';
 import { readMeshHeaders } from '../src/obj.js';
 import { fakeRuleContext } from './fake-context.js';
@@ -208,6 +208,43 @@ test('toy rules: generate, apply overrides and check freshness on fixture header
   expect(generationErrors(g2, dir)).toEqual([
     'curation/arteries-overrides.csv: the name override on FMA99999 matches nothing in the arteries proposal: remove or fix it',
   ]);
+});
+
+// Spec §9.4 and the Task 6 brief: parts on meshes from another source (`hubmap:<node>`) are rows of the lists like any
+// other, but claim no BodyParts3D mesh, so the assignment counts BodyParts3D meshes only.
+test('registered parts join the proposal and the committed lists, and claim no source mesh', async () => {
+  const input = await toyInput();
+  const lobe: LayerPartRow = {
+    id: 'FMA7333', name: 'Upper lobe of right lung', kind: 'artery', side: 'right', region: 'Thorax', groupId: 'FMA49894',
+    maleMeshIds: ['hubmap:VH_M_lungs_R_upper_lobe'], sensitive: false,
+  };
+  const withLobe = (rows: LayerPartRow[]): LayerRules => ({ ...toyArteries, registered: () => rows });
+  const plain = generate(input);
+  const g = generate({ ...input, rules: { arteries: withLobe([lobe]) } });
+  const arteries = g.layers.arteries!;
+  expect(arteries.proposal.parts.map((p) => p.id)).toEqual([...plain.layers.arteries!.proposal.parts.map((p) => p.id), 'FMA7333'].sort(compareIds));
+  expect(arteries.csvs.parts.split('\n')).toContain('FMA7333,Upper lobe of right lung,artery,right,Thorax,FMA49894,hubmap:VH_M_lungs_R_upper_lobe,false');
+  // The list round-trips the id.
+  const rows = readTable(arteries.csvs.parts, LAYER_PART_COLUMNS, 'arteries-parts.csv');
+  expect(rows.find((r) => r.id === 'FMA7333')!.male_mesh_ids).toBe('hubmap:VH_M_lungs_R_upper_lobe');
+  // No claim: the assignment and the claims are those without the lobe.
+  expect(g.claims.arteries).toEqual(plain.claims.arteries);
+  expect(g.assignment).toEqual(plain.assignment);
+  expect(isRegisteredMesh('hubmap:VH_M_lungs_R_upper_lobe')).toBe(true);
+  expect(isRegisteredMesh('FJ3632')).toBe(false);
+
+  // A registered part lists registered ids only; a rule's own proposal may not claim one.
+  expect(() => generate({ ...input, rules: { arteries: withLobe([{ ...lobe, maleMeshIds: ['FJ3632'] }]) } })).toThrow(
+    /^arteries: registered part FMA7333 lists FJ3632, which is not a registered mesh id \(hubmap:<node>\)$/,
+  );
+  const claimsLung: LayerRules = {
+    ...toyArteries,
+    propose: (m, f, c) => {
+      const p = toyArteries.propose(m, f, c);
+      return { ...p, parts: [...p.parts, lobe] };
+    },
+  };
+  expect(() => generate({ ...input, rules: { arteries: claimsLung } })).toThrow(/arteries rules claim hubmap:VH_M_lungs_R_upper_lobe, which is not a source mesh/);
 });
 
 test('generationErrors fails on double assignment always, and on unassigned meshes only under the fail gate', async () => {

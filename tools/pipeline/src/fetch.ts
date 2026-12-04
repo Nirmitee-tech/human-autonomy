@@ -22,6 +22,13 @@ async function loadSources(): Promise<Record<SourceId, Source>> {
   return JSON.parse(await readFile(join(ROOT, 'sources.json'), 'utf8'));
 }
 
+/** The sha256 a source is pinned to in sources.json (what `fetchSource` checks its file against). */
+export async function pinnedSha256(id: SourceId): Promise<string> {
+  const source = (await loadSources())[id];
+  if (!source?.sha256) throw new Error(`source ${id} has no pinned sha256 in sources.json`);
+  return source.sha256.toLowerCase();
+}
+
 export async function sha256Of(path: string): Promise<string> {
   const hash = createHash('sha256');
   await pipeline(createReadStream(path), hash);

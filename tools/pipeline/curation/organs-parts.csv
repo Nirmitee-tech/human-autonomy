@@ -26,6 +26,11 @@ FMA7261,Posterior papillary muscle of right ventricle,organ,midline,Thorax,FMA70
 FMA7262,Septal papillary muscle of right ventricle,organ,midline,Thorax,FMA7088,FJ2437,false
 FMA7264,Anterior papillary muscle of left ventricle,organ,midline,Thorax,FMA7088,FJ2429,false
 FMA7265,Anterolateral head of lateral papillary muscle of left ventricle,organ,midline,Thorax,FMA7088,FJ2418,false
+FMA7333,Upper lobe of right lung,organ,right,Thorax,FMA7309,hubmap:VH_M_lungs_R_upper_lobe,false
+FMA7337,Lower lobe of right lung,organ,right,Thorax,FMA7309,hubmap:VH_M_lungs_R_lower_lobe,false
+FMA7370,Upper lobe of left lung,organ,left,Thorax,FMA7310,hubmap:VH_M_lungs_L_upper_lobe,false
+FMA7371,Lower lobe of left lung,organ,left,Thorax,FMA7310,hubmap:VH_M_lungs_L_lower_lobe,false
+FMA7383,Middle lobe of right lung,organ,right,Thorax,FMA7309,hubmap:VH_M_lungs_R_middle_lobe,false
 FMA7394,Trachea,organ,midline,Thorax,FMA7158,FJ2541,false
 FMA7396,Left main bronchus,organ,left,Thorax,FMA7158,FJ2450,false
 FMA9457,Wall of right atrium,organ,midline,Thorax,FMA7088,FJ2439,false

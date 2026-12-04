@@ -93,6 +93,8 @@ export interface MeshScans {
   duplicates: Map<string, string[]>;
   /** Mesh id → its centroid (see `MeshScan`). */
   centroids: Map<string, Vec3>;
+  /** Mesh id → the sha256 of its geometry lines (see `MeshScan`): its content. */
+  hashes: Map<string, string>;
 }
 
 const isVec3 = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -142,7 +144,7 @@ export async function scanMeshes(objDir: string, meshIds: string[], opts: { cach
     .filter((same) => same.length > 1)
     .map((same) => same.sort(compareIds))
     .sort((a, b) => compareIds(a[0]!, b[0]!));
-  return { duplicates: new Map(groups.map(([canonical, ...others]) => [canonical!, others])), centroids };
+  return { duplicates: new Map(groups.map(([canonical, ...others]) => [canonical!, others])), centroids, hashes: hashOf };
 }
 
 /** The duplicate groups of `scanMeshes`: canonical (lowest FJ id) → the others. */

@@ -14,6 +14,8 @@ export type LayerId = 'skeleton' | 'skin' | 'muscles' | 'organs' | 'arteries' | 
 export interface LayerPart {
   id: string;
   meshes: ObjMesh[];
+  /** false: written as given, neither welded nor simplified (the HuBMAP lobes, spec §9.4). Default true. */
+  simplify?: false;
 }
 
 export interface LayerGlbOptions {
@@ -161,13 +163,15 @@ export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): 
     if (!parts.some((p) => p.id === base)) throw new Error(`${v.id}: a variant of ${base}, which is not a part of this layer`);
   }
 
-  // Pass 1: per-part nodes, welded and simplified independently.
+  // Pass 1: per-part nodes, welded and simplified independently; a part with `simplify: false` stays as merged.
   const work = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   const workBuffer = work.createBuffer();
   const workScene = work.createScene();
   work.getRoot().setDefaultScene(workScene);
-  const nodes: Node[] = parts.map((part) => {
-    const { positions, normals, indices } = mergeMeshes(part.meshes, opts.offset);
+  const merged = parts.map((part) => mergeMeshes(part.meshes, opts.offset));
+  const nodes: (Node | undefined)[] = parts.map((part, p) => {
+    if (part.simplify === false) return undefined;
+    const { positions, normals, indices } = merged[p]!;
     const prim = work
       .createPrimitive()
       .setAttribute('POSITION', work.createAccessor().setType('VEC3').setArray(positions).setBuffer(workBuffer))
@@ -182,9 +186,14 @@ export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): 
     simplify({ simplifier: MeshoptSimplifier, ratio: opts.ratio, error: opts.error, lockBorder: opts.lockBorder ?? false }),
   );
 
-  // Pass 2: read each part's simplified arrays back, and its world box.
+  // Pass 2: read each part's simplified arrays back (or take it as merged), and its world box.
   const simplified = parts.map((part, p) => {
-    const prims = nodes[p]!.getMesh()?.listPrimitives() ?? [];
+    const node = nodes[p];
+    if (!node) {
+      if (merged[p]!.indices.length === 0) throw new Error(`${part.id}: no triangles`);
+      return merged[p]!;
+    }
+    const prims = node.getMesh()?.listPrimitives() ?? [];
     if (prims.length !== 1 || !prims[0]!.getIndices()?.getCount()) {
       throw new Error(`${part.id}: simplification left no triangles`);
     }

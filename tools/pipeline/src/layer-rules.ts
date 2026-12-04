@@ -14,6 +14,14 @@ export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
 export const GENERATED_LAYERS: readonly GeneratedLayerId[] = ['skin', 'muscles', 'organs', 'arteries', 'veins'];
 export const ALL_LAYERS: readonly LayerId[] = ['skeleton', ...GENERATED_LAYERS];
 
+/**
+ * The prefix of a mesh id from a source other than BodyParts3D: `hubmap:<node name>`, a node of HuBMAP's male lung
+ * (spec §9.4). Such a "registered" mesh is fitted into our body by the build; it is not a source mesh, so it is in no
+ * layer's claims and not in the mesh assignment.
+ */
+export const HUBMAP_MESH_PREFIX = 'hubmap:';
+export const isRegisteredMesh = (meshId: string): boolean => meshId.startsWith(HUBMAP_MESH_PREFIX);
+
 export interface MeshInfo {
   fileId: string;
   conceptId: string;
@@ -87,6 +95,11 @@ export interface LayerRules {
   split?(meshId: string, mesh: ObjMesh, ctx: SplitContext): Map<string, ObjMesh>;
   /** Group id → default colour (`#rrggbb`) for the parts under it. */
   palette?: Readonly<Record<string, string>>;
+  /**
+   * Parts whose meshes are registered ones (`hubmap:<node>`, `isRegisteredMesh`), from another source than BodyParts3D:
+   * the generator adds them to `propose`'s parts, before the overrides. Their groups must be among the proposal's.
+   */
+  registered?(fma: FmaIndex): LayerPartRow[];
 }
 
 /** What happens to meshes that no layer claims or excludes. Plan C sets 'fail' once every layer exists. */

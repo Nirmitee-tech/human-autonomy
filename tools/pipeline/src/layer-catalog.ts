@@ -1,10 +1,10 @@
 // The catalog data of a layer (spec §9.2, §9.3): parts and groups with their FMA lineage, text, and the layer's
 // one model entry. The skeleton's comes from its hand-curated CSVs (build.ts assembleCatalog), a generated
 // layer's from its proposal; both go through assembleSystemCatalog.
-import type { BodyGroup, BodyPart, CatalogData } from '../../../packages/human-body/src/core/types.js';
+import type { BodyGroup, BodyPart, CatalogData, PartModel } from '../../../packages/human-body/src/core/types.js';
 import type { GroupRow } from './curation.js';
 import type { LayerId } from './layer-glb.js';
-import { NEUTRAL_SUFFIX, type GeneratedLayerId, type Proposal } from './layer-rules.js';
+import { isRegisteredMesh, NEUTRAL_SUFFIX, type GeneratedLayerId, type Proposal } from './layer-rules.js';
 
 export interface PartText {
   description?: string;
@@ -24,10 +24,32 @@ export interface CatalogPartRow {
 }
 
 const MALE_MODEL = { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0' } as const;
+/** A lobe's model (spec §9.4): HuBMAP's male lung, moved, rotated and scaled into our body. */
+export const HUBMAP_LUNG_MODEL = { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0' } as const;
+
+/** Registered mesh id (`hubmap:<node>`) → the HuBMAP nodes merged into it: a lobe's `sourceIds`. */
+export type RegisteredSources = ReadonlyMap<string, readonly string[]>;
+
+/**
+ * A modelled part's male model: BodyParts3D's, its sources the part's meshes; or, for a part on registered meshes,
+ * HuBMAP's lung, its sources the nodes merged into them (`registered`).
+ */
+function maleModel(p: CatalogPartRow, registered: RegisteredSources): PartModel {
+  const own = p.maleMeshIds.filter(isRegisteredMesh);
+  if (own.length === 0) return { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] };
+  if (own.length !== p.maleMeshIds.length) throw new Error(`${p.id}: mixes BodyParts3D meshes and registered meshes`);
+  const sourceIds = own.flatMap((id) => {
+    const nodes = registered.get(id);
+    if (!nodes?.length) throw new Error(`${p.id}: no source nodes for ${id}`);
+    return [...nodes];
+  });
+  return { ...HUBMAP_LUNG_MODEL, sourceIds };
+}
 
 /**
  * Builds a layer's catalog: each part's path is its group lineage, each group lists its child groups then its
- * parts, and parts with meshes get a male BodyParts3D model. `textOf` supplies descriptions and synonyms per part.
+ * parts, and parts with meshes get a male model (BodyParts3D's, or HuBMAP's lung for a part on registered meshes,
+ * whose source nodes `registered` gives). `textOf` supplies descriptions and synonyms per part.
  */
 export function assembleSystemCatalog(
   system: LayerId,
@@ -35,6 +57,7 @@ export function assembleSystemCatalog(
   groupRows: GroupRow[],
   textOf: (id: string) => PartText,
   palette: Readonly<Record<string, string>> = {},
+  registered: RegisteredSources = new Map(),
 ): CatalogData {
   const parentOf = new Map(groupRows.map((g) => [g.id, g.parentId]));
   /** Group IDs from the root down to `id`, inclusive. */
@@ -65,7 +88,7 @@ export function assembleSystemCatalog(
       path,
       ...(defaultColor !== undefined ? { defaultColor } : {}),
       ...(p.sensitive ? { sensitive: true as const } : {}),
-      models: p.maleMeshIds.length > 0 ? { male: { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] } } : {},
+      models: p.maleMeshIds.length > 0 ? { male: maleModel(p, registered) } : {},
       ...(description ? { description } : {}),
       ...(synonyms.length > 0 ? { synonyms: [...synonyms] } : {}),
     };
@@ -91,16 +114,18 @@ export function assembleSystemCatalog(
 
 /**
  * The catalog of a generated layer, from its proposal (after overrides). Variant pieces (`<partId>~neutral`) are
- * GLB table entries only: the catalog lists the part they stand in for.
+ * GLB table entries only: the catalog lists the part they stand in for. `registered` gives the source nodes of the
+ * registered meshes the proposal lists.
  */
 export function assembleLayerCatalog(
   layer: GeneratedLayerId,
   p: Proposal,
   textOf: (id: string) => PartText,
   palette?: Readonly<Record<string, string>>,
+  registered?: RegisteredSources,
 ): CatalogData {
   for (const part of p.parts) {
     if (part.id.endsWith(NEUTRAL_SUFFIX)) throw new Error(`${part.id}: a ${NEUTRAL_SUFFIX} variant is a piece of a split mesh, not a part`);
   }
-  return assembleSystemCatalog(layer, p.parts, p.groups, textOf, palette);
+  return assembleSystemCatalog(layer, p.parts, p.groups, textOf, palette, registered);
 }

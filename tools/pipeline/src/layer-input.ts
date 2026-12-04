@@ -7,10 +7,12 @@ import { toYUpMeters, toYUpNormals } from './coords.js';
 import type { Curation } from './curation.js';
 import type { GeneratedLayer } from './generate.js';
 import { mergeMeshes } from './glb.js';
-import { assembleLayerCatalog, type PartText } from './layer-catalog.js';
+import { assembleLayerCatalog, type PartText, type RegisteredSources } from './layer-catalog.js';
 import type { Override } from './layer-curation.js';
 import type { LayerPart } from './layer-glb.js';
+import type { LungsReport } from './lungs/prepare.js';
 import {
+  isRegisteredMesh,
   NEUTRAL_SUFFIX,
   type Exclusion,
   type GeneratedLayerId,
@@ -126,25 +128,48 @@ export interface LayerInput {
   curationWarnings: number;
   /** Generated layers only: what the rules excluded and the overrides applied. */
   generation?: GenerationRecord;
+  /** The organs only: the lungs' gates and fit (spec §9.4), for the report. */
+  lungs?: LungsReport;
 }
 
-/** A generated layer from its proposal (already regenerated and checked fresh): its meshes read and split. */
+/** A layer's registered meshes (`hubmap:<node>`), fitted into the body (glTF space, before the offset), and their source nodes. */
+export interface RegisteredMeshes {
+  meshes: ReadonlyMap<string, ObjMesh>;
+  sources: RegisteredSources;
+}
+
+/**
+ * A generated layer from its proposal (already regenerated and checked fresh): its meshes read and split. Registered
+ * meshes (`hubmap:<node>`) come from `registered`, not the OBJ files; a part made of them is written as given (not
+ * simplified, spec §9.4).
+ */
 export async function generatedInput(
   layer: GeneratedLayerId,
   generated: GeneratedLayer | undefined,
   rules: LayerRules | undefined,
   objDir: string,
   ctx: SplitContext,
+  registered?: RegisteredMeshes,
 ): Promise<LayerInput> {
   if (!generated || !rules) throw new Error(`${layer} has no rules (LAYER_RULES): nothing to build`);
   const { proposal } = generated;
-  const ids = [...new Set(proposal.parts.flatMap((p) => p.maleMeshIds))];
+  const all = [...new Set(proposal.parts.flatMap((p) => p.maleMeshIds))];
+  const ids = all.filter((id) => !isRegisteredMesh(id));
   const read = await readPartMeshes(objDir, ids);
   const meshes = new Map(ids.map((id, i) => [id, read[i]!]));
+  for (const id of all.filter(isRegisteredMesh)) {
+    const mesh = registered?.meshes.get(id);
+    if (!mesh) throw new Error(`${layer}: no fitted mesh for the registered mesh ${id}`);
+    meshes.set(id, mesh);
+  }
+  const unsimplified = new Set(proposal.parts.filter((p) => p.maleMeshIds.length > 0 && p.maleMeshIds.every(isRegisteredMesh)).map((p) => p.id));
+  const glbParts = splitLayerParts(proposal.parts, meshes, rules.split?.bind(rules), ctx).map((p) =>
+    unsimplified.has(p.id) ? { ...p, simplify: false as const } : p,
+  );
   return {
     rows: proposal.parts,
-    glbParts: splitLayerParts(proposal.parts, meshes, rules.split?.bind(rules), ctx),
-    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette),
+    glbParts,
+    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette, registered?.sources),
     curationWarnings: 0,
     generation: { excluded: proposal.excluded, overrides: generated.overrides },
   };

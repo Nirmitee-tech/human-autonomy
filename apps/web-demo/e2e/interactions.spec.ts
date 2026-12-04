@@ -371,3 +371,28 @@ test('organs: sensitive parts are hidden by default', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear last press' }).click();
   await tapUntil(page, new RegExp(`"id": "(${SENSITIVE_ORGANS.join('|')})"`));
 });
+
+// ---------------------------------------------------------------- the lungs: HuBMAP's lobes in the organs layer
+
+/** HuBMAP's lobes (spec §9.4), as the generated catalog (packages/human-body/src/data/organs.ts) lists them. */
+const RIGHT_LOBES = ['FMA7333', 'FMA7383', 'FMA7337'];
+const LOBES = [...RIGHT_LOBES, 'FMA7370', 'FMA7371'];
+
+test('organs: a tap on the right lung reports a right lobe', async ({ page }) => {
+  await page.goto('/?focus=FMA7333');
+  await waitReady(page);
+  await organsOnly(page);
+  await tapUntil(page, new RegExp(`"id": "(${RIGHT_LOBES.join('|')})"`));
+  await expect(page.getByTestId('last-press')).toContainText('"system": "organs"');
+});
+
+// The left upper lobe at the centre, left of the heart. With the skin on too (0.3 beside another layer: see-through for
+// taps), the lung or the heart behind the skin wins the chest tap.
+test('skin and organs: a chest tap left of the heart reports a lung or heart part', async ({ page }) => {
+  await page.goto('/?focus=FMA7370');
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await organsOnly(page);
+  await tapUntil(page, new RegExp(`"id": "(${LOBES.join('|')})"|"path":[^\\]]*FMA7088`));
+  await expect(page.getByTestId('last-press')).not.toContainText('"system": "skin"');
+});

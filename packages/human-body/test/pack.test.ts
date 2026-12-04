@@ -65,7 +65,7 @@ describe('npm package', () => {
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
     // jsDelivr serves files up to 20 MB from a package (spec §7). The layers' GLB budgets (skeleton 5, skin 2 and
-    // muscles 8 MB, organs 8 MB) plus the code and catalogs come to 23.1 MB with the organs: the all-in limit moves
+    // muscles 8 MB, organs 8 MB) plus the code and catalogs come to 23.4 MB with the organs and lungs: the all-in limit moves
     // from 20 to 24 MB for now (the organs layer; Task 11 sets the final number). No single file is near 20 MB.
     expect(Object.entries(sizes).filter(([, size]) => size >= 20 * 1000 * 1000)).toEqual([]);
     expect(unpackedSize).toBeLessThan(UNPACKED_LIMIT);

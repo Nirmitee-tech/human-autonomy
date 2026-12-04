@@ -8,8 +8,10 @@ import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './c
 import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
 import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
-import { generatedInput, readPartMeshes, splitContext, variantBase, type GenerationRecord, type LayerInput } from './layer-input.js';
-import { ALL_LAYERS, GENERATED_LAYERS, NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
+import { generatedInput, readPartMeshes, splitContext, variantBase, type GenerationRecord, type LayerInput, type RegisteredMeshes } from './layer-input.js';
+import { ALL_LAYERS, GENERATED_LAYERS, isRegisteredMesh, NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
+import { LUNG_GATES, type LungGates } from './lungs/checks.js';
+import { lobeMeshes, lungsReport, prepareLungs, type LungsReport } from './lungs/prepare.js';
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
@@ -113,6 +115,8 @@ export interface BuildArgs {
   rulesOverride?: Partial<Record<GeneratedLayerId, LayerRules>>;
   /** Test hook: where the generated layers' curation lists and overrides are read from (default: CURATION_DIR). */
   curationDirOverride?: string;
+  /** Test hook: replaces thresholds of the lung gates (LUNG_GATES); the fit and its cache are unchanged. */
+  lungGatesOverride?: Partial<LungGates>;
 }
 
 /**
@@ -248,6 +252,7 @@ export interface LayerReport {
   parts: number;
   groups: number;
   partsWithMaleModel: number;
+  /** Distinct BodyParts3D meshes (registered meshes, such as the HuBMAP lobes, are not counted). */
   maleMeshes: number;
   /**
    * Primitives of at most 65,535 vertices: each is drawn once per pass that has parts, so up to three times (opaque,
@@ -272,6 +277,8 @@ export interface LayerReport {
   generation?: GenerationRecord;
   /** Only for layers whose settings remove specks: the parts that lost some, in table order. */
   removedSpecks?: RemovedSpecks[];
+  /** Only for the organs: HuBMAP's lobes, their fit and the lung gates (spec §9.4). */
+  lungs?: LungsReport;
 }
 
 /** One part's specks, removed before simplification. */
@@ -357,6 +364,7 @@ async function measureCatalog(pending: Map<string, string>, budget: number): Pro
 function cleanParts(parts: LayerPart[], settings: LayerBuildSettings, name: (id: string) => string): { parts: LayerPart[]; removedSpecks: RemovedSpecks[] } {
   const removedSpecks: RemovedSpecks[] = [];
   const cleaned = parts.map((part) => {
+    if (part.simplify === false) return part; // written as given (the HuBMAP lobes)
     let meshes = part.meshes;
     if (settings.specks) {
       const r = removeSpecks(meshes, settings.specks);
@@ -372,7 +380,7 @@ function cleanParts(parts: LayerPart[], settings: LayerBuildSettings, name: (id:
       }
     }
     if (settings.weld) meshes = meshes.map((m) => weldByPosition(m));
-    return meshes === part.meshes ? part : { id: part.id, meshes };
+    return meshes === part.meshes ? part : { ...part, meshes };
   });
   return { parts: cleaned, removedSpecks };
 }
@@ -467,8 +475,8 @@ async function buildLayer(
     parts: catalog.parts.length,
     groups: catalog.groups.length,
     partsWithMaleModel: modelled.length,
-    // Distinct meshes: a mesh several parts share (cut by split) counts once.
-    maleMeshes: new Set(modelled.flatMap((p) => p.maleMeshIds)).size,
+    // Distinct BodyParts3D meshes: a mesh several parts share (cut by split) counts once; registered meshes not at all.
+    maleMeshes: new Set(modelled.flatMap((p) => p.maleMeshIds).filter((id) => !isRegisteredMesh(id))).size,
     chunks: info.chunks.length,
     triangles: info.triangles,
     vertices: info.vertices,
@@ -484,6 +492,7 @@ async function buildLayer(
     variants: previous?.variants ?? {},
     ...(input.generation ? { generation: input.generation } : {}),
     ...(settings.specks ? { removedSpecks: cleaned.removedSpecks } : {}),
+    ...(input.lungs ? { lungs: input.lungs } : {}),
   };
   return { report, glb, catalog };
 }
@@ -539,6 +548,34 @@ export async function boundsGate(
     const outside = boundsGateError(layer, (await inspectLayerGlb(b.glb)).bounds, skinBox);
     if (outside) throw new Error(`bounds gate: ${outside}`);
   }
+}
+
+/**
+ * The lungs of a layer that lists registered meshes (the organs: HuBMAP's lobes, spec §9.4): fitted or taken from the
+ * cache, and gated; a failing gate throws here, before anything is written. The inputs are this build's own lists:
+ * the organs' trees and heart walls, the muscles' diaphragm and the skeleton's ribs.
+ */
+async function registeredLungs(
+  layer: GeneratedLayerId,
+  generation: Awaited<ReturnType<typeof generateFromSources>>,
+  curation: Curation,
+  objDir: string,
+  args: BuildArgs,
+): Promise<{ registered: RegisteredMeshes; report: LungsReport }> {
+  const organs = generation.layers.organs?.proposal;
+  const muscles = generation.layers.muscles?.proposal;
+  if (layer !== 'organs' || !organs) throw new Error(`${layer}: registered meshes are the organs layer's lobes only`);
+  if (!muscles) throw new Error('the lung gates need the muscles layer\'s diaphragm: the muscles have no rules');
+  const lungs = await prepareLungs({
+    objDir,
+    rows: { organs: organs.parts, muscles: muscles.parts, skeleton: curation.parts },
+    gates: { ...LUNG_GATES, ...args.lungGatesOverride },
+  });
+  const report = lungsReport(lungs);
+  const line = (c: LungsReport['checks'][number]) =>
+    `${c.side} airway ${c.airwayInside}, ribs ${(c.ribs * 1000).toFixed(1)} mm, heart ${(c.heart * 1000).toFixed(1)} mm, diaphragm ${(c.diaphragm * 1000).toFixed(1)} mm`;
+  console.log(`lungs: ${lungs.cached ? 'cached fit' : 'fitted'}; gates pass: ${report.checks.map(line).join('; ')}`);
+  return { registered: lobeMeshes(organs.parts, lungs), report };
 }
 
 export interface PreparedBuild {
@@ -611,10 +648,16 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   // Build every layer and run every budget gate first: a failed gate writes nothing.
   const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
   for (const layer of layers) {
-    const input =
-      layer === 'skeleton'
-        ? skeletonInput(curation, skeletonParts, check.warnings.length)
-        : await generatedInput(layer, generation.layers[layer], rules[layer], objDir, ctx);
+    let input: LayerInput;
+    if (layer === 'skeleton') {
+      input = skeletonInput(curation, skeletonParts, check.warnings.length);
+    } else {
+      const generated = generation.layers[layer];
+      const lungs = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh))
+        ? await registeredLungs(layer, generation, curation, objDir, args)
+        : undefined;
+      input = { ...(await generatedInput(layer, generated, rules[layer], objDir, ctx, lungs?.registered)), ...(lungs ? { lungs: lungs.report } : {}) };
+    }
     built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
   }
 

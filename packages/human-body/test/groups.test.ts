@@ -4,7 +4,11 @@ import { Groups, attribution, expandIds, getPart, listParts } from '../src/index
 test('every Groups constant is a group in the catalog', () =>
   Object.values(Groups).forEach((id) => expect(getPart(id)).toHaveProperty('childIds')));
 test('attribution text', () =>
-  expect(attribution).toBe('Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Definitions: Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0).'));
+  expect(attribution).toBe(
+    'Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. ' +
+      'Lungs: HuBMAP Human Reference Atlas, 3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein), CC BY 4.0. ' +
+      'Definitions: Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0).',
+  ));
 test('Groups.musculature is the root of the muscles layer and holds every muscle part', () => {
   expect(Groups.musculature).toBe('FMA32558');
   expect(getPart(Groups.musculature)).toMatchObject({ name: 'Musculature', system: 'muscles', path: [] });

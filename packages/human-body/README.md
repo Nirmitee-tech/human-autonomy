@@ -73,7 +73,7 @@ This version ships four layers of the **male** body, the skeleton, the skin, the
     either, and `searchParts` finds nothing for them: the jaw muscles (masseter, temporalis and the pterygoids),
     the face muscles (occipitofrontalis, orbicularis oculi and oris, zygomaticus and buccinator), the latissimus
     dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum and pyramidalis.
-- **Organs** (`'organs'`): 252 parts in 15 groups, all with a mesh, under one root, `Groups.organs`. Every part has
+- **Organs** (`'organs'`): 257 parts in 15 groups, all with a mesh, under one root, `Groups.organs`. Every part has
   kind `'organ'` and its own default colour (`defaultColor`), by body system.
   - The groups are the body systems, each an FMA concept: `Groups.heart`, `Groups.brain`, `Groups.respiratorySystem`
     (with `Groups.rightLung` and `Groups.leftLung`), `Groups.alimentarySystem` (with `Groups.liver`, the small
@@ -82,7 +82,14 @@ This version ships four layers of the **male** body, the skeleton, the skin, the
     the lymphatic system is not a group of the layer.
   - The heart's parts (the atrial and ventricle walls, the valve leaflets and cusps, the papillary muscles) are all
     side `'midline'`: "right ventricle" names a chamber, not a side of the body.
-  - Each lung holds its segmental bronchial trees, the part of the lungs BodyParts3D models. The main bronchi,
+  - **The lungs come from HuBMAP.** BodyParts3D models only the lungs' airways, so the lung surfaces are the Human
+    Reference Atlas's male lung (HuBMAP, CC BY 4.0), fitted into this body by the build: five lobes, the upper,
+    middle and lower lobes of the right lung (`Groups.rightLung`) and the upper and lower lobes of the left
+    (`Groups.leftLung`). Their `models.male` says so: `{ dataset: 'HuBMAP VH_M Lung v1.4', method:
+    'registered-mesh', licence: 'CC BY 4.0', sourceIds: [...] }`, the `sourceIds` being HuBMAP's node names. The
+    build checks that each lung holds its side's airways and does not press into the ribs, the heart wall or the
+    diaphragm; [`ATTRIBUTION.md`](./ATTRIBUTION.md) describes the fit.
+  - Each lung also holds its segmental bronchial trees, from BodyParts3D, inside its lobes. The main bronchi,
     trachea, larynx cartilages and nasal cartilages are in the respiratory system.
   - The brain is 89 parts: gyri, lobes, nuclei, tracts and the brain stem.
   - **Sensitive parts.** Ten parts are marked `sensitive` and drawn only when `showGenitals` is true: the glans
@@ -417,7 +424,7 @@ from the main entry.
 
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
 `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
-`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped) and `assets/male/organs.glb` (7.1 MB, 4.1 MB gzipped).
+`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped) and `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -476,15 +483,16 @@ export function OfflineBody() {
 ```
 
 Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs). This adds
-the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.1 MB more for the organs. In Expo Go
+the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.3 MB more for the organs. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
 app binary without a network request.
 
 ## Attribution
 
-The anatomy comes from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and the definitions from
-Uberon (CC BY 3.0) and the NCI Thesaurus OBO Edition (CC BY 4.0). These licences allow commercial use **on the
-condition that you credit them**, and that duty passes to your app. Show the exported `attribution` string
+The anatomy comes from BodyParts3D (© The Database Center for Life Science, CC BY 4.0), the lungs from the HuBMAP
+Human Reference Atlas (3D Reference Organ for Lung, Male v1.4, by Kristen Browne and Heidi Schlehlein, CC BY 4.0)
+and the definitions from Uberon (CC BY 3.0) and the NCI Thesaurus OBO Edition (CC BY 4.0). These licences allow
+commercial use **on the condition that you credit them**, and that duty passes to your app. Show the exported `attribution` string
 where your users can find it, for example in a footer or an About screen:
 
 ```tsx

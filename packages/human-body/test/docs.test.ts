@@ -44,10 +44,24 @@ describe('README', () => {
 
 describe('ATTRIBUTION.md', () => {
   test('names every source and licence the attribution string credits', () => {
-    for (const credit of ['BodyParts3D', 'The Database Center for Life Science', 'Uberon', 'NCI Thesaurus OBO Edition', 'CC BY 4.0', 'CC BY 3.0']) {
+    for (const credit of [
+      'BodyParts3D', 'The Database Center for Life Science', 'Uberon', 'NCI Thesaurus OBO Edition', 'CC BY 4.0', 'CC BY 3.0',
+      'HuBMAP', '3D Reference Organ for Lung, Male v1.4', 'Kristen Browne', 'Heidi Schlehlein',
+    ]) {
       expect(api.attribution).toContain(credit);
       expect(attributionFile).toContain(credit);
     }
+  });
+  test('cites HuBMAP\'s lung as the HRA asks, links it, and lists the fit among the changes (spec §9.4)', () => {
+    expect(attributionFile).toContain(
+      'Browne, Kristen, and Heidi Schlehlein. 2024. "3D Reference Organ for Lung, Male v1.4." https://doi.org/10.48539/HBM532.KLZD.394. Accessed on June 15, 2024.',
+    );
+    for (const link of ['https://cdn.humanatlas.io/digital-objects/ref-organ/lung-male/v1.4/assets/3d-vh-m-lung.glb', 'https://creativecommons.org/licenses/by/4.0/']) {
+      expect(attributionFile).toContain(link);
+    }
+    expect(attributionFile).toContain(
+      'segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a similarity fit of the segmental airways',
+    );
   });
   test('links the BodyParts3D licence, dataset and publication', () => {
     for (const link of [

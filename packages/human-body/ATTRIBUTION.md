@@ -6,17 +6,19 @@ string somewhere in your app where users can find it (an About screen, a footer 
 
 ```ts
 import { attribution } from '@nirmitee/human-body';
-// "Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Definitions: Uberon (CC BY 3.0)
-//  and NCI Thesaurus OBO Edition (CC BY 4.0)."
+// "Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Lungs: HuBMAP Human Reference Atlas,
+//  3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein), CC BY 4.0. Definitions: Uberon
+//  (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0)."
 ```
 
 The package's own code is MIT-licensed. The data keeps the licences listed here.
 
 ## BodyParts3D: the 3D model
 
-- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb`, `assets/male/muscles.glb` and `assets/male/organs.glb`, and
-  the part names and part-to-mesh mapping in the catalog (`src/data/skeleton.ts`, `src/data/skin.ts`,
-  `src/data/muscles.ts` and `src/data/organs.ts`, built to `lib/module/data/`).
+- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb`, `assets/male/muscles.glb` and `assets/male/organs.glb`
+  (all but the five lung lobes, which are HuBMAP's: see below), and the part names and part-to-mesh mapping in the
+  catalog (`src/data/skeleton.ts`, `src/data/skin.ts`, `src/data/muscles.ts` and `src/data/organs.ts`, built to
+  `lib/module/data/`).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -92,6 +94,48 @@ BodyParts3D, changed as follows:
       part", "organ subunit", "respiratory tube" and "anatomical structure".
 
 The Database Center for Life Science does not endorse this package or any use of it.
+
+## HuBMAP Human Reference Atlas: the lungs
+
+- **What:** the five lung lobes in `assets/male/organs.glb`: the upper, middle and lower lobes of the right lung
+  (`FMA7333`, `FMA7383`, `FMA7337`) and the upper and lower lobes of the left lung (`FMA7370`, `FMA7371`). In the
+  catalog (`src/data/organs.ts`) each lobe's `models.male` names this dataset, with method `'registered-mesh'`, and
+  lists in `sourceIds` the HuBMAP nodes merged into it.
+- **Source:** the Human Reference Atlas (HRA) 3D Reference Organ for Lung, Male, v1.4, published by HuBMAP: the file
+  `3d-vh-m-lung.glb`, https://cdn.humanatlas.io/digital-objects/ref-organ/lung-male/v1.4/assets/3d-vh-m-lung.glb
+  (the build checks it against a pinned sha256). The HRA describes it as created using data from the Visible Human
+  Male, provided by the National Library of Medicine.
+- **Creators:** Kristen Browne and Heidi Schlehlein.
+- **Citation, as the HRA gives it:** Browne, Kristen, and Heidi Schlehlein. 2024. "3D Reference Organ for Lung, Male v1.4." https://doi.org/10.48539/HBM532.KLZD.394. Accessed on June 15, 2024.
+- **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- **Dataset page:** https://lod.humanatlas.io/ref-organ/lung-male/v1.4
+
+**Changes made to the data.** The lobes are an adaptation of HuBMAP's lung: segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a similarity fit of the segmental airways. In detail:
+
+1. **Five lobes.** Each lobe is the merge of the surfaces under its HuBMAP lobe node: its bronchopulmonary segment
+   surfaces and its hilum piece. The lung-level hilum surfaces `VH_M_hilum_R` and `VH_M_hilum_L` were dropped: they
+   repeat the lobes' hilum pieces triangle for triangle. HuBMAP's bronchi and their cartilage are not shipped; they
+   were read only to fit the lobes.
+2. **Fitted into the BodyParts3D body, each lung on its own.** HuBMAP's lung comes from another man's body, so each
+   lung was fitted to the BodyParts3D airways and checked against the BodyParts3D ribs, heart and diaphragm:
+   - **Rigid pose from airway landmarks.** HuBMAP's 19 segmental bronchi (10 right, 9 left) were paired with
+     BodyParts3D's segmental bronchial trees of the same segments. The lung was turned and moved, without scaling, to
+     match each pair's origin (where the bronchus leaves the hilum) and a point 50 mm along it: 7.8° on the right and
+     7.2° on the left.
+   - **Per-axis factors.** It was then scaled along each axis about its airway hilum and moved by at most 16 mm, by a
+     bounded search against the checks below. The factors (left–right, up–down, front–back) are 1.071, 1.120 and
+     0.910 for the right lung and 0.965, 1.160 and 0.936 for the left.
+   - **A smooth warp.** A radial-basis warp (support radius 8 cm, no triangle turned over) pushed the lung surface off
+     the ribs, heart walls and diaphragm and pulled it over the airways. Its largest displacement is 27.4 mm on the
+     right and 20.9 mm on the left.
+   - **Checked.** The build fails unless each lung holds at least 95% of its side's segmental airway vertices and no
+     rib, heart-wall or diaphragm vertex lies more than 5 mm inside it: right 95.8%, deepest 3.5 mm; left 96.2%,
+     deepest 3.5 mm.
+3. **Not simplified.** The lobes ship with every triangle of their surfaces (16,664 in all). Like the rest of the
+   layer, they were moved by the body's placement offset, quantised (`KHR_mesh_quantization`) and merged into the
+   organs layer's mesh.
+
+HuBMAP and the HRA's creators do not endorse this package or any use of it.
 
 ## Uberon: mapping, synonyms and fallback definitions
 
