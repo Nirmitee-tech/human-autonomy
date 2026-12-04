@@ -4,12 +4,13 @@ export type Sex = 'male' | 'female';
 
 export type SystemId =
   | 'skeleton'
+  | 'skin'
   | 'muscles'
   | 'organs'
-  | 'skin'
+  | 'arteries'
+  | 'veins'
   | 'nervous'
-  | 'vascular'
-  | 'lymphatic'; // only 'skeleton' has geometry in Phase 1
+  | 'lymphatic'; // 'vascular' was split into 'arteries' and 'veins'
 
 export type View = 'front' | 'back' | 'left' | 'right' | 'top';
 
@@ -19,7 +20,9 @@ export interface BodyPart {
   /** Display name, e.g. 'Right femur'. */
   name: string;
   system: SystemId;
-  kind: 'bone' | 'cartilage' | 'disc' | 'tooth';
+  kind: 'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein';
+  /** Hidden unless `showGenitals` is set, and never tappable while hidden. */
+  sensitive?: true;
   side: 'left' | 'right' | 'midline';
   /** e.g. 'Lower limb'. */
   region: string;
@@ -36,7 +39,7 @@ export interface BodyPart {
 export interface PartModel {
   /** 'BodyParts3D 4.0', 'HuBMAP VH_F v1.10', 'Denver VHF', 'VHF CT'. */
   dataset: string;
-  method: 'source-mesh' | 'ct-segmentation' | 'template-fit';
+  method: 'source-mesh' | 'ct-segmentation' | 'template-fit' | 'registered-mesh';
   licence: string;
   /** Original mesh/node IDs in the source dataset. */
   sourceIds: string[];

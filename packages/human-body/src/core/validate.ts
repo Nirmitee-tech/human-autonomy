@@ -21,7 +21,8 @@ export class HumanBodyError extends Error {
 }
 
 const SEXES: readonly string[] = ['male', 'female'];
-const SYSTEMS: readonly string[] = ['skeleton', 'muscles', 'organs', 'skin', 'nervous', 'vascular', 'lymphatic'];
+/** Every valid system name, in display order. */
+export const SYSTEM_IDS: readonly SystemId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 
 export function validateProps(
   p: { sex: unknown; age?: unknown; systems?: unknown },
@@ -50,7 +51,7 @@ export function validateProps(
 
   const models = catalog.getAvailableModels();
   for (const system of systems) {
-    if (typeof system !== 'string' || !SYSTEMS.includes(system)) {
+    if (typeof system !== 'string' || !(SYSTEM_IDS as readonly string[]).includes(system)) {
       issues.push(new HumanBodyError('unknown-system', `Unknown system ${JSON.stringify(system)}.`, { system }));
       continue;
     }

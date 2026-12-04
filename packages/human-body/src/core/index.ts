@@ -15,7 +15,7 @@ export {
 } from './catalog';
 export { Groups } from './groups';
 export { attribution } from './attribution';
-export { validateProps, HumanBodyError } from './validate';
+export { validateProps, HumanBodyError, SYSTEM_IDS } from './validate';
 export type { IssueCode } from './validate';
 export { resolveVisuals } from './visuals';
 export type { ViewInputs, PartVisual } from './visuals';

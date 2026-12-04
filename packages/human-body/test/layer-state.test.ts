@@ -36,7 +36,19 @@ describe('layer state texture', () => {
   });
 
   test('base colours and tints (moved from materials.ts)', () => {
-    expect(BASE_COLORS).toEqual({ bone: '#e8dcc4', cartilage: '#b9d3e6', disc: '#9fc5e8', tooth: '#f5f1e6' });
+    expect(BASE_COLORS).toEqual({
+      bone: '#e8dcc4',
+      cartilage: '#b9d3e6',
+      disc: '#9fc5e8',
+      tooth: '#f5f1e6',
+      skin: '#e0b49a',
+      hair: '#3b2a20',
+      muscle: '#b5473a',
+      tendon: '#e6dcc8',
+      organ: '#c98b7d',
+      artery: '#c0392b',
+      vein: '#2f5fa7',
+    });
     expect([SELECTED_TINT, HIGHLIGHT_TINT]).toEqual(['#3b82f6', '#f59e0b']);
   });
 

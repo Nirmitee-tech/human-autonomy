@@ -28,6 +28,13 @@ export const BASE_COLORS: Record<BodyPart['kind'], string> = {
   cartilage: '#b9d3e6',
   disc: '#9fc5e8',
   tooth: '#f5f1e6',
+  skin: '#e0b49a',
+  hair: '#3b2a20',
+  muscle: '#b5473a',
+  tendon: '#e6dcc8',
+  organ: '#c98b7d',
+  artery: '#c0392b',
+  vein: '#2f5fa7',
 };
 export const SELECTED_TINT = '#3b82f6';
 export const HIGHLIGHT_TINT = '#f59e0b';

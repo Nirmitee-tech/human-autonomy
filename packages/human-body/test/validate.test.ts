@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/index';
-import { HumanBodyError, validateProps } from '../src/index';
+import { HumanBodyError, SYSTEM_IDS, validateProps } from '../src/index';
 
 const catalog = createCatalog(data);
 const codes = (p: Parameters<typeof validateProps>[0]) => validateProps(p, catalog).issues.map((i) => i.code);
@@ -34,6 +34,22 @@ describe('validateProps', () => {
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
     expect(r.issues[0]!.details).toEqual({ sex: 'male', system: 'muscles' });
     expect(r.toLoad).toHaveLength(1);
+  });
+  test('vascular is gone', () => {
+    expect(codes({ sex: 'male', systems: ['vascular'] })).toEqual(['unknown-system']);
+  });
+  test('arteries are unavailable (no model yet)', () => {
+    const r = validateProps({ sex: 'male', systems: ['arteries'] }, catalog);
+    expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
+    expect(r.issues[0]!.details).toEqual({ sex: 'male', system: 'arteries' });
+  });
+  test('veins beside the skeleton still loads the skeleton', () => {
+    const r = validateProps({ sex: 'male', systems: ['skeleton', 'veins'] }, catalog);
+    expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
+    expect(r.toLoad.map((m) => m.file)).toEqual(['male/skeleton.glb']);
+  });
+  test('SYSTEM_IDS lists the eight systems in order', () => {
+    expect(SYSTEM_IDS).toEqual(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
   });
   test('unknown sex loads nothing and adds no model-unavailable', () => {
     const r = validateProps({ sex: 'x' }, catalog);

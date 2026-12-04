@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   HumanBody,
+  SYSTEM_IDS,
   attribution,
   searchParts,
   type BodyPart,
@@ -12,7 +13,7 @@ import {
 } from '@nirmitee/human-body';
 
 const VIEWS: View[] = ['front', 'back', 'left', 'right', 'top'];
-const SYSTEMS: SystemId[] = ['skeleton', 'muscles'];
+const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
 
 export function App() {
   const ref = useRef<HumanBodyHandle>(null);

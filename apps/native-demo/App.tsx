@@ -2,6 +2,7 @@
 // the skeleton GLB bundled as an app asset, and a frame-time readout for device checks.
 import {
   HumanBody,
+  SYSTEM_IDS,
   attribution,
   getAvailableModels,
   searchParts,
@@ -32,7 +33,7 @@ import {
 
 const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
-const SYSTEMS: SystemId[] = ['skeleton', 'muscles'];
+const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
 const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 54;
 const SLOW_FRAME_MS = 33.3; // slower than 30 fps
 

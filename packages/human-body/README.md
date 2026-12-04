@@ -52,9 +52,10 @@ Phase 1 ships the **male skeleton** only:
 - `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
   the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
-- No muscles, organs or other systems yet: only `skeleton` has a model. `muscles`, `organs`, `skin`,
-  `nervous`, `vascular` and `lymphatic` are valid names that report `model-unavailable`; the skeleton still
-  renders beside them.
+- No muscles, organs or other systems yet: only `skeleton` has a model. `skin`, `muscles`, `organs`,
+  `arteries`, `veins`, `nervous` and `lymphatic` are valid names that report `model-unavailable`; the skeleton
+  still renders beside them. `vascular` no longer exists: it is now `arteries` plus `veins`, and asking for it
+  reports `unknown-system`. The full list is exported as `SYSTEM_IDS`.
 
 ## Illustrative, not diagnostic
 
@@ -348,7 +349,7 @@ import { getPart, searchParts, Groups, attribution, type BodyPart } from '@nirmi
 ```
 
 It exports `getPart`, `listParts`, `searchParts`, `getChildren`, `getAncestors`, `getAvailableModels`,
-`expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError` and
+`expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS` and
 `resolveVisuals`, plus the data types (`BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`,
 `Sex`, `SystemId`, `View`, `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`). These are the
 same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
