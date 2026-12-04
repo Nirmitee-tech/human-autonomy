@@ -1,0 +1,1810 @@
+{
+  "meshes": [
+    {
+      "fileId": "FJ2216",
+      "conceptId": "FMA22656",
+      "name": "Left axillary artery"
+    },
+    {
+      "fileId": "FJ2268",
+      "conceptId": "FMA22655",
+      "name": "Right axillary artery"
+    },
+    {
+      "fileId": "FJ2966",
+      "conceptId": "FMA8612",
+      "name": "Pulmonary trunk"
+    },
+    {
+      "fileId": "FJ3019",
+      "conceptId": "FMA50872",
+      "name": "Right pulmonary artery"
+    },
+    {
+      "fileId": "FJ3411",
+      "conceptId": "FMA3768",
+      "name": "Arch of aorta"
+    },
+    {
+      "fileId": "FJ3421",
+      "conceptId": "FMA14812",
+      "name": "Celiac trunk"
+    },
+    {
+      "fileId": "FJ1846",
+      "conceptId": "FMA50737",
+      "name": "Celiac artery"
+    },
+    {
+      "fileId": "FJ1961",
+      "conceptId": "FMA63822",
+      "name": "Posterior intercostal arteries"
+    },
+    {
+      "fileId": "FJ1975",
+      "conceptId": "FMA63822",
+      "name": "Posterior intercostal arteries"
+    },
+    {
+      "fileId": "FJ2143",
+      "conceptId": "FMA70249",
+      "name": "Right femoral artery"
+    },
+    {
+      "fileId": "FJ1690",
+      "conceptId": "FMA50343",
+      "name": "Right medial frontobasal artery"
+    },
+    {
+      "fileId": "FJ1690M",
+      "conceptId": "FMA50344",
+      "name": "Left medial frontobasal artery"
+    },
+    {
+      "fileId": "FJ1660",
+      "conceptId": "FMA50369",
+      "name": "Insular part of right middle cerebral artery"
+    },
+    {
+      "fileId": "FJ1694",
+      "conceptId": "FMA50369",
+      "name": "Insular part of right middle cerebral artery"
+    },
+    {
+      "fileId": "FJ1692",
+      "conceptId": "FMA50366",
+      "name": "Sphenoid part of right middle cerebral artery"
+    },
+    {
+      "fileId": "FJ1657",
+      "conceptId": "FMA50532",
+      "name": "Right anterior spinal artery"
+    },
+    {
+      "fileId": "FJ3496",
+      "conceptId": "FMA20819",
+      "name": "Left dorsal artery of penis"
+    },
+    {
+      "fileId": "FJ3497",
+      "conceptId": "FMA20819",
+      "name": "Left dorsal artery of penis"
+    },
+    {
+      "fileId": "FJ3617",
+      "conceptId": "FMA14759",
+      "name": "Right testicular artery"
+    },
+    {
+      "fileId": "FJ2077",
+      "conceptId": "FMA43891",
+      "name": "Left inferior medial genicular artery"
+    },
+    {
+      "fileId": "FJ2056",
+      "conceptId": "FMA21354",
+      "name": "Deep dorsal vein of penis"
+    },
+    {
+      "fileId": "FJ3533",
+      "conceptId": "FMA14345",
+      "name": "Left testicular vein"
+    },
+    {
+      "fileId": "FJ3513",
+      "conceptId": "FMA18913",
+      "name": "Left inferior gluteal vein"
+    },
+    {
+      "fileId": "FJ1656",
+      "conceptId": "",
+      "name": ""
+    },
+    {
+      "fileId": "FJ1656M",
+      "conceptId": "FMA50544",
+      "name": "Anterior inferior cerebellar artery"
+    },
+    {
+      "fileId": "FJ2041",
+      "conceptId": "FMA8620",
+      "name": "Right anterior segmental artery"
+    },
+    {
+      "fileId": "FJ2044",
+      "conceptId": "FMA8620",
+      "name": "Right anterior segmental artery"
+    },
+    {
+      "fileId": "FJ2042",
+      "conceptId": "FMA86340",
+      "name": "Superior segmental branch of right renal artery"
+    },
+    {
+      "fileId": "FJ3645",
+      "conceptId": "FMA4720",
+      "name": "Superior vena cava"
+    },
+    {
+      "fileId": "FJ3441",
+      "conceptId": "FMA10951",
+      "name": "Inferior vena cava"
+    },
+    {
+      "fileId": "FJ2655",
+      "conceptId": "FMA4706",
+      "name": "Coronary sinus"
+    },
+    {
+      "fileId": "FJ2100",
+      "conceptId": "FMA70922",
+      "name": "Set of perforating veins"
+    },
+    {
+      "fileId": "FJ2119",
+      "conceptId": "FMA70922",
+      "name": "Set of perforating veins"
+    },
+    {
+      "fileId": "FJ2925",
+      "conceptId": "FMA49916",
+      "name": "Left superior pulmonary vein"
+    },
+    {
+      "fileId": "FJ3031",
+      "conceptId": "FMA68880",
+      "name": "Trunk of right apical segmental vein"
+    },
+    {
+      "fileId": "FJ3102",
+      "conceptId": "FMA82697",
+      "name": "Trunk of left portal vein"
+    },
+    {
+      "fileId": "FJ1893",
+      "conceptId": "FMA15415",
+      "name": "Left portal vein"
+    },
+    {
+      "fileId": "FJ2103",
+      "conceptId": "FMA21380",
+      "name": "Left great saphenous vein"
+    },
+    {
+      "fileId": "FJ2818",
+      "conceptId": "FMA15739",
+      "name": "Hepatovenous segment II"
+    },
+    {
+      "fileId": "FJ2435",
+      "conceptId": "FMA7253",
+      "name": "Anterior cusp of aortic valve"
+    },
+    {
+      "fileId": "FJ3201",
+      "conceptId": "FMA52749",
+      "name": "Hyoid bone"
+    },
+    {
+      "fileId": "FJ1313",
+      "conceptId": "FMA50878",
+      "name": "Left optic nerve"
+    },
+    {
+      "fileId": "FJ3142",
+      "conceptId": "FMA7211",
+      "name": "Right testis"
+    }
+  ],
+  "centroids": {
+    "FJ2216": [
+      0.12025,
+      1.30522,
+      0.09189
+    ],
+    "FJ2268": [
+      -0.1204,
+      1.30533,
+      0.09179
+    ],
+    "FJ2966": [
+      0.02645,
+      1.2726,
+      0.13473
+    ],
+    "FJ3019": [
+      -0.0115,
+      1.26529,
+      0.09576
+    ],
+    "FJ3411": [
+      0.01498,
+      1.29441,
+      0.09698
+    ],
+    "FJ3421": [
+      0.00654,
+      1.08349,
+      0.11735
+    ],
+    "FJ1846": [
+      0.00654,
+      1.08349,
+      0.11735
+    ],
+    "FJ1961": [
+      -0.06392,
+      1.18073,
+      0.0833
+    ],
+    "FJ1975": [
+      0.07282,
+      1.17711,
+      0.08517
+    ],
+    "FJ2143": [
+      -0.05037,
+      0.65929,
+      0.11632
+    ],
+    "FJ1690": [
+      -0.00568,
+      1.54424,
+      0.14782
+    ],
+    "FJ1690M": [
+      0.0057,
+      1.54433,
+      0.14803
+    ],
+    "FJ1660": [
+      -0.04057,
+      1.55042,
+      0.10924
+    ],
+    "FJ1694": [
+      -0.04401,
+      1.56163,
+      0.08191
+    ],
+    "FJ1692": [
+      -0.02889,
+      1.54058,
+      0.10972
+    ],
+    "FJ1657": [
+      -0.00566,
+      1.48368,
+      0.06912
+    ],
+    "FJ3496": [
+      0.00957,
+      0.76908,
+      0.15648
+    ],
+    "FJ3497": [
+      0.00508,
+      0.76969,
+      0.16312
+    ],
+    "FJ3617": [
+      -0.03595,
+      0.88472,
+      0.12059
+    ],
+    "FJ2077": [
+      0.06116,
+      0.34152,
+      0.07432
+    ],
+    "FJ2056": [
+      0.00002,
+      0.76978,
+      0.14452
+    ],
+    "FJ3533": [
+      0.04127,
+      0.87988,
+      0.12088
+    ],
+    "FJ3513": [
+      0.02808,
+      0.83621,
+      0.02563
+    ],
+    "FJ1656": [
+      -0.01817,
+      1.50681,
+      0.07314
+    ],
+    "FJ1656M": [
+      0.01804,
+      1.5068,
+      0.07327
+    ],
+    "FJ2041": [
+      -0.07068,
+      1.04091,
+      0.07954
+    ],
+    "FJ2044": [
+      -0.0787,
+      1.02449,
+      0.08374
+    ],
+    "FJ2042": [
+      -0.06308,
+      1.05337,
+      0.07608
+    ],
+    "FJ3645": [
+      -0.01495,
+      1.29124,
+      0.11527
+    ],
+    "FJ3441": [
+      -0.01488,
+      1.15101,
+      0.11539
+    ],
+    "FJ2655": [
+      0.01524,
+      1.20791,
+      0.09865
+    ],
+    "FJ2100": [
+      0.12256,
+      -0.0528,
+      0.16172
+    ],
+    "FJ2119": [
+      0.11543,
+      -0.04504,
+      0.14414
+    ],
+    "FJ2925": [
+      0.04588,
+      1.26054,
+      0.09101
+    ],
+    "FJ3031": [
+      -0.03129,
+      1.27346,
+      0.10468
+    ],
+    "FJ3102": [
+      -0.00845,
+      1.12055,
+      0.1488
+    ],
+    "FJ1893": [
+      0.01392,
+      1.13935,
+      0.17703
+    ],
+    "FJ2103": [
+      0.03764,
+      0.38451,
+      0.0946
+    ],
+    "FJ2818": [
+      0.04527,
+      1.15334,
+      0.1491
+    ],
+    "FJ2435": [
+      0.01824,
+      1.24301,
+      0.1265
+    ],
+    "FJ3201": [
+      -0.00072,
+      1.43276,
+      0.11405
+    ],
+    "FJ1313": [
+      0.01263,
+      1.5308,
+      0.11954
+    ],
+    "FJ3142": [
+      -0.02058,
+      0.70538,
+      0.1521
+    ]
+  },
+  "lowest": {
+    "FJ2216": [
+      0.14869,
+      1.25813,
+      0.08291
+    ],
+    "FJ2268": [
+      -0.1491,
+      1.25812,
+      0.0832
+    ],
+    "FJ2966": [
+      0.04007,
+      1.2565,
+      0.14099
+    ],
+    "FJ3019": [
+      -0.05386,
+      1.2244,
+      0.0684
+    ],
+    "FJ3411": [
+      0.03437,
+      1.2819,
+      0.06402
+    ],
+    "FJ3421": [
+      0.00794,
+      1.07765,
+      0.12841
+    ],
+    "FJ1846": [
+      0.00794,
+      1.07765,
+      0.12841
+    ],
+    "FJ1961": [
+      -0.10135,
+      1.00827,
+      0.09215
+    ],
+    "FJ1975": [
+      0.10126,
+      1.00829,
+      0.09216
+    ],
+    "FJ2143": [
+      -0.06124,
+      0.47042,
+      0.09151
+    ],
+    "FJ1690": [
+      -0.00248,
+      1.53505,
+      0.12409
+    ],
+    "FJ1690M": [
+      0.00248,
+      1.53505,
+      0.12409
+    ],
+    "FJ1660": [
+      -0.0388,
+      1.543,
+      0.10719
+    ],
+    "FJ1694": [
+      -0.043,
+      1.54707,
+      0.1042
+    ],
+    "FJ1692": [
+      -0.01461,
+      1.53451,
+      0.11178
+    ],
+    "FJ1657": [
+      -0.00019,
+      1.46553,
+      0.06561
+    ],
+    "FJ3496": [
+      0.00387,
+      0.73847,
+      0.19405
+    ],
+    "FJ3497": [
+      0.00327,
+      0.73308,
+      0.18955
+    ],
+    "FJ3617": [
+      -0.02019,
+      0.68942,
+      0.1424
+    ],
+    "FJ2077": [
+      0.04619,
+      0.33408,
+      0.08535
+    ],
+    "FJ2056": [
+      -0.00003,
+      0.71418,
+      0.17475
+    ],
+    "FJ3533": [
+      0.01974,
+      0.68968,
+      0.14195
+    ],
+    "FJ3513": [
+      0.05203,
+      0.75327,
+      0.01203
+    ],
+    "FJ1656": [
+      -0.01043,
+      1.50211,
+      0.08125
+    ],
+    "FJ1656M": [
+      0.01043,
+      1.50211,
+      0.08125
+    ],
+    "FJ2041": [
+      -0.06019,
+      1.02859,
+      0.08373
+    ],
+    "FJ2044": [
+      -0.0959,
+      1.01459,
+      0.08247
+    ],
+    "FJ2042": [
+      -0.05899,
+      1.03021,
+      0.08814
+    ],
+    "FJ3645": [
+      -0.01339,
+      1.27481,
+      0.10439
+    ],
+    "FJ3441": [
+      -0.01265,
+      1.09494,
+      0.10609
+    ],
+    "FJ2655": [
+      0.01252,
+      1.1975,
+      0.09891
+    ],
+    "FJ2100": [
+      0.12944,
+      -0.06603,
+      0.14329
+    ],
+    "FJ2119": [
+      0.1111,
+      -0.05676,
+      0.11423
+    ],
+    "FJ2925": [
+      0.04229,
+      1.25145,
+      0.08774
+    ],
+    "FJ3031": [
+      -0.03582,
+      1.25449,
+      0.10148
+    ],
+    "FJ3102": [
+      -0.01812,
+      1.10408,
+      0.14091
+    ],
+    "FJ1893": [
+      0.03324,
+      1.10832,
+      0.195
+    ],
+    "FJ2103": [
+      0.09434,
+      -0.02639,
+      0.15339
+    ],
+    "FJ2818": [
+      0.07354,
+      1.11962,
+      0.17975
+    ],
+    "FJ2435": [
+      0.0166,
+      1.2347,
+      0.12542
+    ],
+    "FJ3201": [
+      0.00613,
+      1.42237,
+      0.12335
+    ],
+    "FJ1313": [
+      0.02816,
+      1.51828,
+      0.14176
+    ],
+    "FJ3142": [
+      -0.02271,
+      0.69056,
+      0.15145
+    ]
+  },
+  "landmarks": {
+    "segments": {
+      "head": {
+        "a": [
+          -0.00065,
+          1.42163,
+          0.13184
+        ],
+        "b": [
+          -0.00013,
+          1.63627,
+          0.07605
+        ]
+      },
+      "neck": {
+        "a": [
+          -0.00675,
+          1.35355,
+          0.09663
+        ],
+        "b": [
+          -0.00065,
+          1.4497,
+          0.05692
+        ]
+      },
+      "trunk": {
+        "a": [
+          -0.00115,
+          0.78284,
+          0.01428
+        ],
+        "b": [
+          -0.00065,
+          1.38185,
+          0.05572
+        ]
+      },
+      "rightArm": {
+        "a": [
+          -0.16384,
+          1.33654,
+          0.07513
+        ],
+        "b": [
+          -0.20872,
+          1.03916,
+          0.06811
+        ]
+      },
+      "rightForearm": {
+        "a": [
+          -0.20872,
+          1.03916,
+          0.06811
+        ],
+        "b": [
+          -0.26329,
+          0.81569,
+          0.11512
+        ]
+      },
+      "rightHand": {
+        "a": [
+          -0.26329,
+          0.81569,
+          0.11512
+        ],
+        "b": [
+          -0.2842,
+          0.654,
+          0.15099
+        ]
+      },
+      "rightThigh": {
+        "a": [
+          -0.08724,
+          0.83425,
+          0.07952
+        ],
+        "b": [
+          -0.07172,
+          0.37811,
+          0.07973
+        ]
+      },
+      "rightLeg": {
+        "a": [
+          -0.07172,
+          0.37811,
+          0.07973
+        ],
+        "b": [
+          -0.07122,
+          0.00389,
+          0.07408
+        ]
+      },
+      "rightFoot": {
+        "a": [
+          -0.07122,
+          0.00389,
+          0.07408
+        ],
+        "b": [
+          -0.11455,
+          -0.05579,
+          0.21817
+        ]
+      },
+      "leftArm": {
+        "a": [
+          0.16334,
+          1.33652,
+          0.07494
+        ],
+        "b": [
+          0.20874,
+          1.03917,
+          0.06828
+        ]
+      },
+      "leftForearm": {
+        "a": [
+          0.20874,
+          1.03917,
+          0.06828
+        ],
+        "b": [
+          0.26322,
+          0.81614,
+          0.11505
+        ]
+      },
+      "leftHand": {
+        "a": [
+          0.26322,
+          0.81614,
+          0.11505
+        ],
+        "b": [
+          0.28411,
+          0.65428,
+          0.15049
+        ]
+      },
+      "leftThigh": {
+        "a": [
+          0.08751,
+          0.83424,
+          0.07653
+        ],
+        "b": [
+          0.07198,
+          0.378,
+          0.08014
+        ]
+      },
+      "leftLeg": {
+        "a": [
+          0.07198,
+          0.378,
+          0.08014
+        ],
+        "b": [
+          0.0714,
+          0.00388,
+          0.07414
+        ]
+      },
+      "leftFoot": {
+        "a": [
+          0.0714,
+          0.00388,
+          0.07414
+        ],
+        "b": [
+          0.11468,
+          -0.05478,
+          0.21749
+        ]
+      }
+    },
+    "chestAbdomenY": 1.16402,
+    "abdomenPelvisY": 0.95809,
+    "pubicSymphysis": [
+      -0.00009,
+      0.77611,
+      0.10532
+    ]
+  },
+  "fma": {
+    "FMA3710": {
+      "label": "Vascular tree organ",
+      "isA": [
+        "FMA55677"
+      ]
+    },
+    "FMA3711": {
+      "label": "Regional segment of arterial tree",
+      "isA": [
+        "FMA86187"
+      ]
+    },
+    "FMA3726": {
+      "label": "Anastomosis",
+      "isA": [
+        "FMA11337"
+      ]
+    },
+    "FMA3727": {
+      "label": "Vascular anastomosis",
+      "isA": [
+        "FMA3726"
+      ]
+    },
+    "FMA3728": {
+      "label": "Arterial anastomosis",
+      "isA": [
+        "FMA3727"
+      ]
+    },
+    "FMA3729": {
+      "label": "Venous anastomosis",
+      "isA": [
+        "FMA3727"
+      ]
+    },
+    "FMA3768": {
+      "label": "Arch of aorta",
+      "isA": [
+        "FMA68045"
+      ]
+    },
+    "FMA4706": {
+      "label": "Coronary sinus",
+      "isA": [
+        "FMA62512"
+      ]
+    },
+    "FMA4720": {
+      "label": "Superior vena cava",
+      "isA": [
+        "FMA62512"
+      ]
+    },
+    "FMA5018": {
+      "label": "Bone organ",
+      "isA": [
+        "FMA55673"
+      ]
+    },
+    "FMA5898": {
+      "label": "Anatomical junction",
+      "isA": [
+        "FMA49443"
+      ]
+    },
+    "FMA5913": {
+      "label": "Nerve trunk",
+      "isA": [
+        "FMA74941"
+      ]
+    },
+    "FMA7210": {
+      "label": "Testis",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA7211": {
+      "label": "Right testis",
+      "isA": [
+        "FMA7210"
+      ]
+    },
+    "FMA7232": {
+      "label": "Cusp of cardiac valve",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA7251": {
+      "label": "Cusp of aortic valve",
+      "isA": [
+        "FMA7232"
+      ]
+    },
+    "FMA7253": {
+      "label": "Anterior cusp of aortic valve",
+      "isA": [
+        "FMA7251"
+      ]
+    },
+    "FMA7477": {
+      "label": "Irregular bone",
+      "isA": [
+        "FMA5018"
+      ]
+    },
+    "FMA8612": {
+      "label": "Pulmonary trunk",
+      "isA": [
+        "FMA8615"
+      ]
+    },
+    "FMA8615": {
+      "label": "Pulmonary arterial trunk",
+      "isA": [
+        "FMA30313"
+      ]
+    },
+    "FMA8620": {
+      "label": "Right anterior segmental artery",
+      "isA": [
+        "FMA13278"
+      ]
+    },
+    "FMA8648": {
+      "label": "Trunk of pulmonary vein",
+      "isA": [
+        "FMA30314"
+      ]
+    },
+    "FMA8755": {
+      "label": "Segmental pulmonary artery",
+      "isA": [
+        "FMA66326"
+      ]
+    },
+    "FMA10951": {
+      "label": "Inferior vena cava",
+      "isA": [
+        "FMA62512"
+      ]
+    },
+    "FMA11195": {
+      "label": "Segment of neural tree organ",
+      "isA": [
+        "FMA83115"
+      ]
+    },
+    "FMA11337": {
+      "label": "Zone of continuity",
+      "isA": [
+        "FMA5898"
+      ]
+    },
+    "FMA13087": {
+      "label": "Segment of aorta",
+      "isA": [
+        "FMA86256"
+      ]
+    },
+    "FMA13278": {
+      "label": "Anterior segmental artery",
+      "isA": [
+        "FMA8755"
+      ]
+    },
+    "FMA14065": {
+      "label": "Organ component",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA14284": {
+      "label": "Venous tree organ",
+      "isA": [
+        "FMA312602"
+      ]
+    },
+    "FMA14329": {
+      "label": "Trunk of portal vein",
+      "isA": [
+        "FMA30314"
+      ]
+    },
+    "FMA14344": {
+      "label": "Testicular vein",
+      "isA": [
+        "FMA78049"
+      ]
+    },
+    "FMA14345": {
+      "label": "Left testicular vein",
+      "isA": [
+        "FMA14344"
+      ]
+    },
+    "FMA14758": {
+      "label": "Testicular artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA14759": {
+      "label": "Right testicular artery",
+      "isA": [
+        "FMA14758"
+      ]
+    },
+    "FMA14812": {
+      "label": "Celiac trunk",
+      "isA": [
+        "FMA49918"
+      ]
+    },
+    "FMA15415": {
+      "label": "Left portal vein",
+      "isA": [
+        "FMA71903"
+      ]
+    },
+    "FMA15737": {
+      "label": "Hepatovenous subsector",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA15739": {
+      "label": "Hepatovenous segment II",
+      "isA": [
+        "FMA15737"
+      ]
+    },
+    "FMA18889": {
+      "label": "Tributary of internal iliac vein",
+      "isA": [
+        "FMA78049"
+      ]
+    },
+    "FMA18911": {
+      "label": "Inferior gluteal vein",
+      "isA": [
+        "FMA18889"
+      ]
+    },
+    "FMA18913": {
+      "label": "Left inferior gluteal vein",
+      "isA": [
+        "FMA18911"
+      ]
+    },
+    "FMA19795": {
+      "label": "Dorsal artery of penis",
+      "isA": [
+        "FMA69805"
+      ]
+    },
+    "FMA20819": {
+      "label": "Left dorsal artery of penis",
+      "isA": [
+        "FMA19795"
+      ]
+    },
+    "FMA21240": {
+      "label": "Tributary of internal pudendal vein",
+      "isA": [
+        "FMA18889"
+      ]
+    },
+    "FMA21354": {
+      "label": "Deep dorsal vein of penis",
+      "isA": [
+        "FMA21240"
+      ]
+    },
+    "FMA21376": {
+      "label": "Great saphenous vein",
+      "isA": [
+        "FMA44323"
+      ]
+    },
+    "FMA21380": {
+      "label": "Left great saphenous vein",
+      "isA": [
+        "FMA21376"
+      ]
+    },
+    "FMA22537": {
+      "label": "Inferior genicular artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA22654": {
+      "label": "Axillary artery",
+      "isA": [
+        "FMA82594"
+      ]
+    },
+    "FMA22655": {
+      "label": "Right axillary artery",
+      "isA": [
+        "FMA22654"
+      ]
+    },
+    "FMA22656": {
+      "label": "Left axillary artery",
+      "isA": [
+        "FMA22654"
+      ]
+    },
+    "FMA24551": {
+      "label": "Trunk of intrapulmonary vein",
+      "isA": [
+        "FMA8648"
+      ]
+    },
+    "FMA30313": {
+      "label": "Arterial trunk",
+      "isA": [
+        "FMA63183"
+      ]
+    },
+    "FMA30314": {
+      "label": "Venous trunk",
+      "isA": [
+        "FMA63183"
+      ]
+    },
+    "FMA43889": {
+      "label": "Inferior medial genicular artery",
+      "isA": [
+        "FMA22537"
+      ]
+    },
+    "FMA43891": {
+      "label": "Left inferior medial genicular artery",
+      "isA": [
+        "FMA43889"
+      ]
+    },
+    "FMA44323": {
+      "label": "Tributary of femoral vein",
+      "isA": [
+        "FMA78204"
+      ]
+    },
+    "FMA45840": {
+      "label": "Arterial tree organ",
+      "isA": [
+        "FMA312602"
+      ]
+    },
+    "FMA45842": {
+      "label": "Pulmonary arterial tree",
+      "isA": [
+        "FMA45840"
+      ]
+    },
+    "FMA49443": {
+      "label": "Anatomical cluster",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA49894": {
+      "label": "Systemic arterial tree",
+      "isA": [
+        "FMA45840"
+      ]
+    },
+    "FMA49895": {
+      "label": "Systemic venous tree organ",
+      "isA": [
+        "FMA14284"
+      ]
+    },
+    "FMA49907": {
+      "label": "Pulmonary venous tree organ",
+      "isA": [
+        "FMA14284"
+      ]
+    },
+    "FMA49908": {
+      "label": "Superior pulmonary venous tree",
+      "isA": [
+        "FMA49907"
+      ]
+    },
+    "FMA49916": {
+      "label": "Left superior pulmonary vein",
+      "isA": [
+        "FMA49908"
+      ]
+    },
+    "FMA49918": {
+      "label": "Systemic arterial trunk",
+      "isA": [
+        "FMA30313"
+      ]
+    },
+    "FMA50031": {
+      "label": "Branch of anterior cerebral artery",
+      "isA": [
+        "FMA70523"
+      ]
+    },
+    "FMA50079": {
+      "label": "Middle cerebral artery",
+      "isA": [
+        "FMA70523"
+      ]
+    },
+    "FMA50080": {
+      "label": "Zone of middle cerebral artery",
+      "isA": [
+        "FMA66332"
+      ]
+    },
+    "FMA50082": {
+      "label": "Right middle cerebral artery",
+      "isA": [
+        "FMA50079"
+      ]
+    },
+    "FMA50083": {
+      "label": "Left middle cerebral artery",
+      "isA": [
+        "FMA50079"
+      ]
+    },
+    "FMA50328": {
+      "label": "Medial frontobasal artery",
+      "isA": [
+        "FMA79615"
+      ]
+    },
+    "FMA50343": {
+      "label": "Right medial frontobasal artery",
+      "isA": [
+        "FMA50328"
+      ]
+    },
+    "FMA50344": {
+      "label": "Left medial frontobasal artery",
+      "isA": [
+        "FMA50328"
+      ]
+    },
+    "FMA50365": {
+      "label": "Sphenoid part of middle cerebral artery",
+      "isA": [
+        "FMA50080"
+      ]
+    },
+    "FMA50366": {
+      "label": "Sphenoid part of right middle cerebral artery",
+      "isA": [
+        "FMA50365"
+      ]
+    },
+    "FMA50368": {
+      "label": "Insular part of middle cerebral artery",
+      "isA": [
+        "FMA50080"
+      ]
+    },
+    "FMA50369": {
+      "label": "Insular part of right middle cerebral artery",
+      "isA": [
+        "FMA50368"
+      ]
+    },
+    "FMA50544": {
+      "label": "Anterior inferior cerebellar artery",
+      "isA": [
+        "FMA76269"
+      ]
+    },
+    "FMA50720": {
+      "label": "Artery",
+      "isA": [
+        "FMA86187"
+      ]
+    },
+    "FMA50722": {
+      "label": "Segment of vascular tree organ",
+      "isA": [
+        "FMA306412"
+      ]
+    },
+    "FMA50723": {
+      "label": "Venous tree",
+      "isA": [
+        "FMA86188"
+      ]
+    },
+    "FMA50736": {
+      "label": "Tributary of pre-hepatic portal vein",
+      "isA": [
+        "FMA66645"
+      ]
+    },
+    "FMA50737": {
+      "label": "Celiac artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA50863": {
+      "label": "Optic nerve",
+      "isA": [
+        "FMA5913"
+      ]
+    },
+    "FMA50872": {
+      "label": "Right pulmonary artery",
+      "isA": [
+        "FMA66326"
+      ]
+    },
+    "FMA50878": {
+      "label": "Left optic nerve",
+      "isA": [
+        "FMA50863"
+      ]
+    },
+    "FMA52749": {
+      "label": "Hyoid bone",
+      "isA": [
+        "FMA7477"
+      ]
+    },
+    "FMA55268": {
+      "label": "Organ zone",
+      "isA": [
+        "FMA67619"
+      ]
+    },
+    "FMA55652": {
+      "label": "Anatomical set",
+      "isA": [
+        "FMA67165"
+      ]
+    },
+    "FMA55661": {
+      "label": "Parenchymatous organ",
+      "isA": [
+        "FMA55670"
+      ]
+    },
+    "FMA55662": {
+      "label": "Lobular organ",
+      "isA": [
+        "FMA55661"
+      ]
+    },
+    "FMA55670": {
+      "label": "Solid organ",
+      "isA": [
+        "FMA67498"
+      ]
+    },
+    "FMA55671": {
+      "label": "Cavitated organ",
+      "isA": [
+        "FMA67498"
+      ]
+    },
+    "FMA55672": {
+      "label": "Organ with organ cavity",
+      "isA": [
+        "FMA55671"
+      ]
+    },
+    "FMA55673": {
+      "label": "Organ with cavitated organ parts",
+      "isA": [
+        "FMA55671"
+      ]
+    },
+    "FMA55677": {
+      "label": "Hollow tree organ",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA61775": {
+      "label": "Physical anatomical entity",
+      "isA": [
+        "FMA62955"
+      ]
+    },
+    "FMA62512": {
+      "label": "Trunk of systemic vein",
+      "isA": [
+        "FMA30314"
+      ]
+    },
+    "FMA62955": {
+      "label": "Anatomical entity",
+      "isA": []
+    },
+    "FMA63183": {
+      "label": "Blood vessel",
+      "isA": [
+        "FMA312599"
+      ]
+    },
+    "FMA63812": {
+      "label": "Set of arteries",
+      "isA": [
+        "FMA78562"
+      ]
+    },
+    "FMA63814": {
+      "label": "Set of systemic veins",
+      "isA": [
+        "FMA279937"
+      ]
+    },
+    "FMA63822": {
+      "label": "Set of posterior intercostal arteries",
+      "isA": [
+        "FMA63812"
+      ]
+    },
+    "FMA66326": {
+      "label": "Pulmonary artery",
+      "isA": [
+        "FMA50720"
+      ]
+    },
+    "FMA66332": {
+      "label": "Zone of artery",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA66464": {
+      "label": "Systemic artery",
+      "isA": [
+        "FMA50720"
+      ]
+    },
+    "FMA66643": {
+      "label": "Pulmonary vein",
+      "isA": [
+        "FMA50723"
+      ]
+    },
+    "FMA66644": {
+      "label": "Systemic vein",
+      "isA": [
+        "FMA50723"
+      ]
+    },
+    "FMA66645": {
+      "label": "Portal vein",
+      "isA": [
+        "FMA50723"
+      ]
+    },
+    "FMA67135": {
+      "label": "Postnatal anatomical structure",
+      "isA": [
+        "FMA305751"
+      ]
+    },
+    "FMA67165": {
+      "label": "Material anatomical entity",
+      "isA": [
+        "FMA61775"
+      ]
+    },
+    "FMA67498": {
+      "label": "Organ",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA67619": {
+      "label": "Organ region",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA68045": {
+      "label": "Segment of thoracic aorta",
+      "isA": [
+        "FMA13087"
+      ]
+    },
+    "FMA68878": {
+      "label": "Trunk of segmental pulmonary vein",
+      "isA": [
+        "FMA24551"
+      ]
+    },
+    "FMA68879": {
+      "label": "Trunk of apical segmental vein",
+      "isA": [
+        "FMA68878"
+      ]
+    },
+    "FMA68880": {
+      "label": "Trunk of right apical segmental vein",
+      "isA": [
+        "FMA68879"
+      ]
+    },
+    "FMA69458": {
+      "label": "Branch of external iliac artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA69796": {
+      "label": "Branch of internal iliac artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA69803": {
+      "label": "Branch of anterior division of internal iliac artery",
+      "isA": [
+        "FMA69796"
+      ]
+    },
+    "FMA69805": {
+      "label": "Subdivision of internal pudendal artery",
+      "isA": [
+        "FMA69803"
+      ]
+    },
+    "FMA70248": {
+      "label": "Femoral artery",
+      "isA": [
+        "FMA69458"
+      ]
+    },
+    "FMA70249": {
+      "label": "Right femoral artery",
+      "isA": [
+        "FMA70248"
+      ]
+    },
+    "FMA70345": {
+      "label": "Branch of subclavian artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA70484": {
+      "label": "Segment of renal artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA70494": {
+      "label": "Segmental renal artery",
+      "isA": [
+        "FMA70484"
+      ]
+    },
+    "FMA70499": {
+      "label": "Superior segmental renal artery",
+      "isA": [
+        "FMA70494"
+      ]
+    },
+    "FMA70500": {
+      "label": "Anterior superior segmental renal artery",
+      "isA": [
+        "FMA70494"
+      ]
+    },
+    "FMA70501": {
+      "label": "Anterior inferior segmental renal artery",
+      "isA": [
+        "FMA70494"
+      ]
+    },
+    "FMA70504": {
+      "label": "Subdivision of common carotid artery",
+      "isA": [
+        "FMA66464"
+      ]
+    },
+    "FMA70506": {
+      "label": "Subdivision of internal carotid artery",
+      "isA": [
+        "FMA70504"
+      ]
+    },
+    "FMA70523": {
+      "label": "Subdivision of cerebral part of internal carotid artery",
+      "isA": [
+        "FMA70506"
+      ]
+    },
+    "FMA70922": {
+      "label": "Set of perforating veins",
+      "isA": [
+        "FMA63814"
+      ]
+    },
+    "FMA71903": {
+      "label": "Tributary of hepatic portal vein",
+      "isA": [
+        "FMA66645"
+      ]
+    },
+    "FMA71907": {
+      "label": "Trunk of branch of hepatic portal vein",
+      "isA": [
+        "FMA14329"
+      ]
+    },
+    "FMA74941": {
+      "label": "Segment of nerve",
+      "isA": [
+        "FMA11195"
+      ]
+    },
+    "FMA76269": {
+      "label": "Branch of basilar artery",
+      "isA": [
+        "FMA70345"
+      ]
+    },
+    "FMA78049": {
+      "label": "Subdivision of inferior systemic venous tree",
+      "isA": [
+        "FMA66644"
+      ]
+    },
+    "FMA78204": {
+      "label": "Subdivision of external iliac vein",
+      "isA": [
+        "FMA78049"
+      ]
+    },
+    "FMA78562": {
+      "label": "Set of organ regions",
+      "isA": [
+        "FMA228667"
+      ]
+    },
+    "FMA79615": {
+      "label": "Branch of postcommunicating part of anterior cerebral artery",
+      "isA": [
+        "FMA50031"
+      ]
+    },
+    "FMA82472": {
+      "label": "Cardinal organ part",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA82594": {
+      "label": "Segment of subclavian artery",
+      "isA": [
+        "FMA86254"
+      ]
+    },
+    "FMA82697": {
+      "label": "Trunk of left portal vein",
+      "isA": [
+        "FMA71907"
+      ]
+    },
+    "FMA83115": {
+      "label": "Cell part cluster",
+      "isA": [
+        "FMA49443"
+      ]
+    },
+    "FMA86140": {
+      "label": "Organ segment",
+      "isA": [
+        "FMA67619"
+      ]
+    },
+    "FMA86187": {
+      "label": "Arborial segment of arterial tree organ",
+      "isA": [
+        "FMA312599"
+      ]
+    },
+    "FMA86188": {
+      "label": "Arborial segment of venous tree organ",
+      "isA": [
+        "FMA312599"
+      ]
+    },
+    "FMA86254": {
+      "label": "Segment of systemic arterial tree",
+      "isA": [
+        "FMA3711"
+      ]
+    },
+    "FMA86256": {
+      "label": "Segment of arterial trunk",
+      "isA": [
+        "FMA63183"
+      ]
+    },
+    "FMA86340": {
+      "label": "Superior segmental branch of right renal artery",
+      "isA": [
+        "FMA70499"
+      ]
+    },
+    "FMA86342": {
+      "label": "Anterior superior segmental branch of right renal artery",
+      "isA": [
+        "FMA70500"
+      ]
+    },
+    "FMA86344": {
+      "label": "Anterior inferior segmental branch of right renal artery",
+      "isA": [
+        "FMA70501"
+      ]
+    },
+    "FMA228667": {
+      "label": "Set of organ parts",
+      "isA": [
+        "FMA55652"
+      ]
+    },
+    "FMA279937": {
+      "label": "Set of veins",
+      "isA": [
+        "FMA78562"
+      ]
+    },
+    "FMA305751": {
+      "label": "Anatomical structure",
+      "isA": [
+        "FMA67165"
+      ]
+    },
+    "FMA306412": {
+      "label": "Segment of hollow tree organ",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA312599": {
+      "label": "Segment of blood vessel tree organ",
+      "isA": [
+        "FMA50722"
+      ]
+    },
+    "FMA312602": {
+      "label": "Blood vessel tree organ",
+      "isA": [
+        "FMA3710"
+      ]
+    }
+  }
+}

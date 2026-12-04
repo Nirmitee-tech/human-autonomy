@@ -197,7 +197,8 @@ function checkMeshOverrides(
 const unusedMessage = (layer: GeneratedLayerId, o: Override) =>
   `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} matches nothing in the ${layer} proposal: remove or fix it`;
 const redundantMessage = (layer: GeneratedLayerId, o: Override) =>
-  `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} sets what the ${layer} rules give already (${o.value}): remove it`;
+  `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} sets what the ${layer} rules give ` +
+  `already (${o.value}): remove it`;
 /** Every stale or redundant override of a layer, as messages. */
 const overrideMessages = (layer: GeneratedLayerId, g: GeneratedLayer) => [
   ...g.unused.map((o) => unusedMessage(layer, o)),
@@ -340,19 +341,23 @@ export function assignmentSummary(g: Generation, gate: 'report' | 'fail' = ASSIG
 
 const USAGE = `usage: pnpm pipeline:generate <${GENERATED_LAYERS.join('|')}>`;
 
-/** `pnpm pipeline:generate <layer>`: writes curation/<layer>-parts.csv, -groups.csv and -excluded.csv. */
-export async function runGenerate(argv: string[]): Promise<void> {
+/**
+ * `pnpm pipeline:generate <layer>`: writes curation/<layer>-parts.csv, -groups.csv and -excluded.csv. `rules` is a test
+ * hook (default LAYER_RULES).
+ */
+export async function runGenerate(argv: string[], rules: Partial<Record<GeneratedLayerId, LayerRules>> = LAYER_RULES): Promise<void> {
   const args = argv[0] === '--' ? argv.slice(1) : argv;
   if (args.length !== 1) throw new Error(USAGE);
   const arg = args[0]!;
   if (arg === 'skeleton') throw new Error('the skeleton is curated by hand (curation/skeleton-*.csv): there is nothing to generate');
   if (!(GENERATED_LAYERS as string[]).includes(arg)) throw new Error(USAGE);
   const layer = arg as GeneratedLayerId;
-  if (!LAYER_RULES[layer]) throw new Error(`no rules for ${layer} yet`);
+  if (!rules[layer]) throw new Error(`no rules for ${layer} yet`);
 
   const objDir = await bp3dObjDir();
   const [meshHeaders, fma] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
-  const g = await generateFromSources({ objDir, meshHeaders, fma, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
+  const skeleton = loadCuration(CURATION_DIR);
+  const g = await generateFromSources({ objDir, meshHeaders, fma, skeleton, curationDir: CURATION_DIR, rulesOverride: rules });
   const generated = g.layers[layer]!;
   const stale = overrideMessages(layer, generated);
   if (stale.length > 0) throw new Error(stale.join('\n'));

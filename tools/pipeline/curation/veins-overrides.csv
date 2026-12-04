@@ -1,0 +1,16 @@
+# Hand-made fixes to the vein rules (tools/pipeline/src/rules/vessels.ts); pnpm pipeline:generate veins applies them.
+# Meshes BodyParts3D files under the wrong vein move to the part they belong to (move_mesh; its right is -x), as for the
+# muscles and organs (ruling R18).
+# regionAt takes the region of the nearest skeleton segment at a part's centroid. An unsided part with one mesh per hand
+# has its centroid at the midline, between them; the pelvis rule (ruling C9) reaches the upper medial thigh; a part
+# whose centroid lies just past a level its vessel does not cross takes the region where it lies.
+target,field,value,reason
+FJ3589,move_mesh,FMA4950,"labelled Right ascending lumbar vein but on the left (x 11.8 to 25.2 mm; BodyParts3D's right is -x); its upper end (x 22.7 mm, z 1072.8 mm) meets the lowest point of the Hemiazygos vein FJ3434 (x 22.6 mm, z 1070.3 mm), which the left ascending lumbar vein continues into (ruling R18)"
+FJ3493,move_mesh,FMA4843,"labelled Left ascending lumbar vein but on the right (x -27.6 to -7.2 mm; BodyParts3D's right is -x); its upper end (x -10.2 mm, z 1080.2 mm) meets the lowest point of the Azygos vein FJ3416 (x -9.9 mm, z 1073.8 mm), which the right ascending lumbar vein continues into (ruling R18)"
+FJ2190,move_mesh,FMA70922,"labelled Right fibular vein but in the left thigh (x 63.9 to 90.9 mm, z 540 to 718 mm; the fibular veins lie in the legs, below z 266): it is the mirror image of FJ2192, a mesh of the Set of perforating veins in the right thigh (each vertex within 2.05 mm of a mirrored FJ2192 vertex, 99% within 1.43 mm) (ruling R18)"
+FMA22923,region,Upper limb,"Common palmar digital vein: one mesh per hand (FJ2352 x -276 to -238 mm, FJ2322 x 238 to 276 mm, each Upper limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+FMA51042,region,Lower limb,"Right deep femoral vein: in the upper medial thigh, a tributary of the femoral vein (Lower limb); its centroid lies 0.07 m below the pubic symphysis and 0.059 m from the midline, medial to the hip joint (0.087 m), so the pelvis rule (ruling C9) gave Pelvis"
+FMA51043,region,Lower limb,"Left deep femoral vein: in the upper medial thigh, a tributary of the femoral vein (Lower limb); its centroid lies 0.07 m below the pubic symphysis and 0.059 m from the midline, medial to the hip joint (0.088 m), so the pelvis rule (ruling C9) gave Pelvis"
+FMA44918,region,Lower limb,"Right medial circumflex femoral vein: winds round the neck of the femur, as the lateral circumflex femoral vein (Lower limb) does on the other side; its centroid lies 0.079 m from the midline, just medial to the hip joint (0.087 m), so the pelvis rule (ruling C9) gave Pelvis"
+FMA44919,region,Lower limb,"Left medial circumflex femoral vein: winds round the neck of the femur, as the lateral circumflex femoral vein (Lower limb) does on the other side; its centroid lies 0.079 m from the midline, just medial to the hip joint (0.088 m), so the pelvis rule (ruling C9) gave Pelvis"
+FMA78121,region,Thorax,"Superior phrenic vein: drains the upper, thoracic surface of the diaphragm into the azygos vein and the inferior vena cava; its centroid lies 11 mm below the chest/abdomen level, so regionAt gave Abdomen"

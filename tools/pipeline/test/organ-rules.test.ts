@@ -318,8 +318,8 @@ const BODY_REGIONS = ['Head', 'Neck', 'Thorax', 'Abdomen', 'Pelvis', 'Back', 'Up
 const ARTERY_CLASSES = ['FMA50720', 'FMA86187', 'FMA30313', 'FMA86256', 'FMA63812', 'FMA3728'];
 const VEIN_CLASSES = ['FMA50723', 'FMA86188', 'FMA30314', 'FMA279937', 'FMA3729', 'FMA14284'];
 const VESSEL_NAME = /(?:arter(?:y|ies)|veins?|vena cava)$|venous (?:arch|network)/i;
-/** Meshes without a concept, left for Tasks 7 and 9. */
-const CONCEPTLESS = ['FJ1450', 'FJ1465', 'FJ1656', 'FJ1664', 'FJ1665', 'FJ1719'];
+/** Meshes without a concept that no layer claims, left for Task 9 (Task 7 joined FJ1656, FJ1664, FJ1665 and FJ1719 to arteries). */
+const CONCEPTLESS = ['FJ1450', 'FJ1465'];
 
 test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascular mesh is claimed or excluded; no clashes', async () => {
   const objDir = await bp3dObjDir();

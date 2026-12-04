@@ -186,8 +186,8 @@ test('committed report: mesh assignment', () => {
   const a = readFullReport().assignment;
   expect(a.gate).toBe('report');
   expect(a.meshes).toBe(2234);
-  // The organs' rules exist but the layer is not built yet: its claims count all the same.
-  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 425, organs: 396, arteries: 0, veins: 0 });
+  // The arteries' and veins' rules exist but their layers are not built yet (Task 8): their claims count all the same.
+  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 425, organs: 396, arteries: 636, veins: 395 });
   expect(a.assigned + a.excluded + a.unassigned).toBe(a.meshes);
   expect(a.doubleAssigned).toEqual([]);
   // The skeleton's FJ3201 is the hyoid; its byte-identical copy is excluded (Phase 1 left it out by hand).
@@ -196,9 +196,9 @@ test('committed report: mesh assignment', () => {
   // and the organ rules 94 spaces, nerves, ligaments and the like (curation/organs-excluded.csv), four of them the
   // muscles' check ligaments again.
   expect(a.excluded).toBe(a.duplicates.length + 12 + 90);
-  expect(a.unassigned).toBe(2234 - 270 - 3 - 425 - 396 - a.excluded);
-  expect(a.firstUnassigned).toHaveLength(50);
-  expect(a.firstUnassigned).toEqual([...a.firstUnassigned].sort(compareIds));
+  expect(a.unassigned).toBe(2234 - 270 - 3 - 425 - 396 - 636 - 395 - a.excluded);
+  // Left for Task 9: two near-copies of FJ2548 and FJ2553 without a concept.
+  expect(a.firstUnassigned).toEqual(['FJ1450', 'FJ1465']);
 });
 
 // The CI guard for spec §9.2's plain wording: no Uberon text generated from logical axioms ships.
@@ -572,9 +572,9 @@ test.skipIf(!hasCache)('a stale override of a generated layer fails the build an
   ).rejects.toThrow(/override on FMA99999 matches nothing/);
   expect(sameOutputs(before, outputs())).toBe(true);
 
-  // A leftover list of a layer with no rules fails too.
+  // A leftover list of a layer with no rules (here, every layer but the toy skin) fails too.
   writeFileSync(join(dir, 'arteries-parts.csv'), 'x\n');
-  await expect(build({ outSuffix: '', curationDirOverride: dir })).rejects.toThrow(
+  await expect(build({ outSuffix: '', rulesOverride: { skin: toy }, curationDirOverride: dir })).rejects.toThrow(
     /curation\/arteries-parts\.csv belongs to arteries, which has no rules/,
   );
   expect(sameOutputs(before, outputs())).toBe(true);
