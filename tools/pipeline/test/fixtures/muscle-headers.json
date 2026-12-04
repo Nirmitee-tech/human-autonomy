@@ -1,0 +1,522 @@
+{
+  "meshes": [
+    {
+      "fileId": "FJ1433",
+      "conceptId": "FMA38928",
+      "name": "Right rectus femoris"
+    },
+    {
+      "fileId": "FJ1395",
+      "conceptId": "FMA45888",
+      "name": "Long head of right biceps femoris"
+    },
+    {
+      "fileId": "FJ1444",
+      "conceptId": "FMA45891",
+      "name": "Short head of right biceps femoris"
+    },
+    {
+      "fileId": "FJ1520",
+      "conceptId": "FMA33581",
+      "name": "Ascending part of right trapezius"
+    },
+    {
+      "fileId": "FJ1521",
+      "conceptId": "FMA33586",
+      "name": "Descending part of right trapezius"
+    },
+    {
+      "fileId": "FJ1405",
+      "conceptId": "FMA258847",
+      "name": "Right calcaneal tendon"
+    },
+    {
+      "fileId": "FJ1343",
+      "conceptId": "FMA54159",
+      "name": "Tendon of right levator palpebrae superioris"
+    },
+    {
+      "fileId": "FJ1357",
+      "conceptId": "FMA49048",
+      "name": "Right levator palpebrae superioris"
+    },
+    {
+      "fileId": "FJ1306",
+      "conceptId": "FMA49049",
+      "name": "Left levator palpebrae superioris"
+    },
+    {
+      "fileId": "FJ2419",
+      "conceptId": "FMA7260",
+      "name": "Anterior papillary muscle of right ventricle"
+    },
+    {
+      "fileId": "FJ2549",
+      "conceptId": "FMA45858",
+      "name": "Right iliococcygeus"
+    },
+    {
+      "fileId": "FJ1453M",
+      "conceptId": "FMA45859",
+      "name": "Left iliococcygeus"
+    },
+    {
+      "fileId": "FJ2544",
+      "conceptId": "FMA45859",
+      "name": "Left iliococcygeus"
+    },
+    {
+      "fileId": "FJ2552",
+      "conceptId": "FMA46442",
+      "name": "Tendinous arch of levator ani"
+    }
+  ],
+  "fma": {
+    "FMA0328100": {
+      "label": "Muscle of limb",
+      "isA": [
+        "FMA5022"
+      ]
+    },
+    "FMA0329044": {
+      "label": "Muscle of body proper",
+      "isA": [
+        "FMA5022"
+      ]
+    },
+    "FMA0329058": {
+      "label": "Set of anatomical clusters",
+      "isA": [
+        "FMA55652"
+      ]
+    },
+    "FMA10474": {
+      "label": "Zone of muscle organ",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA13419": {
+      "label": "Right trapezius",
+      "isA": [
+        "FMA9626"
+      ]
+    },
+    "FMA14065": {
+      "label": "Organ component",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA19086": {
+      "label": "Muscle of pelvis",
+      "isA": [
+        "FMA58274"
+      ]
+    },
+    "FMA19087": {
+      "label": "Levator ani",
+      "isA": [
+        "FMA19086"
+      ]
+    },
+    "FMA19089": {
+      "label": "Zone of levator ani",
+      "isA": [
+        "FMA10474"
+      ]
+    },
+    "FMA19092": {
+      "label": "Iliococcygeus",
+      "isA": [
+        "FMA19089"
+      ]
+    },
+    "FMA21496": {
+      "label": "Ligament organ",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA22356": {
+      "label": "Biceps femoris",
+      "isA": [
+        "FMA22427"
+      ]
+    },
+    "FMA22360": {
+      "label": "Right biceps femoris",
+      "isA": [
+        "FMA22356"
+      ]
+    },
+    "FMA22424": {
+      "label": "Muscle of anterior compartment of thigh",
+      "isA": [
+        "FMA22470"
+      ]
+    },
+    "FMA22427": {
+      "label": "Muscle of posterior compartment of thigh",
+      "isA": [
+        "FMA22470"
+      ]
+    },
+    "FMA22430": {
+      "label": "Rectus femoris",
+      "isA": [
+        "FMA22424"
+      ]
+    },
+    "FMA22470": {
+      "label": "Muscle of thigh",
+      "isA": [
+        "FMA37368"
+      ]
+    },
+    "FMA25624": {
+      "label": "Skeletal ligament",
+      "isA": [
+        "FMA21496"
+      ]
+    },
+    "FMA258847": {
+      "label": "Right calcaneal tendon",
+      "isA": [
+        "FMA51061"
+      ]
+    },
+    "FMA268955": {
+      "label": "Region of papillary muscle",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA305751": {
+      "label": "Anatomical structure",
+      "isA": [
+        "FMA67165"
+      ]
+    },
+    "FMA312136": {
+      "label": "Zone of muscle organ of lower limb",
+      "isA": [
+        "FMA10474"
+      ]
+    },
+    "FMA312138": {
+      "label": "Zone of biceps femoris",
+      "isA": [
+        "FMA312136"
+      ]
+    },
+    "FMA318738": {
+      "label": "Tendon of muscle of head",
+      "isA": [
+        "FMA9721"
+      ]
+    },
+    "FMA322244": {
+      "label": "Tendon of extra-ocular muscle",
+      "isA": [
+        "FMA318738"
+      ]
+    },
+    "FMA32516": {
+      "label": "Extrinsic muscle of shoulder",
+      "isA": [
+        "FMA33531"
+      ]
+    },
+    "FMA32517": {
+      "label": "Superficial extrinsic muscle of shoulder",
+      "isA": [
+        "FMA32516"
+      ]
+    },
+    "FMA32555": {
+      "label": "Ascending part of trapezius",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA32557": {
+      "label": "Descending part of trapezius",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA32558": {
+      "label": "Musculature",
+      "isA": [
+        "FMA78590"
+      ]
+    },
+    "FMA33531": {
+      "label": "Muscle of shoulder",
+      "isA": [
+        "FMA37347"
+      ]
+    },
+    "FMA33581": {
+      "label": "Ascending part of right trapezius",
+      "isA": [
+        "FMA32555"
+      ]
+    },
+    "FMA33586": {
+      "label": "Descending part of right trapezius",
+      "isA": [
+        "FMA32557"
+      ]
+    },
+    "FMA37347": {
+      "label": "Muscle of pectoral girdle",
+      "isA": [
+        "FMA9621"
+      ]
+    },
+    "FMA37368": {
+      "label": "Muscle of free lower limb",
+      "isA": [
+        "FMA9622"
+      ]
+    },
+    "FMA38928": {
+      "label": "Right rectus femoris",
+      "isA": [
+        "FMA22430"
+      ]
+    },
+    "FMA45858": {
+      "label": "Right iliococcygeus",
+      "isA": [
+        "FMA19092"
+      ]
+    },
+    "FMA45859": {
+      "label": "Left iliococcygeus",
+      "isA": [
+        "FMA19092"
+      ]
+    },
+    "FMA45881": {
+      "label": "Head of biceps femoris",
+      "isA": [
+        "FMA312138"
+      ]
+    },
+    "FMA45887": {
+      "label": "Long head of biceps femoris",
+      "isA": [
+        "FMA45881"
+      ]
+    },
+    "FMA45888": {
+      "label": "Long head of right biceps femoris",
+      "isA": [
+        "FMA45887"
+      ]
+    },
+    "FMA45890": {
+      "label": "Short head of biceps femoris",
+      "isA": [
+        "FMA45881"
+      ]
+    },
+    "FMA45891": {
+      "label": "Short head of right biceps femoris",
+      "isA": [
+        "FMA45890"
+      ]
+    },
+    "FMA46442": {
+      "label": "Tendinous arch of levator ani",
+      "isA": [
+        "FMA9721"
+      ]
+    },
+    "FMA46751": {
+      "label": "Muscle of face",
+      "isA": [
+        "FMA9616"
+      ]
+    },
+    "FMA49033": {
+      "label": "Extra-ocular muscle",
+      "isA": [
+        "FMA46751"
+      ]
+    },
+    "FMA49041": {
+      "label": "Levator palpebrae superioris",
+      "isA": [
+        "FMA49033"
+      ]
+    },
+    "FMA49048": {
+      "label": "Right levator palpebrae superioris",
+      "isA": [
+        "FMA49041"
+      ]
+    },
+    "FMA49049": {
+      "label": "Left levator palpebrae superioris",
+      "isA": [
+        "FMA49041"
+      ]
+    },
+    "FMA5022": {
+      "label": "Muscle organ",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA51061": {
+      "label": "Calcaneal tendon",
+      "isA": [
+        "FMA25624"
+      ]
+    },
+    "FMA54158": {
+      "label": "Tendon of levator palpebrae superioris",
+      "isA": [
+        "FMA322244"
+      ]
+    },
+    "FMA54159": {
+      "label": "Tendon of right levator palpebrae superioris",
+      "isA": [
+        "FMA54158"
+      ]
+    },
+    "FMA55268": {
+      "label": "Organ zone",
+      "isA": [
+        "FMA67619"
+      ]
+    },
+    "FMA55652": {
+      "label": "Anatomical set",
+      "isA": [
+        "FMA67165"
+      ]
+    },
+    "FMA55665": {
+      "label": "Nonparenchymatous organ",
+      "isA": [
+        "FMA55670"
+      ]
+    },
+    "FMA55670": {
+      "label": "Solid organ",
+      "isA": [
+        "FMA67498"
+      ]
+    },
+    "FMA58274": {
+      "label": "Muscle of trunk",
+      "isA": [
+        "FMA0329044"
+      ]
+    },
+    "FMA61775": {
+      "label": "Physical anatomical entity",
+      "isA": [
+        "FMA62955"
+      ]
+    },
+    "FMA62955": {
+      "label": "Anatomical entity",
+      "isA": []
+    },
+    "FMA67135": {
+      "label": "Postnatal anatomical structure",
+      "isA": [
+        "FMA305751"
+      ]
+    },
+    "FMA67165": {
+      "label": "Material anatomical entity",
+      "isA": [
+        "FMA61775"
+      ]
+    },
+    "FMA67498": {
+      "label": "Organ",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA67619": {
+      "label": "Organ region",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA7098": {
+      "label": "Right ventricle",
+      "isA": []
+    },
+    "FMA7260": {
+      "label": "Anterior papillary muscle of right ventricle",
+      "isA": [
+        "FMA268955"
+      ]
+    },
+    "FMA78590": {
+      "label": "Set of heterogeneous anatomical structures",
+      "isA": [
+        "FMA0329058"
+      ]
+    },
+    "FMA82472": {
+      "label": "Cardinal organ part",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA82938": {
+      "label": "Right levator ani",
+      "isA": [
+        "FMA19087"
+      ]
+    },
+    "FMA86103": {
+      "label": "Region of organ component",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA9616": {
+      "label": "Muscle of head",
+      "isA": [
+        "FMA5022"
+      ]
+    },
+    "FMA9621": {
+      "label": "Muscle of upper limb",
+      "isA": [
+        "FMA0328100"
+      ]
+    },
+    "FMA9622": {
+      "label": "Muscle of lower limb",
+      "isA": [
+        "FMA0328100"
+      ]
+    },
+    "FMA9626": {
+      "label": "Trapezius",
+      "isA": [
+        "FMA32517"
+      ]
+    },
+    "FMA9721": {
+      "label": "Tendon",
+      "isA": [
+        "FMA14065"
+      ]
+    }
+  }
+}

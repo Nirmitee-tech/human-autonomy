@@ -2,7 +2,8 @@
 // layer-rules.ts imports no rules module: a rules module can then take runtime helpers from layer-rules.ts without
 // an import cycle, whichever of the two loads first.
 import type { GeneratedLayerId, LayerRules } from '../layer-rules.js';
+import { musclesRules } from './muscles.js';
 import { skinRules } from './skin.js';
 
-/** The rules of each generated layer that has them; Plans B and C add the rest. */
-export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = { skin: skinRules };
+/** The rules of each generated layer that has them; Plan C adds the rest. */
+export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = { skin: skinRules, muscles: musclesRules };

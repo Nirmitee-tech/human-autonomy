@@ -1,0 +1,49 @@
+# Hand-made fixes to the muscle rules (tools/pipeline/src/rules/muscles.ts); pnpm pipeline:generate muscles applies them.
+# Parts the rules cannot place (no "of right|left <muscle>" in the name, or no body region in their FMA ancestry) get a
+# group and a region. Ligaments the name rule claims, and mirrored copies of the pelvic floor meshes, are excluded.
+target,field,value,reason
+FMA21930,region,Pelvis,perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet
+FMA45854,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45854,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45855,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45855,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45856,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45856,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45857,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45857,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45858,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45858,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45859,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45859,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA46442,group_id,FMA58274,the levator ani's tendinous origin: with the levator ani portions
+FMA46442,region,Pelvis,the levator ani's tendinous origin on the pelvic side wall
+FMA46604,group_id,FMA46583,zone of the oblique arytenoid in FMA: beside that muscle
+FMA46604,region,Neck,intrinsic muscle of the larynx
+FMA46605,group_id,FMA46583,zone of the oblique arytenoid in FMA: beside that muscle
+FMA46605,region,Neck,intrinsic muscle of the larynx
+FMA46611,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Right cricothyroid muscle"", so the name rule misses it"
+FMA46611,region,Neck,intrinsic muscle of the larynx
+FMA46612,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Left cricothyroid muscle"", so the name rule misses it"
+FMA46612,region,Neck,intrinsic muscle of the larynx
+FMA46613,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Right cricothyroid muscle"", so the name rule misses it"
+FMA46613,region,Neck,intrinsic muscle of the larynx
+FMA46614,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Left cricothyroid muscle"", so the name rule misses it"
+FMA46614,region,Neck,intrinsic muscle of the larynx
+FMA258847,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles
+FMA258847,region,Lower limb,tendon at the back of the ankle
+FMA258850,group_id,FMA46291,joins the two bellies of the right digastric (on the left the same piece is part of the Left digastric mesh)
+FMA258850,region,Neck,digastric tendon above the hyoid
+FMA264844,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles
+FMA264844,region,Lower limb,tendon at the back of the ankle
+FJ1284,exclude,"Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1292,exclude,"Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1329,exclude,"Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1334,exclude,"Check ligament of right lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1335,exclude,"Check ligament of right medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1380,exclude,"Trochlea of right superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1449M,exclude,"a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+FJ1450M,exclude,"a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise",
+FJ1453M,exclude,"a second copy of FJ2544 (Left iliococcygeus): bounds within 0.4 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+FJ1457M,exclude,"a second copy of FJ2545 (Left pubococcygeus): bounds within 0.2 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+FJ1458M,exclude,"a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+FJ1465M,exclude,"a second copy of FJ2552 (Tendinous arch of levator ani, left): bounds within 0.1 mm, vertices a median 0.4 mm apart; drawn twice otherwise",

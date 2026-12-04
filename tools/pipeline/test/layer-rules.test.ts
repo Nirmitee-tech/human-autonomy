@@ -16,8 +16,8 @@ import { LAYER_RULES } from '../src/rules/index.js';
 
 const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
 
-test('only the skin has rules so far, and unassigned meshes are only reported', () => {
-  expect(Object.keys(LAYER_RULES)).toEqual(['skin']);
+test('the skin and the muscles have rules so far, and unassigned meshes are only reported', () => {
+  expect(Object.keys(LAYER_RULES)).toEqual(['skin', 'muscles']);
   expect(ASSIGNMENT_GATE).toBe('report');
 });
 
@@ -198,6 +198,34 @@ test('generationErrors fails on double assignment always, and on unassigned mesh
   );
 });
 
+test('generationErrors fails on a part with no region, or with no group of its layer', async () => {
+  const input = await toyInput();
+  /** A synthetic veins rule set: one good part, and three the overrides would still have to fix. */
+  const veins: LayerRules = {
+    layer: 'veins',
+    propose: () => ({
+      parts: [
+        ['FMA1', 'Good vein', 'Abdomen', 'FMA2', 'FJ1853'],
+        ['FMA3', 'Vein without region', '', 'FMA2', 'FJ2143'],
+        ['FMA4', 'Vein without group', 'Thorax', '', 'FJ3632'],
+        ['FMA5', 'Vein in a stray group', 'Thorax', 'FMA9', 'FJ3636'],
+      ].map(([id, name, region, groupId, mesh]) => ({
+        id: id!, name: name!, kind: 'vein' as const, side: 'midline' as const, region: region!, groupId: groupId!, maleMeshIds: [mesh!], sensitive: false,
+      })),
+      groups: [{ id: 'FMA2', name: 'Toy veins', parentId: null }],
+      excluded: [],
+    }),
+  };
+  const g = generate({ ...input, rules: { veins }, overrides: {} });
+  const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
+  writeLayerCsvs('veins', g.layers.veins!.csvs, dir);
+  expect(generationErrors(g, dir)).toEqual([
+    'veins: part FMA3 (Vein without region) has no region: set one in curation/veins-overrides.csv',
+    'veins: part FMA4 (Vein without group) has no group: set one in curation/veins-overrides.csv',
+    'veins: part FMA5 (Vein in a stray group) is in FMA9, which is not a veins group',
+  ]);
+});
+
 test('a mesh shared by several parts of one layer needs split, and is then assigned once', async () => {
   const input = await toyInput();
   /** A synthetic veins rule set whose two parts share FJ2074, with or without a split. */
@@ -261,7 +289,7 @@ test('a part that lists a mesh twice is an error, whether or not the rules split
 });
 
 test('pnpm pipeline:generate: needs a layer with rules', async () => {
-  await expect(runGenerate(['muscles'])).rejects.toThrow(/^no rules for muscles yet$/);
+  await expect(runGenerate(['organs'])).rejects.toThrow(/^no rules for organs yet$/);
   await expect(runGenerate(['--', 'veins'])).rejects.toThrow(/^no rules for veins yet$/);
   await expect(runGenerate(['skeleton'])).rejects.toThrow(/skeleton is curated by hand/);
   await expect(runGenerate(['liver'])).rejects.toThrow(/usage: pnpm pipeline:generate <skin\|muscles\|organs\|arteries\|veins>/);
@@ -271,19 +299,22 @@ test('pnpm pipeline:generate: needs a layer with rules', async () => {
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
 const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl'].every((d) => existsSync(new URL(d, import.meta.url)));
 
-test.skipIf(!hasCache)('real data: the skeleton and the skin are assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
+test.skipIf(!hasCache)('real data: the skeleton, the skin and the muscles are assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
   const objDir = await bp3dObjDir();
   const [meshHeaders, fmaIndex] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
-  expect(Object.keys(g.layers)).toEqual(['skin']);
+  expect(Object.keys(g.layers)).toEqual(['skin', 'muscles']);
   expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
+  expect(g.claims.muscles).toHaveLength(398);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
-  expect(g.assignment.assigned).toBe(270 + 3);
-  expect(g.assignment.excluded).toBe(5);
-  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 273 - 5);
+  expect(g.assignment.conflicts).toEqual([]);
+  expect(g.assignment.assigned).toBe(270 + 3 + 398);
+  // The duplicates, and the muscle overrides' six ligaments and six mirrored copies.
+  expect(g.assignment.excluded).toBe(5 + 12);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 671 - 17);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);

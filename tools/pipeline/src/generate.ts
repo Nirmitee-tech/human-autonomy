@@ -128,16 +128,35 @@ export function generate(input: GenerateInput): Generation {
 const unusedMessage = (layer: GeneratedLayerId, o: Override) =>
   `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} matches nothing in the ${layer} proposal: remove or fix it`;
 
+/** One message per part the rules and overrides left without a region, or outside the layer's groups. */
+export function unplacedParts(layer: GeneratedLayerId, p: Proposal): string[] {
+  const groups = new Set(p.groups.map((g) => g.id));
+  const fix = `set one in curation/${layerCsvFile(layer, 'overrides')}`;
+  return p.parts.flatMap((x) => {
+    const part = `${layer}: part ${x.id} (${x.name})`;
+    const problems: string[] = [];
+    if (x.region === '') problems.push(`${part} has no region: ${fix}`);
+    if (x.groupId === '') problems.push(`${part} has no group: ${fix}`);
+    else if (!groups.has(x.groupId)) problems.push(`${part} is in ${x.groupId}, which is not a ${layer} group`);
+    return problems;
+  });
+}
+
 /**
- * What fails the build: a stale override, a committed list that differs from the generated one, a mesh claimed
- * twice or both claimed and excluded, a curation file of a layer with no rules, and (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
+ * What fails the build: a stale override, a committed list that differs from the generated one, a part with no
+ * region or group, a mesh claimed twice or both claimed and excluded, a curation file of a layer with no rules, and
+ * (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
  */
 export function generationErrors(g: Generation, curationDir: string, gate: 'report' | 'fail' = ASSIGNMENT_GATE): string[] {
   const errors: string[] = [];
   for (const layer of GENERATED_LAYERS) {
     const generated = g.layers[layer];
     if (!generated) continue;
-    errors.push(...generated.unused.map((o) => unusedMessage(layer, o)), ...checkFresh(layer, generated.csvs, curationDir));
+    errors.push(
+      ...generated.unused.map((o) => unusedMessage(layer, o)),
+      ...checkFresh(layer, generated.csvs, curationDir),
+      ...unplacedParts(layer, generated.proposal),
+    );
   }
   errors.push(...checkLeftoverFiles(curationDir, Object.keys(g.layers) as GeneratedLayerId[]));
   for (const c of g.assignment.conflicts) errors.push(`mesh ${c.meshId} is claimed by ${c.claimedBy} and excluded by ${c.excludedBy}`);
@@ -238,6 +257,7 @@ export async function runGenerate(argv: string[]): Promise<void> {
   const a = g.assignment;
   console.log(`assignment: ${a.assigned} assigned, ${a.excluded} excluded, ${a.unassigned.length} unassigned (of ${g.meshes})`);
   for (const d of a.doubleAssigned) console.warn(`warning: mesh ${d.meshId} is claimed by ${d.layers.join(' and ')} (the build fails on this)`);
+  for (const m of unplacedParts(layer, proposal)) console.warn(`warning: ${m} (the build fails on this)`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
