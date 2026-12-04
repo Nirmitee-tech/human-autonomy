@@ -1,5 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { removeSpecks, weldByPosition } from '../src/mesh-cleanup.js';
+import { CURATION_DIR, readTable } from '../src/curation.js';
+import { bp3dObjDir } from '../src/fetch.js';
+import { readPartMeshes } from '../src/layer-input.js';
+import { LAYER_PART_COLUMNS } from '../src/layer-curation.js';
+import { removeSpecks, WELD_CREASE_ANGLE_DEG, weldByPosition } from '../src/mesh-cleanup.js';
 import type { ObjMesh } from '../src/obj.js';
 
 /** Synthetic: a mesh from triangles given as corner positions (each triangle its own three vertices), normals +z. */
@@ -19,39 +25,114 @@ function strip(x0: number, n: number, y = 0, size = 0.01): number[][][] {
 }
 const triangleCount = (m: ObjMesh) => m.indices.length / 3;
 
-test('weldByPosition: vertices at one position become one, with the area-weighted normal of the triangles around it', () => {
-  // A roof: two triangles meeting at the ridge (y = 1) at a right angle, each with its own copy of the ridge vertices
-  // and its own face normal, as BodyParts3D splits vertices along a normal seam.
-  const s = Math.SQRT1_2;
-  const roof: ObjMesh = {
-    fileId: 'FJ1', conceptId: 'FMA1', name: 'roof',
-    positions: Float32Array.from([0, 1, 0, 1, 1, 0, 0, 0, 1, /* */ 1, 1, 0, 0, 1, 0, 1, 0, -1]),
-    normals: Float32Array.from([0, s, s, 0, s, s, 0, s, s, /* */ 0, s, -s, 0, s, -s, 0, s, -s]),
-    indices: Uint32Array.from([0, 2, 1, 3, 5, 4]),
+const corners = (m: ObjMesh, t: number) => [0, 1, 2].map((k) => [...m.positions.subarray(m.indices[t * 3 + k]! * 3, m.indices[t * 3 + k]! * 3 + 3)]);
+const unit = (v: number[]) => v.map((x) => x / Math.hypot(...v));
+const degreesBetween = (a: number[], b: number[]) => {
+  const [p, q] = [unit(a), unit(b)];
+  return (Math.acos(Math.max(-1, Math.min(1, p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!))) * 180) / Math.PI;
+};
+/** The normal of triangle `t` from its winding. */
+function faceNormal(m: ObjMesh, t: number): number[] {
+  const [a, b, c] = corners(m, t);
+  const e1 = [0, 1, 2].map((k) => b![k]! - a![k]!);
+  const e2 = [0, 1, 2].map((k) => c![k]! - a![k]!);
+  return [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
+}
+/** Two triangles, each with its own three vertices and its face normal on them (a seam along any shared edge). */
+function pair(a: number[][], b: number[][]): ObjMesh {
+  const m: ObjMesh = {
+    fileId: 'FJ1', conceptId: 'FMA1', name: 'pair', positions: Float32Array.from([...a, ...b].flat()),
+    normals: new Float32Array(18), indices: Uint32Array.from([0, 1, 2, 3, 4, 5]),
   };
+  for (let t = 0; t < 2; t++) for (let k = 0; k < 3; k++) m.normals.set(unit(faceNormal(m, t)), (t * 3 + k) * 3);
+  return m;
+}
+
+test('weldByPosition: copies of a vertex whose normals lie within the crease angle become one, with their mean normal', () => {
+  // A shallow roof: two triangles meeting at the ridge (y = 1), each face tilted 20° from straight up (40° apart, within
+  // WELD_CREASE_ANGLE_DEG), each with its own copy of the ridge vertices, as BodyParts3D splits vertices along a crease.
+  const [sin, cos] = [Math.sin(Math.PI / 9), Math.cos(Math.PI / 9)];
+  const roof = pair([[0, 1, 0], [0, 1 - sin, cos], [1, 1, 0]], [[1, 1, 0], [1, 1 - sin, -cos], [0, 1, 0]]);
+  expect(degreesBetween(faceNormal(roof, 0), faceNormal(roof, 1))).toBeCloseTo(40, 4);
   const w = weldByPosition(roof);
-  expect(w).toMatchObject({ fileId: 'FJ1', conceptId: 'FMA1', name: 'roof' });
+  expect(w).toMatchObject({ fileId: 'FJ1', conceptId: 'FMA1', name: 'pair' });
   expect(w.positions.length / 3).toBe(4); // the two ridge vertices are shared
   expect(triangleCount(w)).toBe(2);
   // Each triangle keeps its corners, now through the shared vertices.
-  const corners = (m: ObjMesh, t: number) => [0, 1, 2].map((k) => [...m.positions.subarray(m.indices[t * 3 + k]! * 3, m.indices[t * 3 + k]! * 3 + 3)]);
   expect(corners(w, 0)).toEqual(corners(roof, 0));
   expect(corners(w, 1)).toEqual(corners(roof, 1));
-  // A ridge vertex's normal bisects the two faces (straight up); the eaves keep their face's normal. All unit length.
+  // A ridge vertex's normal is the mean of its copies' (straight up); the eaves keep their own. All unit length.
   const normalAt = (p: number[]) => {
     for (let v = 0; v < w.positions.length / 3; v++) {
-      if ([0, 1, 2].every((a) => w.positions[v * 3 + a] === p[a])) return [...w.normals.subarray(v * 3, v * 3 + 3)];
+      if ([0, 1, 2].every((a) => w.positions[v * 3 + a] === Math.fround(p[a]!))) return [...w.normals.subarray(v * 3, v * 3 + 3)];
     }
     throw new Error(`no vertex at ${p}`);
   };
-  for (const [p, n] of [[[0, 1, 0], [0, 1, 0]], [[1, 1, 0], [0, 1, 0]], [[0, 0, 1], [0, s, s]], [[1, 0, -1], [0, s, -s]]] as const) {
-    normalAt([...p]).forEach((c, a) => expect(c).toBeCloseTo(n[a]!, 6));
+  for (const [p, n] of [
+    [[0, 1, 0], [0, 1, 0]],
+    [[1, 1, 0], [0, 1, 0]],
+    [[0, 1 - sin, cos], unit(faceNormal(roof, 0))],
+    [[1, 1 - sin, -cos], unit(faceNormal(roof, 1))],
+  ]) {
+    normalAt(p!).forEach((c, a) => expect(c).toBeCloseTo(n![a]!, 6));
   }
-  // A mesh with no shared positions keeps its vertices and triangles.
+  // A mesh with no shared positions keeps its vertices, triangles and normals.
   const apart = soup('FJ2', [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]]);
-  expect(weldByPosition(apart).positions).toEqual(apart.positions);
-  expect(weldByPosition(apart).indices).toEqual(apart.indices);
+  expect(weldByPosition(apart)).toEqual(apart);
 });
+
+test('weldByPosition: a knife edge stays split, so every corner keeps a normal within the crease angle of its face', () => {
+  // A thin wedge: B folds back under A along their shared edge (p0, p1), its face 168° from A's. Merged, the edge's
+  // normal would point along one face and away from the other (shaded inside out); split, each face keeps its own.
+  const [p0, p1, p2, p3] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0.5, 0.05]];
+  const wedge = pair([p0!, p1!, p2!], [p0!, p3!, p1!]);
+  expect(degreesBetween(faceNormal(wedge, 0), faceNormal(wedge, 1))).toBeGreaterThan(160);
+  // Back-to-back: the same three positions, wound both ways (a sheet of no thickness).
+  const sheet = pair([p0!, p1!, p2!], [p0!, p2!, p1!]);
+  for (const m of [wedge, sheet]) {
+    const w = weldByPosition(m);
+    expect(w.positions.length / 3).toBe(6);
+    for (let t = 0; t < 2; t++) {
+      for (let k = 0; k < 3; k++) {
+        const v = w.indices[t * 3 + k]!;
+        expect(degreesBetween([...w.normals.subarray(v * 3, v * 3 + 3)], faceNormal(w, t))).toBeLessThanOrEqual(WELD_CREASE_ANGLE_DEG);
+      }
+    }
+  }
+  expect(WELD_CREASE_ANGLE_DEG).toBe(60);
+});
+
+// Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
+const hasCache = existsSync(new URL('../.cache/bp3d-isa-obj', import.meta.url));
+
+// The muscle meshes, welded as the build welds them: no vertex's normal turns more than 90° from its source normal
+// (one that does is shaded inside out on one side of a fold). The unwelded source normals agree with the triangles'
+// winding (2 of 2,402,096 triangles disagree), so they are the reference.
+test.skipIf(!hasCache)('real data: welding the muscle meshes turns no source normal by more than 90°', async () => {
+  const csv = readFileSync(join(CURATION_DIR, 'muscles-parts.csv'), 'utf8');
+  const meshIds = [...new Set(readTable(csv, LAYER_PART_COLUMNS, 'muscles-parts.csv').flatMap((r) => r.male_mesh_ids.split(' ')))];
+  expect(meshIds).toHaveLength(425);
+  const objDir = await bp3dObjDir();
+  let vertices = 0;
+  let over90 = 0;
+  let over120 = 0;
+  for (const id of meshIds) {
+    const [mesh] = await readPartMeshes(objDir, [id]);
+    const w = weldByPosition(mesh!);
+    // Triangles keep their order and corners, so corner k of triangle t maps a source vertex to its welded one.
+    const to = new Int32Array(mesh!.positions.length / 3).fill(-1);
+    for (let i = 0; i < mesh!.indices.length; i++) to[mesh!.indices[i]!] = w.indices[i]!;
+    to.forEach((u, v) => {
+      if (u < 0) return;
+      vertices++;
+      const turn = degreesBetween([...mesh!.normals.subarray(v * 3, v * 3 + 3)], [...w.normals.subarray(u * 3, u * 3 + 3)]);
+      if (turn > 90) over90++;
+      if (turn > 120) over120++;
+    });
+  }
+  expect(vertices).toBe(1_731_384);
+  expect({ over90, over120 }).toEqual({ over90: 0, over120: 0 });
+}, 600_000);
 
 test('removeSpecks: drops small pieces far from every large piece of the part, in any of its meshes, and says what it dropped', () => {
   const settings = { maxTriangles: 4, minGapM: 0.008 };

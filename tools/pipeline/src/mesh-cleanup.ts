@@ -1,50 +1,61 @@
 // Per-layer clean-up of a part's source meshes before simplification (LAYER_BUILD_SETTINGS): welding the normal
-// seams that stop the simplifier, and removing specks that would stretch a part's box.
+// seams that stop the simplifier (within a crease angle), and removing specks that would stretch a part's box.
 import type { ObjMesh } from './obj.js';
 
 const positionKey = (p: Float32Array, v: number) => `${p[v * 3]},${p[v * 3 + 1]},${p[v * 3 + 2]}`;
 
 /**
- * The mesh with one vertex per position. BodyParts3D gives a vertex one copy per normal along creases (the muscle
- * meshes hold about 30% such copies), and the simplifier cannot collapse an edge across them, so those meshes barely
- * simplify. Each welded vertex takes the area-weighted normal of the triangles around it (the copies' own normals
- * point different ways), so creases are shaded smooth. Triangles keep their corners and their order.
+ * The crease angle of `weldByPosition`: copies of a vertex whose normals lie within it of each other are merged.
+ * BodyParts3D's muscle meshes split a vertex along every crease, most of them 30° to 60° (292,777 of 527,043 copies),
+ * and merging those lets the simplifier work. Sharper folds stay split: on a knife edge (a thin muscle's rim, or two
+ * sheets back to back) one merged normal would point away from one face, which is then shaded inside out.
+ */
+export const WELD_CREASE_ANGLE_DEG = 60;
+
+/**
+ * The mesh with the copies of a vertex merged where their normals agree. BodyParts3D gives a vertex one copy per
+ * normal along creases (the muscle meshes hold about 30% such copies), and the simplifier cannot collapse an edge
+ * across them, so those meshes barely simplify. At each position, a copy joins the first merged vertex whose mean
+ * normal lies within WELD_CREASE_ANGLE_DEG of its own, else starts one. A merged vertex takes the mean of its copies'
+ * normals, so a crease within the angle is shaded smooth and one beyond it stays sharp; a vertex with one copy keeps
+ * its normal. Triangles keep their corners and their order.
  */
 export function weldByPosition(mesh: ObjMesh): ObjMesh {
+  const minDot = Math.cos((WELD_CREASE_ANGLE_DEG * Math.PI) / 180);
   const count = mesh.positions.length / 3;
-  const slot = new Map<string, number>();
+  /** Position key → the merged vertices there (their slots in the output). */
+  const at = new Map<string, number[]>();
   const to = new Uint32Array(count);
   const positions: number[] = [];
+  /** Per merged vertex, the sum of its copies' unit normals. */
+  const sums: number[] = [];
   for (let v = 0; v < count; v++) {
+    const n = [0, 1, 2].map((k) => mesh.normals[v * 3 + k]!);
+    const len = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
+    for (let k = 0; k < 3; k++) n[k]! /= len;
     const key = positionKey(mesh.positions, v);
-    let w = slot.get(key);
+    const here = at.get(key) ?? [];
+    let w = here.find((u) => {
+      const sum = [sums[u * 3]!, sums[u * 3 + 1]!, sums[u * 3 + 2]!];
+      const mean = Math.hypot(sum[0]!, sum[1]!, sum[2]!) || 1;
+      return (sum[0]! * n[0]! + sum[1]! * n[1]! + sum[2]! * n[2]!) / mean >= minDot;
+    });
     if (w === undefined) {
-      w = slot.size;
-      slot.set(key, w);
+      w = positions.length / 3;
       positions.push(mesh.positions[v * 3]!, mesh.positions[v * 3 + 1]!, mesh.positions[v * 3 + 2]!);
+      sums.push(0, 0, 0);
+      at.set(key, [...here, w]);
     }
+    for (let k = 0; k < 3; k++) sums[w * 3 + k]! += n[k]!;
     to[v] = w;
   }
-  const indices = Uint32Array.from(mesh.indices, (v) => to[v]!);
-  const normals = new Float32Array(positions.length);
-  for (let t = 0; t < indices.length; t += 3) {
-    const [a, b, c] = [indices[t]! * 3, indices[t + 1]! * 3, indices[t + 2]! * 3];
-    const e1 = [0, 1, 2].map((k) => positions[b + k]! - positions[a + k]!);
-    const e2 = [0, 1, 2].map((k) => positions[c + k]! - positions[a + k]!);
-    // The cross product's length is twice the triangle's area: summing it weights each face by its area.
-    const n = [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
-    for (const v of [a, b, c]) for (let k = 0; k < 3; k++) normals[v + k]! += n[k]!;
+  const normals = new Float32Array(sums.length);
+  for (let w = 0; w < sums.length; w += 3) {
+    // Each copy joined within the crease angle (under 90°) of the running mean, so the sum never cancels out.
+    const len = Math.hypot(sums[w]!, sums[w + 1]!, sums[w + 2]!) || 1;
+    for (let k = 0; k < 3; k++) normals[w + k] = sums[w + k]! / len;
   }
-  for (let w = 0; w < normals.length; w += 3) {
-    const len = Math.hypot(normals[w]!, normals[w + 1]!, normals[w + 2]!);
-    if (len > 0) for (let k = 0; k < 3; k++) normals[w + k]! /= len;
-  }
-  // A vertex whose triangles cancel out (or that no triangle uses) keeps a source normal.
-  for (let v = 0; v < count; v++) {
-    const w = to[v]! * 3;
-    if (normals[w] === 0 && normals[w + 1] === 0 && normals[w + 2] === 0) normals.set(mesh.normals.subarray(v * 3, v * 3 + 3), w);
-  }
-  return { ...mesh, positions: Float32Array.from(positions), normals, indices };
+  return { ...mesh, positions: Float32Array.from(positions), normals, indices: Uint32Array.from(mesh.indices, (v) => to[v]!) };
 }
 
 /** What counts as a speck (LAYER_BUILD_SETTINGS). */

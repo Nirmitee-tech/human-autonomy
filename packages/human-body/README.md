@@ -389,7 +389,7 @@ from the main entry.
 
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
 `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
-`assets/male/muscles.glb` (6.9 MB, 4.2 MB gzipped).
+`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -448,7 +448,7 @@ export function OfflineBody() {
 ```
 
 Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles). This adds
-the 4.8 MB skeleton model to your app, 1.4 MB more for the skin and 6.9 MB more for the muscles. In Expo Go
+the 4.8 MB skeleton model to your app, 1.4 MB more for the skin and 7.6 MB more for the muscles. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
 app binary without a network request.
 

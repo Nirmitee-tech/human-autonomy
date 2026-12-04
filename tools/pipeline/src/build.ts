@@ -52,7 +52,8 @@ export interface LayerBuildSettings {
   lockBorder: boolean;
   /**
    * Weld each source mesh by position before simplifying (mesh-cleanup.ts): the copies of a vertex that BodyParts3D
-   * makes along creases otherwise stop the simplifier. The creases are then shaded smooth.
+   * makes along creases otherwise stop the simplifier. Creases within WELD_CREASE_ANGLE_DEG are then shaded smooth;
+   * sharper folds, such as a thin muscle's knife-edge rim, stay split.
    */
   weld?: true;
   /** Remove specks from each part before simplifying (mesh-cleanup.ts), so that none stretches the part's box. */
@@ -80,9 +81,9 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   // Every skin part stops at the error bound, so the ratio never binds.
   skin: { ratio: 0.15, error: 0.001, lockBorder: true },
   // The muscle meshes hold a copy of a vertex per normal along every crease, which stops the simplifier: unwelded,
-  // even 0.02 / 0.2 leaves 10.4 MB (budget 8 MB). Welded, the skeleton's 0.15 / 0.002 gives 6.9 MB in 4 chunks
-  // (0.0015 is 8.04 MB). Specks go first, so the boxes focus frames hold only the muscles.
-  muscles: { ratio: 0.15, error: 0.002, lockBorder: false, weld: true, specks: MUSCLE_SPECKS },
+  // even 0.02 / 0.2 leaves 10.4 MB (budget 8 MB). Welded within the 60° crease angle, 0.15 / 0.003 gives 7.6 MB in
+  // 5 chunks (0.0025 is 8.07 MB). Specks go first, so the boxes focus frames hold only the muscles.
+  muscles: { ratio: 0.15, error: 0.003, lockBorder: false, weld: true, specks: MUSCLE_SPECKS },
   // Not built yet: each layer's own task tunes its ratio and error to its budget.
   organs: { ratio: 0.15, error: 0.002, lockBorder: false },
   arteries: { ratio: 0.15, error: 0.002, lockBorder: false },
@@ -362,7 +363,7 @@ function cleanParts(parts: LayerPart[], settings: LayerBuildSettings, name: (id:
         });
       }
     }
-    if (settings.weld) meshes = meshes.map(weldByPosition);
+    if (settings.weld) meshes = meshes.map((m) => weldByPosition(m));
     return meshes === part.meshes ? part : { id: part.id, meshes };
   });
   return { parts: cleaned, removedSpecks };

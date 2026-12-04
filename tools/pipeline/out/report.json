@@ -271,12 +271,12 @@
       "groups": 271,
       "partsWithMaleModel": 403,
       "maleMeshes": 425,
-      "chunks": 4,
-      "triangles": 487302,
-      "vertices": 244144,
-      "glbBytes": 6855832,
+      "chunks": 5,
+      "triangles": 449150,
+      "vertices": 307419,
+      "glbBytes": 7639896,
       "glbBudgetBytes": 8000000,
-      "heightM": 1.6098,
+      "heightM": 1.6097,
       "bounds": {
         "min": [
           -0.3187,
@@ -286,7 +286,7 @@
         "max": [
           0.32,
           1.6151,
-          0.1257
+          0.1256
         ]
       },
       "missingMale": [],
@@ -668,60 +668,60 @@
       "curationWarnings": 0,
       "simplification": {
         "ratio": 0.15,
-        "error": 0.002,
+        "error": 0.003,
         "lockBorder": false,
         "sourceTriangles": 2402096,
-        "triangles": 487302,
-        "kept": 0.2029,
-        "partsAboveRatio": 309,
+        "triangles": 449150,
+        "kept": 0.187,
+        "partsAboveRatio": 277,
         "largestParts": [
           {
             "id": "FMA9756",
             "name": "External intercostal muscle",
             "sourceTriangles": 197856,
-            "triangles": 29570
+            "triangles": 29674
           },
           {
             "id": "FMA9757",
             "name": "Internal intercostal muscle",
             "sourceTriangles": 179676,
-            "triangles": 26898
+            "triangles": 26950
           },
           {
             "id": "FMA9758",
             "name": "Innermost intercostal muscle",
             "sourceTriangles": 174436,
-            "triangles": 26128
+            "triangles": 26164
           },
           {
             "id": "FMA13336",
             "name": "Right external oblique",
             "sourceTriangles": 111826,
-            "triangles": 16770
+            "triangles": 16772
           },
           {
             "id": "FMA13337",
             "name": "Left external oblique",
             "sourceTriangles": 111826,
-            "triangles": 16768
+            "triangles": 16770
           },
           {
             "id": "FMA13295",
             "name": "Diaphragm",
             "sourceTriangles": 68522,
-            "triangles": 10276
+            "triangles": 10278
           },
           {
             "id": "FMA13398",
             "name": "Right serratus anterior",
             "sourceTriangles": 49212,
-            "triangles": 7374
+            "triangles": 7380
           },
           {
             "id": "FMA13399",
             "name": "Left serratus anterior",
             "sourceTriangles": 49212,
-            "triangles": 7372
+            "triangles": 7380
           },
           {
             "id": "FMA46671",

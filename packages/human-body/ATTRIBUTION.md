@@ -35,10 +35,10 @@ BodyParts3D, changed as follows:
 2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0). The
    placement is taken from the skeleton together with the whole-body skin mesh (FJ2810), whose soles are lowest.
 3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
-   size for the skeleton and the muscles and 0.1% for the skin. The skin's parts kept their borders, so they
-   still meet edge to edge. Before that, each muscle mesh was welded: BodyParts3D gives a vertex one copy per
-   normal along creases, and those copies were merged into one vertex whose normal was recomputed from the
-   triangles around it, so the muscles are shaded smooth across those creases.
+   size for the skeleton, 0.1% for the skin and 0.3% for the muscles. The skin's parts kept their borders, so
+   they still meet edge to edge. Before that, each muscle mesh was welded: BodyParts3D gives a vertex one copy
+   per normal along creases, and copies whose normals lie within 60° of each other were merged into one vertex
+   with their mean normal, so the muscles are shaded smooth across gentle creases; sharper folds stay sharp.
 4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
    (`KHR_mesh_quantization`).
 5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
