@@ -8,6 +8,7 @@ import type { CatalogData } from '../../../packages/human-body/src/core/types.js
 import {
   assembleCatalog,
   BUILT_LAYERS,
+  boundsGate,
   build,
   catalogPath,
   duplicateIdError,
@@ -29,7 +30,7 @@ import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
 import { fakeRuleContext } from './fake-context.js';
-import { inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
+import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
 import { readPartMeshes, splitLayerParts } from '../src/layer-input.js';
 import { ALL_LAYERS, compareIds, NEUTRAL_SUFFIX, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
 import type { ObjMesh } from '../src/obj.js';
@@ -848,4 +849,33 @@ test('boundsGateError: names the layer and the axis when a layer leaves the skin
   expect(boundsGateError('organs', inside as never, skin as never)).toBeUndefined();
   expect(boundsGateError('organs', { ...inside, max: [0.505, 1.72, 0.105] } as never, skin as never)).toMatch(/^organs lies outside the skin's box on y: max 1\.7200/);
   expect(boundsGateError('veins', { ...inside, min: [-0.52, 0, -0.1] } as never, skin as never)).toMatch(/^veins lies outside the skin's box on x: min -0\.5200/);
+});
+
+// The bounds gate over built layers (named risk 2): a layer outside the skin box fails the build before any write
+// (prepareBuild runs it ahead of the file list), and a missing skin box is an error, never a silent skip.
+async function toyGlb(layer: 'skin' | 'organs', at: [number, number, number], size = 0.1): Promise<Uint8Array> {
+  const positions: number[] = [];
+  for (let i = 0; i < 8; i++) positions.push(at[0] + (i & 1 ? size : 0), at[1] + (i & 2 ? size : 0), at[2] + (i & 4 ? size : 0));
+  const indices = [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+  const mesh = {
+    fileId: 'T', conceptId: 'T', name: 'T', positions: new Float32Array(positions),
+    normals: new Float32Array(Array.from({ length: 8 }, () => [0, 0, 1]).flat()), indices: new Uint32Array(indices),
+  };
+  return buildLayerGlb([{ id: 'FMA1', meshes: [mesh] }], { layer, ratio: 1, error: 0.001, lockBorder: false, offset: [0, 0, 0] });
+}
+
+test('boundsGate: a layer inside the skin box passes; one outside throws, naming the layer and axis', async () => {
+  const skin = await toyGlb('skin', [0, 0, 0], 1);
+  await expect(boundsGate(new Map([['skin', { glb: skin }], ['organs', { glb: await toyGlb('organs', [0.2, 0.2, 0.2]) }]]), undefined, true)).resolves.toBeUndefined();
+  await expect(boundsGate(new Map([['skin', { glb: skin }], ['organs', { glb: await toyGlb('organs', [0.2, 0.95, 0.2]) }]]), undefined, true)).rejects.toThrow(
+    /^bounds gate: organs lies outside the skin's box on y: max 1\.05/,
+  );
+});
+
+test('boundsGate: with no skin built this run it uses the last report\'s skin box; with none at all it throws unless skin is not a built layer', async () => {
+  const organs = new Map([['organs' as const, { glb: await toyGlb('organs', [0.2, 0.95, 0.2]) }]]);
+  const box = { min: [0, 0, 0], max: [1, 1, 1] } as never;
+  await expect(boundsGate(organs, box, true)).rejects.toThrow(/organs lies outside the skin's box on y/);
+  await expect(boundsGate(organs, undefined, true)).rejects.toThrow(/^bounds gate: no skin box \(build skin first/);
+  await expect(boundsGate(organs, undefined, false)).resolves.toBeUndefined();
 });

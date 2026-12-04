@@ -125,6 +125,14 @@ test('ruling C8: the duodenum is in the Small intestine group, not directly in t
   expect(p.parts).toMatchObject([{ id: 'FMA7206', name: 'Duodenum', groupId: 'FMA7200', side: 'midline' }]);
 });
 
+test('ruling C12: both deferent ducts are sensitive', () => {
+  const fma: FmaIndex = { ...fixture.fma, FMA19235: { label: 'Right deferent duct', isA: ['FMA19234'] }, FMA19236: { label: 'Left deferent duct', isA: ['FMA19234'] } };
+  const meshes: MeshInfo[] = [{ fileId: 'FJ9101', conceptId: 'FMA19235', name: 'Right deferent duct' }, { fileId: 'FJ9102', conceptId: 'FMA19236', name: 'Left deferent duct' }];
+  const c = fixture.centroids.FJ2564!;
+  const p = organsRules.propose(meshes, fma, fixtureContext({ FJ9101: c, FJ9102: c }).ctx);
+  expect(p.parts).toMatchObject([{ name: 'Right deferent duct', sensitive: true }, { name: 'Left deferent duct', sensitive: true }]);
+});
+
 test('one part per FMA concept, named by its FMA label, holding every mesh of it', () => {
   const p = propose();
   expect(named(p, 'Pons')).toMatchObject({ id: 'FMA67943', maleMeshIds: ['FJ1775', 'FJ1822'] });
@@ -331,7 +339,7 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascu
 
   // Sensitive (spec §9.5a, rulings C5 and the urethra's): the penis, testes, epididymides and the urethra.
   expect(proposal.parts.filter((p) => p.sensitive).map((p) => p.name).sort()).toEqual([
-    'Corpus cavernosum of penis', 'Corpus spongiosum of penis', 'Glans penis', 'Left epididymis', 'Left testis', 'Right epididymis',
+    'Corpus cavernosum of penis', 'Corpus spongiosum of penis', 'Glans penis', 'Left deferent duct', 'Left epididymis', 'Left testis', 'Right deferent duct', 'Right epididymis',
     'Right testis', 'Urethra',
   ]);
   // The urethra ruling rests on this: its mesh reaches more than 0.02 m below the pubic symphysis, into the penis.

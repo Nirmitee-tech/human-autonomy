@@ -325,8 +325,8 @@ test('hiding the muscles group lets taps reach bone', async ({ page }) => {
 
 /** Wall of ventricle, as the generated catalog (packages/human-body/src/data/organs.ts) lists it. */
 const WALL_OF_VENTRICLE = 'FMA13884';
-/** Hidden unless "Show genitals" (spec §9.5a): the glans penis, the corpora, the testes, the epididymides and the urethra. */
-const SENSITIVE_ORGANS = ['FMA18247', 'FMA19618', 'FMA19617', 'FMA7211', 'FMA7212', 'FMA18256', 'FMA18257', 'FMA19667'];
+/** Hidden unless "Show genitals" (spec §9.5a): the glans penis, the corpora, the testes, the epididymides, the deferent ducts and the urethra. */
+const SENSITIVE_ORGANS = ['FMA18247', 'FMA19618', 'FMA19617', 'FMA7211', 'FMA7212', 'FMA18256', 'FMA18257', 'FMA19235', 'FMA19236', 'FMA19667'];
 
 /** Turns the organs on and the skeleton off, then waits until the organs alone have loaded (and the focus has run). */
 async function organsOnly(page: Page) {

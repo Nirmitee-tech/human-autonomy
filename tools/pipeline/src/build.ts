@@ -518,6 +518,29 @@ export function boundsGateError(layer: LayerId, box: GlbBounds, skin: GlbBounds,
   return undefined;
 }
 
+/**
+ * The bounds gate over the built layers: each lies within the skin layer's box (from this build, else from the last
+ * report) grown by BOUNDS_MARGIN_M. Throws on the first layer outside it, and when there is no skin box to check
+ * against (unless the skin is not a built layer at all): the gate is never skipped silently.
+ */
+export async function boundsGate(
+  built: Map<LayerId, { glb: Uint8Array }>,
+  previousSkinBounds: GlbBounds | undefined,
+  skinIsBuilt: boolean,
+): Promise<void> {
+  const skin = built.get('skin');
+  const skinBox = skin ? (await inspectLayerGlb(skin.glb)).bounds : previousSkinBounds;
+  if (!skinBox) {
+    if (!skinIsBuilt) return;
+    throw new Error('bounds gate: no skin box (build skin first: run the default build, or one with --layer skin)');
+  }
+  for (const [layer, b] of built) {
+    if (layer === 'skin') continue;
+    const outside = boundsGateError(layer, (await inspectLayerGlb(b.glb)).bounds, skinBox);
+    if (outside) throw new Error(`bounds gate: ${outside}`);
+  }
+}
+
 export interface PreparedBuild {
   report: BuildReport;
   /** Everything `build` writes, in order: the GLBs, the catalog modules, then the report. */
@@ -595,12 +618,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
   }
 
-  // The skin layer's box (the body mesh and the hair of head) is the reference: from this build, else from the last report.
-  const skinBox = built.has('skin') ? (await inspectLayerGlb(built.get('skin')!.glb)).bounds : previous?.layers.skin?.bounds;
-  for (const [layer, b] of skinBox ? built : []) {
-    const outside = layer === 'skin' ? undefined : boundsGateError(layer, (await inspectLayerGlb(b.glb)).bounds, skinBox!);
-    if (outside) throw new Error(outside);
-  }
+  await boundsGate(built, previous?.layers.skin?.bounds, builtLayers.includes('skin'));
 
   const catalogBudget = args.catalogBudgetOverride ?? CATALOG_GZIP_BUDGET_BYTES;
   const pending = new Map<string, string>();

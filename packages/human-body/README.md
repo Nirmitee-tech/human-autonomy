@@ -85,9 +85,10 @@ This version ships four layers of the **male** body, the skeleton, the skin, the
   - Each lung holds its segmental bronchial trees, the part of the lungs BodyParts3D models. The main bronchi,
     trachea, larynx cartilages and nasal cartilages are in the respiratory system.
   - The brain is 89 parts: gyri, lobes, nuclei, tracts and the brain stem.
-  - **Sensitive parts.** Eight parts are marked `sensitive` and drawn only when `showGenitals` is true: the glans
+  - **Sensitive parts.** Ten parts are marked `sensitive` and drawn only when `showGenitals` is true: the glans
     penis, the corpus cavernosum and corpus spongiosum of the penis, both testes, both epididymides (they lie in the
-    scrotum with the testes) and the urethra (its mesh runs through the prostate into the penis).
+    scrotum with the testes), both deferent ducts (they descend into the scrotum, so they would otherwise hang
+    below the groin) and the urethra (its mesh runs through the prostate into the penis).
   - **Left out.** Meshes that are anatomical spaces or cavities (such as the chambers of the heart and the
     ventricles of the brain), nerves and ganglia, ligaments, membranes and fasciae, and the eyebrow (facial hair:
     the skin layer ships hair of head and pubic hair only) are not parts. The external ear is shipped as an organ

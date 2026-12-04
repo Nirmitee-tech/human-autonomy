@@ -234,6 +234,8 @@ const SENSITIVE = new Set([
   'FMA7212', // Left testis
   'FMA18256', // Right epididymis
   'FMA18257', // Left epididymis
+  'FMA19235', // Right deferent duct (ruling C12: descends into the scrotum, would dangle below the groin)
+  'FMA19236', // Left deferent duct
   'FMA19667', // Urethra
 ]);
 
@@ -269,7 +271,7 @@ export const organsRules: LayerRules = {
       parts.set(conceptId, {
         part: {
           // Ruling C10: a heart part's "right" and "left" name chambers, not body sides.
-          id: conceptId, name: label, kind: 'organ', side: row.group === HEART ? 'midline' : sideFromName(label), sensitive: SENSITIVE.has(m.conceptId),
+          id: conceptId, name: label, kind: 'organ', side: row.group === HEART ? 'midline' : sideFromName(label), sensitive: SENSITIVE.has(conceptId),
           maleMeshIds: [m.fileId], region: '', groupId: '',
         },
         row,

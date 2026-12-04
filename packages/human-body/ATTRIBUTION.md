@@ -81,8 +81,8 @@ BodyParts3D, changed as follows:
     left out: 17 anatomical spaces and cavities, 36 nerves and ganglia, 40 ligaments, membranes and fasciae, and the
     eyebrow. One part per FMA concept holds its meshes; the heart's parts all have side `midline`, since "right
     ventricle" names a chamber, not a side of the body.
-    - Rulings: the urethra and both epididymides are marked `sensitive` (the urethra's mesh runs into the penis; the
-      epididymides lie in the scrotum with the testes); the external ear ships as an organ because the skin
+    - Rulings: the urethra, both epididymides and both deferent ducts are marked `sensitive` (the urethra's mesh runs
+      into the penis; the epididymides and the deferent ducts lie in or descend into the scrotum with the testes); the external ear ships as an organ because the skin
       mesh has no auricle; the eyebrow is left out because the skin layer ships hair of head and pubic hair only.
     - The duodenum is grouped under the small intestine.
     - Mesh FJ1825 (labelled Stria terminalis, with no side) lies on the right of the midline and is the Right stria

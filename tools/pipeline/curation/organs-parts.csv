@@ -71,8 +71,8 @@ FMA16983,Distal part of jejunum,organ,midline,Abdomen,FMA7200,FJ2611 FJ2612 FJ26
 FMA18247,Glans penis,organ,midline,Pelvis,FMA7160,FJ3134,true
 FMA18256,Right epididymis,organ,right,Pelvis,FMA7160,FJ3141,true
 FMA18257,Left epididymis,organ,left,Pelvis,FMA7160,FJ3136,true
-FMA19235,Right deferent duct,organ,right,Pelvis,FMA7160,FJ3140,false
-FMA19236,Left deferent duct,organ,left,Pelvis,FMA7160,FJ3135,false
+FMA19235,Right deferent duct,organ,right,Pelvis,FMA7160,FJ3140,true
+FMA19236,Left deferent duct,organ,left,Pelvis,FMA7160,FJ3135,true
 FMA19387,Right seminal vesicle,organ,right,Pelvis,FMA7160,FJ3143,false
 FMA19388,Left seminal vesicle,organ,left,Pelvis,FMA7160,FJ3137,false
 FMA19617,Corpus spongiosum of penis,organ,midline,Pelvis,FMA7160,FJ3133,true
