@@ -69,6 +69,10 @@ This version ships three layers of the **male** body, the skeleton, the skin and
   - Some muscles of the chest wall and spine (the three intercostal muscles, the spinalis, the thoracic rotator,
     the lumbar intertransversarii, and the interspinales and cervical intertransversarii sets) are one FMA concept
     for both sides, so a tap on either side reports the same part.
+  - **Not in this model.** BodyParts3D has no mesh for some well-known muscles, so they are not in the catalog
+    either, and `searchParts` finds nothing for them: the jaw muscles (masseter, temporalis and the pterygoids),
+    the face muscles (occipitofrontalis, orbicularis oculi and oris, zygomaticus and buccinator), the latissimus
+    dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum and pyramidalis.
 - `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
   the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
