@@ -122,7 +122,9 @@ export function App() {
                 <input type="checkbox" checked={systems.includes(s)} onChange={() => toggleSystem(s)} />
                 {s}{' '}
               </label>
-              {systems.includes(s) && (
+              {/* Outside the label, so the checkbox keeps its plain system name. */}
+              {!available.includes(s) && <span className="not-built">not built yet</span>}
+              {systems.includes(s) && available.includes(s) && (
                 <span className="opacity-controls">
                   <input
                     type="range"
