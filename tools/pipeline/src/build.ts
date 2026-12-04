@@ -13,6 +13,7 @@ import { NEUTRAL_SUFFIX, type GeneratedLayerId, type LayerRules } from './layer-
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
+import { removeSpecks, weldByPosition, type SpeckSettings } from './mesh-cleanup.js';
 import { readMeshHeaders } from './obj.js';
 import { LAYER_RULES } from './rules/index.js';
 import { loadTextSources, resolveText } from './text.js';
@@ -29,7 +30,7 @@ export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string, layer: LayerId = 'skeleton') => join(PACKAGE_DIR, 'assets', 'male', `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
-export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin'];
+export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles'];
 /** The build fails when a layer's GLB is larger. */
 export const GLB_BUDGET_BYTES: Record<LayerId, number> = {
   skeleton: 5_000_000,
@@ -49,7 +50,22 @@ export interface LayerBuildSettings {
   error: number;
   /** Keep parts' open borders through simplification, so parts cut from one surface meet without cracks. */
   lockBorder: boolean;
+  /**
+   * Weld each source mesh by position before simplifying (mesh-cleanup.ts): the copies of a vertex that BodyParts3D
+   * makes along creases otherwise stop the simplifier. The creases are then shaded smooth.
+   */
+  weld?: true;
+  /** Remove specks from each part before simplifying (mesh-cleanup.ts), so that none stretches the part's box. */
+  specks?: SpeckSettings;
 }
+
+/**
+ * Muscle specks. Some muscle meshes carry pieces of 2 to 34 triangles and under 1.3 mm across, 9 mm to 11 cm from the
+ * rest of their part (the right sternocleidomastoid has one across the midline, 11 cm away); focus would frame them
+ * with the muscle. Real small pieces of a muscle lie within 7.5 mm of its larger pieces (the flexor digitorum
+ * profundus has two), so 8 mm separates the two.
+ */
+export const MUSCLE_SPECKS: SpeckSettings = { maxTriangles: 50, minGapM: 0.008 };
 
 /**
  * Simplification per layer (spec §9.6), tuned to the layer budgets. `--layer <id> --ratio … --error …` overrides
@@ -63,8 +79,11 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   // face and palms show faceted shading; at 0.1% they are smooth and the layer is 1.4 MB (budget 2 MB) in one chunk.
   // Every skin part stops at the error bound, so the ratio never binds.
   skin: { ratio: 0.15, error: 0.001, lockBorder: true },
+  // The muscle meshes hold a copy of a vertex per normal along every crease, which stops the simplifier: unwelded,
+  // even 0.02 / 0.2 leaves 10.4 MB (budget 8 MB). Welded, the skeleton's 0.15 / 0.002 gives 6.9 MB in 4 chunks
+  // (0.0015 is 8.04 MB). Specks go first, so the boxes focus frames hold only the muscles.
+  muscles: { ratio: 0.15, error: 0.002, lockBorder: false, weld: true, specks: MUSCLE_SPECKS },
   // Not built yet: each layer's own task tunes its ratio and error to its budget.
-  muscles: { ratio: 0.15, error: 0.002, lockBorder: false },
   organs: { ratio: 0.15, error: 0.002, lockBorder: false },
   arteries: { ratio: 0.15, error: 0.002, lockBorder: false },
   veins: { ratio: 0.15, error: 0.002, lockBorder: false },
@@ -195,6 +214,10 @@ export interface SimplificationReport {
   /** Parts that kept more than `ratio` of their triangles: the error bound (or mesh topology) stopped the simplifier first. */
   partsAboveRatio: number;
   largestParts: { id: string; name: string; sourceTriangles: number; triangles: number }[];
+  /** Whether each source mesh was welded by position first (LAYER_BUILD_SETTINGS). */
+  weld?: true;
+  /** The speck settings, when specks were removed first (LAYER_BUILD_SETTINGS). */
+  specks?: SpeckSettings;
 }
 
 export interface VariantReport {
@@ -238,6 +261,18 @@ export interface LayerReport {
   variants: Record<string, VariantReport>;
   /** Only for generated layers (those with rules): what the rules excluded and the overrides applied. */
   generation?: GenerationRecord;
+  /** Only for layers whose settings remove specks: the parts that lost some, in table order. */
+  removedSpecks?: RemovedSpecks[];
+}
+
+/** One part's specks, removed before simplification. */
+export interface RemovedSpecks {
+  id: string;
+  name: string;
+  pieces: number;
+  triangles: number;
+  /** The nearest any of them lay to the part's larger pieces. */
+  minGapMm: number;
 }
 
 export interface CatalogReport {
@@ -309,6 +344,30 @@ async function measureCatalog(pending: Map<string, string>, budget: number): Pro
   return { modules, totalGzipBytes, budgetGzipBytes: budget };
 }
 
+/** The parts as LAYER_BUILD_SETTINGS has them simplified: specks removed, then each mesh welded, where the settings say. */
+function cleanParts(parts: LayerPart[], settings: LayerBuildSettings, name: (id: string) => string): { parts: LayerPart[]; removedSpecks: RemovedSpecks[] } {
+  const removedSpecks: RemovedSpecks[] = [];
+  const cleaned = parts.map((part) => {
+    let meshes = part.meshes;
+    if (settings.specks) {
+      const r = removeSpecks(meshes, settings.specks);
+      meshes = r.meshes;
+      if (r.removed.length > 0) {
+        removedSpecks.push({
+          id: part.id,
+          name: name(part.id),
+          pieces: r.removed.length,
+          triangles: r.removed.reduce((n, x) => n + x.triangles, 0),
+          minGapMm: round(Math.min(...r.removed.map((x) => x.gapM)) * 1000, 1),
+        });
+      }
+    }
+    if (settings.weld) meshes = meshes.map(weldByPosition);
+    return meshes === part.meshes ? part : { id: part.id, meshes };
+  });
+  return { parts: cleaned, removedSpecks };
+}
+
 function skeletonInput(curation: Curation, skeletonParts: LayerPart[], warnings: number): LayerInput {
   return { rows: curation.parts, glbParts: skeletonParts, catalog: (textOf) => assembleCatalog(curation, textOf), curationWarnings: warnings };
 }
@@ -332,7 +391,13 @@ async function buildLayer(
   const variants = input.glbParts.map((p) => p.id).filter((id) => variantBase(id) !== undefined);
   const sourceTriangles = new Map(input.glbParts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
 
-  const glb = await buildLayerGlb(input.glbParts, { layer, ...settings, offset });
+  const nameOf = new Map(input.rows.map((p) => [p.id, p.name]));
+  const name = (id: string) => {
+    const base = variantBase(id);
+    return base === undefined ? nameOf.get(id)! : `${nameOf.get(base)!} (${NEUTRAL_SUFFIX.slice(1)})`;
+  };
+  const cleaned = cleanParts(input.glbParts, settings, name);
+  const glb = await buildLayerGlb(cleaned.parts, { layer, ratio: settings.ratio, error: settings.error, lockBorder: settings.lockBorder, offset });
   const budget = args.budgetOverride?.[layer] ?? GLB_BUDGET_BYTES[layer];
   if (glb.byteLength > budget) throw new Error(`${layer} GLB is ${glb.byteLength} bytes, over the ${budget}-byte budget`);
   const info = await inspectLayerGlb(glb);
@@ -340,11 +405,6 @@ async function buildLayer(
     throw new Error('GLB part table does not match the modelled parts');
   }
 
-  const nameOf = new Map(input.rows.map((p) => [p.id, p.name]));
-  const name = (id: string) => {
-    const base = variantBase(id);
-    return base === undefined ? nameOf.get(id)! : `${nameOf.get(base)!} (${NEUTRAL_SUFFIX.slice(1)})`;
-  };
   const perPart = info.parts.map((p) => ({
     id: p.id,
     name: name(p.id),
@@ -361,6 +421,8 @@ async function buildLayer(
     kept: round(info.triangles / totalSource),
     partsAboveRatio: perPart.filter((p) => p.triangles > Math.floor(settings.ratio * p.sourceTriangles)).length,
     largestParts: [...perPart].sort((a, b) => b.triangles - a.triangles || a.id.localeCompare(b.id)).slice(0, 10),
+    ...(settings.weld ? { weld: settings.weld } : {}),
+    ...(settings.specks ? { specks: settings.specks } : {}),
   };
   const heightM = round(info.bounds.max[1] - info.bounds.min[1]);
   const bounds = {
@@ -412,6 +474,7 @@ async function buildLayer(
     simplification,
     variants: previous?.variants ?? {},
     ...(input.generation ? { generation: input.generation } : {}),
+    ...(settings.specks ? { removedSpecks: cleaned.removedSpecks } : {}),
   };
   return { report, glb, catalog };
 }

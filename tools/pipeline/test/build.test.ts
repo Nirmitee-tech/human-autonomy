@@ -11,6 +11,7 @@ import {
   build,
   catalogPath,
   LAYER_BUILD_SETTINGS,
+  MUSCLE_SPECKS,
   prepareBuild,
   CATALOG_GZIP_BUDGET_BYTES,
   formatDataIndex,
@@ -130,13 +131,19 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
   // build() checks the same before reading anything.
   await expect(build({ outSuffix: '', ratio: 0.1 })).rejects.toThrow(/^--ratio needs --layer/);
   await expect(build({ outSuffix: '', error: 0.1 })).rejects.toThrow(/^--error needs --layer/);
-  await expect(build({ outSuffix: '', layer: 'muscles' })).rejects.toThrow(/^--layer must be one of skeleton, skin, got "muscles"$/);
+  await expect(build({ outSuffix: '', layer: 'organs' })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, got "organs"$/);
 });
 
-test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002 and the skin locks its borders', () => {
+test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002, the skin locks its borders, only the muscles are welded and despeckled', () => {
   expect(Object.keys(LAYER_BUILD_SETTINGS)).toEqual([...ALL_LAYERS]);
   expect(LAYER_BUILD_SETTINGS.skeleton).toEqual({ ratio: 0.15, error: 0.002, lockBorder: false });
   expect(LAYER_BUILD_SETTINGS.skin.lockBorder).toBe(true);
+  expect(LAYER_BUILD_SETTINGS.muscles).toMatchObject({ lockBorder: false, weld: true, specks: MUSCLE_SPECKS });
+  expect(MUSCLE_SPECKS).toEqual({ maxTriangles: 50, minGapM: 0.008 });
+  for (const layer of ALL_LAYERS.filter((l) => l !== 'muscles')) {
+    expect(LAYER_BUILD_SETTINGS[layer]).not.toHaveProperty('weld');
+    expect(LAYER_BUILD_SETTINGS[layer]).not.toHaveProperty('specks');
+  }
   for (const s of Object.values(LAYER_BUILD_SETTINGS)) {
     expect(s.ratio).toBeGreaterThan(0);
     expect(s.ratio).toBeLessThanOrEqual(1);
@@ -225,6 +232,118 @@ test('committed skin: 22 parts, two of them sensitive; the GLB table is the cata
   expect(info.bounds.min[1]).toBeCloseTo(0, 3);
 }, 60_000);
 
+// The muscles layer as committed (spec §9.1, §9.6): within its budget, and its report, catalog and GLB table agree.
+test('committed muscles: 403 parts under Musculature; the GLB table is the catalog order', async () => {
+  const r = readFullReport().layers.muscles!;
+  const data = readLayerCatalog('muscles');
+  const bytes = readFileSync(glbPath('', 'muscles'));
+  expect(bytes.byteLength).toBe(r.glbBytes);
+  expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.muscles);
+  expect(r).toMatchObject({ parts: 403, groups: 271, partsWithMaleModel: 403, maleMeshes: 425, missingMale: [], curationWarnings: 0, glbBudgetBytes: 8_000_000 });
+  expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.muscles);
+  // The generated lists: six ligaments and six mirrored copies excluded; every override row applied.
+  expect(r.generation!.excluded).toHaveLength(12);
+  expect(r.generation!.overrides).toHaveLength(78);
+  // Specks removed before simplification (MUSCLE_SPECKS): tiny pieces of nine muscles, each far from the rest of its part.
+  expect(r.removedSpecks!.map((x) => `${x.id} ${x.name}`)).toEqual([
+    'FMA13352 Right thyrohyoid',
+    'FMA13408 Right sternocleidomastoid',
+    'FMA22851 Medial lumbar intertransversarius',
+    'FMA45854 Right pubococcygeus',
+    'FMA45856 Right puborectalis',
+    'FMA45858 Right iliococcygeus',
+    'FMA46313 Right rectus capitis anterior',
+    'FMA46604 Right aryepiglotticus',
+    'FMA46611 Straight part of right cricothyroid',
+  ]);
+  for (const x of r.removedSpecks!) {
+    expect(x.triangles).toBeLessThan(x.pieces * MUSCLE_SPECKS.maxTriangles);
+    expect(x.minGapMm).toBeGreaterThan(MUSCLE_SPECKS.minGapM * 1000);
+  }
+
+  // The catalog: parts in id order, muscles and tendons, nothing sensitive, one root (Musculature, Groups.musculature).
+  const ids = data.parts.map((p) => p.id);
+  expect(ids).toEqual([...ids].sort(compareIds));
+  expect(data.parts.filter((p) => p.kind === 'tendon')).toHaveLength(5);
+  expect(data.parts.filter((p) => p.kind !== 'tendon').every((p) => p.kind === 'muscle')).toBe(true);
+  expect(data.parts.filter((p) => p.sensitive)).toEqual([]);
+  expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA32558']);
+  expect(data.models).toEqual([{ sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
+
+  // The GLB: every part in catalog order (no variants); uint16 chunks; on the shared placement, nothing below the soles.
+  const info = await inspectLayerGlb(bytes);
+  expect(info.layer).toBe('muscles');
+  expect(info.parts.map((p) => p.id)).toEqual(ids);
+  expect(info.triangles).toBe(r.triangles);
+  expect(info.chunks).toHaveLength(r.chunks);
+  for (const c of info.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
+  expect(info.bounds.min[1]).toBeGreaterThan(0);
+}, 60_000);
+
+/** Pieces in a part's GLB geometry smaller than this are checked for lying near a piece at least this large. */
+const SPECK_CHECK_TRIANGLES = 20;
+/** How far (metres) a small piece may lie from the part's large pieces: focus frames the part's table box. */
+const SPECK_CHECK_REACH_M = 0.01;
+
+// Focus frames a part's table box, so a speck far from its part would stretch the box (BodyParts3D's right
+// sternocleidomastoid carries one 11 cm off, across the midline). Every small piece of a muscle part, as committed,
+// lies within 1 cm of a large piece of the same part; a part may have several large pieces (a set of lumbricals).
+test('committed muscles: every triangle of a part lies within 1 cm of a piece of it with 20 triangles or more', async () => {
+  const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(readFileSync(glbPath('', 'muscles')));
+  const node = doc.getRoot().listNodes()[0]!;
+  const ids = (node.getExtras() as { humanBody: { parts: string[] } }).humanBody.parts;
+  // Each part's triangles as position keys (the quantised integers) and its vertices in metres.
+  const parts = ids.map(() => ({ triangles: [] as string[][], at: new Map<string, number[]>() }));
+  const m = node.getWorldMatrix();
+  const q = [0, 0, 0];
+  for (const prim of node.getMesh()!.listPrimitives()) {
+    const position = prim.getAttribute('POSITION')!;
+    const part = prim.getAttribute('_PART')!;
+    const index = prim.getIndices()!.getArray()!;
+    const keys = Array.from({ length: position.getCount() }, (_, i) => position.getElement(i, q).join());
+    for (let t = 0; t < index.length; t += 3) {
+      const p = parts[part.getScalar(index[t]!)]!;
+      p.triangles.push([0, 1, 2].map((k) => keys[index[t + k]!]!));
+      for (let k = 0; k < 3; k++) {
+        const i = index[t + k]!;
+        position.getElement(i, q);
+        p.at.set(keys[i]!, [0, 1, 2].map((a) => m[a]! * q[0]! + m[a + 4]! * q[1]! + m[a + 8]! * q[2]! + m[a + 12]!));
+      }
+    }
+  }
+  const far: string[] = [];
+  parts.forEach((p, n) => {
+    // Pieces: triangles connected through shared positions, largest first.
+    const id = new Map([...p.at.keys()].map((k, i) => [k, i]));
+    const parent = Array.from({ length: id.size }, (_, i) => i);
+    const find = (x: number): number => {
+      while (parent[x] !== x) x = parent[x] = parent[parent[x]!]!;
+      return x;
+    };
+    for (const t of p.triangles) for (const k of t) parent[find(id.get(k)!)] = find(id.get(t[0]!)!);
+    const pieces = new Map<number, string[][]>();
+    for (const t of p.triangles) {
+      const root = find(id.get(t[0]!)!);
+      if (!pieces.has(root)) pieces.set(root, []);
+      pieces.get(root)!.push(t);
+    }
+    const sorted = [...pieces.values()].sort((x, y) => y.length - x.length);
+    const large = sorted.filter((x, i) => i === 0 || x.length >= SPECK_CHECK_TRIANGLES);
+    const largeAt = [...new Set(large.flat(2))].map((k) => p.at.get(k)!);
+    for (const piece of sorted.filter((x) => !large.includes(x))) {
+      for (const k of new Set(piece.flat())) {
+        const v = p.at.get(k)!;
+        if (!largeAt.some((w) => Math.hypot(w[0]! - v[0]!, w[1]! - v[1]!, w[2]! - v[2]!) <= SPECK_CHECK_REACH_M)) {
+          far.push(`${ids[n]}: a piece of ${piece.length} triangles reaches (${v.map((x) => x.toFixed(3)).join(', ')})`);
+          break;
+        }
+      }
+    }
+  });
+  expect(far).toEqual([]);
+}, 60_000);
+
 test('committed catalog, GLB and report agree', async () => {
   const r = readReport();
   const data = readCatalog();
@@ -286,7 +405,7 @@ test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
     skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000,
   });
   expect(CATALOG_GZIP_BUDGET_BYTES).toBe(350_000);
-  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin']);
+  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles']);
 });
 
 test('formatDataIndex writes a typed module that imports each layer', () => {
@@ -364,9 +483,10 @@ test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one
   expect(parseBuildArgs(['--layer=skeleton']).layer).toBe('skeleton');
   expect(parseBuildArgs([])).not.toHaveProperty('layer');
   expect(parseBuildArgs(['--layer', 'skin'])).toMatchObject({ layer: 'skin' });
-  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, got "liver"/);
-  expect(() => parseBuildArgs(['--layer', 'muscles'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
-  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, got ""/);
+  expect(parseBuildArgs(['--layer', 'muscles'])).toMatchObject({ layer: 'muscles' });
+  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, got "liver"/);
+  expect(() => parseBuildArgs(['--layer', 'organs'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
+  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, got ""/);
   expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
 });
 

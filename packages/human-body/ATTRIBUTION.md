@@ -14,9 +14,9 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 
 ## BodyParts3D: the 3D model
 
-- **What:** the meshes in `assets/male/skeleton.glb` and `assets/male/skin.glb`, and the part names and
-  part-to-mesh mapping in the catalog (`src/data/skeleton.ts` and `src/data/skin.ts`, built to
-  `lib/module/data/`).
+- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb` and `assets/male/muscles.glb`, and
+  the part names and part-to-mesh mapping in the catalog (`src/data/skeleton.ts`, `src/data/skin.ts` and
+  `src/data/muscles.ts`, built to `lib/module/data/`).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -35,13 +35,15 @@ BodyParts3D, changed as follows:
 2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0). The
    placement is taken from the skeleton together with the whole-body skin mesh (FJ2810), whose soles are lowest.
 3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
-   size for the skeleton and 0.1% for the skin. The skin's parts kept their borders, so they still meet edge
-   to edge.
+   size for the skeleton and the muscles and 0.1% for the skin. The skin's parts kept their borders, so they
+   still meet edge to edge. Before that, each muscle mesh was welded: BodyParts3D gives a vertex one copy per
+   normal along creases, and those copies were merged into one vertex whose normal was recomputed from the
+   triangles around it, so the muscles are shaded smooth across those creases.
 4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
    (`KHR_mesh_quantization`).
 5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
-   parts of a layer (the skeleton, the skin) were then merged into one mesh per layer, stored in chunks of at
-   most 65,535 vertices, each vertex tagged with its part's index.
+   parts of a layer (the skeleton, the skin, the muscles) were then merged into one mesh per layer, stored in
+   chunks of at most 65,535 vertices, each vertex tagged with its part's index.
 6. **Curated grouping.** Meshes were selected and arranged into a curated skeleton hierarchy (skull, vertebral
    column, limbs, hands, feet and so on), keyed by FMA IDs, with a side, region and kind for every part.
 7. **One duplicate removed.** Mesh FJ2772 (hyoid bone), a byte-identical duplicate of FJ3201, was dropped.
@@ -56,6 +58,14 @@ BodyParts3D, changed as follows:
    `skin.glb` as a stand-in for Skin of pelvis. The viewer draws it unless the app sets `showGenitals`. The
    real genital skin and the pubic hair still ship, unchanged apart from the steps above, as parts marked
    `sensitive`, drawn only when `showGenitals` is true.
+10. **Muscles selected and grouped.** The muscle layer's meshes were chosen by their FMA classes (muscles, their
+    heads and parts, tendons and aponeuroses, muscle sets and segments) and grouped under FMA's classes of
+    muscles. Six ligament meshes and six mirrored copies that duplicate other meshes were left out. Four meshes
+    whose side BodyParts3D labels the wrong way round (the flexor pollicis brevis and the middle pharyngeal
+    constrictor) were given to the part on the side where they lie. Eleven right-side meshes that BodyParts3D
+    gives no concept of their own were joined to their left mirror's concept, which FMA names for both sides.
+11. **Specks removed from the muscles.** Seventy tiny disconnected pieces (2 to 34 triangles, under 1.3 mm
+    across) lying 9 mm to 11 cm from the rest of their muscle were removed from nine muscle meshes.
 
 The Database Center for Life Science does not endorse this package or any use of it.
 

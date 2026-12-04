@@ -14,12 +14,14 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const quiet: ExecFileSyncOptionsWithStringEncoding = { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
 
 let files: string[] = [];
+let sizes: Record<string, number> = {};
 let unpackedSize = 0;
 
 beforeAll(async () => {
   execFileSync('npm', ['run', 'build'], quiet);
   const [report] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], quiet));
   files = report.files.map((f: { path: string }) => f.path);
+  sizes = Object.fromEntries(report.files.map((f: { path: string; size: number }) => [f.path, f.size]));
   unpackedSize = report.unpackedSize;
   await init;
 }, 120_000);
@@ -32,6 +34,8 @@ describe('npm package', () => {
         'lib/module/core/index.js',
         'lib/module/HumanBody.native.js',
         'lib/module/data/skeleton.js',
+        'lib/module/data/skin.js',
+        'lib/module/data/muscles.js',
         'lib/module/data/index.js',
         'lib/typescript/src/index.d.ts',
         'lib/typescript/src/core/index.d.ts',
@@ -39,8 +43,13 @@ describe('npm package', () => {
         'src/core/index.ts',
         'src/HumanBody.native.tsx',
         'src/data/skeleton.ts',
+        'src/data/skin.ts',
+        'src/data/muscles.ts',
         'src/data/index.ts',
+        // jsDelivr serves the models from the npm tarball (DEFAULT_ASSET_BASE).
         'assets/male/skeleton.glb',
+        'assets/male/skin.glb',
+        'assets/male/muscles.glb',
         'ATTRIBUTION.md',
         'README.md',
         'package.json',
@@ -48,11 +57,14 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog, and stays under 12 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 20 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
-    expect(unpackedSize).toBeLessThan(12 * 1024 * 1024);
+    // jsDelivr serves files up to 20 MB from a package (spec §7). The layers' GLB budgets (skeleton 5, skin 2 and
+    // muscles 8 MB) plus the code and catalogs keep this version under 20 MB in all.
+    expect(Object.entries(sizes).filter(([, size]) => size >= 20 * 1000 * 1000)).toEqual([]);
+    expect(unpackedSize).toBeLessThan(20 * 1000 * 1000);
   });
 
   test('React Native gets the TypeScript source, everything else the ESM build; the data API also 3D-free', () => {
@@ -146,9 +158,10 @@ describe('npm package', () => {
     );
     const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
     expect(src.bare).toEqual([]);
-    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat('src/data/index.ts', 'src/data/skeleton.ts', 'src/data/skin.ts').sort());
+    const data = ['index', 'skeleton', 'skin', 'muscles'];
+    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat(data.map((d) => `src/data/${d}.ts`)).sort());
     expect(lib.bare).toEqual([]);
-    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat('lib/module/data/index.js', 'lib/module/data/skeleton.js', 'lib/module/data/skin.js').sort());
+    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat(data.map((d) => `lib/module/data/${d}.js`)).sort());
   });
 
   test('plain Node (no bundler) loads both entries', () => {

@@ -265,13 +265,1082 @@
         "excluded": [],
         "overrides": []
       }
+    },
+    "muscles": {
+      "parts": 403,
+      "groups": 271,
+      "partsWithMaleModel": 403,
+      "maleMeshes": 425,
+      "chunks": 4,
+      "triangles": 487302,
+      "vertices": 244144,
+      "glbBytes": 6855832,
+      "glbBudgetBytes": 8000000,
+      "heightM": 1.6098,
+      "bounds": {
+        "min": [
+          -0.3187,
+          0.0053,
+          -0.1253
+        ],
+        "max": [
+          0.32,
+          1.6151,
+          0.1257
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA13381",
+          "name": "Right rhomboid major"
+        },
+        {
+          "id": "FMA13382",
+          "name": "Left rhomboid major"
+        },
+        {
+          "id": "FMA13383",
+          "name": "Right rhomboid minor"
+        },
+        {
+          "id": "FMA13384",
+          "name": "Left rhomboid minor"
+        },
+        {
+          "id": "FMA22546",
+          "name": "Right extensor hallucis longus"
+        },
+        {
+          "id": "FMA22547",
+          "name": "Left extensor hallucis longus"
+        },
+        {
+          "id": "FMA22850",
+          "name": "Lateral lumbar intertransversarius"
+        },
+        {
+          "id": "FMA22851",
+          "name": "Medial lumbar intertransversarius"
+        },
+        {
+          "id": "FMA22890",
+          "name": "Right interspinalis thoracis"
+        },
+        {
+          "id": "FMA22891",
+          "name": "Left interspinalis thoracis"
+        },
+        {
+          "id": "FMA32534",
+          "name": "Right obliquus capitis superior"
+        },
+        {
+          "id": "FMA32535",
+          "name": "Left obliquus capitis superior"
+        },
+        {
+          "id": "FMA32536",
+          "name": "Right obliquus capitis inferior"
+        },
+        {
+          "id": "FMA32537",
+          "name": "Left obliquus capitis inferior"
+        },
+        {
+          "id": "FMA33581",
+          "name": "Ascending part of right trapezius"
+        },
+        {
+          "id": "FMA33583",
+          "name": "Ascending part of left trapezius"
+        },
+        {
+          "id": "FMA33584",
+          "name": "Transverse part of right trapezius"
+        },
+        {
+          "id": "FMA33585",
+          "name": "Transverse part of left trapezius"
+        },
+        {
+          "id": "FMA33586",
+          "name": "Descending part of right trapezius"
+        },
+        {
+          "id": "FMA33587",
+          "name": "Descending part of left trapezius"
+        },
+        {
+          "id": "FMA34680",
+          "name": "Clavicular part of right deltoid"
+        },
+        {
+          "id": "FMA34681",
+          "name": "Clavicular part of left deltoid"
+        },
+        {
+          "id": "FMA34682",
+          "name": "Acromial part of right deltoid"
+        },
+        {
+          "id": "FMA34683",
+          "name": "Acromial part of left deltoid"
+        },
+        {
+          "id": "FMA34684",
+          "name": "Spinal part of right deltoid"
+        },
+        {
+          "id": "FMA34685",
+          "name": "Spinal part of left deltoid"
+        },
+        {
+          "id": "FMA34690",
+          "name": "Clavicular part of right pectoralis major"
+        },
+        {
+          "id": "FMA34691",
+          "name": "Clavicular part of left pectoralis major"
+        },
+        {
+          "id": "FMA37695",
+          "name": "Medial head of right triceps brachii"
+        },
+        {
+          "id": "FMA37696",
+          "name": "Medial head of left triceps brachii"
+        },
+        {
+          "id": "FMA37697",
+          "name": "Lateral head of right triceps brachii"
+        },
+        {
+          "id": "FMA37698",
+          "name": "Lateral head of left triceps brachii"
+        },
+        {
+          "id": "FMA37699",
+          "name": "Long head of right triceps brachii"
+        },
+        {
+          "id": "FMA37700",
+          "name": "Long head of left triceps brachii"
+        },
+        {
+          "id": "FMA38454",
+          "name": "Right pronator quadratus"
+        },
+        {
+          "id": "FMA38455",
+          "name": "Left pronator quadratus"
+        },
+        {
+          "id": "FMA38525",
+          "name": "Right extensor indicis"
+        },
+        {
+          "id": "FMA38526",
+          "name": "Left extensor indicis"
+        },
+        {
+          "id": "FMA38560",
+          "name": "Humeral head of right pronator teres"
+        },
+        {
+          "id": "FMA38561",
+          "name": "Humeral head of left pronator teres"
+        },
+        {
+          "id": "FMA38562",
+          "name": "Ulnar head of right pronator teres"
+        },
+        {
+          "id": "FMA38563",
+          "name": "Ulnar head of left pronator teres"
+        },
+        {
+          "id": "FMA38617",
+          "name": "Humeral head of right flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA38618",
+          "name": "Humeral head of left flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA38619",
+          "name": "Ulnar head of right flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA38620",
+          "name": "Ulnar head of left flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA42398",
+          "name": "Set of lumbricals of right hand"
+        },
+        {
+          "id": "FMA42399",
+          "name": "Set of lumbricals of left hand"
+        },
+        {
+          "id": "FMA42402",
+          "name": "Set of palmar interossei of right hand"
+        },
+        {
+          "id": "FMA42403",
+          "name": "Set of palmar interossei of left hand"
+        },
+        {
+          "id": "FMA42404",
+          "name": "Set of dorsal interossei of right hand"
+        },
+        {
+          "id": "FMA42405",
+          "name": "Set of dorsal interossei of left hand"
+        },
+        {
+          "id": "FMA43886",
+          "name": "Right adductor minimus"
+        },
+        {
+          "id": "FMA43887",
+          "name": "Left adductor minimus"
+        },
+        {
+          "id": "FMA45874",
+          "name": "Abdominal part of right pectoralis major"
+        },
+        {
+          "id": "FMA45875",
+          "name": "Abdominal part of left pectoralis major"
+        },
+        {
+          "id": "FMA45888",
+          "name": "Long head of right biceps femoris"
+        },
+        {
+          "id": "FMA45889",
+          "name": "Long head of left biceps femoris"
+        },
+        {
+          "id": "FMA45891",
+          "name": "Short head of right biceps femoris"
+        },
+        {
+          "id": "FMA45892",
+          "name": "Short head of left biceps femoris"
+        },
+        {
+          "id": "FMA45971",
+          "name": "Medial head of right flexor hallucis brevis"
+        },
+        {
+          "id": "FMA45972",
+          "name": "Medial head of left flexor hallucis brevis"
+        },
+        {
+          "id": "FMA45973",
+          "name": "Lateral head of right flexor hallucis brevis"
+        },
+        {
+          "id": "FMA45974",
+          "name": "Lateral head of left flexor hallucis brevis"
+        },
+        {
+          "id": "FMA46018",
+          "name": "Oblique head of right adductor hallucis"
+        },
+        {
+          "id": "FMA46019",
+          "name": "Oblique head of left adductor hallucis"
+        },
+        {
+          "id": "FMA46020",
+          "name": "Transverse head of right adductor hallucis"
+        },
+        {
+          "id": "FMA46021",
+          "name": "Transverse head of left adductor hallucis"
+        },
+        {
+          "id": "FMA46121",
+          "name": "Oblique head of right adductor pollicis"
+        },
+        {
+          "id": "FMA46122",
+          "name": "Oblique head of left adductor pollicis"
+        },
+        {
+          "id": "FMA46123",
+          "name": "Transverse head of right adductor pollicis"
+        },
+        {
+          "id": "FMA46124",
+          "name": "Transverse head of left adductor pollicis"
+        },
+        {
+          "id": "FMA46284",
+          "name": "Superior oblique part of left longus colli"
+        },
+        {
+          "id": "FMA46286",
+          "name": "Vertical intermediate part of left longus colli"
+        },
+        {
+          "id": "FMA46288",
+          "name": "Inferior oblique part of left longus colli"
+        },
+        {
+          "id": "FMA46611",
+          "name": "Straight part of right cricothyroid"
+        },
+        {
+          "id": "FMA46612",
+          "name": "Straight part of left cricothyroid"
+        },
+        {
+          "id": "FMA46613",
+          "name": "Oblique part of right cricothyroid"
+        },
+        {
+          "id": "FMA46614",
+          "name": "Oblique part of left cricothyroid"
+        },
+        {
+          "id": "FMA54159",
+          "name": "Tendon of right levator palpebrae superioris"
+        },
+        {
+          "id": "FMA65198",
+          "name": "Superficial head of right flexor pollicis brevis"
+        },
+        {
+          "id": "FMA65199",
+          "name": "Superficial head of left flexor pollicis brevis"
+        },
+        {
+          "id": "FMA71307",
+          "name": "Set of interspinales lumborum"
+        },
+        {
+          "id": "FMA71309",
+          "name": "Set of interspinales cervicis"
+        },
+        {
+          "id": "FMA71442",
+          "name": "Set of anterior cervical intertransversarii"
+        },
+        {
+          "id": "FMA71443",
+          "name": "Set of posterior cervical intertransversarii"
+        },
+        {
+          "id": "FMA74075",
+          "name": "Set of right levatores costarum longi"
+        },
+        {
+          "id": "FMA74076",
+          "name": "Set of left levatores costarum longi"
+        },
+        {
+          "id": "FMA74077",
+          "name": "Set of right levatores costarum breves"
+        },
+        {
+          "id": "FMA74078",
+          "name": "Set of left levatores costarum breves"
+        },
+        {
+          "id": "FMA79979",
+          "name": "Sternocostal part of right pectoralis major"
+        },
+        {
+          "id": "FMA79980",
+          "name": "Sternocostal part of left pectoralis major"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 162,
+        "uberon": 149,
+        "none": 92
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 2402096,
+        "triangles": 487302,
+        "kept": 0.2029,
+        "partsAboveRatio": 309,
+        "largestParts": [
+          {
+            "id": "FMA9756",
+            "name": "External intercostal muscle",
+            "sourceTriangles": 197856,
+            "triangles": 29570
+          },
+          {
+            "id": "FMA9757",
+            "name": "Internal intercostal muscle",
+            "sourceTriangles": 179676,
+            "triangles": 26898
+          },
+          {
+            "id": "FMA9758",
+            "name": "Innermost intercostal muscle",
+            "sourceTriangles": 174436,
+            "triangles": 26128
+          },
+          {
+            "id": "FMA13336",
+            "name": "Right external oblique",
+            "sourceTriangles": 111826,
+            "triangles": 16770
+          },
+          {
+            "id": "FMA13337",
+            "name": "Left external oblique",
+            "sourceTriangles": 111826,
+            "triangles": 16768
+          },
+          {
+            "id": "FMA13295",
+            "name": "Diaphragm",
+            "sourceTriangles": 68522,
+            "triangles": 10276
+          },
+          {
+            "id": "FMA13398",
+            "name": "Right serratus anterior",
+            "sourceTriangles": 49212,
+            "triangles": 7374
+          },
+          {
+            "id": "FMA13399",
+            "name": "Left serratus anterior",
+            "sourceTriangles": 49212,
+            "triangles": 7372
+          },
+          {
+            "id": "FMA46671",
+            "name": "Right palatopharyngeus",
+            "sourceTriangles": 41400,
+            "triangles": 6210
+          },
+          {
+            "id": "FMA46672",
+            "name": "Left palatopharyngeus",
+            "sourceTriangles": 41400,
+            "triangles": 6210
+          }
+        ],
+        "weld": true,
+        "specks": {
+          "maxTriangles": 50,
+          "minGapM": 0.008
+        }
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [
+          {
+            "meshId": "FJ1284",
+            "reason": "Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1292",
+            "reason": "Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1329",
+            "reason": "Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1334",
+            "reason": "Check ligament of right lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1335",
+            "reason": "Check ligament of right medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1380",
+            "reason": "Trochlea of right superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1449M",
+            "reason": "a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1450M",
+            "reason": "a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1453M",
+            "reason": "a second copy of FJ2544 (Left iliococcygeus): bounds within 0.4 mm, vertices a median 0.4 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1457M",
+            "reason": "a second copy of FJ2545 (Left pubococcygeus): bounds within 0.2 mm, vertices a median 0.4 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1458M",
+            "reason": "a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1465M",
+            "reason": "a second copy of FJ2552 (Tendinous arch of levator ani, left): bounds within 0.1 mm, vertices a median 0.4 mm apart; drawn twice otherwise"
+          }
+        ],
+        "overrides": [
+          {
+            "target": "FMA21930",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet"
+          },
+          {
+            "target": "FMA45854",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45854",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45855",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45855",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45856",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45856",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45857",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45857",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45858",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45858",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45859",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45859",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA46442",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "the levator ani's tendinous origin: with the levator ani portions"
+          },
+          {
+            "target": "FMA46442",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "the levator ani's tendinous origin on the pelvic side wall"
+          },
+          {
+            "target": "FMA46604",
+            "field": "group_id",
+            "value": "FMA46583",
+            "reason": "zone of the oblique arytenoid in FMA: beside that muscle"
+          },
+          {
+            "target": "FMA46604",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46605",
+            "field": "group_id",
+            "value": "FMA46583",
+            "reason": "zone of the oblique arytenoid in FMA: beside that muscle"
+          },
+          {
+            "target": "FMA46605",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46611",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Right cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46611",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46612",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Left cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46612",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46613",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Right cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46613",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46614",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Left cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46614",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA258847",
+            "field": "group_id",
+            "value": "FMA65004",
+            "reason": "the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles"
+          },
+          {
+            "target": "FMA258847",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "tendon at the back of the ankle"
+          },
+          {
+            "target": "FMA258850",
+            "field": "group_id",
+            "value": "FMA46291",
+            "reason": "joins the two bellies of the right digastric (on the left the same piece is part of the Left digastric mesh)"
+          },
+          {
+            "target": "FMA258850",
+            "field": "region",
+            "value": "Neck",
+            "reason": "digastric tendon above the hyoid"
+          },
+          {
+            "target": "FMA264844",
+            "field": "group_id",
+            "value": "FMA65004",
+            "reason": "the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles"
+          },
+          {
+            "target": "FMA264844",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "tendon at the back of the ankle"
+          },
+          {
+            "target": "FMA42398",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42399",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42402",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42403",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42404",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42405",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71307",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71309",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71442",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71443",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74075",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74076",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74077",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74078",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA43886",
+            "field": "group_id",
+            "value": "FMA22443",
+            "reason": "a segment of the right adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22459 Right adductor magnus is a part and cannot also be a group (ruling R19)"
+          },
+          {
+            "target": "FMA43886",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+          },
+          {
+            "target": "FMA43887",
+            "field": "group_id",
+            "value": "FMA22443",
+            "reason": "a segment of the left adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22460 Left adductor magnus is a part and cannot also be a group (ruling R19)"
+          },
+          {
+            "target": "FMA43887",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+          },
+          {
+            "target": "FJ1284",
+            "field": "exclude",
+            "value": "Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1292",
+            "field": "exclude",
+            "value": "Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1329",
+            "field": "exclude",
+            "value": "Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1334",
+            "field": "exclude",
+            "value": "Check ligament of right lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1335",
+            "field": "exclude",
+            "value": "Check ligament of right medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1380",
+            "field": "exclude",
+            "value": "Trochlea of right superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1449M",
+            "field": "exclude",
+            "value": "a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1450M",
+            "field": "exclude",
+            "value": "a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1453M",
+            "field": "exclude",
+            "value": "a second copy of FJ2544 (Left iliococcygeus): bounds within 0.4 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1457M",
+            "field": "exclude",
+            "value": "a second copy of FJ2545 (Left pubococcygeus): bounds within 0.2 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1458M",
+            "field": "exclude",
+            "value": "a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1465M",
+            "field": "exclude",
+            "value": "a second copy of FJ2552 (Tendinous arch of levator ani, left): bounds within 0.1 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1451",
+            "field": "add_mesh",
+            "value": "FMA9756",
+            "reason": "mirror of FJ1451M (x -136.2 to -23.3 mm; FJ1451M x 23.3 to 136.2 mm; mirrored vertices within 0.77 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9756 External intercostal muscle is unsided in FMA"
+          },
+          {
+            "target": "FJ1454",
+            "field": "add_mesh",
+            "value": "FMA9758",
+            "reason": "mirror of FJ1454M (x -134.6 to -50.8 mm; FJ1454M x 50.8 to 134.6 mm; mirrored vertices within 0.61 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9758 Innermost intercostal muscle is unsided in FMA"
+          },
+          {
+            "target": "FJ1455",
+            "field": "add_mesh",
+            "value": "FMA9757",
+            "reason": "mirror of FJ1455M (x -132.9 to -16.2 mm; FJ1455M x 16.2 to 132.9 mm; mirrored vertices within 1.19 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9757 Internal intercostal muscle is unsided in FMA"
+          },
+          {
+            "target": "FJ1525",
+            "field": "add_mesh",
+            "value": "FMA23083",
+            "reason": "mirror of FJ1525M (x -30.1 to 1.5 mm; FJ1525M x -1.5 to 30.1 mm; mirrored vertices within 1.08 mm, 99% within 0.03 mm): BodyParts3D gives this right-side copy no concept; FMA23083 Thoracic rotator is unsided in FMA"
+          },
+          {
+            "target": "FJ1543",
+            "field": "add_mesh",
+            "value": "FMA77179",
+            "reason": "mirror of FJ1543M (x -8.0 to -0.1 mm; FJ1543M x 0.1 to 8.0 mm; mirrored vertices within 0.07 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77179 Spinalis is unsided in FMA"
+          },
+          {
+            "target": "FJ1547",
+            "field": "add_mesh",
+            "value": "FMA22850",
+            "reason": "mirror of FJ1547M (x -46.9 to -18.7 mm; FJ1547M x 18.7 to 46.9 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA22850 Lateral lumbar intertransversarius is unsided in FMA"
+          },
+          {
+            "target": "FJ1548",
+            "field": "add_mesh",
+            "value": "FMA22851",
+            "reason": "mirror of FJ1548M (x -46.4 to -21.0 mm; FJ1548M x 21.0 to 46.4 mm; mirrored vertices within 0.49 mm, 99% within 0.07 mm): BodyParts3D gives this right-side copy no concept; FMA22851 Medial lumbar intertransversarius is unsided in FMA"
+          },
+          {
+            "target": "FJ1549",
+            "field": "add_mesh",
+            "value": "FMA71442",
+            "reason": "mirror of FJ1549M (x -37.6 to -15.5 mm; FJ1549M x 15.5 to 37.6 mm; mirrored vertices within 0.12 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71442 Set of anterior cervical intertransversarii is unsided in FMA"
+          },
+          {
+            "target": "FJ1550",
+            "field": "add_mesh",
+            "value": "FMA71307",
+            "reason": "mirror of FJ1550M (x -4.6 to 1.1 mm; FJ1550M x -1.1 to 4.6 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71307 Set of interspinales lumborum is unsided in FMA"
+          },
+          {
+            "target": "FJ1552",
+            "field": "add_mesh",
+            "value": "FMA71309",
+            "reason": "mirror of FJ1552M (x -7.1 to 0.7 mm; FJ1552M x -0.7 to 7.1 mm; mirrored vertices within 0.20 mm, 99% within 0.06 mm): BodyParts3D gives this right-side copy no concept; FMA71309 Set of interspinales cervicis is unsided in FMA"
+          },
+          {
+            "target": "FJ1553",
+            "field": "add_mesh",
+            "value": "FMA71443",
+            "reason": "mirror of FJ1553M (x -39.7 to -21.4 mm; FJ1553M x 21.4 to 39.7 mm; mirrored vertices within 0.33 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71443 Set of posterior cervical intertransversarii is unsided in FMA"
+          },
+          {
+            "target": "FJ1469",
+            "field": "move_mesh",
+            "value": "FMA37388",
+            "reason": "labelled Left flexor pollicis brevis but on the right hand: x -301.3 to -256.0 mm, and BodyParts3D's right is -x; the right muscle's superficial head FJ1514 is at x -302.0 to -259.8 (ruling R18)"
+          },
+          {
+            "target": "FJ1469M",
+            "field": "move_mesh",
+            "value": "FMA37389",
+            "reason": "labelled Right flexor pollicis brevis but on the left hand: x 256.0 to 301.3 mm, and BodyParts3D's right is -x; it is the mirror of FJ1469 (ruling R18)"
+          },
+          {
+            "target": "FJ2742",
+            "field": "move_mesh",
+            "value": "FMA46634",
+            "reason": "labelled Right middle pharyngeal constrictor but on the left: x -0.7 to 17.7 mm, 85% of its surface more than 2 mm left of the midline (BodyParts3D's right is -x); FJ2738-FJ2748 are the left pharyngeal muscles (ruling R18)"
+          },
+          {
+            "target": "FJ2754",
+            "field": "move_mesh",
+            "value": "FMA46633",
+            "reason": "labelled Left middle pharyngeal constrictor but on the right: x -19.2 to -0.4 mm, 90% of its surface more than 2 mm right of the midline (BodyParts3D's right is -x); FJ2750-FJ2760 are the right pharyngeal muscles (ruling R18)"
+          }
+        ]
+      },
+      "removedSpecks": [
+        {
+          "id": "FMA13352",
+          "name": "Right thyrohyoid",
+          "pieces": 4,
+          "triangles": 20,
+          "minGapMm": 18
+        },
+        {
+          "id": "FMA13408",
+          "name": "Right sternocleidomastoid",
+          "pieces": 4,
+          "triangles": 20,
+          "minGapMm": 102.7
+        },
+        {
+          "id": "FMA22851",
+          "name": "Medial lumbar intertransversarius",
+          "pieces": 4,
+          "triangles": 20,
+          "minGapMm": 9.3
+        },
+        {
+          "id": "FMA45854",
+          "name": "Right pubococcygeus",
+          "pieces": 9,
+          "triangles": 50,
+          "minGapMm": 13.9
+        },
+        {
+          "id": "FMA45856",
+          "name": "Right puborectalis",
+          "pieces": 28,
+          "triangles": 150,
+          "minGapMm": 9.6
+        },
+        {
+          "id": "FMA45858",
+          "name": "Right iliococcygeus",
+          "pieces": 5,
+          "triangles": 30,
+          "minGapMm": 19.7
+        },
+        {
+          "id": "FMA46313",
+          "name": "Right rectus capitis anterior",
+          "pieces": 1,
+          "triangles": 8,
+          "minGapMm": 28.5
+        },
+        {
+          "id": "FMA46604",
+          "name": "Right aryepiglotticus",
+          "pieces": 12,
+          "triangles": 36,
+          "minGapMm": 8.9
+        },
+        {
+          "id": "FMA46611",
+          "name": "Straight part of right cricothyroid",
+          "pieces": 3,
+          "triangles": 6,
+          "minGapMm": 11.2
+        }
+      ]
     }
   },
   "catalog": {
     "modules": {
       "index.ts": {
-        "bytes": 245,
-        "gzipBytes": 171
+        "bytes": 287,
+        "gzipBytes": 185
+      },
+      "muscles.ts": {
+        "bytes": 292849,
+        "gzipBytes": 28794
       },
       "skeleton.ts": {
         "bytes": 180321,
@@ -282,7 +1351,7 @@
         "gzipBytes": 1528
       }
     },
-    "totalGzipBytes": 15610,
+    "totalGzipBytes": 44418,
     "budgetGzipBytes": 350000
   },
   "assignment": {

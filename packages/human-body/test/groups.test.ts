@@ -1,10 +1,18 @@
 import { expect, test } from 'vitest';
-import { Groups, attribution, getPart } from '../src/index';
+import { Groups, attribution, expandIds, getPart, listParts } from '../src/index';
 
 test('every Groups constant is a group in the catalog', () =>
   Object.values(Groups).forEach((id) => expect(getPart(id)).toHaveProperty('childIds')));
 test('attribution text', () =>
   expect(attribution).toBe('Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Definitions: Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0).'));
+test('Groups.musculature is the root of the muscles layer and holds every muscle part', () => {
+  expect(Groups.musculature).toBe('FMA32558');
+  expect(getPart(Groups.musculature)).toMatchObject({ name: 'Musculature', system: 'muscles', path: [] });
+  const { partIds, unknownIds } = expandIds([Groups.musculature]);
+  expect(unknownIds).toEqual([]);
+  expect(partIds.sort()).toEqual(listParts({ system: 'muscles' }).map((p) => p.id).sort());
+  expect(partIds).toContain('FMA38928'); // Right rectus femoris
+});
 test('Groups.skin and Groups.hair are the two roots of the skin layer', () => {
   expect([Groups.skin, Groups.hair]).toEqual(['FMA7163', 'FMA53667']);
   for (const id of [Groups.skin, Groups.hair]) expect(getPart(id)).toMatchObject({ system: 'skin', path: [] });

@@ -5,3 +5,7 @@ UBERON_0007255,definition,"upstream typo ""colummn"" and says ""another thoracic
 UBERON_0007257,definition,"upstream typo ""colummn"" and says ""another thoracic vertebra"" for a sacral disk"
 UBERON_0000063,definition,"generic definition of organ subunit, reached through is-a hops: it would describe Skin of back as ""a part of an organ that constitutes a distinct modular sub-unit"""
 UBERON_0001419,node,"skin of limb, three is-a hops above Skin of buttock: its synonyms named the buttock ""skin of limb"" (so a search for it found no arm or leg), and its NCIt text gave limb and buttock skin the vague ""upper and lower extremities"""
+UBERON_0010890,node,"pelvic complex muscle, five is-a hops above the extensor hallucis longus: its definition described that leg muscle as ""Muscles of the pelvic girdle, hindlimb or pelvic fin"", a broader region"
+UBERON_0001015,node,"musculature (the muscular system), one or two is-a hops above the four muscle sets of the spine: its synonyms named each set ""musculature"" and its NCIt text described a set as ""One of the contractile organs of the body"", a single muscle"
+UBERON_0034944,node,"zone of organ, two is-a hops above the ascending and descending parts of the trapezius: its synonyms (""organ zone"", ""organ sector"") name any zone of any organ, not a muscle"
+UBERON_0000064,node,"organ part, four is-a hops above the ascending and descending parts of the trapezius: its text described them only as ""A multicellular structure that is a part of an organ"""

@@ -45,7 +45,7 @@ export function Viewer() {
 
 ## What is in this version
 
-This version ships two layers of the **male** body, the skeleton and the skin:
+This version ships three layers of the **male** body, the skeleton, the skin and the muscles:
 
 - **Skeleton** (`'skeleton'`): 275 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups;
   268 of them have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
@@ -59,13 +59,23 @@ This version ships two layers of the **male** body, the skeleton and the skin:
     `showGenitals` is true. Otherwise the groin is drawn as a smooth, mannequin-like surface, which belongs to
     Skin of pelvis: a tap on it reports that part.
   - Shown with another layer, the skin is see-through (opacity 0.3) unless `systemOpacity` says otherwise.
+- **Muscles** (`'muscles'`): 403 parts in 271 groups, all with a mesh, under one root, `Groups.musculature`.
+  - 398 muscles (kind `'muscle'`): whole muscles, and the heads and parts BodyParts3D models separately (such as
+    the long head of the biceps brachii or the clavicular part of the deltoid), each an FMA concept. Fourteen
+    are sets of small muscles shown as one part, such as the lumbricals of each hand.
+  - 5 tendons (kind `'tendon'`), such as the calcaneal tendons.
+  - The groups follow FMA's classes of muscles: the right rectus femoris, for example, sits in Rectus femoris,
+    under muscles of the anterior compartment of the thigh, of the thigh and of the lower limb.
+  - Some muscles of the chest wall and spine (the three intercostal muscles, the spinalis, the thoracic rotator,
+    the lumbar intertransversarii, and the interspinales and cervical intertransversarii sets) are one FMA concept
+    for both sides, so a tap on either side reports the same part.
 - `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
   the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
-- No muscles, organs or other systems yet. `muscles`, `organs`, `arteries`, `veins`, `nervous` and `lymphatic`
-  are valid names that report `model-unavailable`; the other layers still render beside them. `vascular` no
-  longer exists: it is now `arteries` plus `veins`, and asking for it reports `unknown-system`. The full list
-  is exported as `SYSTEM_IDS`.
+- No organs or other systems yet. `organs`, `arteries`, `veins`, `nervous` and `lymphatic` are valid names that
+  report `model-unavailable`; the other layers still render beside them. `vascular` no longer exists: it is now
+  `arteries` plus `veins`, and asking for it reports `unknown-system`. The full list is exported as
+  `SYSTEM_IDS`.
 
 ## Illustrative, not diagnostic
 
@@ -278,7 +288,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton` and `skin`). Nothing renders for that combination. | `{ sex, system }` |
+| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`, `skin` and `muscles`). Nothing renders for that combination. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
@@ -309,10 +319,10 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `listParts(filter?)` | Parts matching a `PartFilter`: `{ sex?, system?, kind?, region?, side? }`. `sex` keeps parts that have a mesh for that sex. |
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
-| `getAncestors(id)` | The groups above a part or group, from the root (`Groups.skeleton`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb` and `male/skin.glb`. |
+| `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `male/skin.glb` and `male/muscles.glb`. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
-| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; and the skin layer's roots, `skin` and `hair`. |
+| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; and the muscles layer's root, `musculature`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
 | `VERSION` | This package's version, e.g. `'0.1.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
@@ -337,12 +347,15 @@ getPart('FMA24474');
 ```
 
 - `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'`
-  (the skeleton uses the first four, the skin `'skin'` and `'hair'`). `side`: `'left' | 'right' | 'midline'`.
+  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`).
+  `side`: `'left' | 'right' | 'midline'`.
 - `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
   every other part.
 - `region`: for the skeleton, `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`,
-  `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the skin, a body
-  region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or `'Lower limb'`.
+  `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the skin and the
+  muscles, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
+  `'Lower limb'`. A muscle's region follows FMA's classes: the trapezius, deltoid and pectoralis major are
+  muscles of the upper limb.
 - `path`: group IDs from the system root down to the part's own group.
 - `models`: one entry per sex that has a mesh for the part, with its source dataset and licence.
 
@@ -375,7 +388,8 @@ from the main entry.
 ## Model files and hosting
 
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
-`assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped) and `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped).
+`assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
+`assets/male/muscles.glb` (6.9 MB, 4.2 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -433,9 +447,10 @@ export function OfflineBody() {
 }
 ```
 
-Do the same for each layer you show (`'male/skin'` for the skin). This adds the 4.8 MB skeleton model to
-your app, and 1.4 MB more for the skin. In Expo Go and development builds, `downloadAsync` fetches it from the
-dev server once; release builds take it from the app binary without a network request.
+Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles). This adds
+the 4.8 MB skeleton model to your app, 1.4 MB more for the skin and 6.9 MB more for the muscles. In Expo Go
+and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
+app binary without a network request.
 
 ## Attribution
 

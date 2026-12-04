@@ -1,4 +1,4 @@
-/** FMA IDs of commonly used groups: the skeleton's, and the skin layer's two roots. */
+/** FMA IDs of commonly used groups: the skeleton's, the skin layer's two roots and the muscles layer's root. */
 export const Groups = {
   skeleton: 'FMA23881',
   axialSkeleton: 'FMA71221',
@@ -20,4 +20,6 @@ export const Groups = {
   skin: 'FMA7163',
   /** Hair: hair of head and pubic hair. */
   hair: 'FMA53667',
+  /** Musculature: every part of the muscles layer (muscles, their heads and parts, and tendons). */
+  musculature: 'FMA32558',
 } as const;

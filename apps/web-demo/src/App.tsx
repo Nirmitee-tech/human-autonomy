@@ -32,6 +32,7 @@ export function App() {
   const [systemOpacity, setSystemOpacity] = useState<Partial<Record<SystemId, number>>>({});
   const [showGenitals, setShowGenitals] = useState(false);
   const [query, setQuery] = useState('');
+  const [groupToHide, setGroupToHide] = useState('');
 
   const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
 
@@ -183,6 +184,16 @@ export function App() {
             Colour selected red
           </button>
           <button onClick={clear}>Clear</button>
+        </fieldset>
+        <fieldset>
+          <legend>Hide a group</legend>
+          <input
+            aria-label="Group ID to hide"
+            placeholder="FMA32558"
+            value={groupToHide}
+            onChange={(e) => setGroupToHide(e.target.value)}
+          />
+          <button onClick={() => groupToHide.trim() && setHidden((h) => [...h, groupToHide.trim()])}>Hide group</button>
         </fieldset>
         <h4>Last press</h4>
         <button onClick={() => setLastPress(null)}>Clear last press</button>

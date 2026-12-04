@@ -197,6 +197,33 @@ test.skipIf(!hasCache)('real data: no skin part takes text from Uberon\'s "skin 
   expect(vague).toEqual([]);
 }, 600_000);
 
+// Ruling R12′, for the muscles: four Uberon nodes reached through non-sided is-a hops name a broader region or another
+// structure, so their text is skipped (curation/text-skip.csv):
+// - "pelvic complex muscle" described the extensor hallucis longus as "Muscles of the pelvic girdle, hindlimb or pelvic fin";
+// - "musculature" called four muscle sets "musculature" and described each as "One of the contractile organs of the body";
+// - "zone of organ" and "organ part" gave four parts of the trapezius "organ zone" synonyms and "A multicellular
+//   structure that is a part of an organ".
+// Category terms from is-a ancestors stay ("thenar muscle", "lumbrical of foot", "muscle head", "tendon").
+test.skipIf(!hasCache)('real data: no muscle part takes text from a broader region or another structure', async () => {
+  const real = await loadTextSources();
+  const csv = readFileSync(join(CURATION_DIR, 'muscles-parts.csv'), 'utf8');
+  const ids = readTable(csv, LAYER_PART_COLUMNS, 'muscles-parts.csv').map((r) => r.id);
+  expect(ids).toHaveLength(403);
+  const wrong = ids.flatMap((id) => {
+    const t = resolveText(id, real);
+    const bad = [
+      ...(/pelvic fin|contractile organs of the body|part of an organ/.test(t.description ?? '') ? [t.description!] : []),
+      ...t.synonyms.filter((s) => /^(musculature|musculi|organ zone|zone of organ|organ sector|organ zonal region)$/.test(s)),
+    ];
+    return bad.length > 0 ? [`${id}: ${bad.join(' | ')}`] : [];
+  });
+  expect(wrong).toEqual([]);
+  // The category terms stay: the opponens pollicis is a thenar muscle, the triceps' heads are muscle heads.
+  expect(resolveText('FMA37390', real).synonyms).toContain('thenar muscle');
+  expect(resolveText('FMA37695', real).synonyms).toContain('muscle head');
+  expect(resolveText('FMA22546', real).synonyms).toContain('lower leg muscle');
+}, 600_000);
+
 test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {
   expect(resolveText('FMA88040', ctx).description).toBe('A widget that sits on the femur colummn.'); // before: the typo text is used
   const rows = parseTextSkip('uberon_id,drop,reason\nUBERON_9000040,definition,upstream typo\n');

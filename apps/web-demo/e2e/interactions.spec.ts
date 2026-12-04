@@ -246,3 +246,57 @@ test('neutral groin by default; show genitals swaps it', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear last press' }).click();
   await tapUntil(page, '"id": "FMA322817"', onPatch);
 });
+
+// ---------------------------------------------------------------- the muscles layer
+
+/** Right rectus femoris, as the generated catalog (packages/human-body/src/data/muscles.ts) lists it. */
+const RIGHT_RECTUS_FEMORIS = 'FMA38928';
+
+test('muscles: a tap on the right thigh reports a muscle', async ({ page }) => {
+  await page.goto(`/?focus=${RIGHT_RECTUS_FEMORIS}`);
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'muscles', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+  await tapUntil(page, `"id": "${RIGHT_RECTUS_FEMORIS}"`);
+  await expect(page.getByTestId('last-press')).toContainText('"system": "muscles"');
+});
+
+// Bracketed in one camera view (the right rectus femoris at the centre), with the muscles at 0.3 so that, like the
+// skin (0.3 by default beside another layer), they are see-through for taps:
+// 1. Control: nothing is selected, so the nearest see-through part, the skin over the thigh, wins the tap.
+// 2. Treatment: selecting the muscle draws it at opacity 1, so it counts as solid and wins over the skin in front.
+test('a selected muscle under see-through skin wins the tap', async ({ page }) => {
+  const lastPress = page.getByTestId('last-press');
+  await page.goto(`/?focus=${RIGHT_RECTUS_FEMORIS}`);
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'muscles', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'auto muscles opacity' }).uncheck();
+  await page.getByRole('slider', { name: 'muscles opacity' }).fill('0.3');
+  await tapUntil(page, '"system": "skin"');
+
+  await searchAndFocus(page, 'Right rectus femoris');
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await tapUntil(page, `"id": "${RIGHT_RECTUS_FEMORIS}"`);
+  await expect(lastPress).not.toContainText('"system": "skin"');
+});
+
+// Bracketed like the hide test, in one camera view (the right femur at the centre, under the thigh muscles):
+// 1. Control: the centre tap reports a muscle in front of the femur.
+// 2. Treatment: hiding the muscles' root group (Musculature) hides every muscle, so the same tap reaches the femur.
+test('hiding the muscles group lets taps reach bone', async ({ page }) => {
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'muscles', exact: true }).check();
+  await waitReady(page);
+  await tapUntil(page, '"system": "muscles"');
+
+  await page.getByLabel('Group ID to hide').fill('FMA32558');
+  await page.getByRole('button', { name: 'Hide group' }).click();
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await tapUntil(page, '"id": "FMA24474"');
+});
