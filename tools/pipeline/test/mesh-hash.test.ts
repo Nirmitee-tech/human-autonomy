@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +25,33 @@ test('geometryHash ignores header comments and changes with any vertex', () => {
   expect(geometryHash(obj('# File ID : FJ1\n', '0.5'))).not.toBe(geometryHash(a));
   expect(geometryHash(a.replace('f 1//1 2//2 3//3', 'f 1//1 3//3 2//2'))).not.toBe(geometryHash(a));
   expect(geometryHash(a.replace('vn 0 0 1\ng', 'vn 0 1 0\ng'))).not.toBe(geometryHash(a));
+});
+
+test('geometryHash throws on an OBJ with no vertex lines', () => {
+  expect(() => geometryHash('# File ID : FJ1\n', 'FJ1')).toThrow('FJ1: no geometry lines');
+});
+
+test('findDuplicateMeshes treats a malformed cache as a miss and rejects an OBJ with no geometry', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mesh-hash-objs-'));
+  cpSync(fixtureDir, dir, { recursive: true });
+  const bad = (root: unknown) => {
+    const cachePath = tempCache();
+    writeFileSync(cachePath, JSON.stringify(root));
+    return cachePath;
+  };
+  for (const root of [null, 5, 'x', [], { version: 1, files: null }, { version: 1, files: [] }]) {
+    expect([...(await findDuplicateMeshes(dir, fixtureIds, { cachePath: bad(root) })).keys()]).toEqual(['FJ1846', 'FJ2772']);
+  }
+  // An entry without a string hash is a miss: the file is hashed again (and the entry rewritten).
+  const probe = join(dir, 'FJ2013.obj');
+  const { size, mtimeMs } = statSync(probe);
+  const entries = Object.fromEntries(fixtureIds.map((id) => [join(dir, `${id}.obj`), { size: statSync(join(dir, `${id}.obj`)).size, mtimeMs: statSync(join(dir, `${id}.obj`)).mtimeMs }]));
+  const cachePath = bad({ version: 1, files: { ...entries, [probe]: { size, mtimeMs, hash: 7 } } });
+  expect([...(await findDuplicateMeshes(dir, fixtureIds, { cachePath })).keys()]).toEqual(['FJ1846', 'FJ2772']);
+  expect(typeof JSON.parse(readFileSync(cachePath, 'utf8')).files[probe].hash).toBe('string');
+
+  writeFileSync(join(dir, 'FJ9999.obj'), '# File ID : FJ9999\n');
+  await expect(findDuplicateMeshes(dir, ['FJ9999'], { cachePath: tempCache() })).rejects.toThrow('FJ9999: no geometry lines');
 });
 
 test('findDuplicateMeshes groups identical geometry under the lowest FJ id', async () => {

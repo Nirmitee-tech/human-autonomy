@@ -200,6 +200,11 @@ test('text-skip.csv: a malformed row, a missing reason, or an id not in the Uber
   expect(() => applyTextSkip(ctx.uberon, [{ uberon_id: 'UBERON_0000001', reason: 'x' }])).toThrow(/not in the Uberon index/);
 });
 
+test('text-skip.csv: a duplicate id fails with its line number', () => {
+  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1,a\nUBERON_2,b\nUBERON_1,c\n')).toThrow('text-skip.csv: duplicate UBERON_1 on line 4');
+  expect(() => parseTextSkip('# note\nuberon_id,reason\nUBERON_1,a\nUBERON_1,c\n')).toThrow('text-skip.csv: duplicate UBERON_1 on line 4');
+});
+
 test('the committed text-skip.csv parses and every id is in the real Uberon index', async ({ skip }) => {
   if (!hasCache) skip();
   const real = await loadTextSources();

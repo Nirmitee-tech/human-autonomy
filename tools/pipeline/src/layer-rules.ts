@@ -32,6 +32,9 @@ export interface Exclusion {
   reason: string;
 }
 
+/** An exclusion as the generator collects it: `layer` is the layer whose rules or overrides excluded the mesh. */
+export type LayeredExclusion = Exclusion & { layer?: LayerId };
+
 export interface Proposal {
   parts: LayerPartRow[];
   groups: GroupRow[];
@@ -71,10 +74,12 @@ export interface Assignment {
   unassigned: string[];
   /** Meshes claimed more than once (by two layers, or twice by one); the build always fails on these. */
   doubleAssigned: { meshId: string; layers: LayerId[] }[];
+  /** Meshes claimed by one layer and excluded by another (or the same); the build always fails on these. */
+  conflicts: { meshId: string; claimedBy: LayerId; excludedBy: LayerId }[];
 }
 
-/** Sorts every mesh in `allMeshIds` into assigned, excluded or unassigned; a claim wins over an exclusion. */
-export function assignmentReport(allMeshIds: string[], claims: Record<LayerId, string[]>, excluded: Exclusion[]): Assignment {
+/** Sorts every mesh in `allMeshIds` into assigned, excluded or unassigned; a claim wins over an exclusion (and the pair is a conflict). */
+export function assignmentReport(allMeshIds: string[], claims: Record<LayerId, string[]>, excluded: LayeredExclusion[]): Assignment {
   const claimedBy = new Map<string, LayerId[]>();
   for (const layer of ALL_LAYERS) {
     for (const id of claims[layer]) claimedBy.set(id, [...(claimedBy.get(id) ?? []), layer]);
@@ -92,5 +97,8 @@ export function assignmentReport(allMeshIds: string[], claims: Record<LayerId, s
     .filter(([, layers]) => layers.length > 1)
     .map(([meshId, layers]) => ({ meshId, layers }))
     .sort((a, b) => compareIds(a.meshId, b.meshId));
-  return { assigned, excluded: excludedCount, unassigned: unassigned.sort(compareIds), doubleAssigned };
+  const conflicts = excluded
+    .flatMap((e) => (e.layer ? (claimedBy.get(e.meshId) ?? []).map((claimedByLayer) => ({ meshId: e.meshId, claimedBy: claimedByLayer, excludedBy: e.layer! })) : []))
+    .sort((a, b) => compareIds(a.meshId, b.meshId));
+  return { assigned, excluded: excludedCount, unassigned: unassigned.sort(compareIds), doubleAssigned, conflicts };
 }

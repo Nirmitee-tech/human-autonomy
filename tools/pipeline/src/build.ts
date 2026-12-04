@@ -7,6 +7,8 @@ import { placement, SKIN_MESH_ID, toYUpMeters, toYUpNormals, type Box3 } from '.
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir } from './fetch.js';
 import { loadFmaIndex } from './fma.js';
+import type { Override } from './layer-curation.js';
+import { GENERATED_LAYERS, type Exclusion, type GeneratedLayerId, type LayerRules } from './layer-rules.js';
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
@@ -55,6 +57,10 @@ export interface BuildArgs {
   budgetOverride?: Partial<Record<LayerId, number>>;
   /** Test hook: replaces CATALOG_GZIP_BUDGET_BYTES. */
   catalogBudgetOverride?: number;
+  /** Test hook: replaces LAYER_RULES. */
+  rulesOverride?: Partial<Record<GeneratedLayerId, LayerRules>>;
+  /** Test hook: where the generated layers' curation lists and overrides are read from (default: CURATION_DIR). */
+  curationDirOverride?: string;
 }
 
 /**
@@ -245,6 +251,8 @@ export interface LayerReport {
   simplification: SimplificationReport;
   /** Extra models written with `--out-suffix`, keyed by suffix. */
   variants: Record<string, VariantReport>;
+  /** Only for generated layers (those with rules): what the rules excluded and the overrides applied. */
+  generation?: { excluded: Exclusion[]; overrides: Override[] };
 }
 
 export interface CatalogReport {
@@ -432,8 +440,11 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
   console.log(`curation: ${curation.parts.length} parts, ${curation.groups.length} groups, ${check.warnings.length} warnings`);
 
   // The generated layers are regenerated in memory first: stale lists or overrides, and double assignments, fail here.
-  const generation = await generateFromSources({ objDir, meshHeaders, fma, skeleton: curation, curationDir: CURATION_DIR });
-  const generationProblems = generationErrors(generation, CURATION_DIR);
+  const generationDir = args.curationDirOverride ?? CURATION_DIR;
+  const generation = await generateFromSources({
+    objDir, meshHeaders, fma, skeleton: curation, curationDir: generationDir, ...(args.rulesOverride ? { rulesOverride: args.rulesOverride } : {}),
+  });
+  const generationProblems = generationErrors(generation, generationDir);
   if (generationProblems.length > 0) {
     throw new Error(`layer generation has ${generationProblems.length} error(s):\n  ${generationProblems.join('\n  ')}`);
   }
@@ -487,7 +498,10 @@ export async function build(args: BuildArgs): Promise<BuildReport> {
     const file = glbPath(args.outSuffix, layer);
     await writeAtomic(file, b.glb);
     console.log(`wrote ${file}`);
-    reportLayers[layer] = b.report;
+    const generated = (GENERATED_LAYERS as readonly string[]).includes(layer) ? generation.layers[layer as GeneratedLayerId] : undefined;
+    reportLayers[layer] = generated
+      ? { ...b.report, generation: { excluded: generated.proposal.excluded, overrides: generated.overrides } }
+      : b.report;
   }
   for (const [name, text] of pending) await writeAtomic(join(DATA_DIR, name), text);
   const report: BuildReport = { reportVersion: 2, placement: placed, layers: reportLayers, catalog: catalogReport, assignment };

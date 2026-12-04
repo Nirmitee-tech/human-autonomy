@@ -1,10 +1,10 @@
 // The committed lists of a generated layer (spec §9.3): curation/<layer>-parts.csv, -groups.csv and -excluded.csv,
 // written by `pnpm pipeline:generate <layer>` from the rules plus the hand-edited curation/<layer>-overrides.csv.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BodyPart } from '../../../packages/human-body/src/core/types.js';
 import { GROUP_COLUMNS, readTable, toCsv } from './curation.js';
-import { compareIds, type GeneratedLayerId, type LayerPartRow, type Proposal } from './layer-rules.js';
+import { compareIds, GENERATED_LAYERS, type GeneratedLayerId, type LayerPartRow, type Proposal } from './layer-rules.js';
 
 export const LAYER_PART_COLUMNS = ['id', 'name', 'kind', 'side', 'region', 'group_id', 'male_mesh_ids', 'sensitive'] as const;
 export const EXCLUDED_COLUMNS = ['mesh_id', 'reason'] as const;
@@ -122,18 +122,15 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
     if (o.field !== 'exclude') continue;
     check(o, o.value !== '', 'the exclusion reason');
     const already = proposal.excluded.find((e) => e.meshId === o.target);
-    if (already) {
-      already.reason = o.value;
-      continue;
+    // Every part that holds the mesh loses it, and a part left with no mesh disappears.
+    const holders = proposal.parts.filter((x) => x.maleMeshIds.includes(o.target));
+    for (const part of holders) {
+      part.maleMeshIds = part.maleMeshIds.filter((m) => m !== o.target);
+      if (part.maleMeshIds.length === 0) emptied.add(part);
     }
-    const part = proposal.parts.find((x) => x.maleMeshIds.includes(o.target));
-    if (!part) {
-      unused.add(o);
-      continue;
-    }
-    part.maleMeshIds = part.maleMeshIds.filter((m) => m !== o.target);
-    if (part.maleMeshIds.length === 0) emptied.add(part);
-    proposal.excluded.push({ meshId: o.target, reason: o.value });
+    if (already) already.reason = o.value;
+    else if (holders.length === 0) unused.add(o);
+    else proposal.excluded.push({ meshId: o.target, reason: o.value });
   }
   proposal.parts = proposal.parts.filter((x) => !emptied.has(x));
   return { proposal, unused: overrides.filter((o) => unused.has(o)) };
@@ -190,4 +187,25 @@ export function writeLayerCsvs(layer: GeneratedLayerId, csvs: LayerCsvs, dir: st
     writeFileSync(`${path}.tmp`, csvs[kind]);
     renameSync(`${path}.tmp`, path);
   }
+}
+
+const LIST_FILE = /^(skin|muscles|organs|arteries|veins)-(?:parts|groups|excluded|overrides)\.csv$/;
+
+/** One message per curation list or overrides file in `dir` that belongs to a generated layer with no rules. */
+export function checkLeftoverFiles(dir: string, layersWithRules: GeneratedLayerId[]): string[] {
+  let files: string[];
+  try {
+    files = readdirSync(dir);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw e;
+  }
+  const messages: string[] = [];
+  for (const file of files.sort()) {
+    const layer = LIST_FILE.exec(file)?.[1] as GeneratedLayerId | undefined;
+    if (layer && (GENERATED_LAYERS as string[]).includes(layer) && !layersWithRules.includes(layer)) {
+      messages.push(`curation/${file} belongs to ${layer}, which has no rules`);
+    }
+  }
+  return messages;
 }

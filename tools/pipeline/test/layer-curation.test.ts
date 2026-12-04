@@ -72,6 +72,26 @@ test('applyOverrides: exclude moves a mesh to excluded, and a part left with no 
   ]);
 });
 
+test('applyOverrides: exclude removes the mesh from every part that holds it', () => {
+  const p = proposal();
+  p.parts.push(row('FMA99001', 'Shared piece', 'FMA49894', ['FJ3636'])); // a second part holding FJ3636
+  p.parts.push(row('FMA99002', 'Only that mesh', 'FMA49894', ['FJ3636']));
+  const { proposal: out, unused } = applyOverrides(p, [ov('FJ3636', 'exclude', 'drawn twice')]);
+  expect(unused).toEqual([]);
+  expect(out.parts.flatMap((x) => x.maleMeshIds)).not.toContain('FJ3636');
+  expect(partOf(out, 'FMA14735')!.maleMeshIds).toEqual(['FJ3632']);
+  expect(partOf(out, 'FMA99001')).toBeUndefined();
+  expect(partOf(out, 'FMA99002')).toBeUndefined();
+  expect(out.excluded.filter((e) => e.meshId === 'FJ3636')).toEqual([{ meshId: 'FJ3636', reason: 'drawn twice' }]);
+
+  // A mesh both excluded by the rules and held by a part is taken out of the part too.
+  const q = proposal();
+  q.excluded.push({ meshId: 'FJ3632', reason: 'rules' });
+  const again = applyOverrides(q, [ov('FJ3632', 'exclude', 'fixed')]);
+  expect(partOf(again.proposal, 'FMA14735')!.maleMeshIds).toEqual(['FJ3636']);
+  expect(again.proposal.excluded.find((e) => e.meshId === 'FJ3632')!.reason).toBe('fixed');
+});
+
 test('applyOverrides returns overrides whose target is not in the proposal as unused', () => {
   const stale = [
     ov('FMA99999', 'name', 'Gone'),

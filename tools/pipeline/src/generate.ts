@@ -9,6 +9,7 @@ import { loadFmaIndex, type FmaIndex } from './fma.js';
 import {
   applyOverrides,
   checkFresh,
+  checkLeftoverFiles,
   formatLayerCsvs,
   layerCsvFile,
   loadOverrides,
@@ -26,6 +27,7 @@ import {
   LAYER_RULES,
   type Assignment,
   type Exclusion,
+  type LayeredExclusion,
   type GeneratedLayerId,
   type LayerRules,
   type MeshInfo,
@@ -49,6 +51,8 @@ export interface GenerateInput {
 export interface GeneratedLayer {
   /** The rules' proposal after the overrides. */
   proposal: Proposal;
+  /** The overrides read for this layer. */
+  overrides: Override[];
   /** Overrides used (all of them, unless some are stale). */
   used: number;
   /** Stale overrides: their target is not in the proposal. The build fails on them. */
@@ -90,7 +94,7 @@ export function generate(input: GenerateInput): Generation {
   const given = new Set(meshes.map((m) => m.fileId));
 
   const layers: Generation['layers'] = {};
-  const excluded: Exclusion[] = [...duplicates];
+  const excluded: LayeredExclusion[] = [...duplicates];
   for (const layer of GENERATED_LAYERS) {
     const rules = input.rules[layer];
     if (!rules) continue;
@@ -101,8 +105,8 @@ export function generate(input: GenerateInput): Generation {
       if (!given.has(id)) throw new Error(`${layer} rules claim ${id}, which is not a source mesh or is a dropped duplicate`);
     }
     claims[layer] = proposal.parts.flatMap((p) => p.maleMeshIds);
-    excluded.push(...proposal.excluded);
-    layers[layer] = { proposal, used: overrides.length - unused.length, unused, csvs: formatLayerCsvs(layer, proposal) };
+    excluded.push(...proposal.excluded.map((e) => ({ ...e, layer })));
+    layers[layer] = { proposal, overrides, used: overrides.length - unused.length, unused, csvs: formatLayerCsvs(layer, proposal) };
   }
   const assignment = assignmentReport(input.meshes.map((m) => m.fileId), claims, excluded);
   return { layers, duplicates, claims, meshes: input.meshes.length, assignment };
@@ -113,7 +117,7 @@ const unusedMessage = (layer: GeneratedLayerId, o: Override) =>
 
 /**
  * What fails the build: a stale override, a committed list that differs from the generated one, a mesh claimed
- * twice, and (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
+ * twice or both claimed and excluded, a curation file of a layer with no rules, and (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
  */
 export function generationErrors(g: Generation, curationDir: string, gate: 'report' | 'fail' = ASSIGNMENT_GATE): string[] {
   const errors: string[] = [];
@@ -122,6 +126,8 @@ export function generationErrors(g: Generation, curationDir: string, gate: 'repo
     if (!generated) continue;
     errors.push(...generated.unused.map((o) => unusedMessage(layer, o)), ...checkFresh(layer, generated.csvs, curationDir));
   }
+  errors.push(...checkLeftoverFiles(curationDir, Object.keys(g.layers) as GeneratedLayerId[]));
+  for (const c of g.assignment.conflicts) errors.push(`mesh ${c.meshId} is claimed by ${c.claimedBy} and excluded by ${c.excludedBy}`);
   for (const d of g.assignment.doubleAssigned) errors.push(`mesh ${d.meshId} is claimed by ${d.layers.join(' and ')}`);
   const n = g.assignment.unassigned.length;
   if (gate === 'fail' && n > 0) {
@@ -139,6 +145,8 @@ export interface Sources {
   skeleton: Curation;
   /** Where curation/<layer>-overrides.csv are read from. */
   curationDir: string;
+  /** Test hook: replaces LAYER_RULES. */
+  rulesOverride?: Partial<Record<GeneratedLayerId, LayerRules>>;
 }
 
 /** `generate` over the real sources, with LAYER_RULES and the committed overrides. Hashes every OBJ (cached). */
@@ -147,7 +155,7 @@ export async function generateFromSources(s: Sources): Promise<Generation> {
     .map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }))
     .sort((a, b) => compareIds(a.fileId, b.fileId));
   const duplicates = await findDuplicateMeshes(s.objDir, meshes.map((m) => m.fileId));
-  const rules = LAYER_RULES;
+  const rules = s.rulesOverride ?? LAYER_RULES;
   const overrides: GenerateInput['overrides'] = {};
   for (const layer of GENERATED_LAYERS) if (rules[layer]) overrides[layer] = loadOverrides(layer, s.curationDir);
   return generate({ meshes, fma: s.fma, duplicates, curated: { skeleton: s.skeleton.parts.flatMap((p) => p.maleMeshIds) }, rules, overrides });

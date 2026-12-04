@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { KHRMeshQuantization } from '@gltf-transform/extensions';
@@ -22,6 +23,7 @@ import {
 } from '../src/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
 import { inspectLayerGlb } from '../src/layer-glb.js';
+import type { LayerRules } from '../src/layer-rules.js';
 import { isGeneratedDefinition } from '../src/text.js';
 
 const readFullReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
@@ -263,6 +265,32 @@ test.skipIf(!hasCache)('a catalog over its gzip budget fails the build, tells th
   const before = outputs();
   const run = build({ ratio: 0.15, error: 0.002, outSuffix: '', catalogBudgetOverride: 1000 });
   await expect(run).rejects.toThrow(/over the 1000-byte budget.*user must decide/);
+  expect(sameOutputs(before, outputs())).toBe(true);
+}, 240_000);
+
+// A toy rule that claims a fixture mesh nobody else claims, and a stale override: the build fails and writes nothing.
+test.skipIf(!hasCache)('a stale override of a generated layer fails the build and writes nothing', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'curation-'));
+  writeFileSync(join(dir, 'skin-overrides.csv'), '# toy\ntarget,field,value,reason\nFMA99999,name,Nothing,stale on purpose\n');
+  const toy: LayerRules = {
+    layer: 'skin',
+    propose: () => ({
+      groups: [{ id: 'FMA7163', name: 'Skin', parentId: null }],
+      parts: [{ id: 'FMA7163~toy', name: 'Toy skin', kind: 'skin', side: 'midline', region: 'Head', groupId: 'FMA7163', maleMeshIds: ['FJ2810'], sensitive: false }],
+      excluded: [],
+    }),
+  };
+  const before = outputs();
+  await expect(
+    build({ ratio: 0.15, error: 0.002, outSuffix: '', rulesOverride: { skin: toy }, curationDirOverride: dir }),
+  ).rejects.toThrow(/override on FMA99999 matches nothing/);
+  expect(sameOutputs(before, outputs())).toBe(true);
+
+  // A leftover list of a layer with no rules fails too.
+  writeFileSync(join(dir, 'muscles-parts.csv'), 'x\n');
+  await expect(build({ ratio: 0.15, error: 0.002, outSuffix: '', curationDirOverride: dir })).rejects.toThrow(
+    /curation\/muscles-parts\.csv belongs to muscles, which has no rules/,
+  );
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
 

@@ -20,26 +20,32 @@ interface HashCache {
 const GEOMETRY_LINE = /^(?:v|vn|f) /;
 
 /** sha256 of the v/vn/f lines only (header comments, groups and materials ignored; CRLF read as LF). */
-export function geometryHash(objText: string): string {
+export function geometryHash(objText: string, id = 'OBJ'): string {
   const hash = createHash('sha256');
   const lines = objText.split('\n');
   let run: string[] = [];
+  let vertices = 0;
   for (const raw of lines) {
     const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    if (line.startsWith('v ')) vertices++;
     if (GEOMETRY_LINE.test(line)) run.push(line);
     if (run.length >= 4096) {
       hash.update(`${run.join('\n')}\n`);
       run = [];
     }
   }
+  if (vertices === 0) throw new Error(`${id}: no geometry lines`);
   if (run.length > 0) hash.update(`${run.join('\n')}\n`);
   return hash.digest('hex');
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
 async function readCache(path: string): Promise<HashCache> {
   try {
-    const cache = JSON.parse(await readFile(path, 'utf8')) as Partial<HashCache>;
-    if (cache.version === CACHE_VERSION && cache.files) return cache as HashCache;
+    const cache = JSON.parse(await readFile(path, 'utf8')) as Partial<HashCache> | null;
+    // Any other shape (a non-object root, a files table that is not an object) is a miss for every file.
+    if (isObject(cache) && cache.version === CACHE_VERSION && isObject(cache.files)) return cache as HashCache;
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e;
@@ -76,11 +82,11 @@ export async function findDuplicateMeshes(
         const path = resolve(objDir, `${id}.obj`);
         const { size, mtimeMs } = await stat(path);
         const cached = cache.files[path];
-        if (cached && cached.size === size && cached.mtimeMs === mtimeMs) {
+        if (isObject(cached) && typeof cached.hash === 'string' && cached.size === size && cached.mtimeMs === mtimeMs) {
           hashOf.set(id, cached.hash);
           return;
         }
-        const hash = geometryHash(await readFile(path, 'utf8'));
+        const hash = geometryHash(await readFile(path, 'utf8'), id);
         cache.files[path] = { size, mtimeMs, hash };
         hashOf.set(id, hash);
         changed = true;

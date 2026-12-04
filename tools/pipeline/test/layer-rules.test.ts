@@ -8,6 +8,7 @@ import { bp3dObjDir } from '../src/fetch.js';
 import { loadFmaIndex, type FmaIndex } from '../src/fma.js';
 import { generate, generateFromSources, generationErrors, resolveDuplicates, runGenerate } from '../src/generate.js';
 import { checkFresh, parseOverrides, writeLayerCsvs } from '../src/layer-curation.js';
+import { checkLeftoverFiles } from '../src/layer-curation.js';
 import { ASSIGNMENT_GATE, assignmentReport, LAYER_RULES, type LayerPartRow, type LayerRules } from '../src/layer-rules.js';
 import { findDuplicateMeshes } from '../src/mesh-hash.js';
 import { readMeshHeaders } from '../src/obj.js';
@@ -24,9 +25,40 @@ test('assignmentReport counts assigned, excluded and unassigned meshes', () => {
   const all = ['FJ1', 'FJ2', 'FJ3', 'FJ4', 'FJ10', 'FJ9'];
   const r = assignmentReport(all, { ...none, skeleton: ['FJ1'], skin: ['FJ2'], arteries: ['FJ3'] }, [
     { meshId: 'FJ4', reason: 'duplicate of FJ1' },
-    { meshId: 'FJ3', reason: 'claimed elsewhere, so not counted as excluded' },
   ]);
-  expect(r).toEqual({ assigned: 3, excluded: 1, unassigned: ['FJ9', 'FJ10'], doubleAssigned: [] });
+  expect(r).toEqual({ assigned: 3, excluded: 1, unassigned: ['FJ9', 'FJ10'], doubleAssigned: [], conflicts: [] });
+});
+
+test('assignmentReport: a mesh claimed by one layer and excluded by another (or the same) is a conflict', () => {
+  const r = assignmentReport(['FJ1', 'FJ2', 'FJ3'], { ...none, skin: ['FJ1'], muscles: ['FJ2'] }, [
+    { meshId: 'FJ1', reason: 'not skin', layer: 'muscles' },
+    { meshId: 'FJ2', reason: 'oops', layer: 'muscles' },
+    { meshId: 'FJ3', reason: 'fine', layer: 'organs' },
+  ]);
+  expect(r.conflicts).toEqual([
+    { meshId: 'FJ1', claimedBy: 'skin', excludedBy: 'muscles' },
+    { meshId: 'FJ2', claimedBy: 'muscles', excludedBy: 'muscles' },
+  ]);
+  expect(r).toMatchObject({ assigned: 2, excluded: 1, unassigned: [] });
+});
+
+test('checkLeftoverFiles flags curation lists of a layer with no rules', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leftover-'));
+  for (const f of ['skin-parts.csv', 'skin-overrides.csv', 'muscles-groups.csv', 'muscles-excluded.csv', 'skeleton-parts.csv', 'text-skip.csv', 'skin-notes.csv']) {
+    writeFileSync(join(dir, f), 'x\n');
+  }
+  expect(checkLeftoverFiles(dir, [])).toEqual([
+    'curation/muscles-excluded.csv belongs to muscles, which has no rules',
+    'curation/muscles-groups.csv belongs to muscles, which has no rules',
+    'curation/skin-overrides.csv belongs to skin, which has no rules',
+    'curation/skin-parts.csv belongs to skin, which has no rules',
+  ]);
+  expect(checkLeftoverFiles(dir, ['skin'])).toEqual([
+    'curation/muscles-excluded.csv belongs to muscles, which has no rules',
+    'curation/muscles-groups.csv belongs to muscles, which has no rules',
+  ]);
+  expect(checkLeftoverFiles(dir, ['skin', 'muscles'])).toEqual([]);
+  expect(checkLeftoverFiles(join(dir, 'missing'), [])).toEqual([]);
 });
 
 test('assignmentReport: a mesh claimed twice lands in doubleAssigned', () => {
@@ -108,7 +140,7 @@ test('toy rules: generate, apply overrides and check freshness on fixture header
   ]);
   expect(arteries.csvs.excluded.split('\n').slice(1)).toEqual(['mesh_id,reason', 'FJ3636,second piece of the lumbar artery (toy test)', '']);
   // FJ3201 (skeleton) and four artery meshes assigned; two duplicates and one override exclusion; the vein left over.
-  expect(g.assignment).toEqual({ assigned: 5, excluded: 3, unassigned: ['FJ1853'], doubleAssigned: [] });
+  expect(g.assignment).toEqual({ assigned: 5, excluded: 3, unassigned: ['FJ1853'], doubleAssigned: [], conflicts: [] });
 
   // Freshness: the committed copies must match what the rules give.
   const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
@@ -145,7 +177,13 @@ test('generationErrors fails on double assignment always, and on unassigned mesh
   for (const layer of ['arteries', 'veins'] as const) writeLayerCsvs(layer, g.layers[layer]!.csvs, dir);
   expect(g.assignment.doubleAssigned).toEqual([{ meshId: 'FJ2074', layers: ['arteries', 'veins'] }]);
   expect(generationErrors(g, dir)).toEqual(['mesh FJ2074 is claimed by arteries and veins']);
-  expect(generationErrors(generate(input), dir, 'fail')).toEqual(['1 mesh is neither assigned to a layer nor excluded: FJ1853']);
+  // The veins lists written above are leftovers once veins has no rules.
+  expect(generationErrors(generate(input), dir, 'fail')).toEqual([
+    'curation/veins-excluded.csv belongs to veins, which has no rules',
+    'curation/veins-groups.csv belongs to veins, which has no rules',
+    'curation/veins-parts.csv belongs to veins, which has no rules',
+    '1 mesh is neither assigned to a layer nor excluded: FJ1853',
+  ]);
   // A rule may only claim meshes it was given (a dropped duplicate is not one).
   expect(() => generate({ ...input, rules: { veins: veinsClaiming(['FJ2013']) } })).toThrow(
     /veins rules claim FJ2013, which is not a source mesh or is a dropped duplicate/,
