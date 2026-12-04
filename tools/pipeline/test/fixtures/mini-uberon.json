@@ -295,6 +295,26 @@
      }
     },
     {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000040",
+     "lbl": "defective widget",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: a human-written definition with a typo; the test listing it in text-skip.csv must fall through to the parent's NCIt text",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88040"
+       }
+      ],
+      "definition": {
+       "val": "A widget that sits on the femur colummn.",
+       "xrefs": [
+        "https://orcid.org/0000-0000-0000-0000"
+       ]
+      }
+     }
+    },
+    {
      "id": "http://purl.obolibrary.org/obo/UBERON_9000012",
      "lbl": "generated only",
      "type": "CLASS",

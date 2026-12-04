@@ -1,8 +1,10 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, expect, test } from 'vitest';
-import { loadCuration, CURATION_DIR } from '../src/curation.js';
+import { loadCuration, CURATION_DIR, TEXT_SKIP_FILE } from '../src/curation.js';
 import type { FmaIndex } from '../src/fma.js';
 import {
+  applyTextSkip,
   buildTextSources,
   cleanUberonDefinition,
   isGeneratedDefinition,
@@ -10,6 +12,7 @@ import {
   MAX_DESCRIPTION_HOPS,
   parseNcitDefinitions,
   parseTextIndex,
+  parseTextSkip,
   resolveText,
   TEXT_INDEX_VERSION,
   type TextSources,
@@ -37,6 +40,7 @@ const fma: FmaIndex = {
   FMA88010: { label: 'Templated widget', isA: ['FMA9611'] },
   FMA88011: { label: 'Inline tagged widget', isA: ['FMA9611'] },
   FMA88012: { label: 'Generated only', isA: [] },
+  FMA88040: { label: 'Defective widget', isA: ['FMA9611'] },
   FMA88020: { label: 'Chain, femur 3 hops up', isA: ['FMA88021'] },
   FMA88021: { label: 'Chain 1', isA: ['FMA88022'] },
   FMA88022: { label: 'Chain 2', isA: ['FMA9611'] },
@@ -175,3 +179,27 @@ test.skipIf(!hasCache)('real data: description coverage over the 275 curated par
   const generated = withDesc.filter((id) => isGeneratedDefinition(resolveText(id, real).description!));
   expect(generated).toEqual([]);
 }, 600_000);
+
+test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {
+  expect(resolveText('FMA88040', ctx).description).toBe('A widget that sits on the femur colummn.'); // before: the typo text is used
+  const rows = parseTextSkip('uberon_id,reason\nUBERON_9000040,upstream typo\n');
+  applyTextSkip(ctx.uberon, rows);
+  const r = resolveText('FMA88040', ctx);
+  expect(r.description).toBe(FEMUR_NCIT);
+  expect(r.sources).toEqual(['uberon', 'ncit']);
+});
+
+test('text-skip.csv: a malformed row, a missing reason, or an id not in the Uberon index fails loudly', () => {
+  expect(() => parseTextSkip('id,reason\nUBERON_1,x\n')).toThrow(/header/);
+  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1\n')).toThrow(/expected 2 fields/);
+  expect(() => parseTextSkip('uberon_id,reason\nnot-an-id,x\n')).toThrow(/UBERON_\\d\+|not a UBERON id/);
+  expect(() => parseTextSkip('uberon_id,reason\nUBERON_1,\n')).toThrow(/reason/);
+  expect(() => applyTextSkip(ctx.uberon, [{ uberon_id: 'UBERON_0000001', reason: 'x' }])).toThrow(/not in the Uberon index/);
+});
+
+test('the committed text-skip.csv parses and every id is in the real Uberon index', async ({ skip }) => {
+  if (!hasCache) skip();
+  const real = await loadTextSources();
+  expect(parseTextSkip(readFileSync(join(CURATION_DIR, TEXT_SKIP_FILE), 'utf8')).length).toBeGreaterThan(0);
+  expect(real.uberon.FMA13895?.definition).toBeUndefined(); // cervical disk: skipped
+});

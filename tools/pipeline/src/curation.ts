@@ -63,6 +63,8 @@ export const GROUP_COLUMNS = ['id', 'name', 'parent_id'] as const;
 export const CURATION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'curation');
 export const PARTS_FILE = 'skeleton-parts.csv';
 export const GROUPS_FILE = 'skeleton-groups.csv';
+/** Uberon nodes whose own definition is known to be defective upstream (see applyTextSkip in text.ts). */
+export const TEXT_SKIP_FILE = 'text-skip.csv';
 
 const FMA_ID = /^FMA\d+$/;
 
@@ -110,7 +112,7 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-function readTable<C extends string>(text: string, columns: readonly C[], file: string): Array<Record<C, string>> {
+export function readTable<C extends string>(text: string, columns: readonly C[], file: string): Array<Record<C, string>> {
   const [header, ...rows] = parseCsv(text);
   if (!header || header.join(',') !== columns.join(',')) {
     throw new Error(`${file}: header must be "${columns.join(',')}"`);

@@ -1,8 +1,9 @@
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { CURATION_DIR, readTable, TEXT_SKIP_FILE } from './curation.js';
 import { fetchSource } from './fetch.js';
 import { loadFmaIndex, type FmaIndex } from './fma.js';
 
@@ -150,8 +151,43 @@ export function parseTextIndex(json: string): Pick<TextSources, 'uberon' | 'ncit
   return c.version === TEXT_INDEX_VERSION ? { uberon: c.uberon, ncit: c.ncit } : undefined;
 }
 
-/** Loads the FMA index plus a compact Uberon/NCIt text index (cached in `.cache/text-index.json`). */
+export interface TextSkipRow {
+  uberon_id: string;
+  reason: string;
+}
+
+/** Parses `curation/text-skip.csv` (`uberon_id,reason`); a bad header, row, id or empty reason throws. */
+export function parseTextSkip(csv: string): TextSkipRow[] {
+  const rows = readTable(csv, ['uberon_id', 'reason'] as const, TEXT_SKIP_FILE);
+  rows.forEach((r, i) => {
+    if (!/^UBERON_\d+$/.test(r.uberon_id)) throw new Error(`${TEXT_SKIP_FILE} row ${i + 1}: "${r.uberon_id}" is not a UBERON id (UBERON_nnnnnnn)`);
+    if (!r.reason) throw new Error(`${TEXT_SKIP_FILE} row ${i + 1}: a reason is required`);
+  });
+  return rows;
+}
+
+/**
+ * Drops the own definition of each listed Uberon node (known-defective upstream text, such as typos), so
+ * resolveText falls through to the next described level exactly as for a generated definition. The node's NCIt
+ * xref text is still used. This is curation, applied after the (cached) index is loaded.
+ */
+export function applyTextSkip(uberon: Record<string, UberonEntry>, rows: TextSkipRow[]): void {
+  const entries = Object.values(uberon);
+  for (const { uberon_id } of rows) {
+    const hits = entries.filter((e) => e.uberonId === uberon_id);
+    if (hits.length === 0) throw new Error(`${TEXT_SKIP_FILE}: ${uberon_id} is not in the Uberon index`);
+    for (const e of hits) delete e.definition;
+  }
+}
+
+/** Loads the FMA index plus a compact Uberon/NCIt text index (cached in `.cache/text-index.json`), minus the curated skips. */
 export async function loadTextSources(): Promise<TextSources> {
+  const sources = await loadIndexedTextSources();
+  applyTextSkip(sources.uberon, parseTextSkip(readFileSync(join(CURATION_DIR, TEXT_SKIP_FILE), 'utf8')));
+  return sources;
+}
+
+async function loadIndexedTextSources(): Promise<TextSources> {
   const fma = await loadFmaIndex();
   try {
     const cached = parseTextIndex(await readFile(CACHE_PATH, 'utf8'));

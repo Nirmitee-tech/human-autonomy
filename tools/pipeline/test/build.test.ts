@@ -114,7 +114,7 @@ test('committed report: counts and budgets', () => {
   expect(r.missingMale.sort()).toEqual(['FMA20229', 'FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053']);
   expect(r.curationWarnings).toBe(32);
   expect(r.withoutDescription).toEqual([]);
-  expect(r.descriptionSources).toEqual({ ncit: 247, uberon: 28, none: 0 });
+  expect(r.descriptionSources).toEqual({ ncit: 270, uberon: 5, none: 0 });
   expect(r.simplification).toMatchObject({ ratio: 0.22, error: 0.002 });
 });
 
