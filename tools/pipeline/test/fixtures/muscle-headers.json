@@ -71,6 +71,23 @@
       "name": "Tendinous arch of levator ani"
     }
   ],
+  "musculatureSets": [
+    {
+      "fileId": "FJ1510",
+      "conceptId": "FMA42398",
+      "name": "Set of lumbricals of right hand"
+    },
+    {
+      "fileId": "FJ1510M",
+      "conceptId": "FMA42399",
+      "name": "Set of lumbricals of left hand"
+    },
+    {
+      "fileId": "FJ1550M",
+      "conceptId": "FMA71307",
+      "name": "Set of interspinales lumborum"
+    }
+  ],
   "fma": {
     "FMA0328100": {
       "label": "Muscle of limb",
@@ -288,6 +305,18 @@
         "FMA22430"
       ]
     },
+    "FMA42398": {
+      "label": "Set of lumbricals of right hand",
+      "isA": [
+        "FMA71318"
+      ]
+    },
+    "FMA42399": {
+      "label": "Set of lumbricals of left hand",
+      "isA": [
+        "FMA71318"
+      ]
+    },
     "FMA45858": {
       "label": "Right iliococcygeus",
       "isA": [
@@ -366,10 +395,28 @@
         "FMA49041"
       ]
     },
+    "FMA50185": {
+      "label": "Musculature of subdivision of trunk",
+      "isA": [
+        "FMA32558"
+      ]
+    },
+    "FMA50200": {
+      "label": "Musculature of subdivision of upper limb",
+      "isA": [
+        "FMA32558"
+      ]
+    },
     "FMA5022": {
       "label": "Muscle organ",
       "isA": [
         "FMA55665"
+      ]
+    },
+    "FMA50391": {
+      "label": "Musculature of subdivision of free upper limb",
+      "isA": [
+        "FMA50200"
       ]
     },
     "FMA51061": {
@@ -457,6 +504,18 @@
     "FMA7098": {
       "label": "Right ventricle",
       "isA": []
+    },
+    "FMA71307": {
+      "label": "Set of interspinales lumborum",
+      "isA": [
+        "FMA50185"
+      ]
+    },
+    "FMA71318": {
+      "label": "Set of lumbricals of hand",
+      "isA": [
+        "FMA50391"
+      ]
     },
     "FMA7260": {
       "label": "Anterior papillary muscle of right ventricle",

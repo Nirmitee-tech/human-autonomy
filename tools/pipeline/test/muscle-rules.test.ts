@@ -13,9 +13,13 @@ import { parseObj, readMeshHeaders } from '../src/obj.js';
 import { LAYER_RULES } from '../src/rules/index.js';
 import { skinRules } from '../src/rules/skin.js';
 
-/** Real OBJ headers of 14 BodyParts3D meshes, and the real FMA entries the rules read for them. */
+/**
+ * Real OBJ headers of 14 BodyParts3D meshes, 3 more of muscle sets under Musculature (kept apart: ruling R17), and
+ * the real FMA entries the rules read for them.
+ */
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/muscle-headers.json', import.meta.url), 'utf8')) as {
   meshes: MeshInfo[];
+  musculatureSets: MeshInfo[];
   fma: FmaIndex;
 };
 const propose = (meshes = fixture.meshes): Proposal => sortProposal(musclesRules.propose(meshes, fixture.fma));
@@ -96,6 +100,22 @@ test('a papillary muscle of the heart is not claimed', () => {
   const p = propose();
   expect(p.parts.flatMap((x) => x.maleMeshIds)).not.toContain('FJ2419');
   expect(partOf(p, 'FMA7260')).toBeUndefined();
+});
+
+test('a muscle set under Musculature is claimed, grouped by its is-a chain below Musculature, with no region yet', () => {
+  const p = propose([...fixture.meshes, ...fixture.musculatureSets]);
+  expect(partOf(p, 'FMA42398')).toEqual({
+    id: 'FMA42398', name: 'Set of lumbricals of right hand', kind: 'muscle', side: 'right', region: '', groupId: 'FMA71318',
+    maleMeshIds: ['FJ1510'], sensitive: false,
+  });
+  expect(partOf(p, 'FMA42399')).toMatchObject({ name: 'Set of lumbricals of left hand', side: 'left', region: '', groupId: 'FMA71318' });
+  // Musculature of subdivision of trunk would hold only this set: it collapses, and the set sits in the root.
+  expect(partOf(p, 'FMA71307')).toMatchObject({ name: 'Set of interspinales lumborum', side: 'midline', region: '', groupId: 'FMA32558' });
+  // Set of lumbricals of hand holds both sides; the two Musculature of subdivision … classes above it had one child each.
+  const before = new Set(propose().groups.map((g) => g.id));
+  expect(p.groups.filter((g) => !before.has(g.id))).toEqual([{ id: 'FMA71318', name: 'Set of lumbricals of hand', parentId: 'FMA32558' }]);
+  // The papillary muscle is still not claimed.
+  expect(p.parts.flatMap((x) => x.maleMeshIds)).not.toContain('FJ2419');
 });
 
 test('a levator ani portion has no region or group until the overrides give them; one part holds both its meshes', () => {
@@ -223,9 +243,7 @@ test.skipIf(!hasCache)('real data: each add_mesh mesh has no concept and is the 
   const objDir = await bp3dObjDir();
   const read = (id: string) => parseObj(readFileSync(join(objDir, `${id}.obj`), 'utf8'));
   const added = loadOverrides('muscles', CURATION_DIR).filter((o) => o.field === 'add_mesh');
-  // FJ1549, FJ1550, FJ1552 and FJ1553 wait for a ruling: their mirrors' concepts are sets under Musculature, which
-  // the claim rules do not claim, so there is no part to join yet.
-  expect(added.map((o) => o.target)).toEqual(['FJ1451', 'FJ1454', 'FJ1455', 'FJ1525', 'FJ1543', 'FJ1547', 'FJ1548']);
+  expect(added.map((o) => o.target)).toEqual(['FJ1451', 'FJ1454', 'FJ1455', 'FJ1525', 'FJ1543', 'FJ1547', 'FJ1548', 'FJ1549', 'FJ1550', 'FJ1552', 'FJ1553']);
   for (const o of added) {
     const mesh = read(o.target);
     const mirror = read(`${o.target}M`);
@@ -238,4 +256,21 @@ test.skipIf(!hasCache)('real data: each add_mesh mesh has no concept and is the 
     expect(distances.at(-1)!, o.target).toBeLessThan(2);
     expect(boxGap, o.target).toBeLessThan(0.1);
   }
+}, 120_000);
+
+// Ruling R17: the claim through Musculature reaches exactly these muscle sets, and nothing else in BodyParts3D.
+test.skipIf(!hasCache)('real data: the claim through Musculature adds exactly the 14 muscle-set meshes', async () => {
+  const [headers, fma] = await Promise.all([bp3dObjDir().then(readMeshHeaders), loadFmaIndex()]);
+  const meshes = [...headers.values()].map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }));
+  const chain = (id: string): string[] => {
+    const parent = fma[id]?.isA[0];
+    return parent ? [parent, ...chain(parent)] : [];
+  };
+  const underMusculature = meshes.filter((m) => chain(m.conceptId).includes('FMA32558')).map((m) => m.fileId);
+  expect(underMusculature.sort()).toEqual([
+    'FJ1462', 'FJ1462M', 'FJ1463', 'FJ1463M', 'FJ1509', 'FJ1509M', 'FJ1510', 'FJ1510M', 'FJ1511', 'FJ1511M',
+    'FJ1549M', 'FJ1550M', 'FJ1552M', 'FJ1553M',
+  ]);
+  const claimed = new Set(musclesRules.propose(meshes, fma).parts.flatMap((p) => p.maleMeshIds));
+  expect(underMusculature.filter((id) => !claimed.has(id))).toEqual([]);
 }, 120_000);

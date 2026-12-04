@@ -1,6 +1,7 @@
 # Hand-made fixes to the muscle rules (tools/pipeline/src/rules/muscles.ts); pnpm pipeline:generate muscles applies them.
-# Parts the rules cannot place (no "of right|left <muscle>" in the name, or no body region in their FMA ancestry) get a
-# group and a region. Ligaments the name rule claims, and mirrored copies of the pelvic floor meshes, are excluded.
+# Parts the rules cannot place (no "of right|left <muscle>" in the name, or no body region in their FMA ancestry, as for
+# the muscle sets under Musculature) get a group and a region. Ligaments the name rule claims, and mirrored copies of
+# the pelvic floor meshes, are excluded.
 # Right-side meshes BodyParts3D left without a concept join the part of their left mirror's unsided concept (add_mesh).
 target,field,value,reason
 FMA21930,region,Pelvis,perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet
@@ -36,6 +37,20 @@ FMA258850,group_id,FMA46291,joins the two bellies of the right digastric (on the
 FMA258850,region,Neck,digastric tendon above the hyoid
 FMA264844,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles
 FMA264844,region,Lower limb,tendon at the back of the ankle
+FMA42398,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42399,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42402,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42403,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42404,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42405,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA71307,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+FMA71309,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+FMA71442,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+FMA71443,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+FMA74075,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA74076,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA74077,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA74078,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
 FJ1284,exclude,"Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
 FJ1292,exclude,"Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
 FJ1329,exclude,"Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
@@ -55,3 +70,7 @@ FJ1525,add_mesh,FMA23083,"mirror of FJ1525M (x -30.1 to 1.5 mm; FJ1525M x -1.5 t
 FJ1543,add_mesh,FMA77179,"mirror of FJ1543M (x -8.0 to -0.1 mm; FJ1543M x 0.1 to 8.0 mm; mirrored vertices within 0.07 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77179 Spinalis is unsided in FMA"
 FJ1547,add_mesh,FMA22850,"mirror of FJ1547M (x -46.9 to -18.7 mm; FJ1547M x 18.7 to 46.9 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA22850 Lateral lumbar intertransversarius is unsided in FMA"
 FJ1548,add_mesh,FMA22851,"mirror of FJ1548M (x -46.4 to -21.0 mm; FJ1548M x 21.0 to 46.4 mm; mirrored vertices within 0.49 mm, 99% within 0.07 mm): BodyParts3D gives this right-side copy no concept; FMA22851 Medial lumbar intertransversarius is unsided in FMA"
+FJ1549,add_mesh,FMA71442,"mirror of FJ1549M (x -37.6 to -15.5 mm; FJ1549M x 15.5 to 37.6 mm; mirrored vertices within 0.12 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71442 Set of anterior cervical intertransversarii is unsided in FMA"
+FJ1550,add_mesh,FMA71307,"mirror of FJ1550M (x -4.6 to 1.1 mm; FJ1550M x -1.1 to 4.6 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71307 Set of interspinales lumborum is unsided in FMA"
+FJ1552,add_mesh,FMA71309,"mirror of FJ1552M (x -7.1 to 0.7 mm; FJ1552M x -0.7 to 7.1 mm; mirrored vertices within 0.20 mm, 99% within 0.06 mm): BodyParts3D gives this right-side copy no concept; FMA71309 Set of interspinales cervicis is unsided in FMA"
+FJ1553,add_mesh,FMA71443,"mirror of FJ1553M (x -39.7 to -21.4 mm; FJ1553M x 21.4 to 39.7 mm; mirrored vertices within 0.33 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71443 Set of posterior cervical intertransversarii is unsided in FMA"

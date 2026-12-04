@@ -238,6 +238,8 @@ FMA49038,Lateral rectus,FMA312408
 FMA49039,Superior oblique,FMA312383
 FMA49040,Inferior oblique,FMA312383
 FMA49041,Levator palpebrae superioris,FMA49033
+FMA50185,Musculature of subdivision of trunk,FMA32558
+FMA50391,Musculature of subdivision of free upper limb,FMA32558
 FMA51071,Flexor digitorum longus,FMA65008
 FMA51099,Tibialis posterior,FMA65008
 FMA51141,Extensor hallucis brevis,FMA65020
@@ -253,6 +255,12 @@ FMA65004,Superficial muscle of posterior compartment of leg,FMA22474
 FMA65008,Deep muscle of posterior compartment of leg,FMA22474
 FMA65020,Intrinsic muscle of foot,FMA37368
 FMA65046,Intrinsic muscle of plantar part of foot,FMA65020
+FMA71313,Set of levatores costarum longi,FMA74779
+FMA71314,Set of levatores costarum breves,FMA74779
+FMA71318,Set of lumbricals of hand,FMA50391
+FMA71319,Set of dorsal interossei of hand,FMA50391
+FMA71320,Set of palmar interossei of hand,FMA50391
+FMA74779,Musculature of chest,FMA50185
 FMA77177,Iliocostalis,FMA32559
 FMA77178,Longissimus,FMA32559
 FMA77180,Splenius,FMA32559

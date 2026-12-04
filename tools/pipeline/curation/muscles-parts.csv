@@ -262,6 +262,12 @@ FMA38932,Right vastus medialis,muscle,right,Lower limb,FMA22432,FJ1443,false
 FMA38933,Left vastus medialis,muscle,left,Lower limb,FMA22432,FJ1443M,false
 FMA38934,Right vastus intermedius,muscle,right,Lower limb,FMA22433,FJ1441,false
 FMA38935,Left vastus intermedius,muscle,left,Lower limb,FMA22433,FJ1441M,false
+FMA42398,Set of lumbricals of right hand,muscle,right,Upper limb,FMA71318,FJ1510,false
+FMA42399,Set of lumbricals of left hand,muscle,left,Upper limb,FMA71318,FJ1510M,false
+FMA42402,Set of palmar interossei of right hand,muscle,right,Upper limb,FMA71320,FJ1511,false
+FMA42403,Set of palmar interossei of left hand,muscle,left,Upper limb,FMA71320,FJ1511M,false
+FMA42404,Set of dorsal interossei of right hand,muscle,right,Upper limb,FMA71319,FJ1509,false
+FMA42405,Set of dorsal interossei of left hand,muscle,left,Upper limb,FMA71319,FJ1509M,false
 FMA43883,Right gracilis,muscle,right,Lower limb,FMA43882,FJ1421,false
 FMA43884,Left gracilis,muscle,left,Lower limb,FMA43882,FJ1421M,false
 FMA45739,Right platysma,muscle,right,Neck,FMA45738,FJ1587,false
@@ -377,6 +383,14 @@ FMA65018,Right tibialis posterior,muscle,right,Lower limb,FMA51099,FJ1440,false
 FMA65019,Left tibialis posterior,muscle,left,Lower limb,FMA51099,FJ1440M,false
 FMA65198,Superficial head of right flexor pollicis brevis,muscle,right,Upper limb,FMA37378,FJ1514,false
 FMA65199,Superficial head of left flexor pollicis brevis,muscle,left,Upper limb,FMA37378,FJ1514M,false
+FMA71307,Set of interspinales lumborum,muscle,midline,Back,FMA50185,FJ1550 FJ1550M,false
+FMA71309,Set of interspinales cervicis,muscle,midline,Back,FMA50185,FJ1552 FJ1552M,false
+FMA71442,Set of anterior cervical intertransversarii,muscle,midline,Back,FMA32558,FJ1549 FJ1549M,false
+FMA71443,Set of posterior cervical intertransversarii,muscle,midline,Back,FMA32558,FJ1553 FJ1553M,false
+FMA74075,Set of right levatores costarum longi,muscle,right,Back,FMA71313,FJ1463,false
+FMA74076,Set of left levatores costarum longi,muscle,left,Back,FMA71313,FJ1463M,false
+FMA74077,Set of right levatores costarum breves,muscle,right,Back,FMA71314,FJ1462,false
+FMA74078,Set of left levatores costarum breves,muscle,left,Back,FMA71314,FJ1462M,false
 FMA77179,Spinalis,muscle,midline,Back,FMA32559,FJ1543 FJ1543M,false
 FMA79979,Sternocostal part of right pectoralis major,muscle,right,Upper limb,FMA13373,FJ1464,false
 FMA79980,Sternocostal part of left pectoralis major,muscle,left,Upper limb,FMA13374,FJ1464M,false

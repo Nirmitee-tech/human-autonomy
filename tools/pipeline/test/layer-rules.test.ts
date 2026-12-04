@@ -364,16 +364,16 @@ test.skipIf(!hasCache)('real data: the skeleton, the skin and the muscles are as
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
   expect(Object.keys(g.layers)).toEqual(['skin', 'muscles']);
   expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
-  expect(g.claims.muscles).toHaveLength(405);
+  expect(g.claims.muscles).toHaveLength(423);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
   expect(g.assignment.conflicts).toEqual([]);
-  expect(g.assignment.assigned).toBe(270 + 3 + 405);
+  expect(g.assignment.assigned).toBe(270 + 3 + 423);
   // The duplicates, and the muscle overrides' six ligaments and six mirrored copies.
   expect(g.assignment.excluded).toBe(5 + 12);
-  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 678 - 17);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 696 - 17);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);

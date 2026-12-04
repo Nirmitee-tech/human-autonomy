@@ -1,6 +1,7 @@
 // The muscle layer's rules (spec §9.1, §9.2): skeletal muscles, their heads and parts, tendons and aponeuroses,
-// one part per FMA concept, grouped by FMA's is-a classes under Musculature. What the rules cannot place (a part
-// with no region, or no group) is fixed in curation/muscles-overrides.csv; the build fails until it is.
+// and the muscle sets FMA files under Musculature itself (ruling R17), one part per FMA concept, grouped by FMA's
+// is-a classes under Musculature. What the rules cannot place (a part with no region, or no group) is fixed in
+// curation/muscles-overrides.csv; the build fails until it is.
 import { sideFromName, type GroupRow } from '../curation.js';
 import type { FmaIndex } from '../fma.js';
 import type { LayerPartRow, LayerRules } from '../layer-rules.js';
@@ -9,11 +10,11 @@ const MUSCLE_ORGAN = 'FMA5022';
 const TENDON = 'FMA9721';
 const APONEUROSIS = 'FMA9722';
 const ZONE_OF_MUSCLE_ORGAN = 'FMA10474';
-/** The layer's root group. */
+/** The layer's root group; muscle sets ("Set of lumbricals of right hand") are filed below it. */
 const MUSCULATURE = 'FMA32558';
 
 /** A mesh whose concept is any of these (or below one) is claimed. */
-const CLAIMING_CLASSES = [MUSCLE_ORGAN, TENDON, APONEUROSIS, ZONE_OF_MUSCLE_ORGAN];
+const CLAIMING_CLASSES = [MUSCLE_ORGAN, TENDON, APONEUROSIS, ZONE_OF_MUSCLE_ORGAN, MUSCULATURE];
 
 /** The body region a muscle class stands for; a muscle's region is the first of these in its is-a chain. */
 const REGION_OF_CLASS: Record<string, string> = {
@@ -56,7 +57,8 @@ export const musclesRules: LayerRules = {
       });
     }
 
-    // Groups: a whole muscle's is-a classes strictly between Muscle organ and it, root first, under Musculature.
+    // Groups: a whole muscle's is-a classes strictly between Muscle organ and it, root first, under Musculature; a
+    // muscle set's classes strictly between Musculature and it.
     const groups = new Map<string, GroupRow>();
     const group = (id: string, parentId: string | null) => {
       const label = fma[id]?.label;
@@ -64,11 +66,11 @@ export const musclesRules: LayerRules = {
       if (!groups.has(id)) groups.set(id, { id, name: label, parentId });
     };
     group(MUSCULATURE, null);
-    /** Builds the group chain above a whole muscle; returns the group the muscle sits in. */
-    const classGroups = (muscleId: string): string => {
+    /** Builds the group chain between `top` and a whole muscle or set; returns the group it sits in. */
+    const classGroups = (muscleId: string, top = MUSCLE_ORGAN): string => {
       const above = ancestors(muscleId);
       let parent = MUSCULATURE;
-      for (const id of above.slice(0, above.indexOf(MUSCLE_ORGAN)).reverse()) {
+      for (const id of above.slice(0, above.indexOf(top)).reverse()) {
         group(id, parent);
         parent = id;
       }
@@ -76,12 +78,15 @@ export const musclesRules: LayerRules = {
     };
     const regionOf = (id: string): string => REGION_OF_CLASS[ancestors(id).find((a) => a in REGION_OF_CLASS) ?? ''] ?? '';
 
-    // A whole muscle sits in the nearest of its classes. A zone, head or tendon named after its muscle sits in a group
-    // of that muscle, under the muscle's classes. Anything else keeps no group (and no region) until an override.
+    // A whole muscle or a muscle set sits in the nearest of its classes. A zone, head or tendon named after its muscle
+    // sits in a group of that muscle, under the muscle's classes. Anything else keeps no group (and no region) until
+    // an override.
     for (const part of parts.values()) {
       const whole = wholeMuscle(part.name);
       if (ancestors(part.id).includes(MUSCLE_ORGAN)) {
         part.groupId = classGroups(part.id);
+      } else if (ancestors(part.id).includes(MUSCULATURE)) {
+        part.groupId = classGroups(part.id, MUSCULATURE);
       } else if (whole) {
         group(whole, classGroups(whole));
         part.groupId = whole;
