@@ -1,5 +1,5 @@
 import { act } from '@react-three/test-renderer';
-import { Box3, Group, Raycaster, Vector3, type DataTexture, type Material, type Mesh } from 'three';
+import { Box3, Group, Mesh, Raycaster, Vector3, type DataTexture, type Material, type Object3D } from 'three';
 import { describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/core/catalog';
@@ -30,7 +30,13 @@ const none: PartVisual = { visible: true, emphasis: 'none', color: null, opacity
 const visualsOf = (m: Record<string, Partial<PartVisual>> = {}) =>
   new Map<string, PartVisual>(PARTS.map(({ id }) => [id, { ...none, ...m[id] }]));
 
+const SPLIT = [
+  { id: 'FMA24474', at: [-0.09, 0.45, 0] as [number, number, number] },
+  { id: 'FMA24474', at: [-0.09, 0.15, 0] as [number, number, number] },
+  { id: 'FMA24475', at: [0.09, 0.45, 0] as [number, number, number] },
+];
 const alpha = (t: DataTexture, index: number) => (t.image.data as Uint8Array)[index * 4 + 3];
+const partOf = (o: Object3D) => (o as Mesh).geometry.getAttribute('_part');
 /** What three's raycaster (as R3F runs it) finds on a ray down -z through the right femur's cube. */
 const throughFemur = (r: Awaited<ReturnType<typeof mount>>) =>
   new Raycaster(new Vector3(-0.08, 0.46, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
@@ -187,8 +193,89 @@ describe('LayerModel', () => {
 
   test('readLayer rejects a _part value outside the part table', () => {
     const source = fakeLayerSource(PARTS, 'skeleton', 1);
-    const chunk = readLayer(source).meshes[2]!;
-    chunk.geometry.getAttribute('_part').setX(0, 3);
+    partOf(source.getObjectByName('skeleton_3')!).setX(0, 3);
     expect(() => readLayer(source)).toThrow(/_part value 3 is outside the part table \(3 parts\)/);
+  });
+
+  test('readLayer scans the _part values of each geometry once; a geometry not scanned yet always is', () => {
+    const source = fakeLayerSource(PARTS, 'skeleton', 1);
+    readLayer(source);
+    // Once scanned, a geometry is trusted: a second viewer's copy shares it and is not scanned again (so a value
+    // changed behind the loader's back goes unseen). The part table itself is still checked on every read.
+    partOf(source.getObjectByName('skeleton_3')!).setX(0, 3);
+    expect(readLayer(source.clone(true)).partIds).toEqual(PARTS.map((p) => p.id));
+    expect(() => readLayer(source, 'skin')).toThrow(/wrong layer/);
+    // A chunk new to a node whose other chunks were scanned is scanned...
+    const added = new Mesh((source.getObjectByName('skeleton_1') as Mesh).geometry.clone());
+    partOf(added).setX(0, 5);
+    source.getObjectByName('skeleton')!.add(added);
+    expect(() => readLayer(source)).toThrow(/_part value 5 is outside the part table \(3 parts\)/);
+    // ...and so is another file's geometry, however alike.
+    const other = fakeLayerSource(PARTS, 'skeleton', 1);
+    partOf(other.getObjectByName('skeleton_3')!).setX(0, 3);
+    expect(() => readLayer(other)).toThrow(/_part value 3 is outside the part table \(3 parts\)/);
+  });
+
+  test('a part split across two chunks: either piece picks it, its one texel draws both, and its box holds both', async () => {
+    // The right femur in two pieces (upper, lower), each in its own chunk; the left femur in a third.
+    sources.set(URL_A, fakeLayerSource(SPLIT, 'skeleton', 1));
+    const loaded: LoadedLayer[] = [];
+    const el = (m: Record<string, Partial<PartVisual>> = {}) => (
+      <LayerModel
+        url={URL_A}
+        info={INFO}
+        catalog={catalog}
+        visuals={new Map(['FMA24474', 'FMA24475'].map((id) => [id, { ...none, ...m[id] }]))}
+        onLoaded={(layer) => {
+          loaded.push(layer);
+          return () => {};
+        }}
+      />
+    );
+    const r = await mount(el());
+    const opaque = meshes(r).filter((m) => m.userData.system === 'skeleton');
+    expect(opaque.map((m) => m.name)).toEqual(['skeleton_1', 'skeleton_2', 'skeleton_3']);
+    expect(loaded[0]!.partIds).toEqual(['FMA24474', 'FMA24475']);
+    expect(loaded[0]!.partBoxes.get('FMA24474')).toEqual(new Box3(new Vector3(-0.14, 0.1, -0.05), new Vector3(-0.04, 0.5, 0.05)));
+    /** What three's raycaster finds on a ray down -z through the right femur at height `y`. */
+    const at = (y: number) =>
+      new Raycaster(new Vector3(-0.08, y, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
+    expect(at(0.46).map((h) => [h.object, h.partId])).toEqual([[opaque[0], 'FMA24474']]);
+    expect(at(0.16).map((h) => [h.object, h.partId])).toEqual([[opaque[1], 'FMA24474']]);
+
+    const state = stateOf(opaque[0]!);
+    expect(stateOf(opaque[1]!)).toBe(state);
+    await r.update(el({ FMA24474: { opacity: 0.3 } }));
+    expect([alpha(state, 0), alpha(state, 1)]).toEqual([77, 255]);
+    await r.update(el({ FMA24474: { visible: false } }));
+    expect(alpha(state, 0)).toBe(0);
+    expect([...at(0.46), ...at(0.16)]).toEqual([]); // hidden: neither piece is hit
+    await r.unmount();
+  });
+
+  test('picking trees are built after mount, one chunk per idle callback; unmounting cancels the rest', async () => {
+    const queued: (() => void)[] = [];
+    const requestIdleCallback = vi.fn((callback: () => void) => queued.push(callback)); // handles 1, 2, …
+    const cancelIdleCallback = vi.fn();
+    vi.stubGlobal('requestIdleCallback', requestIdleCallback);
+    vi.stubGlobal('cancelIdleCallback', cancelIdleCallback);
+    try {
+      const { source, el } = setup(1); // three chunks
+      const geometries = readLayer(source).meshes.map((m) => m.geometry); // shared with the mount's copy
+      const built = () => geometries.map((g) => g.boundsTree !== undefined);
+      const r = await mount(el(visualsOf()));
+      expect(built()).toEqual([false, false, false]); // none while mounting
+      expect(requestIdleCallback).toHaveBeenCalledTimes(1);
+      queued[0]!();
+      expect(built()).toEqual([true, false, false]); // one chunk per callback
+      expect(requestIdleCallback).toHaveBeenCalledTimes(2);
+      await r.unmount();
+      expect(cancelIdleCallback).toHaveBeenCalledWith(2);
+      queued[1]!(); // a cancelled callback that runs anyway does nothing
+      expect(built()).toEqual([true, false, false]);
+      expect(requestIdleCallback).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -34,14 +34,18 @@ export interface FakePart {
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /**
- * One cube per part, in table order, packed `partsPerChunk` parts to a chunk (default: all in one) and quantised
- * in one volume for the whole layer.
+ * One cube per entry, in order, packed `partsPerChunk` cubes to a chunk (default: all in one) and quantised in one
+ * volume for the whole layer. An id listed more than once is one part drawn as several cubes, with one table entry
+ * (at its first listing) whose box holds them all: with cubes packed apart, a part split across chunks, as the
+ * pipeline splits a part too big for one chunk.
  */
 export function fakeLayerSource(parts: FakePart[], layer = 'skeleton', partsPerChunk = parts.length): Object3D {
   const cubes = parts.map(({ at, size = 0.1 }) => new BoxGeometry(size, size, size).translate(...at));
-  const boxes: LayerExtras['boxes'] = cubes.map((g) => {
-    g.computeBoundingBox();
-    const { min, max } = g.boundingBox!;
+  for (const g of cubes) g.computeBoundingBox();
+  const ids = [...new Set(parts.map((p) => p.id))];
+  const partOf = parts.map((p) => ids.indexOf(p.id));
+  const boxes: LayerExtras['boxes'] = ids.map((_, i) => {
+    const { min, max } = cubes.reduce((box, g, j) => (partOf[j] === i ? box.union(g.boundingBox!) : box), new Box3());
     return [min.x, min.y, min.z, max.x, max.y, max.z].map(round4) as LayerExtras['boxes'][number];
   });
 
@@ -69,7 +73,7 @@ export function fakeLayerSource(parts: FakePart[], layer = 'skeleton', partsPerC
         position[v * 3 + j] = Math.round(((pos[j]! - centre.getComponent(j % 3)) / scale) * 32767);
         normal[v * 3 + j] = Math.round(nrm[j]! * 127);
       }
-      part.fill(first + i, v, v + pos.length / 3);
+      part.fill(partOf[first + i]!, v, v + pos.length / 3);
       for (const x of g.index!.array) index[k++] = x + v;
       v += pos.length / 3;
     });
@@ -81,7 +85,7 @@ export function fakeLayerSource(parts: FakePart[], layer = 'skeleton', partsPerC
     chunks.push(new Mesh(geometry, new MeshStandardMaterial()));
   }
 
-  const extras: LayerExtras = { formatVersion: 1, layer, parts: parts.map((p) => p.id), boxes };
+  const extras: LayerExtras = { formatVersion: 1, layer, parts: ids, boxes };
   let node: Object3D;
   if (chunks.length === 1) {
     node = chunks[0]!;

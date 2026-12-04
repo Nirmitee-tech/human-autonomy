@@ -11,6 +11,7 @@ import {
   listParts,
   searchParts,
   type BodyPart,
+  type ModelInfo,
 } from '../src/index';
 
 describe('catalog', () => {
@@ -125,6 +126,23 @@ describe('catalog', () => {
     });
     test('a duplicate id across layers throws', () => {
       expect(() => createCatalog([a, layer('skin', ['FMA2'])])).toThrow(/duplicate id FMA2/);
+    });
+    test('a duplicate group id across layers throws', () => {
+      const clash = { ...b, groups: [...b.groups, { id: 'Gskeleton', name: 'skin', system: 'skin' as const, path: [], childIds: [] }] };
+      expect(() => createCatalog([a, clash])).toThrow(/duplicate id Gskeleton/);
+    });
+    test('every layer must share version', () => {
+      expect(() => createCatalog([a, { ...b, version: 2 as 1 }])).toThrow('catalog layers disagree on version');
+    });
+    test('models are de-duplicated by sex + system, in first-listed order', () => {
+      const skeleton: ModelInfo = { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 };
+      const skin: ModelInfo = { ...skeleton, system: 'skin', file: 'male/skin.glb' };
+      const female: ModelInfo = { ...skeleton, sex: 'female', file: 'female/skeleton.glb' };
+      const c = createCatalog([
+        { ...a, models: [skeleton] },
+        { ...b, models: [skin, { ...skeleton }, female] },
+      ]);
+      expect(c.getAvailableModels()).toEqual([skeleton, skin, female]);
     });
   });
 });

@@ -1,7 +1,7 @@
 import { Raycaster, Vector3, type Intersection, type Mesh } from 'three';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { PartVisual } from '../src/core/visuals';
-import { layerRaycast, partIndexOfFace, type LayerHit } from '../src/scene/layer-raycast';
+import { layerRaycast, partIndexOfFace, prebuildPicking, type LayerHit } from '../src/scene/layer-raycast';
 import { stateTextureSize, writeLayerState } from '../src/scene/layer-state';
 import { readLayer } from '../src/scene/LayerModel';
 import { fakeLayerSource } from './layer-fixture';
@@ -78,5 +78,68 @@ describe('layer raycast', () => {
     const clone = m.clone();
     expect(cast(clone, ids).map((h) => h.partId)).toEqual(['A']);
     expect(clone.geometry.boundsTree).toBe(tree);
+  });
+});
+
+describe('prebuildPicking', () => {
+  // Without requestIdleCallback (React Native, Safari), each step is a setTimeout(…, 0).
+  const withoutIdleCallback = () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestIdleCallback', undefined);
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  /** The three chunk meshes of a fresh layer (one part each), with no picking tree yet. */
+  const chunks = () =>
+    readLayer(
+      fakeLayerSource(
+        [
+          { id: 'A', at: [0, 1, 0.5] },
+          { id: 'B', at: [0, 1, 0] },
+          { id: 'C', at: [0, 1, -0.5] },
+        ],
+        'skeleton',
+        1,
+      ),
+    );
+  const built = (meshes: Mesh[]) => meshes.map((m) => m.geometry.boundsTree !== undefined);
+
+  test('builds one chunk tree per callback, falling back to setTimeout(…, 0); cancelling stops the rest', () => {
+    withoutIdleCallback();
+    const { meshes } = chunks();
+    const cancel = prebuildPicking(meshes);
+    expect(built(meshes)).toEqual([false, false, false]);
+    vi.advanceTimersToNextTimer();
+    expect(built(meshes)).toEqual([true, false, false]);
+    vi.advanceTimersToNextTimer();
+    expect(built(meshes)).toEqual([true, true, false]);
+    cancel();
+    vi.runAllTimers();
+    expect(built(meshes)).toEqual([true, true, false]);
+  });
+
+  test('runs out when every chunk has its tree, and schedules nothing for trees already built', () => {
+    withoutIdleCallback();
+    const { meshes } = chunks();
+    prebuildPicking(meshes);
+    vi.runAllTimers();
+    expect(built(meshes)).toEqual([true, true, true]);
+    expect(vi.getTimerCount()).toBe(0);
+    prebuildPicking(meshes); // e.g. a second viewer of the same cached model
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('a tap before the prebuild reaches a chunk builds its tree at once; the prebuild keeps that tree', () => {
+    withoutIdleCallback();
+    const { meshes, partIds } = chunks();
+    prebuildPicking(meshes);
+    expect(cast(meshes[2]!, partIds).map((h) => h.partId)).toEqual(['C']);
+    const tree = meshes[2]!.geometry.boundsTree;
+    expect(built(meshes)).toEqual([false, false, true]);
+    vi.runAllTimers();
+    expect(built(meshes)).toEqual([true, true, true]);
+    expect(meshes[2]!.geometry.boundsTree).toBe(tree);
   });
 });

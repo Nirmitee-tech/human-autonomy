@@ -30,11 +30,15 @@ function frozenCopy<T>(value: T): T {
 }
 
 /**
- * A catalog over `data`. It keeps a frozen copy, so the parts, groups and models it hands out cannot be
- * changed by a host (writes throw in strict mode), and later changes to `data` do not reach it.
+ * A catalog over `data`: one layer's data, or several layers' merged. It keeps a frozen copy, so the parts,
+ * groups and models it hands out cannot be changed by a host (writes throw in strict mode), and later changes
+ * to `data` do not reach it. Layers must share one `version`, and a part or group id may appear in only one
+ * layer; a model (sex + system) listed by several layers is kept once, at its first listing.
  */
 export function createCatalog(data: CatalogData | readonly CatalogData[]): Catalog {
   const layerData = (Array.isArray(data) ? data : [data]) as readonly CatalogData[];
+  const version = layerData[0]?.version ?? 1;
+  if (layerData.some((l) => l.version !== version)) throw new Error('catalog layers disagree on version');
   const parts = new Map<string, BodyPart>();
   const groups = new Map<string, BodyGroup>();
   const seen = new Set<string>();
@@ -46,12 +50,17 @@ export function createCatalog(data: CatalogData | readonly CatalogData[]): Catal
     for (const p of layer.parts) claim(p.id);
     for (const g of layer.groups) claim(g.id);
   }
+  const models = new Map<string, ModelInfo>();
+  for (const m of layerData.flatMap((l) => l.models)) {
+    const key = `${m.sex}/${m.system}`;
+    if (!models.has(key)) models.set(key, m);
+  }
   const catalogData: CatalogData = frozenCopy({
-    version: layerData[0]?.version ?? 1,
+    version,
     parts: layerData.flatMap((l) => l.parts),
     groups: layerData.flatMap((l) => l.groups),
-    models: layerData.flatMap((l) => l.models),
-  } as CatalogData);
+    models: [...models.values()],
+  });
   for (const p of catalogData.parts) parts.set(p.id, p);
   for (const g of catalogData.groups) groups.set(g.id, g);
   const index = createSearchIndex(catalogData.parts);

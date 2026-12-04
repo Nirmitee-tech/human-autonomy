@@ -9,6 +9,7 @@ import {
   RGBAFormat,
   UnsignedByteType,
   Vector3,
+  type BufferGeometry,
   type MeshStandardMaterial,
   type Object3D,
 } from 'three';
@@ -16,7 +17,7 @@ import type { Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 import { createLayerMaterials } from './layer-material';
-import { layerRaycast } from './layer-raycast';
+import { layerRaycast, prebuildPicking } from './layer-raycast';
 import { LAYER_EXTRAS_KEY, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
 import { useModelScene } from './useModelScene';
 
@@ -37,10 +38,17 @@ const isBox = (b: unknown): b is LayerExtras['boxes'][number] =>
   Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number');
 
 /**
+ * Chunk geometries whose `_part` values have been checked against their part table. The loader's geometries never
+ * change and every copy of a loaded model shares them, so each is scanned once, not on every mount.
+ */
+const scanned = new WeakSet<BufferGeometry>();
+
+/**
  * The chunk meshes of a loaded layer GLB, with its one part table. The table is in the `userData` of the layer's
  * node: the Mesh itself for a one-chunk layer, else a Group with one child Mesh per chunk. Throws if `source` is not
  * a layer model, including when a vertex's `_part` value is outside the table, or holds another layer than
- * `layer` (a system id) when that is given.
+ * `layer` (a system id) when that is given. The table is checked on every call; each geometry's `_part` values
+ * only the first time it is seen.
  */
 export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; partIds: string[]; boxes: Box3[] } {
   const found: Object3D[] = [];
@@ -61,8 +69,9 @@ export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; p
   const meshes: Mesh[] = [];
   node.traverse((o) => void ((o as Mesh).isMesh && meshes.push(o as Mesh)));
   if (meshes.length === 0) throw new Error('not a layer model: the part table has no mesh');
-  for (const mesh of meshes) {
-    const part = mesh.geometry.getAttribute('_part');
+  for (const { geometry } of meshes) {
+    if (scanned.has(geometry)) continue;
+    const part = geometry.getAttribute('_part');
     if (!part) throw new Error('not a layer model: no _part vertex attribute');
     for (let i = 0; i < part.count; i++) {
       const index = part.getX(i);
@@ -70,6 +79,7 @@ export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; p
         throw new Error(`not a layer model: a _part value ${index} is outside the part table (${parts.length} parts)`);
       }
     }
+    scanned.add(geometry);
   }
   return {
     meshes,
@@ -80,6 +90,8 @@ export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; p
 
 interface LayerMount {
   layer: LoadedLayer;
+  /** The opaque chunk meshes: they pick for the layer. */
+  meshes: Mesh[];
   kinds: BodyPart['kind'][];
   /** The state texture's bytes (see layer-state.ts). */
   data: Uint8Array;
@@ -125,7 +137,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
     const part = catalog.getPart(id);
     return part && 'kind' in part ? part.kind : 'bone';
   });
-  return { layer: { url, info, root, partIds, partBoxes, box }, kinds, data, texture, materials };
+  return { layer: { url, info, root, partIds, partBoxes, box }, meshes, kinds, data, texture, materials };
 }
 
 /** One body layer drawn as its merged mesh: two draw calls per chunk, with each part's look in a state texture. */
@@ -148,6 +160,8 @@ export function LayerModel(props: {
     }
   }, [built, visuals, store]);
   useLayoutEffect(() => onLoaded(built.layer), [built, onLoaded]);
+  // Picking trees, while idle after the layer is on screen (a tap before then builds its chunk's tree itself).
+  useEffect(() => prebuildPicking(built.meshes), [built]);
   useEffect(
     () => () => {
       built.texture.dispose();

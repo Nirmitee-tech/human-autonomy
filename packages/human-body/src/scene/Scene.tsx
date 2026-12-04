@@ -26,7 +26,7 @@ export interface SceneProps extends Omit<HumanBodyProps, 'style' | 'className'> 
 
 type Hit = { partId: string; distance: number; point: Vector3; sex: Sex; system: SystemId };
 
-/** False when the object or any ancestor is hidden, e.g. a model Suspense hides while another set loads. */
+/** False when the object or any ancestor is hidden, e.g. by an enclosing Suspense boundary that shows its fallback. */
 function shown(object: Object3D | null): boolean {
   for (let o = object; o; o = o.parent) if (!o.visible) return false;
   return true;
@@ -62,8 +62,17 @@ function HeadLight() {
 }
 
 /**
- * Commits only when everything beside it in the Suspense boundary has loaded. A layout effect, so the
- * new bounds reach the camera before the first frame that draws the models.
+ * Sits beside a layer in the layer's own Suspense boundary, so it commits once the layer has loaded or failed (its
+ * LoadBoundary then renders nothing). Reports that until it unmounts.
+ */
+function LayerSettled({ url, onSettled }: { url: string; onSettled: (url: string) => () => void }) {
+  useLayoutEffect(() => onSettled(url), [url, onSettled]);
+  return null;
+}
+
+/**
+ * Rendered once every requested layer has settled. A layout effect, so the new bounds reach the camera before
+ * the first frame that draws the whole set.
  */
 function ReadySignal({ readyKey, onReady }: { readyKey: string; onReady: (key: string) => void }) {
   useLayoutEffect(() => onReady(readyKey), [readyKey, onReady]);
@@ -95,9 +104,22 @@ export function Scene(props: SceneProps) {
     useMemo(() => toLoad.map((info) => ({ info, url: modelUrl(info, { assetBaseUrl, modelUrls }) })), [toLoad, assetBaseUrl, modelUrls]),
   );
   const partIds = useMemo(() => catalog.listParts().map((p) => p.id), [catalog]);
+  // Skin's default opacity counts the systems that will be drawn: a requested system without a model is not.
+  const shownSystems = useMemo(() => sources.map((s) => s.info.system), [sources]);
   const { visuals, unknownIds } = useMemo(
-    () => resolveVisuals(catalog, partIds, { selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray, systems, systemOpacity, showGenitals }),
-    [catalog, partIds, selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray, systems, systemOpacity, showGenitals],
+    () =>
+      resolveVisuals(catalog, partIds, {
+        selectedIds,
+        highlightedIds,
+        hiddenIds,
+        isolateIds,
+        partColors,
+        xray,
+        systems: shownSystems,
+        systemOpacity,
+        showGenitals,
+      }),
+    [catalog, partIds, selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray, shownSystems, systemOpacity, showGenitals],
   );
   const visualsRef = useLatest(visuals);
   // Dev warnings about systemOpacity: once per distinct content (systemOpacity is content-stable).
@@ -129,12 +151,25 @@ export function Scene(props: SceneProps) {
     setFailures((prev) => new Map(prev).set(url, loadFailedIssue(info, url, error)));
   }, []);
 
-  // Loaded layers, and readiness once per distinct set of them.
+  // Loaded layers, and readiness once per distinct set of them. Each layer has its own Suspense boundary, so a
+  // loaded layer stays on screen while another downloads; the set is ready once each layer has loaded or failed.
   const layers = useRef(new Map<string, LoadedLayer>());
   const register = useCallback((layer: LoadedLayer) => {
     layers.current.set(layer.url, layer);
     return () => void (layers.current.get(layer.url) === layer && layers.current.delete(layer.url));
   }, []);
+  const [settledUrls, setSettledUrls] = useState<ReadonlySet<string>>(() => new Set());
+  const layerSettled = useCallback((url: string) => {
+    setSettledUrls((prev) => (prev.has(url) ? prev : new Set(prev).add(url)));
+    return () =>
+      setSettledUrls((prev) => {
+        if (!prev.has(url)) return prev;
+        const next = new Set(prev);
+        next.delete(url);
+        return next;
+      });
+  }, []);
+  const allSettled = sources.every((s) => settledUrls.has(s.url));
   const [ready, setReady] = useState<{ box: Box3 | null } | null>(null);
   const readyFor = useRef<string | null>(null);
   const readyKey = sources.map((s) => s.url).join('\n');
@@ -216,14 +251,15 @@ export function Scene(props: SceneProps) {
       <HeadLight />
       <CameraRig ref={rig} bounds={ready?.box ?? null} initialView={initialView} />
       <group onClick={press} onPointerMove={hoverable ? move : undefined} onPointerOut={hoverable ? out : undefined}>
-        <Suspense fallback={null}>
-          {sources.map(({ info, url }) => (
-            <LoadBoundary key={url} onFail={(error) => fail(info, url, error)}>
+        {sources.map(({ info, url }) => (
+          <Suspense key={url} fallback={null}>
+            <LoadBoundary onFail={(error) => fail(info, url, error)}>
               <LayerModel url={url} info={info} catalog={catalog} visuals={visuals} onLoaded={register} />
             </LoadBoundary>
-          ))}
-          <ReadySignal readyKey={readyKey} onReady={settled} />
-        </Suspense>
+            <LayerSettled url={url} onSettled={layerSettled} />
+          </Suspense>
+        ))}
+        {allSettled && <ReadySignal readyKey={readyKey} onReady={settled} />}
       </group>
     </>
   );

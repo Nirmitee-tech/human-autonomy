@@ -1,6 +1,6 @@
 import { act, type ReactThreeTest } from '@react-three/test-renderer';
-import { createRef, StrictMode } from 'react';
-import { Box3, Group, Raycaster, type Intersection, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { createRef, StrictMode, Suspense, use } from 'react';
+import { Box3, Group, Raycaster, type Intersection, type Object3D, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
@@ -98,6 +98,18 @@ const texel = (r: ReactThreeTest.Renderer, id: string) => {
   return Array.from((stateOf(layerMesh(r)).image.data as Uint8Array).subarray(i * 4, i * 4 + 4));
 };
 
+/** False when the object or an ancestor is hidden (Suspense hides by clearing `visible` on the top objects it holds). */
+const drawn = (object: Object3D) => {
+  for (let o: Object3D | null = object; o; o = o.parent) if (!o.visible) return false;
+  return true;
+};
+/** The bundled data plus a male muscles model. */
+const withMuscles = () =>
+  createCatalog({
+    ...data,
+    models: [...data.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+  });
+
 beforeEach(() => {
   loader.pending.clear();
   loader.requests.length = 0;
@@ -159,31 +171,47 @@ describe('Scene picking', () => {
     expect(onPartPress.mock.calls[0]![0].id).toBe('FMA24475');
   });
 
-  test('Scene: a model hidden by a pending load (Suspense) is neither tapped nor hovered', async () => {
-    const base = data;
-    const catalog = createCatalog({
-      ...base,
-      models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
-    });
+  test('Scene: a model hidden by Suspense (an enclosing boundary waiting on something else) is neither tapped nor hovered', async () => {
     const onPartPress = vi.fn();
     const onPartHover = vi.fn();
-    const el = (systems: SystemId[]) => (
-      <Scene catalog={catalog} sex="male" systems={systems} onPartPress={onPartPress} onPartHover={onPartHover} />
+    const never = new Promise<never>(() => {});
+    function Waiting() {
+      use(never);
+      return null;
+    }
+    const el = (waiting: boolean) => (
+      <Suspense fallback={null}>
+        <Scene sex="male" onPartPress={onPartPress} onPartHover={onPartHover} />
+        {waiting && <Waiting />}
+      </Suspense>
     );
-    const r = await mount(el(['skeleton']));
+    const r = await mount(el(false));
     await settle(MALE);
     const skeleton = layerMesh(r);
-    await r.update(el(['muscles'])); // suspends: the skeleton stays mounted but hidden until muscles load
+    await r.update(el(true)); // suspends: the scene stays mounted but hidden
     expect(layerMesh(r)).toBe(skeleton);
     expect(skeleton.visible).toBe(true); // the mesh itself; an ancestor is hidden
+    expect(drawn(skeleton)).toBe(false);
     await tap(r, [hit(r, 'FMA24474')]);
     await r.fireEvent(eventTarget(r), 'pointerMove', { pointerType: 'mouse', intersections: [hit(r, 'FMA24474')] });
     expect(onPartPress).not.toHaveBeenCalled();
     expect(onPartHover).not.toHaveBeenCalled();
 
-    await r.update(el(['skeleton'])); // shown again: the same tap reports the femur
+    await r.update(el(false)); // shown again: the same tap reports the femur
     await tap(r, [hit(r, 'FMA24474')]);
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
+  });
+
+  test('Scene: switching to a layer that is still loading takes the previous one out of the scene at once', async () => {
+    const catalog = withMuscles();
+    const onPartPress = vi.fn();
+    const el = (systems: SystemId[]) => <Scene catalog={catalog} sex="male" systems={systems} onPartPress={onPartPress} />;
+    const r = await mount(el(['skeleton']));
+    await settle(MALE);
+    await r.update(el(['muscles']));
+    expect(meshes(r)).toEqual([]);
+    await settle(MUSCLES, layerOf(['FMA24475'], 'muscles'));
+    expect(meshes(r).map((m) => m.name)).toEqual(['muscles', 'muscles:see-through']);
   });
 
   test('Scene: a hidden part in one chunk in front of a solid part in another chunk: the solid part is reported', async () => {
@@ -284,8 +312,10 @@ describe('Scene state', () => {
 
   test('Scene: female reports model-unavailable and renders nothing', async () => {
     const onError = vi.fn();
-    const r = await mount(<Scene sex="female" onError={onError} />);
+    const onReady = vi.fn();
+    const r = await mount(<Scene sex="female" onError={onError} onReady={onReady} />);
     expect(meshes(r)).toHaveLength(0);
+    expect(onReady).toHaveBeenCalledTimes(1); // nothing to load: loading is over
     expect(loader.requests).toEqual([]);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-unavailable', details: { sex: 'female', system: 'skeleton' } });
@@ -320,7 +350,7 @@ describe('Scene state', () => {
     const r = await mount(<Scene catalog={catalog} sex="male" onReady={onReady} />);
     await settle(MALE);
     expect(onReady).toHaveBeenCalledTimes(1);
-    await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />); // suspends, hides the skeleton
+    await r.update(<Scene catalog={catalog} sex="male" systems={['muscles']} onReady={onReady} />); // the skeleton leaves while muscles load
     await r.update(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />); // shown again, unchanged
     expect(meshes(r)).toHaveLength(2);
     expect(onReady).toHaveBeenCalledTimes(1);
@@ -426,6 +456,90 @@ describe('Scene state', () => {
   });
 });
 
+describe('Scene several layers', () => {
+  /** A muscles layer away from the skeleton, so the body's box grows when it joins. */
+  const musclesLayer = () => fakeLayerSource([{ id: 'FMA24475', at: [0.6, 1.6, 0] }], 'muscles');
+
+  test('a second layer loading does not hide the first', async () => {
+    const catalog = withMuscles();
+    const onPartPress = vi.fn();
+    const el = (systems: SystemId[]) => <Scene catalog={catalog} sex="male" systems={systems} onPartPress={onPartPress} />;
+    const r = await mount(el(['skeleton']));
+    await settle(MALE);
+    const skeleton = meshes(r);
+    await r.update(el(['skeleton', 'muscles']));
+    expect(loader.requests).toEqual([MALE, MUSCLES]); // muscles still downloading
+    expect(meshes(r)).toHaveLength(2);
+    meshes(r).forEach((m, i) => expect(m).toBe(skeleton[i]));
+    expect(skeleton.every(drawn)).toBe(true);
+    await tap(r, [hit(r, 'FMA24474')]);
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
+
+    await settle(MUSCLES, musclesLayer());
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through', 'muscles', 'muscles:see-through']);
+    expect(meshes(r).every(drawn)).toBe(true);
+  });
+
+  test('onReady fires once, after both; the first framing waits for it and takes in both', async () => {
+    const onReady = vi.fn();
+    const poses = vi.mocked(cameraPoseFor).mock.calls.length;
+    const catalog = withMuscles();
+    const el = () => <Scene catalog={catalog} sex="male" systems={['skeleton', 'muscles']} onReady={onReady} />;
+    const r = await mount(el());
+    await settle(MALE);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']); // drawn while muscles load
+    expect(meshes(r).every(drawn)).toBe(true);
+    await r.advanceFrames(1, 0.02);
+    expect(onReady).not.toHaveBeenCalled();
+    expect(vi.mocked(cameraPoseFor).mock.calls.length).toBe(poses); // not framed yet
+
+    await settle(MUSCLES, musclesLayer());
+    expect(onReady).toHaveBeenCalledTimes(1);
+    await r.advanceFrames(1, 0.02);
+    const muscles = readLayer(musclesLayer());
+    const both = boxOf(...Object.keys(PLACES)).union(muscles.boxes[0]!);
+    expect(vi.mocked(cameraPoseFor).mock.calls.slice(poses).map(([box]) => box)).toEqual([both]);
+    await r.update(el());
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  test('onReady waits for a layer still loading after another has failed', async () => {
+    const onReady = vi.fn();
+    const onError = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs caught errors
+    const catalog = withMuscles();
+    const r = await mount(<Scene catalog={catalog} sex="male" systems={['skeleton', 'muscles']} onReady={onReady} onError={onError} />);
+    await act(async () => loader.pending.get(MUSCLES)!.reject(new Error('404')));
+    expect(onError.mock.calls.map(([e]) => e.code)).toEqual(['model-load-failed']);
+    expect(onReady).not.toHaveBeenCalled(); // the skeleton is still loading
+    await settle(MALE);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(meshes(r).map((m) => m.name)).toEqual(['skeleton', 'skeleton:see-through']);
+  });
+
+  test('the camera is not re-framed when muscles resolves', async () => {
+    const connect = vi.spyOn(OrbitControls.prototype, 'connect');
+    const catalog = withMuscles();
+    const el = (systems: SystemId[]) => <Scene catalog={catalog} sex="male" systems={systems} />;
+    const r = await mount(el(['skeleton']));
+    await settle(MALE);
+    await r.advanceFrames(1, 0.02); // frames the skeleton
+    const controls = connect.mock.contexts.at(-1) as OrbitControls;
+    const position = three().camera.position.clone();
+    const target = controls.target.clone();
+    const poses = vi.mocked(cameraPoseFor).mock.calls.length;
+    const fits = vi.mocked(fitDistance).mock.calls.length;
+
+    await r.update(el(['skeleton', 'muscles']));
+    await settle(MUSCLES, musclesLayer());
+    await r.advanceFrames(40, 0.02);
+    expect(three().camera.position.distanceTo(position)).toBeLessThan(1e-9);
+    expect(controls.target.distanceTo(target)).toBeLessThan(1e-9);
+    expect(vi.mocked(cameraPoseFor).mock.calls.length).toBe(poses); // no framing ran
+    expect(vi.mocked(fitDistance).mock.calls.length).toBeGreaterThan(fits); // the orbit limits took in the new layer
+  });
+});
+
 describe('Scene camera', () => {
   test('Scene: frames the body from initialView; setView and resetCamera', async () => {
     const ref = createRef<HumanBodyHandle>();
@@ -508,6 +622,39 @@ describe('Scene camera', () => {
     await act(async () => ref.current!.focus('nope'));
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'unknown-id', details: { id: 'nope' } });
+  });
+
+  test('Scene: a part split across two chunks: a tap on either piece reports it, and focus frames both pieces', async () => {
+    const ref = createRef<HumanBodyHandle>();
+    const onPartPress = vi.fn();
+    const r = await mount(<Scene ref={ref} sex="male" onPartPress={onPartPress} />);
+    // The right femur in two pieces far apart, each in its own chunk; the left femur in a third.
+    const split = fakeLayerSource(
+      [
+        { id: 'FMA24474', at: [-0.09, 0.75, 0] },
+        { id: 'FMA24474', at: [-0.09, 0.15, 0] },
+        { id: 'FMA24475', at: [0.09, 0.45, 0] },
+      ],
+      'skeleton',
+      1,
+    );
+    await settle(MALE, split);
+    const tapAt = (y: number) => {
+      const intersections = new Raycaster(new Vector3(-0.08, y, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true);
+      return r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0, 0), intersections });
+    };
+    await tapAt(0.76);
+    await tapAt(0.16);
+    expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474', 'FMA24474']);
+
+    await act(async () => ref.current!.focus('FMA24474'));
+    await r.advanceFrames(40, 0.02);
+    const table = readLayer(split);
+    const femur = table.boxes[table.partIds.indexOf('FMA24474')]!; // both pieces: y 0.1 to 0.8
+    const centre = onScreen(femur.getCenter(new Vector3()));
+    expect(Math.abs(centre.x)).toBeLessThan(1e-3);
+    expect(Math.abs(centre.y)).toBeLessThan(1e-3);
+    for (const c of [femur.min, femur.max].map(onScreen)) expect(Math.max(Math.abs(c.x), Math.abs(c.y))).toBeLessThanOrEqual(1);
   });
 
   test('Scene: a move started on an idle canvas animates (the first delta is the idle gap)', async () => {
@@ -657,6 +804,12 @@ describe('Scene systemOpacity', () => {
   });
   test('skin at systemOpacity 0.6 is solid: it is reported instead', async () => {
     expect(await tapThroughSkin({ skin: 0.6 })).toEqual(['SKIN1']);
+  });
+
+  test('skin asked for with a system that has no model (muscles) stays opaque: nothing else is drawn', async () => {
+    const r = await mount(<Scene catalog={skinCatalog} sex="male" systems={['skin', 'muscles']} />);
+    await settle(SKIN, skinLayer());
+    expect((stateOf(layerMesh(r, 'skin')).image.data as Uint8Array)[3]).toBe(255); // opacity 1, not 0.3
   });
 
   test('systemOpacity problems warn once per distinct content', async () => {
