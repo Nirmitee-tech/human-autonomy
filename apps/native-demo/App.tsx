@@ -1,5 +1,5 @@
 // Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
-// the skeleton GLB bundled as an app asset, and a frame-time readout for device checks.
+// the skeleton GLB bundled as an app asset, and a readout of drawn frames' times for device checks.
 import {
   HumanBody,
   SYSTEM_IDS,
@@ -30,6 +30,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Scene } from 'three';
 
 const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
@@ -59,26 +60,43 @@ function useBundledModel(): { uri: string | null; error: string | null } {
   return state;
 }
 
+// Frames actually drawn. The canvas renders on demand, so it draws only while something changes (an orbit,
+// a pinch, a camera move, a prop); timing every requestAnimationFrame tick would mostly time idle ticks.
+// three calls a scene's onBeforeRender once per render; Scene inherits Object3D's empty one, and this demo
+// has one canvas (Metro pins a single copy of three, see metro.config.js).
+let drawnFrames = 0;
+Scene.prototype.onBeforeRender = () => void drawnFrames++;
+
 /**
- * JS frame ticks per second, the worst gap between ticks and the gaps over 33 ms, once a second. R3F renders
- * in requestAnimationFrame on the same thread, so a slow render shows up here as a long gap.
+ * Once a second: frames drawn per second of drawing, the worst frame time and the frames over 33 ms. A frame's
+ * time is the gap between this loop's requestAnimationFrame ticks around it (R3F renders in requestAnimationFrame
+ * on the same JS thread); ticks with no frame drawn are left out. Idle seconds keep the last numbers on screen.
  */
 function FrameStats() {
-  const [line, setLine] = useState('-- fps');
+  const [line, setLine] = useState('idle · orbit or pinch to measure');
   useEffect(() => {
     let frame = 0;
-    const w = { start: performance.now(), last: performance.now(), frames: 0, worst: 0, slow: 0 };
+    const w = { start: performance.now(), last: performance.now(), seen: drawnFrames, frames: 0, busy: 0, worst: 0, slow: 0 };
+    let shown = '';
     const tick = () => {
       const now = performance.now();
       const gap = now - w.last;
       w.last = now;
-      w.frames++;
-      w.worst = Math.max(w.worst, gap);
-      if (gap > SLOW_FRAME_MS) w.slow++;
+      if (drawnFrames !== w.seen) {
+        w.frames += drawnFrames - w.seen;
+        w.seen = drawnFrames;
+        w.busy += gap;
+        w.worst = Math.max(w.worst, gap);
+        if (gap > SLOW_FRAME_MS) w.slow++;
+      }
       if (now - w.start >= 1000) {
-        const fps = (w.frames * 1000) / (now - w.start);
-        setLine(`${fps.toFixed(0)} fps · worst ${w.worst.toFixed(0)} ms · ${w.slow} >33ms`);
-        Object.assign(w, { start: now, frames: 0, worst: 0, slow: 0 });
+        if (w.frames) {
+          shown = `${((w.frames * 1000) / w.busy).toFixed(0)} fps · worst ${w.worst.toFixed(0)} ms · ${w.slow} >33ms`;
+          setLine(shown);
+        } else {
+          setLine(shown ? `idle (last: ${shown})` : 'idle · orbit or pinch to measure');
+        }
+        Object.assign(w, { start: now, frames: 0, busy: 0, worst: 0, slow: 0 });
       }
       frame = requestAnimationFrame(tick);
     };
