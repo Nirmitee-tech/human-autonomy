@@ -18,7 +18,7 @@ import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 import { createLayerMaterials, seeThroughRenderOrder } from './layer-material';
 import { layerRaycast, prebuildPicking } from './layer-raycast';
-import { baseIdOf, LAYER_EXTRAS_KEY, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
+import { baseIdOf, LAYER_EXTRAS_KEY, passesOf, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
 import { useModelScene } from './useModelScene';
 
 /** A loaded layer as placed in this scene: its own copy of the nodes, state texture and materials. */
@@ -123,7 +123,8 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   const materials = createLayerMaterials(texture);
   const order = seeThroughRenderOrder(info.system);
 
-  // Every chunk is drawn three times, all with the layer's one texture and set of materials (spec §9.7).
+  // Every chunk has three meshes, one per pass, all with the layer's one texture and set of materials (spec §9.7). A
+  // pass draws only while some part of the layer is in it (see LayerModel).
   for (const mesh of meshes) {
     // Opaque pass: the chunk mesh itself, which also does the picking for every pass (at most one hit per chunk;
     // the scene picks among the chunks by the same rule).
@@ -164,8 +165,9 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
 }
 
 /**
- * One body layer drawn as its merged mesh: three draw calls per chunk (opaque, see-through pre-pass, see-through
- * colour), with each part's look in a state texture.
+ * One body layer drawn as its merged mesh: up to three draw calls per chunk (opaque, see-through pre-pass, see-through
+ * colour), with each part's look in a state texture. A pass is drawn only while some part of the layer is in it: a
+ * fully opaque layer draws one call per chunk, a fully see-through one two.
  */
 export function LayerModel(props: {
   url: string;
@@ -181,12 +183,19 @@ export function LayerModel(props: {
   const source = useModelScene(url);
   const built = useMemo(() => buildLayer(source, info, url, catalog), [source, info, url, catalog]);
   const store = useStore();
-  // Visuals and showGenitals only rewrite texels: the layer is not rebuilt.
+  // Visuals and showGenitals only rewrite texels, and switch passes on or off: the layer is not rebuilt.
   useLayoutEffect(() => {
-    if (writeLayerState(built.data, built.layer.partIds, built.kinds, visuals, { showGenitals })) {
-      built.texture.needsUpdate = true;
-      store.getState().invalidate(); // a texture write does not trigger a frame on its own
-    }
+    const written = writeLayerState(built.data, built.layer.partIds, built.kinds, visuals, { showGenitals });
+    if (written) built.texture.needsUpdate = true;
+    // A pass with no parts is not drawn. Its material is switched off, not its mesh: the opaque mesh picks for the
+    // layer and is the parent of the see-through ones, and taps go by object visibility (Scene's `shown`).
+    const passes = passesOf(built.data, built.layer.partIds.length);
+    const { opaque, seeThroughDepth, seeThrough } = built.materials;
+    const switched = opaque.visible !== passes.opaque || seeThrough.visible !== passes.seeThrough;
+    opaque.visible = passes.opaque;
+    seeThroughDepth.visible = passes.seeThrough;
+    seeThrough.visible = passes.seeThrough;
+    if (written || switched) store.getState().invalidate(); // neither triggers a frame on its own
   }, [built, visuals, showGenitals, store]);
   useLayoutEffect(() => onLoaded(built.layer), [built, onLoaded]);
   // Picking trees, while idle after the layer is on screen (a tap before then builds its chunk's tree itself).

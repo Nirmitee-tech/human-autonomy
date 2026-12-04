@@ -9,7 +9,7 @@ import type { LayerHit } from '../src/scene/layer-raycast';
 import { BASE_COLORS } from '../src/scene/layer-state';
 import { LayerModel, readLayer, type LoadedLayer } from '../src/scene/LayerModel';
 import { fakeLayerSource, stateOf } from './layer-fixture';
-import { meshes, mount } from './r3f';
+import { meshes, mount, threeStore } from './r3f';
 
 // Loads come from this table instead of the network.
 const sources = vi.hoisted(() => new Map<string, unknown>());
@@ -41,6 +41,16 @@ const partOf = (o: Object3D) => (o as Mesh).geometry.getAttribute('_part');
 /** What three's raycaster (as R3F runs it) finds on a ray down -z through the right femur's cube. */
 const throughFemur = (r: Awaited<ReturnType<typeof mount>>) =>
   new Raycaster(new Vector3(-0.08, 0.46, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
+/**
+ * The draw calls three's renderer would make for the scene, by its own rules (WebGLRenderer.projectObject, r187): an
+ * object whose `visible` is false is skipped with all its children, and a mesh is drawn only if its material's
+ * `visible` is true. (Every mesh here is in view, so frustum culling plays no part.)
+ */
+const drawCalls = (r: Awaited<ReturnType<typeof mount>>): number => {
+  const count = (o: Object3D): number =>
+    o.visible ? ((o as Mesh).isMesh && ((o as Mesh).material as Material).visible ? 1 : 0) + o.children.reduce((n, c) => n + count(c), 0) : 0;
+  return count(r.scene.instance);
+};
 
 function setup(partsPerChunk?: number) {
   const source = fakeLayerSource(PARTS, 'skeleton', partsPerChunk);
@@ -201,6 +211,36 @@ describe('LayerModel', () => {
     expect(throughFemur(r).map((h) => [h.object, h.partId])).toEqual([[opaque[0], 'FMA24474']]);
     const throughSternum = new Raycaster(new Vector3(0, 1.3, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
     expect(throughSternum.map((h) => [h.object, h.partId])).toEqual([[opaque[2], 'FMA7486']]);
+    await r.unmount();
+  });
+
+  test('a layer draws only the passes that have parts: opaque 1 per chunk, see-through 2, mixed 3; taps are unchanged', async () => {
+    const { el } = setup(1); // three chunks, one part each
+    const r = await mount(el(visualsOf()));
+    const opaque = meshes(r).filter((m) => m.userData.system === 'skeleton');
+    const at = (o: number) => ({ FMA24474: { opacity: o }, FMA24475: { opacity: o }, FMA7486: { opacity: o } });
+    const invalidate = vi.fn();
+    threeStore().setState({ invalidate }); // effects read invalidate at call time: installing the spy re-runs none
+
+    expect(drawCalls(r)).toBe(3); // all opaque: the opaque pass of each chunk
+    expect(throughFemur(r).map((h) => [h.object, h.partId])).toEqual([[opaque[0], 'FMA24474']]);
+
+    await r.update(el(visualsOf(at(0.3))));
+    expect(drawCalls(r)).toBe(6); // all see-through: the pre-pass and colour pass of each chunk
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    // The opaque mesh still picks for the layer while its own pass draws nothing.
+    expect(throughFemur(r).map((h) => [h.object, h.partId])).toEqual([[opaque[0], 'FMA24474']]);
+
+    await r.update(el(visualsOf({ FMA7486: { opacity: 0.3 } })));
+    expect(drawCalls(r)).toBe(9); // mixed: every pass of each chunk (the layer's materials are shared)
+
+    await r.update(el(visualsOf({ FMA24474: { visible: false }, FMA24475: { visible: false }, FMA7486: { visible: false } })));
+    expect(drawCalls(r)).toBe(0); // all hidden
+    expect(throughFemur(r)).toEqual([]);
+
+    await r.update(el(visualsOf()));
+    expect(drawCalls(r)).toBe(3);
+    expect(invalidate).toHaveBeenCalledTimes(4);
     await r.unmount();
   });
 

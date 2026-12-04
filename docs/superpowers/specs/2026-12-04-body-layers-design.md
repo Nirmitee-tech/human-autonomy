@@ -411,7 +411,9 @@ too slow on a phone. Each layer is therefore drawn as its merged mesh:
   never hides a see-through layer beneath it.
 
   *Status: the pre-pass and the inside-out order are implemented (Plan B
-  Task 4): three draw calls per chunk. A layer's pre-pass and colour pass
+  Task 4). A pass draws only while some part of the layer is in it (Plan B
+  final review): one draw call per chunk for a fully opaque layer, two for a
+  fully see-through one, three when it has both. A layer's pre-pass and colour pass
   take render orders 1 + 2·rank and 2 + 2·rank, where rank is its place in
   `SEE_THROUGH_ORDER` (skeleton, organs, arteries, veins, nervous,
   lymphatic, muscles, skin); opaque meshes keep 0. The pre-pass shares the colour

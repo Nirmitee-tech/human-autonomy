@@ -105,6 +105,22 @@ export function writeLayerState(
   return changed;
 }
 
+/**
+ * The passes the first `count` texels of `data` need drawn: `opaque` when some part is fully opaque (alpha 255),
+ * `seeThrough` when some part is see-through (alpha 1–254). Each pass's shader discards every other part, so a pass
+ * with no parts would draw nothing, at the cost of a draw call per chunk.
+ */
+export function passesOf(data: Uint8Array, count: number): { opaque: boolean; seeThrough: boolean } {
+  let opaque = false;
+  let seeThrough = false;
+  for (let i = 0; i < count && !(opaque && seeThrough); i++) {
+    const a = data[i * 4 + 3] ?? 0;
+    if (a === 255) opaque = true;
+    else if (a > 0) seeThrough = true;
+  }
+  return { opaque, seeThrough };
+}
+
 /** A 0–1 value as a byte, rounded; out-of-range values are clamped and NaN reads as 0. */
 function byte(x: number): number {
   return x > 0 ? Math.min(255, Math.round(x * 255)) : 0;
