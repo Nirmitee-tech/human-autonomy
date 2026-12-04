@@ -18,8 +18,8 @@ import { collapseSingleChildGroups, isAChains, sidedWholeByName } from '../src/r
 
 const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
 
-test('the skin and the muscles have rules so far, and unassigned meshes are only reported', () => {
-  expect(Object.keys(LAYER_RULES)).toEqual(['skin', 'muscles']);
+test('the skin, the muscles and the organs have rules so far, and unassigned meshes are only reported', () => {
+  expect(Object.keys(LAYER_RULES)).toEqual(['skin', 'muscles', 'organs']);
   expect(ASSIGNMENT_GATE).toBe('report');
 });
 
@@ -426,7 +426,7 @@ test('a part that lists a mesh twice is an error, whether or not the rules split
 });
 
 test('pnpm pipeline:generate: needs a layer with rules', async () => {
-  await expect(runGenerate(['organs'])).rejects.toThrow(/^no rules for organs yet$/);
+  await expect(runGenerate(['arteries'])).rejects.toThrow(/^no rules for arteries yet$/);
   await expect(runGenerate(['--', 'veins'])).rejects.toThrow(/^no rules for veins yet$/);
   await expect(runGenerate(['skeleton'])).rejects.toThrow(/skeleton is curated by hand/);
   await expect(runGenerate(['liver'])).rejects.toThrow(/usage: pnpm pipeline:generate <skin\|muscles\|organs\|arteries\|veins>/);
@@ -436,22 +436,24 @@ test('pnpm pipeline:generate: needs a layer with rules', async () => {
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them.
 const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl'].every((d) => existsSync(new URL(d, import.meta.url)));
 
-test.skipIf(!hasCache)('real data: the skeleton, the skin and the muscles are assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
+test.skipIf(!hasCache)('real data: the skeleton, the skin, the muscles and the organs are assigned, and FJ2772 is excluded as a duplicate of FJ3201', async () => {
   const objDir = await bp3dObjDir();
   const [meshHeaders, fmaIndex] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
-  expect(Object.keys(g.layers)).toEqual(['skin', 'muscles']);
+  expect(Object.keys(g.layers)).toEqual(['skin', 'muscles', 'organs']);
   expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
   expect(g.claims.muscles).toHaveLength(425);
+  expect(g.claims.organs).toHaveLength(396);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
   expect(g.assignment.conflicts).toEqual([]);
-  expect(g.assignment.assigned).toBe(270 + 3 + 425);
-  // The duplicates, and the muscle overrides' six ligaments and six mirrored copies.
-  expect(g.assignment.excluded).toBe(5 + 12);
-  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 698 - 17);
+  expect(g.assignment.assigned).toBe(270 + 3 + 425 + 396);
+  // The duplicates, the muscle overrides' six ligaments and six mirrored copies, and the organ rules' 94 spaces, nerves,
+  // ligaments and the like but for the four check ligaments the muscle overrides exclude too.
+  expect(g.assignment.excluded).toBe(5 + 12 + 90);
+  expect(g.assignment.unassigned).toHaveLength(meshHeaders.size - 1094 - 107);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);

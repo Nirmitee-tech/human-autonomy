@@ -1,0 +1,2547 @@
+{
+  "meshes": [
+    {
+      "fileId": "FJ2438",
+      "conceptId": "FMA9531",
+      "name": "Wall of left atrium"
+    },
+    {
+      "fileId": "FJ2419",
+      "conceptId": "FMA7260",
+      "name": "Anterior papillary muscle of right ventricle"
+    },
+    {
+      "fileId": "FJ2420",
+      "conceptId": "FMA7242",
+      "name": "Anterior leaflet of mitral valve"
+    },
+    {
+      "fileId": "FJ2435",
+      "conceptId": "FMA7253",
+      "name": "Anterior cusp of aortic valve"
+    },
+    {
+      "fileId": "FJ1732",
+      "conceptId": "FMA72670",
+      "name": "Left angular gyrus"
+    },
+    {
+      "fileId": "FJ1775",
+      "conceptId": "FMA67943",
+      "name": "Pons"
+    },
+    {
+      "fileId": "FJ1822",
+      "conceptId": "FMA67943",
+      "name": "Pons"
+    },
+    {
+      "fileId": "FJ1782",
+      "conceptId": "FMA258716",
+      "name": "Left thalamus"
+    },
+    {
+      "fileId": "FJ1771",
+      "conceptId": "FMA62045",
+      "name": "Optic chiasm"
+    },
+    {
+      "fileId": "FJ1818",
+      "conceptId": "FMA62045",
+      "name": "Optic chiasm"
+    },
+    {
+      "fileId": "FJ1820",
+      "conceptId": "FMA62382",
+      "name": "Right optic tract"
+    },
+    {
+      "fileId": "FJ1795",
+      "conceptId": "FMA62033",
+      "name": "Pineal body"
+    },
+    {
+      "fileId": "FJ1755",
+      "conceptId": "FMA61934",
+      "name": "Choroid plexus of cerebral hemisphere"
+    },
+    {
+      "fileId": "FJ2541",
+      "conceptId": "FMA7394",
+      "name": "Trachea"
+    },
+    {
+      "fileId": "FJ2450",
+      "conceptId": "FMA7396",
+      "name": "Left main bronchus"
+    },
+    {
+      "fileId": "FJ2808",
+      "conceptId": "FMA55099",
+      "name": "Thyroid cartilage"
+    },
+    {
+      "fileId": "FJ2770",
+      "conceptId": "FMA55130",
+      "name": "Epiglottis"
+    },
+    {
+      "fileId": "FJ2557",
+      "conceptId": "FMA59503",
+      "name": "Septal nasal cartilage"
+    },
+    {
+      "fileId": "FJ2454",
+      "conceptId": "FMA68211",
+      "name": "Right apical segmental bronchial tree"
+    },
+    {
+      "fileId": "FJ2449",
+      "conceptId": "FMA68215",
+      "name": "Lateral segmental bronchial tree"
+    },
+    {
+      "fileId": "FJ2444",
+      "conceptId": "FMA68223",
+      "name": "Left apical segmental bronchial tree"
+    },
+    {
+      "fileId": "FJ2476",
+      "conceptId": "FMA68226",
+      "name": "Superior lingular bronchial tree"
+    },
+    {
+      "fileId": "FJ2761",
+      "conceptId": "FMA54640",
+      "name": "Tongue"
+    },
+    {
+      "fileId": "FJ2564",
+      "conceptId": "FMA7148",
+      "name": "Stomach"
+    },
+    {
+      "fileId": "FJ2768",
+      "conceptId": "FMA59802",
+      "name": "Right submandibular gland"
+    },
+    {
+      "fileId": "FJ3079",
+      "conceptId": "FMA14668",
+      "name": "Common hepatic duct"
+    },
+    {
+      "fileId": "FJ1895",
+      "conceptId": "FMA7198",
+      "name": "Pancreas"
+    },
+    {
+      "fileId": "FJ2818",
+      "conceptId": "FMA15739",
+      "name": "Hepatovenous segment II"
+    },
+    {
+      "fileId": "FJ2816",
+      "conceptId": "FMA13365",
+      "name": "Caudate lobe of liver"
+    },
+    {
+      "fileId": "FJ3123",
+      "conceptId": "FMA14669",
+      "name": "Right hepatic duct"
+    },
+    {
+      "fileId": "FJ3072",
+      "conceptId": "FMA71868",
+      "name": "Anterior inferior tributary of right hepatic biliary tree"
+    },
+    {
+      "fileId": "FJ2587",
+      "conceptId": "FMA14966",
+      "name": "Distal part of ileum"
+    },
+    {
+      "fileId": "FJ2599",
+      "conceptId": "FMA11338",
+      "name": "Ileocecal junction"
+    },
+    {
+      "fileId": "FJ2565",
+      "conceptId": "FMA14542",
+      "name": "Appendix"
+    },
+    {
+      "fileId": "FJ2572",
+      "conceptId": "FMA14546",
+      "name": "Transverse colon"
+    },
+    {
+      "fileId": "FJ2568",
+      "conceptId": "FMA15044",
+      "name": "Taenia libera"
+    },
+    {
+      "fileId": "FJ3145",
+      "conceptId": "FMA7205",
+      "name": "Left kidney"
+    },
+    {
+      "fileId": "FJ3149",
+      "conceptId": "FMA15900",
+      "name": "Urinary bladder"
+    },
+    {
+      "fileId": "FJ3148",
+      "conceptId": "FMA19667",
+      "name": "Urethra"
+    },
+    {
+      "fileId": "FJ3139",
+      "conceptId": "FMA9600",
+      "name": "Prostate"
+    },
+    {
+      "fileId": "FJ3138",
+      "conceptId": "FMA7212",
+      "name": "Left testis"
+    },
+    {
+      "fileId": "FJ3141",
+      "conceptId": "FMA18256",
+      "name": "Right epididymis"
+    },
+    {
+      "fileId": "FJ3134",
+      "conceptId": "FMA18247",
+      "name": "Glans penis"
+    },
+    {
+      "fileId": "FJ3132",
+      "conceptId": "FMA19618",
+      "name": "Corpus cavernosum of penis"
+    },
+    {
+      "fileId": "FJ3133",
+      "conceptId": "FMA19617",
+      "name": "Corpus spongiosum of penis"
+    },
+    {
+      "fileId": "FJ1340",
+      "conceptId": "FMA58239",
+      "name": "Right cornea"
+    },
+    {
+      "fileId": "FJ1305",
+      "conceptId": "FMA58243",
+      "name": "Left lens"
+    },
+    {
+      "fileId": "FJ1360",
+      "conceptId": "FMA59545",
+      "name": "Right lacrimal sac"
+    },
+    {
+      "fileId": "FJ1324",
+      "conceptId": "FMA59092",
+      "name": "Tarsal plate of left upper eyelid"
+    },
+    {
+      "fileId": "FJ3130",
+      "conceptId": "FMA15629",
+      "name": "Right adrenal gland"
+    },
+    {
+      "fileId": "FJ1796",
+      "conceptId": "FMA13889",
+      "name": "Pituitary gland"
+    },
+    {
+      "fileId": "FJ3150",
+      "conceptId": "FMA71195",
+      "name": "Left lobe of thymus"
+    },
+    {
+      "fileId": "FJ2561",
+      "conceptId": "FMA7196",
+      "name": "Spleen"
+    },
+    {
+      "fileId": "FJ2811",
+      "conceptId": "FMA52781",
+      "name": "External ear"
+    },
+    {
+      "fileId": "FJ2422",
+      "conceptId": "FMA9466",
+      "name": "Cavity of left ventricle"
+    },
+    {
+      "fileId": "FJ1332",
+      "conceptId": "FMA58081",
+      "name": "Anterior chamber of right eyeball"
+    },
+    {
+      "fileId": "FJ1731",
+      "conceptId": "FMA78469",
+      "name": "Fourth ventricle"
+    },
+    {
+      "fileId": "FJ1352",
+      "conceptId": "FMA59541",
+      "name": "Right lacrimal lake"
+    },
+    {
+      "fileId": "FJ1313",
+      "conceptId": "FMA50878",
+      "name": "Left optic nerve"
+    },
+    {
+      "fileId": "FJ1339",
+      "conceptId": "FMA53549",
+      "name": "Right ciliary ganglion"
+    },
+    {
+      "fileId": "FJ1381",
+      "conceptId": "FMA50881",
+      "name": "Right trochlear nerve"
+    },
+    {
+      "fileId": "FJ1371",
+      "conceptId": "FMA58839",
+      "name": "Suspensory ligament of right lens"
+    },
+    {
+      "fileId": "FJ2786",
+      "conceptId": "FMA55134",
+      "name": "Left thyrohyoid membrane"
+    },
+    {
+      "fileId": "FJ2794",
+      "conceptId": "FMA55251",
+      "name": "Right conus elasticus"
+    },
+    {
+      "fileId": "FJ1448",
+      "conceptId": "FMA11336",
+      "name": "Linea alba"
+    },
+    {
+      "fileId": "FJ1423",
+      "conceptId": "FMA58776",
+      "name": "Right iliotibial tract"
+    },
+    {
+      "fileId": "FJ1342",
+      "conceptId": "FMA49072",
+      "name": "Right common tendinous ring"
+    },
+    {
+      "fileId": "FJ1843",
+      "conceptId": "FMA83966",
+      "name": "Tentorium cerebelli"
+    },
+    {
+      "fileId": "FJ3396",
+      "conceptId": "FMA14643",
+      "name": "Mesentery of small intestine"
+    },
+    {
+      "fileId": "FJ1471",
+      "conceptId": "FMA40120",
+      "name": "Flexor retinaculum of right wrist"
+    },
+    {
+      "fileId": "FJ2749",
+      "conceptId": "FMA55077",
+      "name": "Pharyngeal raphe"
+    },
+    {
+      "fileId": "FJ2812",
+      "conceptId": "FMA54237",
+      "name": "Eyebrow"
+    },
+    {
+      "fileId": "FJ3201",
+      "conceptId": "FMA52749",
+      "name": "Hyoid bone"
+    },
+    {
+      "fileId": "FJ1438",
+      "conceptId": "FMA22425",
+      "name": "Right tensor fasciae latae"
+    },
+    {
+      "fileId": "FJ3411",
+      "conceptId": "FMA3768",
+      "name": "Arch of aorta"
+    },
+    {
+      "fileId": "FJ2810",
+      "conceptId": "FMA7163",
+      "name": "Skin"
+    }
+  ],
+  "centroids": {
+    "FJ2438": [
+      0.0217,
+      1.23886,
+      0.09794
+    ],
+    "FJ2419": [
+      0.02825,
+      1.19593,
+      0.16175
+    ],
+    "FJ2420": [
+      0.02962,
+      1.21862,
+      0.11291
+    ],
+    "FJ2435": [
+      0.01824,
+      1.24301,
+      0.1265
+    ],
+    "FJ1732": [
+      0.04129,
+      1.56924,
+      0.02377
+    ],
+    "FJ1775": [
+      0.00852,
+      1.51576,
+      0.07943
+    ],
+    "FJ1822": [
+      -0.00908,
+      1.5158,
+      0.07967
+    ],
+    "FJ1782": [
+      0.01196,
+      1.55352,
+      0.0781
+    ],
+    "FJ1771": [
+      0.00323,
+      1.53991,
+      0.10521
+    ],
+    "FJ1818": [
+      -0.00452,
+      1.53983,
+      0.10538
+    ],
+    "FJ1820": [
+      -0.01541,
+      1.54011,
+      0.0851
+    ],
+    "FJ1795": [
+      -0.00067,
+      1.54405,
+      0.06442
+    ],
+    "FJ1755": [
+      0.01319,
+      1.55389,
+      0.07778
+    ],
+    "FJ2541": [
+      -0.00098,
+      1.34197,
+      0.09453
+    ],
+    "FJ2450": [
+      0.03728,
+      1.26372,
+      0.07744
+    ],
+    "FJ2808": [
+      -0.00053,
+      1.40878,
+      0.10227
+    ],
+    "FJ2770": [
+      -0.00067,
+      1.42558,
+      0.11091
+    ],
+    "FJ2557": [
+      -0.00057,
+      1.49159,
+      0.18676
+    ],
+    "FJ2454": [
+      -0.03841,
+      1.30963,
+      0.08806
+    ],
+    "FJ2449": [
+      -0.06517,
+      1.21859,
+      0.11042
+    ],
+    "FJ2444": [
+      0.05472,
+      1.30835,
+      0.09049
+    ],
+    "FJ2476": [
+      0.09783,
+      1.25017,
+      0.08946
+    ],
+    "FJ2761": [
+      -0.00028,
+      1.44464,
+      0.13348
+    ],
+    "FJ2564": [
+      0.03613,
+      1.09763,
+      0.14051
+    ],
+    "FJ2768": [
+      -0.02347,
+      1.45031,
+      0.13074
+    ],
+    "FJ3079": [
+      -0.02745,
+      1.06692,
+      0.12588
+    ],
+    "FJ1895": [
+      0.00574,
+      1.04664,
+      0.12245
+    ],
+    "FJ2818": [
+      0.04527,
+      1.15334,
+      0.1491
+    ],
+    "FJ2816": [
+      -0.01043,
+      1.12625,
+      0.12036
+    ],
+    "FJ3123": [
+      -0.02654,
+      1.10349,
+      0.14379
+    ],
+    "FJ3072": [
+      -0.06476,
+      1.11211,
+      0.15643
+    ],
+    "FJ2587": [
+      0.01507,
+      0.85901,
+      0.14801
+    ],
+    "FJ2599": [
+      -0.06822,
+      0.89697,
+      0.12307
+    ],
+    "FJ2565": [
+      -0.05366,
+      0.87402,
+      0.10409
+    ],
+    "FJ2572": [
+      0.00701,
+      1.02604,
+      0.15779
+    ],
+    "FJ2568": [
+      -0.00134,
+      0.94188,
+      0.13228
+    ],
+    "FJ3145": [
+      0.05771,
+      1.03613,
+      0.08109
+    ],
+    "FJ3149": [
+      0.00223,
+      0.81406,
+      0.08613
+    ],
+    "FJ3148": [
+      -0.00068,
+      0.76107,
+      0.13905
+    ],
+    "FJ3139": [
+      -0.00081,
+      0.78291,
+      0.08004
+    ],
+    "FJ3138": [
+      0.01746,
+      0.70527,
+      0.15184
+    ],
+    "FJ3141": [
+      -0.02121,
+      0.71112,
+      0.14634
+    ],
+    "FJ3134": [
+      -0.00095,
+      0.72116,
+      0.18484
+    ],
+    "FJ3132": [
+      -0.00223,
+      0.75735,
+      0.13344
+    ],
+    "FJ3133": [
+      -0.00082,
+      0.75463,
+      0.13356
+    ],
+    "FJ1340": [
+      -0.02981,
+      1.51802,
+      0.16311
+    ],
+    "FJ1305": [
+      0.02954,
+      1.5179,
+      0.15925
+    ],
+    "FJ1360": [
+      -0.01559,
+      1.51181,
+      0.16153
+    ],
+    "FJ1324": [
+      0.03128,
+      1.52262,
+      0.16309
+    ],
+    "FJ3130": [
+      -0.04278,
+      1.06845,
+      0.08969
+    ],
+    "FJ1796": [
+      -0.00058,
+      1.52851,
+      0.10526
+    ],
+    "FJ3150": [
+      0.00986,
+      1.28664,
+      0.13754
+    ],
+    "FJ2561": [
+      0.08623,
+      1.08321,
+      0.09172
+    ],
+    "FJ2811": [
+      0.00296,
+      1.51122,
+      0.08217
+    ],
+    "FJ2422": [
+      0.03537,
+      1.22233,
+      0.11952
+    ],
+    "FJ1332": [
+      -0.03113,
+      1.51795,
+      0.16294
+    ],
+    "FJ1731": [
+      -0.00075,
+      1.50683,
+      0.06294
+    ],
+    "FJ1352": [
+      -0.01931,
+      1.51527,
+      0.16405
+    ],
+    "FJ1313": [
+      0.01263,
+      1.5308,
+      0.11954
+    ],
+    "FJ1339": [
+      -0.02516,
+      1.52529,
+      0.13212
+    ],
+    "FJ1381": [
+      -0.01664,
+      1.52982,
+      0.12533
+    ],
+    "FJ1371": [
+      -0.03138,
+      1.51798,
+      0.15978
+    ],
+    "FJ2786": [
+      0.01427,
+      1.42502,
+      0.1061
+    ],
+    "FJ2794": [
+      -0.00501,
+      1.3988,
+      0.10856
+    ],
+    "FJ1448": [
+      -0.00056,
+      1.00352,
+      0.18275
+    ],
+    "FJ1423": [
+      -0.13513,
+      0.66777,
+      0.07754
+    ],
+    "FJ1342": [
+      -0.01605,
+      1.52828,
+      0.1221
+    ],
+    "FJ1843": [
+      -0.02468,
+      1.52322,
+      0.04641
+    ],
+    "FJ3396": [
+      0.00718,
+      0.93713,
+      0.14225
+    ],
+    "FJ1471": [
+      -0.25584,
+      0.79763,
+      0.13548
+    ],
+    "FJ2749": [
+      -0.00052,
+      1.43624,
+      0.09182
+    ],
+    "FJ2812": [
+      -0.00002,
+      1.53853,
+      0.17304
+    ],
+    "FJ3201": [
+      -0.00072,
+      1.43276,
+      0.11405
+    ],
+    "FJ1438": [
+      -0.14723,
+      0.82976,
+      0.10807
+    ],
+    "FJ3411": [
+      0.01498,
+      1.29441,
+      0.09698
+    ],
+    "FJ2810": [
+      -0.00142,
+      0.76874,
+      0.11181
+    ]
+  },
+  "landmarks": {
+    "segments": {
+      "head": {
+        "a": [
+          -0.00065,
+          1.42163,
+          0.13184
+        ],
+        "b": [
+          -0.00013,
+          1.63627,
+          0.07605
+        ]
+      },
+      "neck": {
+        "a": [
+          -0.00675,
+          1.35355,
+          0.09663
+        ],
+        "b": [
+          -0.00065,
+          1.4497,
+          0.05692
+        ]
+      },
+      "trunk": {
+        "a": [
+          -0.00115,
+          0.78284,
+          0.01428
+        ],
+        "b": [
+          -0.00065,
+          1.38185,
+          0.05572
+        ]
+      },
+      "rightArm": {
+        "a": [
+          -0.16384,
+          1.33654,
+          0.07513
+        ],
+        "b": [
+          -0.20872,
+          1.03916,
+          0.06811
+        ]
+      },
+      "rightForearm": {
+        "a": [
+          -0.20872,
+          1.03916,
+          0.06811
+        ],
+        "b": [
+          -0.26329,
+          0.81569,
+          0.11512
+        ]
+      },
+      "rightHand": {
+        "a": [
+          -0.26329,
+          0.81569,
+          0.11512
+        ],
+        "b": [
+          -0.2842,
+          0.654,
+          0.15099
+        ]
+      },
+      "rightThigh": {
+        "a": [
+          -0.08724,
+          0.83425,
+          0.07952
+        ],
+        "b": [
+          -0.07172,
+          0.37811,
+          0.07973
+        ]
+      },
+      "rightLeg": {
+        "a": [
+          -0.07172,
+          0.37811,
+          0.07973
+        ],
+        "b": [
+          -0.07122,
+          0.00389,
+          0.07408
+        ]
+      },
+      "rightFoot": {
+        "a": [
+          -0.07122,
+          0.00389,
+          0.07408
+        ],
+        "b": [
+          -0.11455,
+          -0.05579,
+          0.21817
+        ]
+      },
+      "leftArm": {
+        "a": [
+          0.16334,
+          1.33652,
+          0.07494
+        ],
+        "b": [
+          0.20874,
+          1.03917,
+          0.06828
+        ]
+      },
+      "leftForearm": {
+        "a": [
+          0.20874,
+          1.03917,
+          0.06828
+        ],
+        "b": [
+          0.26322,
+          0.81614,
+          0.11505
+        ]
+      },
+      "leftHand": {
+        "a": [
+          0.26322,
+          0.81614,
+          0.11505
+        ],
+        "b": [
+          0.28411,
+          0.65428,
+          0.15049
+        ]
+      },
+      "leftThigh": {
+        "a": [
+          0.08751,
+          0.83424,
+          0.07653
+        ],
+        "b": [
+          0.07198,
+          0.378,
+          0.08014
+        ]
+      },
+      "leftLeg": {
+        "a": [
+          0.07198,
+          0.378,
+          0.08014
+        ],
+        "b": [
+          0.0714,
+          0.00388,
+          0.07414
+        ]
+      },
+      "leftFoot": {
+        "a": [
+          0.0714,
+          0.00388,
+          0.07414
+        ],
+        "b": [
+          0.11468,
+          -0.05478,
+          0.21749
+        ]
+      }
+    },
+    "chestAbdomenY": 1.16402,
+    "abdomenPelvisY": 0.95809,
+    "pubicSymphysis": [
+      -0.00009,
+      0.77611,
+      0.10532
+    ]
+  },
+  "fma": {
+    "FMA3768": {
+      "label": "Arch of aorta",
+      "isA": [
+        "FMA68045"
+      ]
+    },
+    "FMA5018": {
+      "label": "Bone organ",
+      "isA": [
+        "FMA55673"
+      ]
+    },
+    "FMA5022": {
+      "label": "Muscle organ",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA5865": {
+      "label": "Cranial nerve",
+      "isA": [
+        "FMA61284"
+      ]
+    },
+    "FMA5884": {
+      "label": "Ganglion",
+      "isA": [
+        "FMA11195"
+      ]
+    },
+    "FMA5889": {
+      "label": "Autonomic ganglion",
+      "isA": [
+        "FMA5884"
+      ]
+    },
+    "FMA5894": {
+      "label": "Parasympathetic ganglion",
+      "isA": [
+        "FMA5889"
+      ]
+    },
+    "FMA5895": {
+      "label": "Cranial parasympathetic ganglion",
+      "isA": [
+        "FMA5894"
+      ]
+    },
+    "FMA5897": {
+      "label": "Anatomical space",
+      "isA": [
+        "FMA67112"
+      ]
+    },
+    "FMA5898": {
+      "label": "Anatomical junction",
+      "isA": [
+        "FMA49443"
+      ]
+    },
+    "FMA5913": {
+      "label": "Nerve trunk",
+      "isA": [
+        "FMA74941"
+      ]
+    },
+    "FMA6964": {
+      "label": "Ciliary ganglion",
+      "isA": [
+        "FMA5895"
+      ]
+    },
+    "FMA7088": {
+      "label": "Heart",
+      "isA": [
+        "FMA55673"
+      ]
+    },
+    "FMA7145": {
+      "label": "Membrane organ",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA7148": {
+      "label": "Stomach",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA7152": {
+      "label": "Alimentary system",
+      "isA": [
+        "FMA7149"
+      ]
+    },
+    "FMA7158": {
+      "label": "Respiratory system",
+      "isA": [
+        "FMA7149"
+      ]
+    },
+    "FMA7159": {
+      "label": "Urinary system",
+      "isA": [
+        "FMA7149"
+      ]
+    },
+    "FMA7160": {
+      "label": "Genital system",
+      "isA": [
+        "FMA7149"
+      ]
+    },
+    "FMA7163": {
+      "label": "Skin",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA7191": {
+      "label": "Visual system",
+      "isA": [
+        "FMA64989"
+      ]
+    },
+    "FMA7196": {
+      "label": "Spleen",
+      "isA": [
+        "FMA55664"
+      ]
+    },
+    "FMA7197": {
+      "label": "Liver",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA7198": {
+      "label": "Pancreas",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA7200": {
+      "label": "Small intestine",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA7201": {
+      "label": "Large intestine",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA7203": {
+      "label": "Kidney",
+      "isA": [
+        "FMA55663"
+      ]
+    },
+    "FMA7205": {
+      "label": "Left kidney",
+      "isA": [
+        "FMA7203"
+      ]
+    },
+    "FMA7210": {
+      "label": "Testis",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA7212": {
+      "label": "Left testis",
+      "isA": [
+        "FMA7210"
+      ]
+    },
+    "FMA7232": {
+      "label": "Cusp of cardiac valve",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA7241": {
+      "label": "Leaflet of mitral valve",
+      "isA": [
+        "FMA67598"
+      ]
+    },
+    "FMA7242": {
+      "label": "Anterior leaflet of mitral valve",
+      "isA": [
+        "FMA7241"
+      ]
+    },
+    "FMA7251": {
+      "label": "Cusp of aortic valve",
+      "isA": [
+        "FMA7232"
+      ]
+    },
+    "FMA7253": {
+      "label": "Anterior cusp of aortic valve",
+      "isA": [
+        "FMA7251"
+      ]
+    },
+    "FMA7260": {
+      "label": "Anterior papillary muscle of right ventricle",
+      "isA": [
+        "FMA268955"
+      ]
+    },
+    "FMA7309": {
+      "label": "Right lung",
+      "isA": [
+        "FMA7195"
+      ]
+    },
+    "FMA7310": {
+      "label": "Left lung",
+      "isA": [
+        "FMA7195"
+      ]
+    },
+    "FMA7394": {
+      "label": "Trachea",
+      "isA": [
+        "FMA12224"
+      ]
+    },
+    "FMA7396": {
+      "label": "Left main bronchus",
+      "isA": [
+        "FMA7405"
+      ]
+    },
+    "FMA7405": {
+      "label": "Main bronchus",
+      "isA": [
+        "FMA7409"
+      ]
+    },
+    "FMA7409": {
+      "label": "Bronchus",
+      "isA": [
+        "FMA12224"
+      ]
+    },
+    "FMA7477": {
+      "label": "Irregular bone",
+      "isA": [
+        "FMA5018"
+      ]
+    },
+    "FMA7646": {
+      "label": "Retinaculum",
+      "isA": [
+        "FMA82500"
+      ]
+    },
+    "FMA9464": {
+      "label": "Cavity of cardiac chamber",
+      "isA": [
+        "FMA24034"
+      ]
+    },
+    "FMA9466": {
+      "label": "Cavity of left ventricle",
+      "isA": [
+        "FMA13238"
+      ]
+    },
+    "FMA9531": {
+      "label": "Wall of left atrium",
+      "isA": [
+        "FMA13883"
+      ]
+    },
+    "FMA9597": {
+      "label": "Salivary gland",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA9600": {
+      "label": "Prostate",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA9604": {
+      "label": "Adrenal gland",
+      "isA": [
+        "FMA55663"
+      ]
+    },
+    "FMA9607": {
+      "label": "Thymus",
+      "isA": [
+        "FMA55663"
+      ]
+    },
+    "FMA9622": {
+      "label": "Muscle of lower limb",
+      "isA": [
+        "FMA0328100"
+      ]
+    },
+    "FMA9649": {
+      "label": "Decussation",
+      "isA": [
+        "FMA5898"
+      ]
+    },
+    "FMA9668": {
+      "label": "Endocrine system",
+      "isA": [
+        "FMA78590"
+      ]
+    },
+    "FMA9706": {
+      "label": "Bile duct",
+      "isA": [
+        "FMA30320"
+      ]
+    },
+    "FMA11195": {
+      "label": "Segment of neural tree organ",
+      "isA": [
+        "FMA83115"
+      ]
+    },
+    "FMA11336": {
+      "label": "Linea alba",
+      "isA": [
+        "FMA9649"
+      ]
+    },
+    "FMA11337": {
+      "label": "Zone of continuity",
+      "isA": [
+        "FMA5898"
+      ]
+    },
+    "FMA11338": {
+      "label": "Ileocecal junction",
+      "isA": [
+        "FMA11337"
+      ]
+    },
+    "FMA12224": {
+      "label": "Segment of tracheobronchial tree",
+      "isA": [
+        "FMA306412"
+      ]
+    },
+    "FMA13087": {
+      "label": "Segment of aorta",
+      "isA": [
+        "FMA86256"
+      ]
+    },
+    "FMA13238": {
+      "label": "Cavity of ventricle",
+      "isA": [
+        "FMA9464"
+      ]
+    },
+    "FMA13256": {
+      "label": "Wall of cardiac chamber",
+      "isA": [
+        "FMA86212"
+      ]
+    },
+    "FMA13361": {
+      "label": "Lobe of liver",
+      "isA": [
+        "FMA45728"
+      ]
+    },
+    "FMA13365": {
+      "label": "Caudate lobe of liver",
+      "isA": [
+        "FMA13361"
+      ]
+    },
+    "FMA13883": {
+      "label": "Wall of atrium",
+      "isA": [
+        "FMA13256"
+      ]
+    },
+    "FMA13889": {
+      "label": "Pituitary gland",
+      "isA": [
+        "FMA55662"
+      ]
+    },
+    "FMA14065": {
+      "label": "Organ component",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA14540": {
+      "label": "Segment of large intestine",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA14542": {
+      "label": "Appendix",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA14546": {
+      "label": "Transverse colon",
+      "isA": [
+        "FMA222905"
+      ]
+    },
+    "FMA14643": {
+      "label": "Mesentery of small intestine",
+      "isA": [
+        "FMA20570"
+      ]
+    },
+    "FMA14668": {
+      "label": "Common hepatic duct",
+      "isA": [
+        "FMA14678"
+      ]
+    },
+    "FMA14669": {
+      "label": "Right hepatic duct",
+      "isA": [
+        "FMA14678"
+      ]
+    },
+    "FMA14678": {
+      "label": "Extrahepatic bile duct",
+      "isA": [
+        "FMA9706"
+      ]
+    },
+    "FMA14963": {
+      "label": "Zone of ileum",
+      "isA": [
+        "FMA323907"
+      ]
+    },
+    "FMA14966": {
+      "label": "Distal part of ileum",
+      "isA": [
+        "FMA14963"
+      ]
+    },
+    "FMA15041": {
+      "label": "Taenia coli",
+      "isA": [
+        "FMA83563"
+      ]
+    },
+    "FMA15044": {
+      "label": "Taenia libera",
+      "isA": [
+        "FMA15041"
+      ]
+    },
+    "FMA15629": {
+      "label": "Right adrenal gland",
+      "isA": [
+        "FMA9604"
+      ]
+    },
+    "FMA15737": {
+      "label": "Hepatovenous subsector",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA15739": {
+      "label": "Hepatovenous segment II",
+      "isA": [
+        "FMA15737"
+      ]
+    },
+    "FMA15900": {
+      "label": "Urinary bladder",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA18247": {
+      "label": "Glans penis",
+      "isA": [
+        "FMA20247"
+      ]
+    },
+    "FMA18255": {
+      "label": "Epididymis",
+      "isA": [
+        "FMA30320"
+      ]
+    },
+    "FMA18256": {
+      "label": "Right epididymis",
+      "isA": [
+        "FMA18255"
+      ]
+    },
+    "FMA19617": {
+      "label": "Corpus spongiosum of penis",
+      "isA": [
+        "FMA20194"
+      ]
+    },
+    "FMA19618": {
+      "label": "Corpus cavernosum of penis",
+      "isA": [
+        "FMA321004"
+      ]
+    },
+    "FMA19667": {
+      "label": "Urethra",
+      "isA": [
+        "FMA55672"
+      ]
+    },
+    "FMA19754": {
+      "label": "Region of peritoneum",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA20194": {
+      "label": "Cavernous organ",
+      "isA": [
+        "FMA55673"
+      ]
+    },
+    "FMA20221": {
+      "label": "Zone of cavernous organ",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA20247": {
+      "label": "Zone of corpus spongiosum of penis",
+      "isA": [
+        "FMA20221"
+      ]
+    },
+    "FMA20289": {
+      "label": "Lacrimal sac",
+      "isA": [
+        "FMA86195"
+      ]
+    },
+    "FMA20570": {
+      "label": "Peritoneal mesentery",
+      "isA": [
+        "FMA20593"
+      ]
+    },
+    "FMA20593": {
+      "label": "Region of visceral peritoneum",
+      "isA": [
+        "FMA19754"
+      ]
+    },
+    "FMA22423": {
+      "label": "Tensor fasciae latae",
+      "isA": [
+        "FMA64922"
+      ]
+    },
+    "FMA22425": {
+      "label": "Right tensor fasciae latae",
+      "isA": [
+        "FMA22423"
+      ]
+    },
+    "FMA24034": {
+      "label": "Cavity of organ part",
+      "isA": [
+        "FMA67552"
+      ]
+    },
+    "FMA24218": {
+      "label": "Subdivision of head",
+      "isA": [
+        "FMA67504"
+      ]
+    },
+    "FMA30320": {
+      "label": "Duct",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA31739": {
+      "label": "Segment of bronchial tree",
+      "isA": [
+        "FMA12224"
+      ]
+    },
+    "FMA37367": {
+      "label": "Muscle of pelvic girdle",
+      "isA": [
+        "FMA9622"
+      ]
+    },
+    "FMA39988": {
+      "label": "Flexor retinaculum of wrist",
+      "isA": [
+        "FMA0326245"
+      ]
+    },
+    "FMA40120": {
+      "label": "Flexor retinaculum of right wrist",
+      "isA": [
+        "FMA39988"
+      ]
+    },
+    "FMA42603": {
+      "label": "Organ component cluster",
+      "isA": [
+        "FMA64990"
+      ]
+    },
+    "FMA45728": {
+      "label": "Anatomical lobe",
+      "isA": [
+        "FMA82478"
+      ]
+    },
+    "FMA49071": {
+      "label": "Common tendinous ring",
+      "isA": [
+        "FMA42603"
+      ]
+    },
+    "FMA49072": {
+      "label": "Right common tendinous ring",
+      "isA": [
+        "FMA49071"
+      ]
+    },
+    "FMA49443": {
+      "label": "Anatomical cluster",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA50722": {
+      "label": "Segment of vascular tree organ",
+      "isA": [
+        "FMA306412"
+      ]
+    },
+    "FMA50801": {
+      "label": "Brain",
+      "isA": [
+        "FMA256237"
+      ]
+    },
+    "FMA50863": {
+      "label": "Optic nerve",
+      "isA": [
+        "FMA5913"
+      ]
+    },
+    "FMA50865": {
+      "label": "Trochlear nerve",
+      "isA": [
+        "FMA5865"
+      ]
+    },
+    "FMA50878": {
+      "label": "Left optic nerve",
+      "isA": [
+        "FMA50863"
+      ]
+    },
+    "FMA50881": {
+      "label": "Right trochlear nerve",
+      "isA": [
+        "FMA50865"
+      ]
+    },
+    "FMA51048": {
+      "label": "Iliotibial tract",
+      "isA": [
+        "FMA58775"
+      ]
+    },
+    "FMA52749": {
+      "label": "Hyoid bone",
+      "isA": [
+        "FMA7477"
+      ]
+    },
+    "FMA52781": {
+      "label": "External ear",
+      "isA": [
+        "FMA61708"
+      ]
+    },
+    "FMA53549": {
+      "label": "Right ciliary ganglion",
+      "isA": [
+        "FMA6964"
+      ]
+    },
+    "FMA54237": {
+      "label": "Eyebrow",
+      "isA": [
+        "FMA70741"
+      ]
+    },
+    "FMA54640": {
+      "label": "Tongue",
+      "isA": [
+        "FMA64989"
+      ]
+    },
+    "FMA54877": {
+      "label": "Subdivision of pharynx",
+      "isA": [
+        "FMA64989"
+      ]
+    },
+    "FMA55053": {
+      "label": "Subdivision of laryngopharynx",
+      "isA": [
+        "FMA54877"
+      ]
+    },
+    "FMA55077": {
+      "label": "Pharyngeal raphe",
+      "isA": [
+        "FMA9649"
+      ]
+    },
+    "FMA55093": {
+      "label": "Submandibular gland",
+      "isA": [
+        "FMA59788"
+      ]
+    },
+    "FMA55099": {
+      "label": "Thyroid cartilage",
+      "isA": [
+        "FMA55108"
+      ]
+    },
+    "FMA55107": {
+      "label": "Cartilage organ",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA55108": {
+      "label": "Laryngeal cartilage",
+      "isA": [
+        "FMA55107"
+      ]
+    },
+    "FMA55130": {
+      "label": "Epiglottis",
+      "isA": [
+        "FMA55053"
+      ]
+    },
+    "FMA55132": {
+      "label": "Thyrohyoid membrane",
+      "isA": [
+        "FMA7145"
+      ]
+    },
+    "FMA55134": {
+      "label": "Left thyrohyoid membrane",
+      "isA": [
+        "FMA55132"
+      ]
+    },
+    "FMA55250": {
+      "label": "Conus elasticus",
+      "isA": [
+        "FMA75445"
+      ]
+    },
+    "FMA55251": {
+      "label": "Right conus elasticus",
+      "isA": [
+        "FMA55250"
+      ]
+    },
+    "FMA55268": {
+      "label": "Organ zone",
+      "isA": [
+        "FMA67619"
+      ]
+    },
+    "FMA55652": {
+      "label": "Anatomical set",
+      "isA": [
+        "FMA67165"
+      ]
+    },
+    "FMA55661": {
+      "label": "Parenchymatous organ",
+      "isA": [
+        "FMA55670"
+      ]
+    },
+    "FMA55662": {
+      "label": "Lobular organ",
+      "isA": [
+        "FMA55661"
+      ]
+    },
+    "FMA55663": {
+      "label": "Corticomedullary organ",
+      "isA": [
+        "FMA55661"
+      ]
+    },
+    "FMA55664": {
+      "label": "Homogeneous organ",
+      "isA": [
+        "FMA55661"
+      ]
+    },
+    "FMA55665": {
+      "label": "Nonparenchymatous organ",
+      "isA": [
+        "FMA55670"
+      ]
+    },
+    "FMA55670": {
+      "label": "Solid organ",
+      "isA": [
+        "FMA67498"
+      ]
+    },
+    "FMA55671": {
+      "label": "Cavitated organ",
+      "isA": [
+        "FMA67498"
+      ]
+    },
+    "FMA55672": {
+      "label": "Organ with organ cavity",
+      "isA": [
+        "FMA55671"
+      ]
+    },
+    "FMA55673": {
+      "label": "Organ with cavitated organ parts",
+      "isA": [
+        "FMA55671"
+      ]
+    },
+    "FMA55676": {
+      "label": "Segment of brain",
+      "isA": [
+        "FMA256237"
+      ]
+    },
+    "FMA57965": {
+      "label": "Zone of investing fascia",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA58071": {
+      "label": "Chamber of eyeball",
+      "isA": [
+        "FMA82481"
+      ]
+    },
+    "FMA58078": {
+      "label": "Anterior chamber of eyeball",
+      "isA": [
+        "FMA58071"
+      ]
+    },
+    "FMA58081": {
+      "label": "Anterior chamber of right eyeball",
+      "isA": [
+        "FMA58078"
+      ]
+    },
+    "FMA58101": {
+      "label": "Layer of wall of eyeball",
+      "isA": [
+        "FMA82485"
+      ]
+    },
+    "FMA58102": {
+      "label": "Fibrous layer of eyeball",
+      "isA": [
+        "FMA58101"
+      ]
+    },
+    "FMA58238": {
+      "label": "Cornea",
+      "isA": [
+        "FMA58102"
+      ]
+    },
+    "FMA58239": {
+      "label": "Right cornea",
+      "isA": [
+        "FMA58238"
+      ]
+    },
+    "FMA58241": {
+      "label": "Lens",
+      "isA": [
+        "FMA322156"
+      ]
+    },
+    "FMA58243": {
+      "label": "Left lens",
+      "isA": [
+        "FMA58241"
+      ]
+    },
+    "FMA58420": {
+      "label": "Zone of investing fascia of free lower limb",
+      "isA": [
+        "FMA58421"
+      ]
+    },
+    "FMA58421": {
+      "label": "Zone of investing fascia of lower limb",
+      "isA": [
+        "FMA57965"
+      ]
+    },
+    "FMA58741": {
+      "label": "Zone of investing fascia of thigh",
+      "isA": [
+        "FMA58420"
+      ]
+    },
+    "FMA58775": {
+      "label": "Zone of fascia lata",
+      "isA": [
+        "FMA58741"
+      ]
+    },
+    "FMA58776": {
+      "label": "Right iliotibial tract",
+      "isA": [
+        "FMA51048"
+      ]
+    },
+    "FMA58817": {
+      "label": "Subdivision of head proper",
+      "isA": [
+        "FMA24218"
+      ]
+    },
+    "FMA58838": {
+      "label": "Suspensory ligament of lens",
+      "isA": [
+        "FMA322156"
+      ]
+    },
+    "FMA58839": {
+      "label": "Suspensory ligament of right lens",
+      "isA": [
+        "FMA58838"
+      ]
+    },
+    "FMA59086": {
+      "label": "Tarsal plate of eyelid",
+      "isA": [
+        "FMA7145"
+      ]
+    },
+    "FMA59087": {
+      "label": "Tarsal plate of upper eyelid",
+      "isA": [
+        "FMA59086"
+      ]
+    },
+    "FMA59092": {
+      "label": "Tarsal plate of left upper eyelid",
+      "isA": [
+        "FMA59087"
+      ]
+    },
+    "FMA59402": {
+      "label": "Lacrimal lake",
+      "isA": [
+        "FMA0329311"
+      ]
+    },
+    "FMA59502": {
+      "label": "Nasal cartilage",
+      "isA": [
+        "FMA302988"
+      ]
+    },
+    "FMA59503": {
+      "label": "Septal nasal cartilage",
+      "isA": [
+        "FMA59502"
+      ]
+    },
+    "FMA59541": {
+      "label": "Right lacrimal lake",
+      "isA": [
+        "FMA59402"
+      ]
+    },
+    "FMA59545": {
+      "label": "Right lacrimal sac",
+      "isA": [
+        "FMA20289"
+      ]
+    },
+    "FMA59788": {
+      "label": "Major salivary gland",
+      "isA": [
+        "FMA9597"
+      ]
+    },
+    "FMA59802": {
+      "label": "Right submandibular gland",
+      "isA": [
+        "FMA55093"
+      ]
+    },
+    "FMA61284": {
+      "label": "Neural tree organ",
+      "isA": [
+        "FMA55665"
+      ]
+    },
+    "FMA61708": {
+      "label": "Subdivision of auriculotemporal part of head",
+      "isA": [
+        "FMA58817"
+      ]
+    },
+    "FMA61775": {
+      "label": "Physical anatomical entity",
+      "isA": [
+        "FMA62955"
+      ]
+    },
+    "FMA61820": {
+      "label": "Segment of cerebral hemisphere",
+      "isA": [
+        "FMA62374"
+      ]
+    },
+    "FMA61898": {
+      "label": "Angular gyrus",
+      "isA": [
+        "FMA274530"
+      ]
+    },
+    "FMA61934": {
+      "label": "Choroid plexus of cerebral hemisphere",
+      "isA": [
+        "FMA242770"
+      ]
+    },
+    "FMA61996": {
+      "label": "Segment of forebrain",
+      "isA": [
+        "FMA55676"
+      ]
+    },
+    "FMA62007": {
+      "label": "Thalamus",
+      "isA": [
+        "FMA83153"
+      ]
+    },
+    "FMA62033": {
+      "label": "Pineal body",
+      "isA": [
+        "FMA84081"
+      ]
+    },
+    "FMA62045": {
+      "label": "Optic chiasm",
+      "isA": [
+        "FMA5913"
+      ]
+    },
+    "FMA62046": {
+      "label": "Optic tract",
+      "isA": [
+        "FMA5913"
+      ]
+    },
+    "FMA62374": {
+      "label": "Segment of telencephalon",
+      "isA": [
+        "FMA61996"
+      ]
+    },
+    "FMA62382": {
+      "label": "Right optic tract",
+      "isA": [
+        "FMA62046"
+      ]
+    },
+    "FMA62955": {
+      "label": "Anatomical entity",
+      "isA": []
+    },
+    "FMA63183": {
+      "label": "Blood vessel",
+      "isA": [
+        "FMA312599"
+      ]
+    },
+    "FMA64922": {
+      "label": "Gluteal muscle",
+      "isA": [
+        "FMA37367"
+      ]
+    },
+    "FMA64989": {
+      "label": "Heterogeneous anatomical cluster",
+      "isA": [
+        "FMA49443"
+      ]
+    },
+    "FMA64990": {
+      "label": "Organ part cluster",
+      "isA": [
+        "FMA49443"
+      ]
+    },
+    "FMA67112": {
+      "label": "Immaterial anatomical entity",
+      "isA": [
+        "FMA61775"
+      ]
+    },
+    "FMA67135": {
+      "label": "Postnatal anatomical structure",
+      "isA": [
+        "FMA305751"
+      ]
+    },
+    "FMA67165": {
+      "label": "Material anatomical entity",
+      "isA": [
+        "FMA61775"
+      ]
+    },
+    "FMA67498": {
+      "label": "Organ",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA67504": {
+      "label": "Subdivision of cardinal body part",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA67552": {
+      "label": "Anatomical cavity",
+      "isA": [
+        "FMA5897"
+      ]
+    },
+    "FMA67598": {
+      "label": "Leaf of cardiac valve",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA67619": {
+      "label": "Organ region",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA67942": {
+      "label": "Segment of metencephalon",
+      "isA": [
+        "FMA277765"
+      ]
+    },
+    "FMA67943": {
+      "label": "Pons",
+      "isA": [
+        "FMA67942"
+      ]
+    },
+    "FMA67957": {
+      "label": "Segment of gyrus of brain",
+      "isA": [
+        "FMA61820"
+      ]
+    },
+    "FMA68045": {
+      "label": "Segment of thoracic aorta",
+      "isA": [
+        "FMA13087"
+      ]
+    },
+    "FMA68208": {
+      "label": "Pulmonary segment of bronchial tree",
+      "isA": [
+        "FMA31739"
+      ]
+    },
+    "FMA68211": {
+      "label": "Right apical segmental bronchial tree",
+      "isA": [
+        "FMA68234"
+      ]
+    },
+    "FMA68215": {
+      "label": "Lateral segmental bronchial tree",
+      "isA": [
+        "FMA68208"
+      ]
+    },
+    "FMA68223": {
+      "label": "Left apical segmental bronchial tree",
+      "isA": [
+        "FMA68234"
+      ]
+    },
+    "FMA68226": {
+      "label": "Superior lingular bronchial tree",
+      "isA": [
+        "FMA68208"
+      ]
+    },
+    "FMA68234": {
+      "label": "Apical segmental bronchial tree",
+      "isA": [
+        "FMA68208"
+      ]
+    },
+    "FMA70741": {
+      "label": "Set of facial hairs",
+      "isA": [
+        "FMA70752"
+      ]
+    },
+    "FMA70752": {
+      "label": "Set of hairs",
+      "isA": [
+        "FMA78562"
+      ]
+    },
+    "FMA71193": {
+      "label": "Lobe of thymus",
+      "isA": [
+        "FMA45728"
+      ]
+    },
+    "FMA71195": {
+      "label": "Left lobe of thymus",
+      "isA": [
+        "FMA71193"
+      ]
+    },
+    "FMA71235": {
+      "label": "Region of dura mater",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA71856": {
+      "label": "Segment of biliary tree",
+      "isA": [
+        "FMA306412"
+      ]
+    },
+    "FMA71859": {
+      "label": "Segment of right hepatic biliary tree",
+      "isA": [
+        "FMA71856"
+      ]
+    },
+    "FMA71865": {
+      "label": "Segmental tributary of right hepatic biliary tree",
+      "isA": [
+        "FMA71859"
+      ]
+    },
+    "FMA71868": {
+      "label": "Anterior inferior tributary of right hepatic biliary tree",
+      "isA": [
+        "FMA71865"
+      ]
+    },
+    "FMA72670": {
+      "label": "Left angular gyrus",
+      "isA": [
+        "FMA61898"
+      ]
+    },
+    "FMA74941": {
+      "label": "Segment of nerve",
+      "isA": [
+        "FMA11195"
+      ]
+    },
+    "FMA75445": {
+      "label": "Membrane organ component",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA78447": {
+      "label": "Segment of ventricular system of brain",
+      "isA": [
+        "FMA242789"
+      ]
+    },
+    "FMA78469": {
+      "label": "Fourth ventricle",
+      "isA": [
+        "FMA275917"
+      ]
+    },
+    "FMA78562": {
+      "label": "Set of organ regions",
+      "isA": [
+        "FMA228667"
+      ]
+    },
+    "FMA82472": {
+      "label": "Cardinal organ part",
+      "isA": [
+        "FMA67135"
+      ]
+    },
+    "FMA82478": {
+      "label": "Lobular organ component",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA82481": {
+      "label": "Organ chamber",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA82485": {
+      "label": "Organ component layer",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA82500": {
+      "label": "Membranous layer",
+      "isA": [
+        "FMA82485"
+      ]
+    },
+    "FMA83115": {
+      "label": "Cell part cluster",
+      "isA": [
+        "FMA49443"
+      ]
+    },
+    "FMA83143": {
+      "label": "Cell part cluster of neuraxis",
+      "isA": [
+        "FMA83115"
+      ]
+    },
+    "FMA83153": {
+      "label": "Organ component of neuraxis",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA83563": {
+      "label": "Subdivision of muscle layer",
+      "isA": [
+        "FMA82485"
+      ]
+    },
+    "FMA83966": {
+      "label": "Tentorium cerebelli",
+      "isA": [
+        "FMA266054"
+      ]
+    },
+    "FMA84081": {
+      "label": "Circumventricular organ of neuraxis",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA84926": {
+      "label": "Anatomical compartment space",
+      "isA": [
+        "FMA5897"
+      ]
+    },
+    "FMA86103": {
+      "label": "Region of organ component",
+      "isA": [
+        "FMA82472"
+      ]
+    },
+    "FMA86140": {
+      "label": "Organ segment",
+      "isA": [
+        "FMA67619"
+      ]
+    },
+    "FMA86195": {
+      "label": "Segment of lacrimal duct",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA86212": {
+      "label": "Region of wall of heart",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA86256": {
+      "label": "Segment of arterial trunk",
+      "isA": [
+        "FMA63183"
+      ]
+    },
+    "FMA222905": {
+      "label": "Segment of colon",
+      "isA": [
+        "FMA14540"
+      ]
+    },
+    "FMA228667": {
+      "label": "Set of organ parts",
+      "isA": [
+        "FMA55652"
+      ]
+    },
+    "FMA242770": {
+      "label": "Region of wall of ventricular system of neuraxis",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA242789": {
+      "label": "Region of ventricular system of neuraxis",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA256237": {
+      "label": "Segment of neuraxis",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA258716": {
+      "label": "Left thalamus",
+      "isA": [
+        "FMA62007"
+      ]
+    },
+    "FMA266054": {
+      "label": "Subdivision of cranial dura mater",
+      "isA": [
+        "FMA71235"
+      ]
+    },
+    "FMA268955": {
+      "label": "Region of papillary muscle",
+      "isA": [
+        "FMA86103"
+      ]
+    },
+    "FMA274530": {
+      "label": "Segment of inferior parietal lobule",
+      "isA": [
+        "FMA274573"
+      ]
+    },
+    "FMA274573": {
+      "label": "Segment of gyrus of parietal lobe",
+      "isA": [
+        "FMA67957"
+      ]
+    },
+    "FMA275917": {
+      "label": "Cerebral ventricle",
+      "isA": [
+        "FMA78447"
+      ]
+    },
+    "FMA277763": {
+      "label": "Region of cell part cluster of neuraxis",
+      "isA": [
+        "FMA83143"
+      ]
+    },
+    "FMA277765": {
+      "label": "Segment of cell part cluster of neuraxis",
+      "isA": [
+        "FMA277763"
+      ]
+    },
+    "FMA302988": {
+      "label": "Skeletal cartilage organ",
+      "isA": [
+        "FMA55107"
+      ]
+    },
+    "FMA305751": {
+      "label": "Anatomical structure",
+      "isA": [
+        "FMA67165"
+      ]
+    },
+    "FMA306412": {
+      "label": "Segment of hollow tree organ",
+      "isA": [
+        "FMA86140"
+      ]
+    },
+    "FMA312599": {
+      "label": "Segment of blood vessel tree organ",
+      "isA": [
+        "FMA50722"
+      ]
+    },
+    "FMA321004": {
+      "label": "Corpus cavernosum",
+      "isA": [
+        "FMA20221"
+      ]
+    },
+    "FMA322156": {
+      "label": "Organ component of eyeball",
+      "isA": [
+        "FMA14065"
+      ]
+    },
+    "FMA323907": {
+      "label": "Zone of small intestine",
+      "isA": [
+        "FMA55268"
+      ]
+    },
+    "FMA0326245": {
+      "label": "Retinaculum of wrist",
+      "isA": [
+        "FMA7646"
+      ]
+    },
+    "FMA0328100": {
+      "label": "Muscle of limb",
+      "isA": [
+        "FMA5022"
+      ]
+    },
+    "FMA0329311": {
+      "label": "Subdivision of orbital cavity",
+      "isA": [
+        "FMA84926"
+      ]
+    }
+  }
+}

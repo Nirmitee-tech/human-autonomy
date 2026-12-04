@@ -3,7 +3,8 @@
 // an import cycle, whichever of the two loads first.
 import type { GeneratedLayerId, LayerRules } from '../layer-rules.js';
 import { musclesRules } from './muscles.js';
+import { organsRules } from './organs.js';
 import { skinRules } from './skin.js';
 
 /** The rules of each generated layer that has them; Plan C adds the rest. */
-export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = { skin: skinRules, muscles: musclesRules };
+export const LAYER_RULES: Partial<Record<GeneratedLayerId, LayerRules>> = { skin: skinRules, muscles: musclesRules, organs: organsRules };
