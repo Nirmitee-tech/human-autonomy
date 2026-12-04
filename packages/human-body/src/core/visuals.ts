@@ -1,4 +1,6 @@
 import type { Catalog } from './catalog';
+import type { SystemId } from './types';
+import { SYSTEM_IDS } from './validate';
 
 export interface ViewInputs {
   selectedIds?: string[];
@@ -7,6 +9,9 @@ export interface ViewInputs {
   isolateIds?: string[];
   partColors?: Record<string, string>;
   xray?: boolean;
+  systems?: SystemId[];
+  systemOpacity?: Partial<Record<SystemId, number>>;
+  showGenitals?: boolean;
 }
 
 export interface PartVisual {
@@ -21,6 +26,34 @@ export interface PartVisual {
 export const XRAY_OPACITY = 0.15;
 /** A part drawn below this opacity is see-through for taps (a solid part behind it wins); at or above it, solid. */
 export const SEE_THROUGH_BELOW = 0.5;
+
+/** The skin's default opacity when it is shown together with another system. */
+export const SKIN_COMBINED_OPACITY = 0.3;
+
+/**
+ * Each layer's opacity: 1, except skin shown with another system (0.3); `systemOpacity` values win, clamped to
+ * [0, 1]. Non-numbers and unknown keys are ignored. Problems come back as dev-warning messages.
+ */
+export function layerOpacities(
+  systems: SystemId[] | undefined,
+  systemOpacity: Record<string, unknown> | undefined,
+): { opacity: Record<SystemId, number>; warnings: string[] } {
+  const opacity = Object.fromEntries(SYSTEM_IDS.map((id) => [id, 1])) as Record<SystemId, number>;
+  if (systems?.includes('skin') && systems.some((s) => s !== 'skin')) opacity.skin = SKIN_COMBINED_OPACITY;
+  const warnings: string[] = [];
+  for (const [key, value] of Object.entries(systemOpacity ?? {})) {
+    if (!(SYSTEM_IDS as readonly string[]).includes(key)) {
+      warnings.push(`systemOpacity.${key} is not a system; ignored.`);
+    } else if (typeof value !== 'number' || Number.isNaN(value)) {
+      warnings.push(`systemOpacity.${key} ${typeof value === 'string' ? JSON.stringify(value) : String(value)} is not a number; ignored.`);
+    } else {
+      const clamped = Math.min(1, Math.max(0, value));
+      if (clamped !== value) warnings.push(`systemOpacity.${key} ${value} is outside 0–1; clamped to ${clamped}.`);
+      opacity[key as SystemId] = clamped;
+    }
+  }
+  return { opacity, warnings };
+}
 
 export function isSeeThrough(v: PartVisual): boolean {
   return v.opacity < SEE_THROUGH_BELOW;
@@ -47,6 +80,7 @@ export function resolveVisuals(
   const colors = v.partColors ?? {};
   for (const key of Object.keys(colors)) if (!catalog.getPart(key)) unknown.add(key);
 
+  const layer = layerOpacities(v.systems, v.systemOpacity).opacity;
   const visuals = new Map<string, PartVisual>();
   for (const id of partIds) {
     const emphasis = selected.has(id) ? 'selected' : highlighted.has(id) ? 'highlighted' : 'none';
@@ -61,11 +95,14 @@ export function resolveVisuals(
         }
       }
     }
+    const part = catalog.getPart(id) as { system?: SystemId; sensitive?: true } | undefined;
+    const own = (part?.system !== undefined ? layer[part.system] : undefined) ?? 1;
     visuals.set(id, {
-      visible: (!isolating || isolated.has(id)) && !hidden.has(id),
+      // Sensitive parts win over isolate and every other prop.
+      visible: (!isolating || isolated.has(id)) && !hidden.has(id) && !(part?.sensitive && v.showGenitals !== true),
       emphasis,
       color,
-      opacity: v.xray && emphasis === 'none' ? XRAY_OPACITY : 1,
+      opacity: emphasis !== 'none' ? 1 : Math.min(own, v.xray ? XRAY_OPACITY : 1),
     });
   }
   return { visuals, unknownIds: [...unknown] };

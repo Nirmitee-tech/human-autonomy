@@ -210,6 +210,8 @@ render does not reset anything.
 | `hiddenIds` | `string[]` | none | Parts or groups to hide. Hidden parts cannot be tapped. |
 | `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array, or one holding only unknown IDs, isolates nothing. |
 | `xray` | `boolean` | `false` | Everything not selected or highlighted becomes translucent. Translucent parts can still be tapped, but an opaque part behind them wins. |
+| `systemOpacity` | `Partial<Record<SystemId, number>>` | none | Opacity per layer, 0-1 (clamped, with a development warning; non-numbers and unknown keys are ignored). Default 1, except skin is 0.3 when shown with another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Parts below 0.5 are see-through for taps: a solid part behind them wins. |
+| `showGenitals` | `boolean` | `false` | Show parts marked sensitive. While false they are neither drawn nor tappable, whatever the other props say. |
 | `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. Any other value means `'front'` (with a console warning in development builds). |
 | `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/male/skeleton.glb`. See [hosting](#model-files-and-hosting). |
 | `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |

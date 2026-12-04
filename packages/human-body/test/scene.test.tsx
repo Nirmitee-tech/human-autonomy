@@ -1,6 +1,6 @@
 import { act, type ReactThreeTest } from '@react-three/test-renderer';
 import { createRef, StrictMode } from 'react';
-import { Box3, Group, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { Box3, Group, Raycaster, type Intersection, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
@@ -582,5 +582,59 @@ describe('Scene camera', () => {
     await r.advanceFrames(1, 0.02);
     expect(controls.target.x).toBeCloseTo(body.max.x + 0.25, 9);
     expect(controls.target.y).toBeCloseTo(body.min.y - 0.25, 9);
+  });
+});
+
+describe('Scene systemOpacity', () => {
+  const SKIN = `${DEFAULT_ASSET_BASE}/male/skin.glb`;
+  const skinCatalog = createCatalog({
+    ...data,
+    parts: [
+      ...data.parts,
+      { id: 'SKIN1', name: 'Skin', system: 'skin', kind: 'skin', side: 'midline', region: 'Whole body', path: [], models: {} },
+    ],
+    models: [...data.models, { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }],
+  });
+  const skinLayer = () => fakeLayerSource([{ id: 'SKIN1', at: [0, 0.45, 0.3] }], 'skin');
+  const boneLayer = () => fakeLayerSource([{ id: 'FMA24474', at: [0, 0.45, 0] }], 'skeleton');
+
+  /** Mounts skin + skeleton, and taps along -Z with the intersections the layers' raycasts produce. */
+  async function tapThroughSkin(systemOpacity?: Partial<Record<SystemId, number>>) {
+    const onPartPress = vi.fn();
+    const r = await mount(
+      <Scene catalog={skinCatalog} sex="male" systems={['skin', 'skeleton']} systemOpacity={systemOpacity} onPartPress={onPartPress} />,
+    );
+    await settle(SKIN, skinLayer());
+    await settle(MALE, boneLayer());
+    const raycaster = new Raycaster(new Vector3(0, 0.45, 5), new Vector3(0, 0, -1));
+    const intersections: Intersection[] = [];
+    for (const layer of ['skin', 'skeleton']) {
+      const m = layerMesh(r, layer);
+      m.raycast(raycaster, intersections);
+    }
+    intersections.sort((a, b) => a.distance - b.distance);
+    await r.fireEvent(eventTarget(r), 'click', { delta: 0, pointer: new Vector2(0, 0), intersections });
+    return onPartPress.mock.calls.map(([p]) => p.id);
+  }
+
+  test('a tap through default-see-through skin reports the bone behind it', async () => {
+    expect(await tapThroughSkin()).toEqual(['FMA24474']);
+  });
+  test('skin at systemOpacity 0.6 is solid: it is reported instead', async () => {
+    expect(await tapThroughSkin({ skin: 0.6 })).toEqual(['SKIN1']);
+  });
+
+  test('systemOpacity problems warn once per distinct content', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = (o: Record<string, unknown>) => <Scene sex="male" systemOpacity={o as Partial<Record<SystemId, number>>} />;
+    const r = await mount(el({ skin: 1.4, vascular: 1 }));
+    await r.update(el({ vascular: 1, skin: 1.4 }));
+    const ours = () => warn.mock.calls.map(([m]) => String(m)).filter((m) => m.includes('systemOpacity'));
+    expect(ours()).toEqual([
+      expect.stringContaining('systemOpacity.skin 1.4 is outside 0–1; clamped to 1.'),
+      expect.stringContaining('systemOpacity.vascular is not a system; ignored.'),
+    ]);
+    await r.update(el({ skin: 2 }));
+    expect(ours()).toHaveLength(3);
   });
 });

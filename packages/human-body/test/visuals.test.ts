@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/index';
+import type { BodyPart } from '../src/core/types';
 import { resolveVisuals, type ViewInputs } from '../src/index';
-import { isSeeThrough, SEE_THROUGH_BELOW, XRAY_OPACITY, type PartVisual } from '../src/core/visuals';
+import { isSeeThrough, layerOpacities, SEE_THROUGH_BELOW, XRAY_OPACITY, type PartVisual } from '../src/core/visuals';
 
 const catalog = createCatalog(data);
 const ids = catalog.listParts().map((p) => p.id);
@@ -65,5 +66,56 @@ describe('resolveVisuals', () => {
     expect(
       resolveVisuals(catalog, ids, { selectedIds: ['a', ''], highlightedIds: ['b'], isolateIds: ['a'], partColors: { c: '#fff', b: '#000' } }).unknownIds,
     ).toEqual(['a', '', 'b', 'c']);
+  });
+});
+
+const extra = (id: string, system: BodyPart['system'], more: Partial<BodyPart> = {}): BodyPart => ({
+  id,
+  name: id,
+  system,
+  kind: system === 'skin' ? 'skin' : 'organ',
+  side: 'midline',
+  region: 'Trunk',
+  path: [],
+  models: {},
+  ...more,
+});
+const layered = createCatalog({
+  ...data,
+  parts: [...data.parts, extra('SKIN1', 'skin'), extra('SENS1', 'organs', { sensitive: true }), extra('ORG1', 'organs')],
+});
+const layeredIds = ['FMA24474', 'SKIN1', 'SENS1', 'ORG1'];
+const lvis = (v: ViewInputs) => resolveVisuals(layered, layeredIds, v).visuals;
+
+describe('layer opacity and sensitive parts', () => {
+  test('layerOpacities: skin alone 1; skin with another system 0.3; explicit wins; clamps; ignores non-numbers and unknown keys', () => {
+    expect(layerOpacities(['skin'], undefined).opacity.skin).toBe(1);
+    expect(layerOpacities(['skin', 'skeleton'], undefined).opacity.skin).toBe(0.3);
+    expect(layerOpacities(['skin', 'skeleton'], { skin: 0.8 }).opacity.skin).toBe(0.8);
+    expect(layerOpacities(['skin'], { skin: 1.4 })).toMatchObject({ opacity: { skin: 1 }, warnings: [expect.stringMatching(/clamped to 1/)] });
+    expect(layerOpacities(['skin'], { skin: 1.4 }).warnings).toEqual(['systemOpacity.skin 1.4 is outside 0–1; clamped to 1.']);
+    expect(layerOpacities(['skin'], { skin: -1 }).opacity.skin).toBe(0);
+    expect(layerOpacities(['skin', 'skeleton'], { skin: 'x' }).opacity.skin).toBe(0.3);
+    expect(layerOpacities(['skin', 'skeleton'], { skin: 'x' }).warnings).toEqual(['systemOpacity.skin "x" is not a number; ignored.']);
+    expect(layerOpacities(['skeleton'], { vascular: 0.5 }).warnings).toEqual(['systemOpacity.vascular is not a system; ignored.']);
+    expect(layerOpacities(undefined, undefined).opacity.skeleton).toBe(1);
+  });
+  test('resolveVisuals: xray composes with layer opacity as a minimum; emphasis is always 1', () => {
+    const systems = ['skin', 'skeleton'] as const;
+    const s = [...systems];
+    expect(lvis({ systems: s }).get('SKIN1')!.opacity).toBe(0.3);
+    expect(lvis({ systems: s }).get('FMA24474')!.opacity).toBe(1);
+    expect(lvis({ systems: s, xray: true }).get('SKIN1')!.opacity).toBe(0.15);
+    expect(lvis({ systems: s, xray: true, systemOpacity: { skin: 0.1 } }).get('SKIN1')!.opacity).toBe(0.1);
+    expect(lvis({ systems: s, selectedIds: ['SKIN1'], xray: true }).get('SKIN1')!.opacity).toBe(1);
+    expect(lvis({ systems: s, highlightedIds: ['SKIN1'] }).get('SKIN1')!.opacity).toBe(1);
+  });
+  test('resolveVisuals: sensitive parts hidden unless showGenitals; isolate cannot reveal them', () => {
+    expect(lvis({}).get('SENS1')!.visible).toBe(false);
+    expect(lvis({ showGenitals: false }).get('SENS1')!.visible).toBe(false);
+    expect(lvis({ showGenitals: true }).get('SENS1')!.visible).toBe(true);
+    expect(lvis({ isolateIds: ['SENS1'] }).get('SENS1')!.visible).toBe(false);
+    expect(lvis({ selectedIds: ['SENS1'] }).get('SENS1')!.visible).toBe(false);
+    expect(lvis({}).get('ORG1')!.visible).toBe(true);
   });
 });

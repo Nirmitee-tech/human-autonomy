@@ -32,6 +32,14 @@ export interface HumanBodyProps<Style = CSSProperties> {
   isolateIds?: string[];
   /** Everything not selected or highlighted becomes translucent. */
   xray?: boolean;
+  /**
+   * Opacity per layer, 0–1 (clamped, with a warning in development). Default 1, except skin is 0.3 when shown with
+   * another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Taps pass through
+   * see-through (below 0.5) parts to solid ones behind.
+   */
+  systemOpacity?: Partial<Record<SystemId, number>>;
+  /** Show parts marked sensitive (the genitals); otherwise they are neither drawn nor tappable. Default false. */
+  showGenitals?: boolean;
   /** Default 'front'. An unknown view falls back to 'front' (with a warning in development). */
   initialView?: View;
   /** Where `male/skeleton.glb` etc. live. Default: this version's files on jsDelivr. */

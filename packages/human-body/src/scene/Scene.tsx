@@ -5,7 +5,7 @@ import { Box3, type DirectionalLight, type Intersection, type Object3D, type Vec
 import { catalog as bundledCatalog, type Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo, Sex, SystemId, View } from '../core/types';
 import { validateProps, type HumanBodyError } from '../core/validate';
-import { resolveVisuals } from '../core/visuals';
+import { layerOpacities, resolveVisuals } from '../core/visuals';
 import type { HumanBodyProps } from '../props';
 import { modelUrl } from './assets';
 import { VIEW_DIRECTIONS } from './camera-math';
@@ -71,7 +71,7 @@ function ReadySignal({ readyKey, onReady }: { readyKey: string; onReady: (key: s
 }
 
 export function Scene(props: SceneProps) {
-  const { ref, catalog = bundledCatalog, sex, age, xray = false, assetBaseUrl } = props;
+  const { ref, catalog = bundledCatalog, sex, age, xray = false, showGenitals = false, assetBaseUrl } = props;
   // Unknown views (from untyped code) are ignored, as everywhere a view is taken.
   const initialView = isView(props.initialView) ? props.initialView : 'front';
   useEffect(() => {
@@ -84,6 +84,7 @@ export function Scene(props: SceneProps) {
   const hiddenIds = useStableContent(props.hiddenIds);
   const isolateIds = useStableContent(props.isolateIds);
   const partColors = useStableContent(props.partColors);
+  const systemOpacity = useStableContent(props.systemOpacity);
   const modelUrls = useStableContent(props.modelUrls);
   const latest = useLatest(props);
   const get = useThree((s) => s.get);
@@ -95,10 +96,14 @@ export function Scene(props: SceneProps) {
   );
   const partIds = useMemo(() => catalog.listParts().map((p) => p.id), [catalog]);
   const { visuals, unknownIds } = useMemo(
-    () => resolveVisuals(catalog, partIds, { selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray }),
-    [catalog, partIds, selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray],
+    () => resolveVisuals(catalog, partIds, { selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray, systems, systemOpacity, showGenitals }),
+    [catalog, partIds, selectedIds, highlightedIds, hiddenIds, isolateIds, partColors, xray, systems, systemOpacity, showGenitals],
   );
   const visualsRef = useLatest(visuals);
+  // Dev warnings about systemOpacity: once per distinct content (systemOpacity is content-stable).
+  useEffect(() => {
+    for (const w of layerOpacities(undefined, systemOpacity).warnings) devWarn(w);
+  }, [systemOpacity]);
 
   // Problems: each is reported once, until it goes away and comes back.
   const [failures, setFailures] = useState<ReadonlyMap<string, HumanBodyError>>(() => new Map());
