@@ -208,6 +208,14 @@ test('toy rules: generate, apply overrides and check freshness on fixture header
   expect(generationErrors(g2, dir)).toEqual([
     'curation/arteries-overrides.csv: the name override on FMA99999 matches nothing in the arteries proposal: remove or fix it',
   ]);
+
+  // So does one that sets what the rules give already (ruling C9): the toy rules put every part in the Abdomen.
+  const noOp = { target: 'FMA70249', field: 'region' as const, value: 'Abdomen', reason: 'the rules said Lower limb once' };
+  const g3 = generate({ ...input, overrides: { arteries: [...input.overrides.arteries, noOp] } });
+  expect(g3.layers.arteries).toMatchObject({ unused: [], redundant: [noOp], used: 2 });
+  expect(generationErrors(g3, dir)).toEqual([
+    'curation/arteries-overrides.csv: the region override on FMA70249 sets what the arteries rules give already (Abdomen): remove it',
+  ]);
 });
 
 // Spec §9.4 and the Task 6 brief: parts on meshes from another source (`hubmap:<node>`) are rows of the lists like any

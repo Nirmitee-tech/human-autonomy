@@ -72,10 +72,15 @@ export interface SplitContext {
 /** The body regions a generated part can lie in; `Back` stays a muscle-class region, `regionAt` never returns it. */
 export type BodyRegion = 'Head' | 'Neck' | 'Thorax' | 'Abdomen' | 'Pelvis' | 'Back' | 'Upper limb' | 'Lower limb';
 
-/** What a rule may look at when it proposes parts, besides the meshes and FMA: where meshes sit, and the skeleton's landmarks. */
+/**
+ * What a rule may look at when it proposes parts, besides the meshes and FMA: where meshes sit and how low they reach,
+ * and the skeleton's landmarks.
+ */
 export interface RuleContext {
   /** The mean vertex position of a source mesh in glTF space (metres, Y-up), before the placement offset. */
   centroid(meshId: string): Vec3;
+  /** The lowest vertex of a source mesh (least y) in the same space; the first in file order on a tie. */
+  lowest(meshId: string): Vec3;
   /** Landmarks from the skeleton, as the skin split uses them. */
   landmarks: SkinLandmarks;
 }

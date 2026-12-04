@@ -61,6 +61,33 @@ test('regionAt (synthetic landmarks): nothing below the neck is Neck, nothing be
   expect(regionAt([0, 1.53, 0.0], syntheticLandmarks)).toBe('Neck');
 });
 
+// Ruling C9: in front of the pelvis the top of a thigh segment lies nearer than the trunk segment, which runs back along
+// the spine. A point nearest a thigh but medial to that side's hip joint, and no lower than 0.10 m below the pubic
+// symphysis, is Pelvis (the genitals, the lowest gut loops, the internal iliac branches).
+test('regionAt (synthetic landmarks): nearest a thigh but medial to its hip joint, down to 0.10 m below the symphysis, is Pelvis', () => {
+  const lm = syntheticLandmarks; // hips at x = ±0.09, y 0.9; symphysis y 0.9, so the rule reaches down to y 0.8
+  const nearestKey = (p: [number, number, number]) => regionAt(p, { ...lm, pubicSymphysis: [0, 99, 0] }); // the rule off
+  for (const p of [[-0.04, 0.85, 0.08], [0.04, 0.85, 0.08], [-0.02, 0.8, 0.06], [0.089, 0.82, 0.05]] as [number, number, number][]) {
+    expect(nearestKey(p), `${p} without the rule`).toBe('Lower limb');
+    expect(regionAt(p, lm), `${p}`).toBe('Pelvis');
+  }
+  // Lateral to the hip joint, or lower than 0.10 m below the symphysis: still the thigh's.
+  expect(regionAt([-0.12, 0.85, 0.05], lm)).toBe('Lower limb');
+  expect(regionAt([0.091, 0.85, 0.05], lm)).toBe('Lower limb');
+  expect(regionAt([-0.04, 0.79, 0.05], lm)).toBe('Lower limb');
+  expect(regionAt([0.05, 0.6, 0.0], lm)).toBe('Lower limb');
+  // Only a thigh's nearness counts: by the leg, the foot or an arm nothing changes.
+  expect(regionAt([0.05, 0.4, 0.0], lm)).toBe('Lower limb');
+  expect(regionAt([-0.2, 0.85, 0.0], lm)).toBe('Upper limb');
+  // The hip joint is the thigh segment's upper end, whichever end the segment lists first.
+  const flipped: SkinLandmarks = {
+    ...lm,
+    segments: { ...lm.segments, rightThigh: seg([-0.09, 0.5, 0], [-0.09, 0.9, 0]), leftThigh: seg([0.09, 0.5, 0], [0.09, 0.9, 0]) },
+  };
+  expect(regionAt([-0.04, 0.85, 0.08], flipped)).toBe('Pelvis');
+  expect(regionAt([0.091, 0.85, 0.05], flipped)).toBe('Lower limb');
+});
+
 test('regionAt never returns Back', () => {
   for (let y = 0; y <= 1.8; y += 0.1) for (const z of [-0.2, 0, 0.1]) expect(regionAt([0, y, z], syntheticLandmarks)).not.toBe('Back');
 });
@@ -88,7 +115,13 @@ test.skipIf(!hasCache)('real data: regionAt of the centroids of these concepts, 
     ['Urinary bladder', 'Pelvis'],
     ['Left kidney', 'Abdomen'],
     ['Wall of ventricle', 'Thorax'],
+    // Ruling C9: in front of the pelvis, nearest a thigh segment but medial to the hip joint.
+    ['Glans penis', 'Pelvis'],
+    ['Right testis', 'Pelvis'],
+    ['Left epididymis', 'Pelvis'],
+    ['Appendix', 'Pelvis'],
     ['Right femoral artery', 'Lower limb'],
+    ['Left great saphenous vein', 'Lower limb'],
     ['Left brachial artery', 'Upper limb'],
     ['Arch of aorta', 'Thorax'],
     ['Abdominal aorta', 'Abdomen'],

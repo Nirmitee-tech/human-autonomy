@@ -63,10 +63,12 @@ export interface GeneratedLayer {
   proposal: Proposal;
   /** The overrides read for this layer. */
   overrides: Override[];
-  /** Overrides used (all of them, unless some are stale). */
+  /** Overrides used (all of them, unless some are stale or redundant). */
   used: number;
   /** Stale overrides: their target is not in the proposal. The build fails on them. */
   unused: Override[];
+  /** Overrides that set what the rules give already (ruling C9). The build fails on them. */
+  redundant: Override[];
   csvs: LayerCsvs;
 }
 
@@ -123,7 +125,7 @@ export function generate(input: GenerateInput): Generation {
     const registeredIds = new Set(registered.flatMap((r) => r.maleMeshIds));
     const proposed: Proposal = { ...own, parts: [...own.parts, ...registered] };
     checkMeshOverrides(layer, overrides, proposed, byId, claims);
-    const { proposal: unsorted, unused } = applyOverrides(proposed, overrides);
+    const { proposal: unsorted, unused, redundant } = applyOverrides(proposed, overrides);
     const proposal = sortProposal(unsorted);
     const repeated = repeatedMesh(proposal.parts);
     if (repeated) throw new Error(`${layer}: ${repeated}`);
@@ -142,7 +144,9 @@ export function generate(input: GenerateInput): Generation {
     // Registered meshes are not BodyParts3D meshes: they claim nothing (the assignment counts source meshes only).
     claims[layer] = [...holders.keys()].filter((id) => !registeredIds.has(id));
     excluded.push(...proposal.excluded.map((e) => ({ ...e, layer })));
-    layers[layer] = { proposal, overrides, used: overrides.length - unused.length, unused, csvs: formatLayerCsvs(layer, proposal) };
+    layers[layer] = {
+      proposal, overrides, used: overrides.length - unused.length - redundant.length, unused, redundant, csvs: formatLayerCsvs(layer, proposal),
+    };
   }
   const assignment = assignmentReport(input.meshes.map((m) => m.fileId), claims, excluded);
   return { layers, duplicates, claims, meshes: input.meshes.length, assignment };
@@ -192,6 +196,13 @@ function checkMeshOverrides(
 
 const unusedMessage = (layer: GeneratedLayerId, o: Override) =>
   `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} matches nothing in the ${layer} proposal: remove or fix it`;
+const redundantMessage = (layer: GeneratedLayerId, o: Override) =>
+  `curation/${layerCsvFile(layer, 'overrides')}: the ${o.field} override on ${o.target} sets what the ${layer} rules give already (${o.value}): remove it`;
+/** Every stale or redundant override of a layer, as messages. */
+const overrideMessages = (layer: GeneratedLayerId, g: GeneratedLayer) => [
+  ...g.unused.map((o) => unusedMessage(layer, o)),
+  ...g.redundant.map((o) => redundantMessage(layer, o)),
+];
 
 /** One message per part the rules and overrides left without a region, or outside the layer's groups. */
 export function unplacedParts(layer: GeneratedLayerId, p: Proposal): string[] {
@@ -208,9 +219,9 @@ export function unplacedParts(layer: GeneratedLayerId, p: Proposal): string[] {
 }
 
 /**
- * What fails the build: a stale override, a committed list that differs from the generated one, a part with no
- * region or group, a mesh claimed twice or both claimed and excluded, a curation file of a layer with no rules, and
- * (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
+ * What fails the build: a stale or redundant override, a committed list that differs from the generated one, a part
+ * with no region or group, a mesh claimed twice or both claimed and excluded, a curation file of a layer with no
+ * rules, and (only under the 'fail' gate) a mesh that is neither assigned nor excluded.
  */
 export function generationErrors(g: Generation, curationDir: string, gate: 'report' | 'fail' = ASSIGNMENT_GATE): string[] {
   const errors: string[] = [];
@@ -218,7 +229,7 @@ export function generationErrors(g: Generation, curationDir: string, gate: 'repo
     const generated = g.layers[layer];
     if (!generated) continue;
     errors.push(
-      ...generated.unused.map((o) => unusedMessage(layer, o)),
+      ...overrideMessages(layer, generated),
       ...checkFresh(layer, generated.csvs, curationDir),
       ...unplacedParts(layer, generated.proposal),
     );
@@ -260,14 +271,14 @@ async function landmarkContext(s: Sources): Promise<SplitContext> {
 }
 
 /**
- * `generate` over the real sources, with LAYER_RULES and the committed overrides. Hashes and centroids every OBJ
- * (cached). The rules' `landmarks` are worked out on first use, so a rule that never reads them costs nothing.
+ * `generate` over the real sources, with LAYER_RULES and the committed overrides. Hashes every OBJ and finds its
+ * centroid and lowest vertex (cached). The rules' `landmarks` are worked out on first use, so a rule that never reads them costs nothing.
  */
 export async function generateFromSources(s: Sources): Promise<Generation> {
   const meshes = [...s.meshHeaders.values()]
     .map(({ fileId, conceptId, name }) => ({ fileId, conceptId, name }))
     .sort((a, b) => compareIds(a.fileId, b.fileId));
-  const { duplicates, centroids } = await scanMeshes(s.objDir, meshes.map((m) => m.fileId));
+  const { duplicates, centroids, lowest } = await scanMeshes(s.objDir, meshes.map((m) => m.fileId));
   const rules = s.rulesOverride ?? LAYER_RULES;
   const overrides: GenerateInput['overrides'] = {};
   for (const layer of GENERATED_LAYERS) if (rules[layer]) overrides[layer] = loadOverrides(layer, s.curationDir);
@@ -278,6 +289,11 @@ export async function generateFromSources(s: Sources): Promise<Generation> {
       const c = centroids.get(meshId);
       if (!c) throw new Error(`centroid: ${meshId} is not a source mesh`);
       return c;
+    },
+    lowest(meshId) {
+      const l = lowest.get(meshId);
+      if (!l) throw new Error(`lowest: ${meshId} is not a source mesh`);
+      return l;
     },
     get landmarks() {
       landmarks ??= skinLandmarks(split);
@@ -338,7 +354,8 @@ export async function runGenerate(argv: string[]): Promise<void> {
   const [meshHeaders, fma] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
   const g = await generateFromSources({ objDir, meshHeaders, fma, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
   const generated = g.layers[layer]!;
-  if (generated.unused.length > 0) throw new Error(generated.unused.map((o) => unusedMessage(layer, o)).join('\n'));
+  const stale = overrideMessages(layer, generated);
+  if (stale.length > 0) throw new Error(stale.join('\n'));
   writeLayerCsvs(layer, generated.csvs, CURATION_DIR);
 
   const { proposal } = generated;

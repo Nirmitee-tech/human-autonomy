@@ -72,16 +72,23 @@ export function loadOverrides(layer: GeneratedLayerId, dir: string): Override[] 
 /**
  * Applies the overrides to a copy of `p`: field changes and added or moved meshes first, then exclusions (so row
  * order does not matter). An exclusion or a move takes the mesh out of its part, and a part left with no mesh
- * disappears. Overrides whose target is not in the proposal come back in `unused` (the build fails on them). An
- * invalid value throws.
+ * disappears. Overrides whose target is not in the proposal come back in `unused`, and field overrides (name, kind,
+ * side, region, group_id, sensitive) that set what the proposal holds already come back in `redundant` (ruling C9);
+ * the build fails on both. An invalid value throws.
  */
-export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: Proposal; unused: Override[] } {
+export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: Proposal; unused: Override[]; redundant: Override[] } {
   const proposal = structuredClone(p);
   const parts = new Map(proposal.parts.map((x) => [x.id, x]));
   const groups = new Map(proposal.groups.map((g) => [g.id, g]));
   const unused = new Set<Override>();
+  const redundant = new Set<Override>();
   const check = (o: Override, ok: boolean, expected: string) => {
     if (!ok) throw new Error(`override ${o.field} on ${o.target}: invalid value "${o.value}" (expected ${expected})`);
+  };
+  /** Sets a field, unless it holds the value already: the override is then redundant. */
+  const set = <T, K extends keyof T>(o: Override, target: T, key: K, value: T[K]) => {
+    if (target[key] === value) redundant.add(o);
+    else target[key] = value;
   };
 
   /** Parts that lost a mesh; those left with none are dropped at the end (a swap empties a part only for a moment). */
@@ -106,7 +113,7 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
       if (!named) unused.add(o);
       else {
         check(o, o.value !== '', 'a name');
-        named.name = o.value;
+        set(o, named, 'name', o.value);
       }
       continue;
     }
@@ -117,23 +124,23 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
     switch (o.field) {
       case 'kind':
         check(o, Object.hasOwn(KINDS, o.value), Object.keys(KINDS).join(', '));
-        part.kind = o.value as BodyPart['kind'];
+        set(o, part, 'kind', o.value as BodyPart['kind']);
         break;
       case 'side':
         check(o, (SIDES as string[]).includes(o.value), SIDES.join(', '));
-        part.side = o.value as LayerPartRow['side'];
+        set(o, part, 'side', o.value as LayerPartRow['side']);
         break;
       case 'region':
         check(o, o.value !== '', 'a region');
-        part.region = o.value;
+        set(o, part, 'region', o.value);
         break;
       case 'group_id':
         check(o, groups.has(o.value), 'a group of this layer');
-        part.groupId = o.value;
+        set(o, part, 'groupId', o.value);
         break;
       case 'sensitive':
         check(o, o.value === 'true' || o.value === 'false', 'true or false');
-        part.sensitive = o.value === 'true';
+        set(o, part, 'sensitive', o.value === 'true');
         break;
       case 'description':
         check(o, o.value === '', 'an empty value: an override drops a description, it never writes one');
@@ -157,7 +164,7 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
     else proposal.excluded.push({ meshId: o.target, reason: o.value });
   }
   proposal.parts = proposal.parts.filter((x) => !(emptied.has(x) && x.maleMeshIds.length === 0));
-  return { proposal, unused: overrides.filter((o) => unused.has(o)) };
+  return { proposal, unused: overrides.filter((o) => unused.has(o)), redundant: overrides.filter((o) => redundant.has(o)) };
 }
 
 // ---------------------------------------------------------------- the committed lists

@@ -5,6 +5,9 @@ export const fakeRuleContext: RuleContext = {
   centroid(meshId) {
     throw new Error(`fake rule context: centroid(${meshId}) was used`);
   },
+  lowest(meshId) {
+    throw new Error(`fake rule context: lowest(${meshId}) was used`);
+  },
   get landmarks(): never {
     throw new Error('fake rule context: landmarks were used');
   },

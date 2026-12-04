@@ -1,28 +1,10 @@
 # Hand-made fixes to the organ rules (tools/pipeline/src/rules/organs.ts); pnpm pipeline:generate organs applies them.
-# regionAt takes the nearest skeleton segment. In front of the pelvis the tops of the thigh segments lie nearer than the
-# trunk segment, which runs back along the spine, so the external genitals and the lowest loops of the gut came out
-# Lower limb. Each lies in the trunk, below the iliac crest: it takes the trunk's region there, Pelvis (where the skin
-# layer puts the genital skin and pubic hair too). The epiglottis, part of the larynx, lies just above the lower end of
+# regionAt takes the nearest skeleton segment; in front of the pelvis it says Pelvis by itself (ruling C9), so the
+# genitals and the lowest gut loops need no row. The epiglottis, part of the larynx, lies just above the lower end of
 # the head segment.
 # Meshes BodyParts3D labels with the wrong side move to the other side's part (move_mesh; its right is -x), as for the
 # muscles (ruling R18).
 target,field,value,reason
-FMA7211,region,Pelvis,"Right testis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA7212,region,Pelvis,"Left testis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA11338,region,Pelvis,"Ileocecal junction: in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA14542,region,Pelvis,"Appendix: in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA14547,region,Pelvis,"Descending colon: its mesh lies mostly in the left iliac fossa, below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA14965,region,Pelvis,"Middle part of ileum: in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA14966,region,Pelvis,"Distal part of ileum: in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA16982,region,Pelvis,"Middle part of jejunum: in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA18247,region,Pelvis,"Glans penis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA18256,region,Pelvis,"Right epididymis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA18257,region,Pelvis,"Left epididymis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA19235,region,Pelvis,"Right deferent duct: from the scrotum into the pelvis, below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA19236,region,Pelvis,"Left deferent duct: from the scrotum into the pelvis, below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA19617,region,Pelvis,"Corpus spongiosum of penis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA19618,region,Pelvis,"Corpus cavernosum of penis: external genitalia, in the trunk below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
-FMA19667,region,Pelvis,"Urethra: from the bladder through the prostate and the penis, below the iliac crest; regionAt gave Lower limb (a thigh segment is nearest)"
 FMA55130,region,Neck,"Epiglottis: part of the larynx, with the laryngeal cartilages (Neck); its centroid lies 5 mm above the head segment's lower end, so regionAt gave Head"
 FJ1735,move_mesh,FMA73461,"labelled Brachium of left superior colliculus but on the right: x -18.4 to -3.3 mm, all of it right of the midline (BodyParts3D's right is -x), beside the right superior colliculus FJ1826 (x -8.5 to -0.8) (ruling R18)"
 FJ1736,move_mesh,FMA73462,"labelled Brachium of right superior colliculus but on the left: x 2.0 to 17.0 mm, all of it left of the midline (BodyParts3D's right is -x), beside the left superior colliculus FJ1779 (x -0.6 to 7.2) (ruling R18)"

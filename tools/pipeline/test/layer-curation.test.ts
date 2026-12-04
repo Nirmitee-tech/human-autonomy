@@ -122,6 +122,28 @@ test('applyOverrides returns overrides whose target is not in the proposal as un
   expect(partOf(out, 'FMA50737')!.name).toBe('Coeliac trunk');
 });
 
+// Ruling C9: an override that sets what the rules give already changes nothing; it comes back as redundant (the build
+// fails on it), so a rules change that makes a hand fix unneeded also removes it.
+test('applyOverrides returns overrides that set the value the rules give already as redundant, and changes nothing for them', () => {
+  const noOps = [
+    ov('FMA70250', 'region', 'Lower limb'),
+    ov('FMA70250', 'side', 'left'),
+    ov('FMA50737', 'kind', 'artery'),
+    ov('FMA50737', 'group_id', 'FMA50722'),
+    ov('FMA50737', 'sensitive', 'false'),
+    ov('FMA14735', 'name', 'Lumbar artery'),
+    ov('FMA50722', 'name', 'Branch of abdominal aorta'), // a group's name
+  ];
+  const changes = [ov('FMA70250', 'name', 'Left femoral artery proper'), ov('FMA14735', 'region', 'Pelvis')];
+  const { proposal: out, unused, redundant } = applyOverrides(proposal(), [...changes, ...noOps]);
+  expect(unused).toEqual([]);
+  expect(redundant).toEqual(noOps);
+  expect(partOf(out, 'FMA70250')).toMatchObject({ name: 'Left femoral artery proper', region: 'Lower limb', side: 'left' });
+  expect(partOf(out, 'FMA14735')!.region).toBe('Pelvis');
+  // A target the proposal lacks is unused, not redundant.
+  expect(applyOverrides(proposal(), [ov('FMA99999', 'region', 'Abdomen')])).toMatchObject({ unused: [ov('FMA99999', 'region', 'Abdomen')], redundant: [] });
+});
+
 test('applyOverrides rejects invalid values', () => {
   expect(() => applyOverrides(proposal(), [ov('FMA50737', 'kind', 'blood vessel')])).toThrow(/kind on FMA50737: invalid value "blood vessel"/);
   expect(() => applyOverrides(proposal(), [ov('FMA50737', 'side', 'up')])).toThrow(/side on FMA50737/);

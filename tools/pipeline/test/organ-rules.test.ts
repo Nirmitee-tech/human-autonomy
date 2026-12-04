@@ -46,6 +46,9 @@ function fixtureContext(centroids: Record<string, Vec3> = fixture.centroids): { 
       if (!c) throw new Error(`fixture context: no centroid for ${meshId}`);
       return c;
     },
+    lowest(meshId) {
+      throw new Error(`fixture context: the organ rules do not read lowest (${meshId})`);
+    },
     landmarks,
   };
   return { ctx, looked };

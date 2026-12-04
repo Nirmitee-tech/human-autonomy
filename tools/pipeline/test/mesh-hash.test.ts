@@ -95,6 +95,15 @@ test('scanObj: the centroid is the mean vertex, from BodyParts3D mm to metres, Y
   expect(hash).toBe(geometryHash(text));
 });
 
+test('scanObj: the lowest vertex in glTF space (least BodyParts3D z), the first one when several share the height', () => {
+  // Synthetic: BodyParts3D z is up, so (1000, 2000, -500) and (4000, 0, -500) mm are the lowest; the first one wins.
+  const text = '# File ID : FJ1\nv 0 0 0\nv 1000 2000 -500\nv 4000 0 -500\nv 0 6000 9000\nvn 0 0 1\nf 1//1 2//1 3//1\n';
+  const { lowest } = scanObj(text);
+  expect(lowest[0]).toBeCloseTo(1, 12);
+  expect(lowest[1]).toBeCloseTo(-0.5, 12);
+  expect(lowest[2]).toBeCloseTo(-2, 12);
+});
+
 test('scanMeshes: centroids round-trip through the cache; an entry without a centroid triple is recomputed', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'mesh-hash-objs-'));
   cpSync(fixtureDir, dir, { recursive: true });
@@ -124,6 +133,27 @@ test('scanMeshes: centroids round-trip through the cache; an entry without a cen
   const old = tempCache();
   writeFileSync(old, JSON.stringify({ version: 1, files: Object.fromEntries(Object.entries(cache.files).map(([f, e]) => [f, { ...(e as object), centroid: undefined }])) }));
   expect((await scanMeshes(dir, fixtureIds, { cachePath: old })).centroids.get('FJ2013')).toEqual(first.centroids.get('FJ2013'));
+});
+
+test('scanMeshes: lowest vertices round-trip through the cache; a cache from before they existed is a miss', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mesh-hash-objs-'));
+  cpSync(fixtureDir, dir, { recursive: true });
+  const cachePath = tempCache();
+  const first = await scanMeshes(dir, fixtureIds, { cachePath });
+  expect([...first.lowest.keys()].sort()).toEqual([...fixtureIds].sort());
+  const probe = join(dir, 'FJ2013.obj');
+  expect(first.lowest.get('FJ2013')).toEqual(scanObj(readFileSync(probe, 'utf8')).lowest);
+  const cache = JSON.parse(readFileSync(cachePath, 'utf8'));
+  expect(cache.files[probe].lowest).toEqual(first.lowest.get('FJ2013'));
+  // Used as it is while size and mtime are unchanged (made-up here to show it is not recomputed).
+  cache.files[probe].lowest = [7, 8, 9];
+  writeFileSync(cachePath, JSON.stringify(cache));
+  expect((await scanMeshes(dir, fixtureIds, { cachePath })).lowest.get('FJ2013')).toEqual([7, 8, 9]);
+  // An entry without one (as every entry written before Task 7) is read again.
+  delete cache.files[probe].lowest;
+  writeFileSync(cachePath, JSON.stringify(cache));
+  expect((await scanMeshes(dir, fixtureIds, { cachePath })).lowest.get('FJ2013')).toEqual(first.lowest.get('FJ2013'));
+  expect(JSON.parse(readFileSync(cachePath, 'utf8')).files[probe].lowest).toEqual(first.lowest.get('FJ2013'));
 });
 
 // Needs the downloaded sources (tools/pipeline/.cache); skipped without them. Uses the default hash cache.
