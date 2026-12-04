@@ -1,5 +1,5 @@
 // Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
-// the skeleton GLB bundled as an app asset, and a readout of drawn frames' times for device checks.
+// the layer GLBs (skeleton and skin) bundled as app assets, and a readout of drawn frames' times for device checks.
 import {
   HumanBody,
   SYSTEM_IDS,
@@ -32,26 +32,33 @@ import {
 } from 'react-native';
 import { Scene } from 'three';
 
-const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
+/** Every layer model this package version has, bundled with the app, by `modelUrls` key. */
+const BUNDLED_MODELS = {
+  'male/skeleton': require('@nirmitee/human-body/assets/male/skeleton.glb'),
+  'male/skin': require('@nirmitee/human-body/assets/male/skin.glb'),
+} satisfies Partial<Record<keyof ModelUrls, number>>;
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
 const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 54;
 const SLOW_FRAME_MS = 33.3; // slower than 30 fps
 
-/** The bundled GLB as a local file URI (Expo Go downloads it from the dev server first). */
-function useBundledModel(): { uri: string | null; error: string | null } {
-  const [state, setState] = useState<{ uri: string | null; error: string | null }>({ uri: null, error: null });
+/** The bundled GLBs as local file URIs, ready once all are (Expo Go downloads them from the dev server first). */
+function useBundledModels(): { urls: ModelUrls | null; error: string | null } {
+  const [state, setState] = useState<{ urls: ModelUrls | null; error: string | null }>({ urls: null, error: null });
   useEffect(() => {
     let cancelled = false;
-    Asset.fromModule(SKELETON)
-      .downloadAsync()
-      .then((asset) => {
-        if (cancelled) return;
-        if (!asset.localUri) throw new Error('asset has no localUri');
-        setState({ uri: asset.localUri, error: null });
+    Promise.all(
+      Object.entries(BUNDLED_MODELS).map(async ([key, module]) => {
+        const asset = await Asset.fromModule(module).downloadAsync();
+        if (!asset.localUri) throw new Error(`${key}: asset has no localUri`);
+        return [key, asset.localUri] as const;
+      }),
+    )
+      .then((entries) => {
+        if (!cancelled) setState({ urls: Object.fromEntries(entries), error: null });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ uri: null, error: String(error) });
+        if (!cancelled) setState({ urls: null, error: String(error) });
       });
     return () => {
       cancelled = true;
@@ -127,7 +134,7 @@ const Row = ({ children }: { children: ReactNode }) => <View style={styles.row}>
 
 export default function App() {
   const ref = useRef<HumanBodyHandle>(null);
-  const model = useBundledModel();
+  const model = useBundledModels();
   const [sex, setSex] = useState<Sex>('male');
   const [age, setAge] = useState(30);
   const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
@@ -144,7 +151,7 @@ export default function App() {
   const [showGenitals, setShowGenitals] = useState(false);
 
   const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
-  const modelUrls = useMemo<ModelUrls | undefined>(() => (model.uri ? { 'male/skeleton': model.uri } : undefined), [model.uri]);
+  const modelUrls = model.urls ?? undefined; // set once, so the object stays the same across renders
 
   // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
   const modelSet = useMemo(

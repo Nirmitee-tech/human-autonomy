@@ -346,19 +346,19 @@ describe('LayerModel', () => {
     const along = (r: Awaited<ReturnType<typeof mount>>, x: number) =>
       new Raycaster(new Vector3(x, 1.007, 5), new Vector3(0, 0, -1)).intersectObject(r.scene.instance, true) as LayerHit[];
 
-    function setupSkin() {
-      // P at the left, S at the right, the patch in front of S (as it covers where S was cut out).
-      sources.set(
-        URL_A,
-        fakeLayerSource(
-          [
-            { id: P, at: [-0.2, 1, 0] },
-            { id: S, at: [0.2, 1, 0] },
-            { id: V, at: [0.2, 1, 0.1], size: 0.12 },
-          ],
-          'skin',
-        ),
+    // P at the left, S at the right, the patch in front of S (as it covers where S was cut out).
+    const skinSource = () =>
+      fakeLayerSource(
+        [
+          { id: P, at: [-0.2, 1, 0] },
+          { id: S, at: [0.2, 1, 0] },
+          { id: V, at: [0.2, 1, 0.1], size: 0.12 },
+        ],
+        'skin',
       );
+
+    function setupSkin() {
+      sources.set(URL_A, skinSource());
       const loaded: LoadedLayer[] = [];
       // One callback for every render, as the scene's: a call after the first means the layer was rebuilt.
       const onLoaded = (layer: LoadedLayer) => {
@@ -419,6 +419,11 @@ describe('LayerModel', () => {
       expect(layer.partIds).toEqual([P, S, V]);
       expect([...layer.partBoxes.keys()]).toEqual([P, S]);
       expect(layer.partBoxes.get(P)).toEqual(new Box3(new Vector3(-0.25, 0.94, -0.05), new Vector3(0.26, 1.06, 0.16)));
+      // Ruling R10: the part's box contains its variant's, the same with showGenitals on (the box does not change).
+      const patch = readLayer(skinSource()).boxes[2]!;
+      expect(layer.partBoxes.get(P)!.containsBox(patch)).toBe(true);
+      await r.update(el(true));
+      expect(loaded.at(-1)!.partBoxes.get(P)!.containsBox(patch)).toBe(true);
       await r.unmount();
     });
   });

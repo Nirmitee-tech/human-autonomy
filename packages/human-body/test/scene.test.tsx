@@ -963,14 +963,18 @@ describe('Scene showGenitals and the neutral patch', () => {
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual([P]);
   });
 
-  test('focus on skin of pelvis frames its patch too', async () => {
+  // Ruling R10: a tap on the patch reports skin of pelvis, so focusing that part frames the patch too, whether or
+  // not the patch is drawn.
+  test.each([false, true])('focus on skin of pelvis frames its patch too (showGenitals %s)', async (showGenitals) => {
     const ref = createRef<HumanBodyHandle>();
-    const r = await mount(<Scene ref={ref} catalog={catalog} sex="male" systems={['skin']} />);
+    const r = await mount(<Scene ref={ref} catalog={catalog} sex="male" systems={['skin']} showGenitals={showGenitals} />);
     await settle(SKIN, skinLayer());
     await act(async () => ref.current!.focus(P));
     await r.advanceFrames(40, 0.02);
     const table = readLayer(skinLayer());
     const both = table.boxes[0]!.clone().union(table.boxes[2]!);
+    expect(both.containsBox(table.boxes[2]!)).toBe(true);
+    expect(both.equals(table.boxes[0]!)).toBe(false); // the patch lies outside the part's own box
     const centre = onScreen(both.getCenter(new Vector3()));
     expect(Math.abs(centre.x)).toBeLessThan(1e-3);
     expect(Math.abs(centre.y)).toBeLessThan(1e-3);

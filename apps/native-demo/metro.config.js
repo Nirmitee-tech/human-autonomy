@@ -8,7 +8,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// The skeleton model ships as a GLB asset inside the package.
+// The layer models ship as GLB assets inside the package.
 config.resolver.assetExts.push('glb');
 
 // One copy of three. R3F's native build is CommonJS, so Metro resolves its
