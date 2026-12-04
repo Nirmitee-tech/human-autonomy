@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useStore, useThree } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { Vector3, type Box3, type PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -46,7 +46,9 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
-  const invalidate = useThree((s) => s.invalidate);
+  const store = useStore();
+  // Read at call time, so swapping the store's invalidate never re-runs the effects below.
+  const invalidate = () => store.getState().invalidate();
   const controlsRef = useRef<OrbitControls | null>(null);
   const target = useRef(new Vector3()); // outlives the controls (StrictMode remounts, camera swaps)
   const tween = useRef<Tween | null>(null);
@@ -70,7 +72,7 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
       tween.current = null; // the user took over
       request.current = null;
     };
-    const requestFrame = () => invalidate();
+    const requestFrame = () => store.getState().invalidate();
     controls.addEventListener('start', cancelTween);
     controls.addEventListener('change', requestFrame); // the user's drag, and damping coasting after release
     const unadapt = adaptControls(gl.domElement, controls);
@@ -83,15 +85,15 @@ export function CameraRig({ ref, bounds, initialView }: { ref?: Ref<CameraRigHan
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, gl, invalidate]);
+  }, [camera, gl, store]);
 
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls || !bounds) return;
-    invalidate(); // first framing happens on the next frame
+    store.getState().invalidate(); // first framing happens on the next frame
     const radius = bounds.getSize(new Vector3()).length() / 2;
     controls.maxDistance = MAX_DISTANCE_FITS * fitDistance(radius, fov(), size.width / size.height);
-  }, [bounds, size.width, size.height, camera, gl, invalidate]);
+  }, [bounds, size.width, size.height, camera, gl, store]);
 
   /** Current camera as a pose (screen-up included, for straight-down views). */
   const currentPose = (controls: OrbitControls): CameraPose => ({

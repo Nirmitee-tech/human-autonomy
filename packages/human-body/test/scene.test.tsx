@@ -111,10 +111,12 @@ describe('Scene render on demand', () => {
   test('selection change requests a frame; a content-equal re-render does not', async () => {
     const r = await mount(<Scene sex="male" selectedIds={[]} />);
     await settle(MALE);
+    const before = texel(r, 'FMA24474');
     const invalidate = vi.fn();
-    threeStore().setState({ invalidate });
+    threeStore().setState({ invalidate }); // effects read invalidate at call time: installing the spy re-runs none
     await r.update(<Scene sex="male" selectedIds={['FMA24474']} />);
-    expect(invalidate).toHaveBeenCalled();
+    expect(texel(r, 'FMA24474')).not.toEqual(before);
+    expect(invalidate).toHaveBeenCalledTimes(1);
     invalidate.mockClear();
     await r.update(<Scene sex="male" selectedIds={['FMA24474']} />);
     expect(invalidate).not.toHaveBeenCalled();
