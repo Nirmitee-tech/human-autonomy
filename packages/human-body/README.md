@@ -41,8 +41,8 @@ export function Viewer() {
 - [Model files and hosting](#model-files-and-hosting)
 - [Attribution](#attribution)
 - [How the package resolves](#how-the-package-resolves)
-- [Phone check](#phone-check)
-- [Developing this package](#developing-this-package)
+- [Contributing](#contributing)
+- [Licence](#licence)
 
 ## What is in this version
 
@@ -548,41 +548,13 @@ The package is marked `"sideEffects": false`, so a bundle that imports only the 
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
 catalog module is always included (about 1.15 MB, about 95 KB gzipped).
 
-## Phone check
+## Contributing
 
-The second phone run of the native demo (`pnpm native-demo` in Expo Go, then orbit and pinch; the demo shows frames
-drawn per second, the worst frame time and the frames over 33 ms) should measure:
+Issues and pull requests are welcome on [GitHub](https://github.com/Nirmitee-tech/human-autonomy). Setting up the
+repository, running the demos and tests, rebuilding the models and releasing are described in
+[CONTRIBUTING.md](https://github.com/Nirmitee-tech/human-autonomy/blob/main/CONTRIBUTING.md).
 
-- **Frame time with all six layers** on (the "All layers" button), at the default opacities and with the skin
-  see-through beside the others.
-- **The first x-ray toggle.** Switching it on for the first time should not hitch: the see-through programs are
-  compiled at load.
-- **Colours that look right.** The sRGB state texture (the per-part colour lookup) must decode correctly: check on `expo-gl` that the layer colours, and a
-  `partColors` colour such as the demo's red, match the web demo.
-- **iOS Safari web performance.** The shaders use flat varyings, which may cost on Apple's Metal-backed WebGL; run
-  the web demo with all six layers in Safari on an iPhone and compare it with Chrome.
+## Licence
 
-Two optimisations wait for those numbers: per-chunk pass flags (skipping a chunk's pass when none of its parts is in
-it) and a depth-only pre-pass program (a cheaper shader for the pre-pass). Neither is built until a run shows it is
-needed.
-
-## Developing this package
-
-This package lives in a pnpm monorepo with a web demo (`apps/web-demo`) and an Expo demo (`apps/native-demo`).
-From the repository root:
-
-```sh
-pnpm install
-pnpm test                                    # unit tests of every workspace package
-pnpm --filter @nirmitee/human-body build     # lib/ (bob, then fully specified ESM imports)
-
-# Browser tests of the web demo. Install the Playwright browser once first:
-pnpm --filter web-demo exec playwright install chromium
-pnpm test:e2e                                # builds the package, then runs the Playwright tests
-
-pnpm web-demo                                # Vite dev server on http://localhost:5199
-pnpm native-demo                             # Expo dev server (scan the QR code with Expo Go)
-```
-
-`npm pack` builds the package first (`prepack`) and publishes `lib`, `src`, `assets`, `README.md` and
-`ATTRIBUTION.md`.
+The code is [MIT](./LICENSE). The anatomy data keeps its own licences (CC BY 4.0 and CC BY 3.0), which require
+the credit described in [Attribution](#attribution).

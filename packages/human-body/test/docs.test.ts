@@ -41,10 +41,12 @@ describe('README', () => {
       '(shownSystems: readonly SystemId[], systemOpacity: Record<string, unknown> | undefined) => { opacity: Record<SystemId, number>; warnings: string[] }',
     );
   });
-  test('lists what the second phone run measures, and what waits for its numbers', () => {
-    const start = readme.indexOf('## Phone check');
+  test('CONTRIBUTING lists what the phone run measures, and what waits for its numbers', () => {
+    const contributing = read('../../../CONTRIBUTING.md');
+    const start = contributing.indexOf('## Phone check');
     expect(start).toBeGreaterThan(0);
-    const section = readme.slice(start, readme.indexOf('\n## ', start + 1) < 0 ? undefined : readme.indexOf('\n## ', start + 1));
+    const end = contributing.indexOf('\n## ', start + 1);
+    const section = contributing.slice(start, end < 0 ? undefined : end);
     for (const item of ['all six layers', 'first x-ray toggle', 'sRGB state texture', 'expo-gl', 'iOS Safari', 'flat varyings', 'per-chunk pass flags', 'depth-only pre-pass']) {
       expect(section).toContain(item);
     }
