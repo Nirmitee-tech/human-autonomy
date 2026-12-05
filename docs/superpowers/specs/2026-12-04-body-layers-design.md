@@ -442,6 +442,12 @@ too slow on a phone. Each layer is therefore drawn as its merged mesh:
 
   The user's phone check gates nothing, but it decides those settings.
 
+  *Status: all six layers are built and the renderer has its phone fixes (vertex-shader culling of out-of-pass
+  parts, an sRGB state texture, see-through programs compiled at load). Run 1 (skeleton only) is the user's; run 2
+  (all six layers) waits for the user's phone: frame time with all six layers, the first x-ray toggle, colours on
+  `expo-gl`, and iOS Safari web performance (flat varyings on Metal-backed WebGL). Per-chunk pass flags and a
+  depth-only pre-pass program wait for those numbers. The checklist is in the README ("Phone check").*
+
 ### 9.8 API changes
 
 ```tsx
@@ -552,6 +558,10 @@ starts:
 6. **Lungs** from HuBMAP.
 7. **Arteries and veins.**
 8. **Wrap-up:** attribution, README, version 0.2.0, phone run 2.
+
+*Status: steps 1 to 8 are built on `feat/organs-and-vessels` (version 0.2.0, the assignment gate is `'fail'`, the
+native demo mounts each layer when its own file is ready). Phone run 2 is the user's and still pending (§9.7);
+nothing is published.*
 
 ## 10. Left to the builder
 

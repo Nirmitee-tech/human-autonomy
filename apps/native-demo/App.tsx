@@ -1,5 +1,5 @@
 // Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
-// the layer GLBs (skeleton, skin, muscles, organs, arteries and veins) bundled as app assets, and a readout of drawn frames' times for device checks.
+// the layer GLBs (skeleton, skin, muscles, organs, arteries and veins) bundled as app assets and mounted one by one as each is ready, and a readout of drawn frames' times for device checks.
 import {
   HumanBody,
   SYSTEM_IDS,
@@ -32,6 +32,7 @@ import {
   View,
 } from 'react-native';
 import { Scene } from 'three';
+import { loadLayerModels, type LayerModels } from './layer-models';
 
 /** Every layer model this package version has, bundled with the app, by `modelUrls` key. */
 const BUNDLED_MODELS = {
@@ -47,24 +48,25 @@ const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
 const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 54;
 const SLOW_FRAME_MS = 33.3; // slower than 30 fps
 
-/** The bundled GLBs as local file URIs, ready once all are (Expo Go downloads them from the dev server first). */
-function useBundledModels(): { urls: ModelUrls | null; error: string | null } {
-  const [state, setState] = useState<{ urls: ModelUrls | null; error: string | null }>({ urls: null, error: null });
+/**
+ * The bundled GLBs as local file URIs (Expo Go downloads them from the dev server first). Each layer is ready on its
+ * own: one failed download leaves the others mounted and shows an error for that layer only.
+ */
+function useBundledModels(): LayerModels {
+  const [state, setState] = useState<LayerModels>({ urls: {}, errors: {} });
   useEffect(() => {
     let cancelled = false;
-    Promise.all(
-      Object.entries(BUNDLED_MODELS).map(async ([key, module]) => {
-        const asset = await Asset.fromModule(module).downloadAsync();
+    void loadLayerModels(
+      Object.keys(BUNDLED_MODELS),
+      async (key) => {
+        const asset = await Asset.fromModule(BUNDLED_MODELS[key as keyof typeof BUNDLED_MODELS]).downloadAsync();
         if (!asset.localUri) throw new Error(`${key}: asset has no localUri`);
-        return [key, asset.localUri] as const;
-      }),
-    )
-      .then((entries) => {
-        if (!cancelled) setState({ urls: Object.fromEntries(entries), error: null });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setState({ urls: null, error: String(error) });
-      });
+        return asset.localUri;
+      },
+      (models) => {
+        if (!cancelled) setState(models);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -156,7 +158,9 @@ export default function App() {
   const [showGenitals, setShowGenitals] = useState(false);
 
   const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
-  const modelUrls = model.urls ?? undefined; // set once, so the object stays the same across renders
+  const modelUrls = model.urls; // a new object only when a layer becomes ready (the viewer compares its content)
+  const loading = Object.keys(BUNDLED_MODELS).filter((k) => !(k in model.urls) && !(k in model.errors));
+  const failed = Object.entries(model.errors);
 
   // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
   const modelSet = useMemo(
@@ -201,7 +205,7 @@ export default function App() {
   return (
     <View style={styles.root}>
       <View style={styles.stage}>
-        {modelUrls ? (
+        {Object.keys(modelUrls).length > 0 ? (
           <HumanBody
             ref={ref}
             sex={sex}
@@ -221,11 +225,15 @@ export default function App() {
             style={styles.body}
           />
         ) : (
-          <Text style={styles.status}>{model.error ? `Model download failed: ${model.error}` : 'Loading model…'}</Text>
+          <Text style={styles.status}>{failed.length ? `Model download failed: ${failed.map(([k, e]) => `${k}: ${e}`).join('; ')}` : 'Loading models…'}</Text>
         )}
         <View style={styles.hud} pointerEvents="none">
           <FrameStats />
           <Text style={styles.hudText}>{ready ? 'ready' : 'loading'}</Text>
+          {loading.length > 0 && <Text style={styles.hudText}>{`downloading ${loading.length} layer${loading.length === 1 ? '' : 's'}`}</Text>}
+          {failed.map(([k]) => (
+            <Text key={k} style={styles.errorCode}>{`${k} failed`}</Text>
+          ))}
         </View>
       </View>
 

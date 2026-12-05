@@ -41,6 +41,7 @@ export function Viewer() {
 - [Model files and hosting](#model-files-and-hosting)
 - [Attribution](#attribution)
 - [How the package resolves](#how-the-package-resolves)
+- [Phone check](#phone-check)
 - [Developing this package](#developing-this-package)
 
 ## What is in this version
@@ -382,13 +383,13 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
 | `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; and the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
-| `VERSION` | This package's version, e.g. `'0.1.0'`. |
+| `VERSION` | This package's version, e.g. `'0.2.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
 | `modelUrl(model, { assetBaseUrl?, modelUrls? })` | The URL `<HumanBody>` would load for a `ModelInfo`. |
 | `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`, or over an array of them (for example one per layer), merged into one: their parts, groups and models together. An ID may appear only once across the array; a duplicate throws. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
 | `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
 | `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, opacity) for the selection props in `inputs` (a `ViewInputs`, which also takes `xray`, `systemOpacity`, `showGenitals` and `systems`, the systems drawn), plus their unknown IDs. `opacity` is the part's layer opacity (as `layerOpacities` gives it), capped at 0.15 by `xray`, and 1 for a selected or highlighted part. `visible` is false for a part that is hidden, outside the isolated set, sensitive while `showGenitals` is not true, or in a layer at opacity 0 (unless selected or highlighted): such a part is neither drawn nor tappable. |
-| `layerOpacities(systems, systemOpacity)` | `(systems: SystemId[] \| undefined, systemOpacity: Partial<Record<SystemId, number>> \| undefined) => { opacity: Record<SystemId, number>; warnings: string[] }`. Each layer's opacity as `<HumanBody>` resolves it: 1, except the skin at 0.3 when `systems` holds the skin and another system; a `systemOpacity` value wins, clamped to 0–1 (non-numbers and unknown keys are skipped). `warnings` are the development warnings those `systemOpacity` values give. Pass as `systems` the systems drawn: those with a model for the sex (`getAvailableModels()`). It is the layer opacity before `xray`: the viewer then draws each part that is neither selected nor highlighted at the lower of it and 0.15 (`resolveVisuals` gives the per-part result). Use it to start an opacity control where the viewer is. |
+| `layerOpacities(shownSystems, systemOpacity)` | `(shownSystems: readonly SystemId[], systemOpacity: Record<string, unknown> | undefined) => { opacity: Record<SystemId, number>; warnings: string[] }`. Each layer's opacity as `<HumanBody>` resolves it: 1, except the skin at 0.3 when `systems` holds the skin and another system; a `systemOpacity` value wins, clamped to 0–1 (non-numbers and unknown keys are skipped). `warnings` are the development warnings those `systemOpacity` values give. Pass as `shownSystems` the systems drawn: those with a model for the sex (`getAvailableModels()`). It is the layer opacity before `xray`: the viewer then draws each part that is neither selected nor highlighted at the lower of it and 0.15 (`resolveVisuals` gives the per-part result). Use it to start an opacity control where the viewer is. |
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
 | `HumanBody` | The component. |
 
@@ -540,6 +541,24 @@ You do not need this to use the package; it helps when something resolves unexpe
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
 catalog module is always included (about 175 KB, about 15 KB gzipped).
+
+## Phone check
+
+The second phone run of the native demo (`pnpm native-demo` in Expo Go, then orbit and pinch; the demo shows frames
+drawn per second, the worst frame time and the frames over 33 ms) should measure:
+
+- **Frame time with all six layers** on (the "All layers" button), at the default opacities and with the skin
+  see-through beside the others.
+- **The first x-ray toggle.** Switching it on for the first time should not hitch: the see-through programs are
+  compiled at load.
+- **Colours that look right.** The state texture is sRGB (the sRGB state texture); check on `expo-gl` that the layer colours, and a
+  `partColors` colour such as the demo's red, match the web demo.
+- **iOS Safari web performance.** The shaders use flat varyings, which may cost on Apple's Metal-backed WebGL; run
+  the web demo with all six layers in Safari on an iPhone and compare it with Chrome.
+
+Two optimisations wait for those numbers: per-chunk pass flags (skipping a chunk's pass when none of its parts is in
+it) and a depth-only pre-pass program (a cheaper shader for the pre-pass). Neither is built until a run shows it is
+needed.
 
 ## Developing this package
 

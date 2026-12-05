@@ -1,5 +1,5 @@
 // What `npm pack` would publish (spec §7, §9.4): the web build, the TypeScript source Metro compiles, the
-// catalog, the model and the attribution; no tests or caches; under 12 MB. Builds first, so it checks the
+// catalog, the model and the attribution; no tests or caches; under 36 MB unpacked. Builds first, so it checks the
 // real build output.
 import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ beforeAll(async () => {
 }, 120_000);
 
 /** Unpacked size of the whole package (the per-file limit stays 20 MB). */
-const UNPACKED_LIMIT = 34 * 1000 * 1000;
+const UNPACKED_LIMIT = 36 * 1000 * 1000;
 
 describe('npm package', () => {
   test('ships the web build, the TypeScript source, the catalog, the model and the attribution', () => {
@@ -39,6 +39,9 @@ describe('npm package', () => {
         'lib/module/data/skeleton.js',
         'lib/module/data/skin.js',
         'lib/module/data/muscles.js',
+        'lib/module/data/organs.js',
+        'lib/module/data/arteries.js',
+        'lib/module/data/veins.js',
         'lib/module/data/index.js',
         'lib/typescript/src/index.d.ts',
         'lib/typescript/src/core/index.d.ts',
@@ -48,11 +51,17 @@ describe('npm package', () => {
         'src/data/skeleton.ts',
         'src/data/skin.ts',
         'src/data/muscles.ts',
+        'src/data/organs.ts',
+        'src/data/arteries.ts',
+        'src/data/veins.ts',
         'src/data/index.ts',
         // jsDelivr serves the models from the npm tarball (DEFAULT_ASSET_BASE).
         'assets/male/skeleton.glb',
         'assets/male/skin.glb',
         'assets/male/muscles.glb',
+        'assets/male/organs.glb',
+        'assets/male/arteries.glb',
+        'assets/male/veins.glb',
         'ATTRIBUTION.md',
         'README.md',
         'package.json',
@@ -60,13 +69,13 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 34 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 36 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
-    // jsDelivr serves files up to 20 MB from a package (spec §7). The layers' GLB budgets (skeleton 5, skin 2 and
-    // muscles 8 MB, organs 8 MB, arteries and veins 5 MB each) plus the code and catalogs come to 32.0 MB with the arteries
-    // and veins: the all-in limit moves from 24 to 34 MB for now (Task 11 sets the final number). No single file is near 20 MB.
+    // jsDelivr serves files up to 20 MB from a package (spec §7). The layers' GLBs (skeleton 4.8, skin 1.4, muscles 7.6,
+    // organs 7.3, arteries 4.4 and veins 3.2 MB) plus the code and catalogs unpack to 31,956,855 bytes; the limit is that
+    // plus 10%, rounded up to a whole MB (Task 11). The largest file is muscles.glb, far from 20 MB.
     expect(Object.entries(sizes).filter(([, size]) => size >= 20 * 1000 * 1000)).toEqual([]);
     expect(unpackedSize).toBeLessThan(UNPACKED_LIMIT);
   });

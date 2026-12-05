@@ -35,6 +35,19 @@ describe('README', () => {
     expect(readme).toContain('not a diagnostic or medical device');
     expect(readme).toContain("not any particular person's body");
   });
+  test('documents layerOpacities as it is exported', () => {
+    expect(readme).toContain(
+      '(shownSystems: readonly SystemId[], systemOpacity: Record<string, unknown> | undefined) => { opacity: Record<SystemId, number>; warnings: string[] }',
+    );
+  });
+  test('lists what the second phone run measures, and what waits for its numbers', () => {
+    const start = readme.indexOf('## Phone check');
+    expect(start).toBeGreaterThan(0);
+    const section = readme.slice(start, readme.indexOf('\n## ', start + 1) < 0 ? undefined : readme.indexOf('\n## ', start + 1));
+    for (const item of ['all six layers', 'first x-ray toggle', 'sRGB state texture', 'expo-gl', 'iOS Safari', 'flat varyings', 'per-chunk pass flags', 'depth-only pre-pass']) {
+      expect(section).toContain(item);
+    }
+  });
   test('documents every prop and handle method', () => {
     expect(members('HumanBodyProps')).toContain('onPartPress');
     expect(members('HumanBodyHandle')).toEqual(['focus', 'setView', 'resetCamera']);
@@ -67,6 +80,10 @@ describe('ATTRIBUTION.md', () => {
     expect(attributionFile).toMatch(/FJ2041 and FJ2044, which BodyParts3D labels Right anterior segmental artery/);
     expect(attributionFile).toContain('right renal artery (FMA86342 and FMA86344)');
     expect(attributionFile).not.toMatch(/similarity fit/i);
+  });
+  test('says every vessel mesh is kept except three byte-identical duplicates', () => {
+    expect(attributionFile).toContain('Every vessel mesh is kept except three byte-identical duplicates (FJ2013, FJ2386 and FJ2394)');
+    expect(attributionFile).not.toContain('none was left out');
   });
   test('links the BodyParts3D licence, dataset and publication', () => {
     for (const link of [

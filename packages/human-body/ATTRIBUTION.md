@@ -98,8 +98,8 @@ BodyParts3D, changed as follows:
     split into the systemic and pulmonary arterial trees, the veins into the systemic and pulmonary venous trees and
     the portal vein. The meshes were chosen by their FMA classes (arteries and veins and their branches, tributaries,
     trunks and sets), with a few more by their labels, and grouped under the FMA classes of the vessel's branch, at
-    most four levels deep below a tree's root. Every vessel mesh is kept (none was left out), but three arteries'
-    meshes (FJ2013, FJ2386 and FJ2394), byte-identical duplicates of other meshes, were dropped. A vessel's side is the
+    most four levels deep below a tree's root. Every vessel mesh is kept except three byte-identical duplicates (FJ2013, FJ2386 and FJ2394),
+    which are three arteries' copies of other meshes. A vessel's side is the
     side its FMA name gives; for vessels named after an organ's side (coronary, hepatic, portal and gastric vessels)
     that is the organ's side, not a side of the body.
     - Rulings: the ten vessels whose label names the penis or a testis (the dorsal arteries and the deep and

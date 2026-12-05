@@ -21,3 +21,14 @@ test('Groups.skin and Groups.hair are the two roots of the skin layer', () => {
   expect([Groups.skin, Groups.hair]).toEqual(['FMA7163', 'FMA53667']);
   for (const id of [Groups.skin, Groups.hair]) expect(getPart(id)).toMatchObject({ system: 'skin', path: [] });
 });
+test.each([
+  ['organs', 'organs', 'FMA67498', 'Organ'],
+  ['arteries', 'arteries', 'FMA45840', 'Arterial tree organ'],
+  ['veins', 'veins', 'FMA14284', 'Venous tree organ'],
+] as const)('Groups.%s is the root of the %s layer and holds every part of it', (key, system, id, name) => {
+  expect(Groups[key]).toBe(id);
+  expect(getPart(id)).toMatchObject({ name, system, path: [] });
+  const { partIds, unknownIds } = expandIds([id]);
+  expect(unknownIds).toEqual([]);
+  expect(partIds.sort()).toEqual(listParts({ system }).map((p) => p.id).sort());
+});
