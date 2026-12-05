@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:owl="http://www.w3.org/2002/07/owl#" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:fma="http://purl.org/sig/ont/fma/">
+<owl:Class rdf:about="http://purl.org/sig/ont/fma/fma24474">
+    <rdfs:label xml:lang="en">Right femur</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://purl.org/sig/ont/fma/fma9611"/>
+    <rdfs:subClassOf>
+        <owl:Restriction>
+            <owl:onProperty rdf:resource="http://purl.org/sig/ont/fma/constitutional_part_of"/>
+            <owl:someValuesFrom rdf:resource="http://purl.org/sig/ont/fma/fma61413"/>
+        </owl:Restriction>
+    </rdfs:subClassOf>
+    <fma:preferred_name>Right femur</fma:preferred_name>
+</owl:Class>
+<owl:Class rdf:about="http://purl.org/sig/ont/fma/fma9611">
+    <fma:preferred_name>Femur</fma:preferred_name>
+    <rdfs:subClassOf rdf:resource="http://purl.org/sig/ont/fma/fma30325"/>
+</owl:Class>
+<owl:Class rdf:about="http://purl.org/sig/ont/fma/fma99999">
+    <rdfs:subClassOf rdf:resource="http://purl.org/sig/ont/fma/fma1"/>
+</owl:Class>
+</rdf:RDF>

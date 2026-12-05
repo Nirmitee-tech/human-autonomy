@@ -1,0 +1,35 @@
+format-version: 1.2
+ontology: ncit
+
+[Term]
+id: NCIT:C12717
+name: Femur
+def: "The upper leg bone positioned between the pelvis and the knee." [] {NCIT:P378="NCI"}
+subset: NCIT:C157711
+
+[Term]
+id: NCIT:C12857
+name: Trapezial Bone
+def: "A carpal bone on the thumb side of the hand that articulates with the 1st and 2nd metacarpals." [] {NCIT:P378="NCI"}
+synonym: "Trapezium" EXACT [] {NCIT:P383="SY", NCIT:P384="CDISC"}
+
+[Term]
+id: NCIT:C12695
+name: Clavicle
+def: "One of a pair of bones linking the scapula and the sternum. The clavicle is part of the pectoral girdle." [] {NCIT:P378="NCI"}
+
+[Term]
+! SYNTHETIC (invented distractor, not a real NCIt term)
+id: NCIT:C99999
+name: Unreferenced distractor
+def: "Not referenced by any Uberon xref." []
+
+[Term]
+! SYNTHETIC (invented term to exercise escaped quotes and backslashes)
+id: NCIT:C88888
+name: Escaped quotes
+def: "A \"quoted\" word and a backslash \\ inside." []
+
+[Typedef]
+id: NCIT:C12717
+def: "Must be ignored: not a Term stanza." []

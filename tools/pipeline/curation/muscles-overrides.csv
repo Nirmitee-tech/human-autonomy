@@ -1,0 +1,93 @@
+# Hand-made fixes to the muscle rules (tools/pipeline/src/rules/muscles.ts); pnpm pipeline:generate muscles applies them.
+# Parts the rules cannot place (no "of right|left <muscle>" in the name, or no body region in their FMA ancestry, as for
+# the muscle sets under Musculature) get a group and a region. Ligaments the name rule claims, and mirrored copies of
+# the pelvic floor meshes, are excluded.
+# Right-side meshes BodyParts3D left without a concept join the part of their left mirror's unsided concept (add_mesh).
+# Meshes BodyParts3D labels with the wrong side move to the other side's part (move_mesh; its right is -x).
+# FMA labels that name no muscle, or carry a typo, are renamed (name); a description that, reached through is-a hops,
+# describes another structure is dropped (description, with an empty value: text is never written by hand).
+target,field,value,reason
+FMA21930,region,Pelvis,perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet
+FMA45854,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45854,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45855,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45855,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45856,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45856,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45857,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45857,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45858,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45858,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA45859,group_id,FMA58274,levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk
+FMA45859,region,Pelvis,levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)
+FMA46442,group_id,FMA58274,the levator ani's tendinous origin: with the levator ani portions
+FMA46442,region,Pelvis,the levator ani's tendinous origin on the pelvic side wall
+FMA46604,group_id,FMA46583,zone of the oblique arytenoid in FMA: beside that muscle
+FMA46604,region,Neck,intrinsic muscle of the larynx
+FMA46605,group_id,FMA46583,zone of the oblique arytenoid in FMA: beside that muscle
+FMA46605,region,Neck,intrinsic muscle of the larynx
+FMA46611,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Right cricothyroid muscle"", so the name rule misses it"
+FMA46611,region,Neck,intrinsic muscle of the larynx
+FMA46612,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Left cricothyroid muscle"", so the name rule misses it"
+FMA46612,region,Neck,intrinsic muscle of the larynx
+FMA46613,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Right cricothyroid muscle"", so the name rule misses it"
+FMA46613,region,Neck,intrinsic muscle of the larynx
+FMA46614,group_id,FMA55226,"part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle ""Left cricothyroid muscle"", so the name rule misses it"
+FMA46614,region,Neck,intrinsic muscle of the larynx
+FMA258847,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles
+FMA258847,region,Lower limb,tendon at the back of the ankle
+FMA258850,group_id,FMA46291,joins the two bellies of the right digastric (on the left the same piece is part of the Left digastric mesh)
+FMA258850,region,Neck,digastric tendon above the hyoid
+FMA258850,name,Intermediate tendon of right digastric,"FMA's label ""Right intermediate tendon"" names no muscle, so a tap on it would not say whose tendon it is: it is the right digastric's"
+FMA258850,description,,"its only description is Uberon tendon's (two is-a hops up), ""A band of fibrous connective tissue that joins bone to muscle"": this tendon joins the digastric's two bellies, not bone to muscle"
+FMA323234,name,Extensor carpi radialis muscle,"FMA's label ""Extensor carpi radiali muscle"" has a typo: radiali for radialis (its parts are Extensor carpi radialis longus and brevis)"
+FMA264844,group_id,FMA65004,the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles
+FMA264844,region,Lower limb,tendon at the back of the ankle
+FMA42398,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42399,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42402,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42403,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42404,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA42405,region,Upper limb,"set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+FMA71307,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+FMA71309,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+FMA71442,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+FMA71443,region,Back,"small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+FMA74075,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA74076,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA74077,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA74078,region,Back,"muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+FMA43886,group_id,FMA22443,"a segment of the right adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22459 Right adductor magnus is a part and cannot also be a group (ruling R19)"
+FMA43886,region,Lower limb,"thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+FMA43887,group_id,FMA22443,"a segment of the left adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22460 Left adductor magnus is a part and cannot also be a group (ruling R19)"
+FMA43887,region,Lower limb,"thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+FJ1284,exclude,"Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1292,exclude,"Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1329,exclude,"Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1334,exclude,"Check ligament of right lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1335,exclude,"Check ligament of right medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1380,exclude,"Trochlea of right superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+FJ1449M,exclude,"a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+FJ1450M,exclude,"a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise",
+FJ1453M,exclude,"a second copy of FJ2544 (Left iliococcygeus): bounds within 0.4 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+FJ1457M,exclude,"a second copy of FJ2545 (Left pubococcygeus): bounds within 0.2 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+FJ1458M,exclude,"a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+FJ1465M,exclude,"a second copy of FJ2552 (Tendinous arch of levator ani, left): bounds within 0.1 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+FJ1451,add_mesh,FMA9756,"mirror of FJ1451M (x -136.2 to -23.3 mm; FJ1451M x 23.3 to 136.2 mm; mirrored vertices within 0.77 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9756 External intercostal muscle is unsided in FMA"
+FJ1454,add_mesh,FMA9758,"mirror of FJ1454M (x -134.6 to -50.8 mm; FJ1454M x 50.8 to 134.6 mm; mirrored vertices within 0.61 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9758 Innermost intercostal muscle is unsided in FMA"
+FJ1455,add_mesh,FMA9757,"mirror of FJ1455M (x -132.9 to -16.2 mm; FJ1455M x 16.2 to 132.9 mm; mirrored vertices within 1.19 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9757 Internal intercostal muscle is unsided in FMA"
+FJ1525,add_mesh,FMA23083,"mirror of FJ1525M (x -30.1 to 1.5 mm; FJ1525M x -1.5 to 30.1 mm; mirrored vertices within 1.08 mm, 99% within 0.03 mm): BodyParts3D gives this right-side copy no concept; FMA23083 Thoracic rotator is unsided in FMA"
+FJ1543,add_mesh,FMA77179,"mirror of FJ1543M (x -8.0 to -0.1 mm; FJ1543M x 0.1 to 8.0 mm; mirrored vertices within 0.07 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77179 Spinalis is unsided in FMA"
+FJ1547,add_mesh,FMA22850,"mirror of FJ1547M (x -46.9 to -18.7 mm; FJ1547M x 18.7 to 46.9 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA22850 Lateral lumbar intertransversarius is unsided in FMA"
+FJ1548,add_mesh,FMA22851,"mirror of FJ1548M (x -46.4 to -21.0 mm; FJ1548M x 21.0 to 46.4 mm; mirrored vertices within 0.49 mm, 99% within 0.07 mm): BodyParts3D gives this right-side copy no concept; FMA22851 Medial lumbar intertransversarius is unsided in FMA"
+FJ1549,add_mesh,FMA71442,"mirror of FJ1549M (x -37.6 to -15.5 mm; FJ1549M x 15.5 to 37.6 mm; mirrored vertices within 0.12 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71442 Set of anterior cervical intertransversarii is unsided in FMA"
+FJ1550,add_mesh,FMA71307,"mirror of FJ1550M (x -4.6 to 1.1 mm; FJ1550M x -1.1 to 4.6 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71307 Set of interspinales lumborum is unsided in FMA"
+FJ1552,add_mesh,FMA71309,"mirror of FJ1552M (x -7.1 to 0.7 mm; FJ1552M x -0.7 to 7.1 mm; mirrored vertices within 0.20 mm, 99% within 0.06 mm): BodyParts3D gives this right-side copy no concept; FMA71309 Set of interspinales cervicis is unsided in FMA"
+FJ1553,add_mesh,FMA71443,"mirror of FJ1553M (x -39.7 to -21.4 mm; FJ1553M x 21.4 to 39.7 mm; mirrored vertices within 0.33 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71443 Set of posterior cervical intertransversarii is unsided in FMA"
+FJ1469,move_mesh,FMA37388,"labelled Left flexor pollicis brevis but on the right hand: x -301.3 to -256.0 mm, and BodyParts3D's right is -x; the right muscle's superficial head FJ1514 is at x -302.0 to -259.8 (ruling R18)"
+FJ1469M,move_mesh,FMA37389,"labelled Right flexor pollicis brevis but on the left hand: x 256.0 to 301.3 mm, and BodyParts3D's right is -x; it is the mirror of FJ1469 (ruling R18)"
+FJ2742,move_mesh,FMA46634,"labelled Right middle pharyngeal constrictor but on the left: x -0.7 to 17.7 mm, 85% of its surface more than 2 mm left of the midline (BodyParts3D's right is -x); FJ2738-FJ2748 are the left pharyngeal muscles (ruling R18)"
+FJ2754,move_mesh,FMA46633,"labelled Left middle pharyngeal constrictor but on the right: x -19.2 to -0.4 mm, 90% of its surface more than 2 mm right of the midline (BodyParts3D's right is -x); FJ2750-FJ2760 are the right pharyngeal muscles (ruling R18)"
+FJ1450,exclude_mesh,"copy of FJ2548, which muscles ships (External anal sphincter): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+FJ1465,exclude_mesh,"copy of FJ2553, which muscles ships (Tendinous arch of levator ani): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+FMA46442,description,,"its only description is Uberon tendon's (two is-a hops up), ""A band of fibrous connective tissue that joins bone to muscle"": this arch is a thickening of the pelvic fascia that anchors levator ani, not a tendon joining bone to muscle"

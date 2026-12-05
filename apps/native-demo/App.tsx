@@ -1,0 +1,396 @@
+// Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
+// the layer GLBs (skeleton, skin, muscles, organs, arteries and veins) bundled as app assets and mounted one by one as each is ready, and a readout of drawn frames' times for device checks.
+import {
+  HumanBody,
+  SYSTEM_IDS,
+  attribution,
+  getAvailableModels,
+  layerOpacities,
+  searchParts,
+  type BodyPart,
+  type HumanBodyError,
+  type HumanBodyHandle,
+  type ModelUrls,
+  type PartPressInfo,
+  type Sex,
+  type SystemId,
+  type View as BodyView,
+} from '@nirmitee/human-body';
+import { Asset } from 'expo-asset';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar as RNStatusBar,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Scene } from 'three';
+import { loadLayerModels, readySystems, type LayerModels } from './layer-models';
+
+/** Every layer model this package version has, bundled with the app, by `modelUrls` key. */
+const BUNDLED_MODELS = {
+  'male/skeleton': require('@nirmitee/human-body/assets/male/skeleton.glb'),
+  'male/skin': require('@nirmitee/human-body/assets/male/skin.glb'),
+  'male/muscles': require('@nirmitee/human-body/assets/male/muscles.glb'),
+  'male/organs': require('@nirmitee/human-body/assets/male/organs.glb'),
+  'male/arteries': require('@nirmitee/human-body/assets/male/arteries.glb'),
+  'male/veins': require('@nirmitee/human-body/assets/male/veins.glb'),
+} satisfies Partial<Record<keyof ModelUrls, number>>;
+const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
+const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
+const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 54;
+const SLOW_FRAME_MS = 33.3; // slower than 30 fps
+
+/**
+ * The bundled GLBs as local file URIs (Expo Go downloads them from the dev server first). Each layer is ready on its
+ * own: one failed download leaves the others mounted and shows an error for that layer only.
+ */
+function useBundledModels(): LayerModels {
+  const [state, setState] = useState<LayerModels>({ urls: {}, errors: {} });
+  useEffect(() => {
+    let cancelled = false;
+    void loadLayerModels(
+      Object.keys(BUNDLED_MODELS),
+      async (key) => {
+        const asset = await Asset.fromModule(BUNDLED_MODELS[key as keyof typeof BUNDLED_MODELS]).downloadAsync();
+        if (!asset.localUri) throw new Error(`${key}: asset has no localUri`);
+        return asset.localUri;
+      },
+      (models) => {
+        if (!cancelled) setState(models);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return state;
+}
+
+// Frames actually drawn. The canvas renders on demand, so it draws only while something changes (an orbit,
+// a pinch, a camera move, a prop); timing every requestAnimationFrame tick would mostly time idle ticks.
+// three calls a scene's onBeforeRender once per render; Scene inherits Object3D's empty one, and this demo
+// has one canvas (Metro pins a single copy of three, see metro.config.js).
+let drawnFrames = 0;
+Scene.prototype.onBeforeRender = () => void drawnFrames++;
+
+/**
+ * Once a second: frames drawn per second of drawing, the worst frame time and the frames over 33 ms. A frame's
+ * time is the gap between this loop's requestAnimationFrame ticks around it (R3F renders in requestAnimationFrame
+ * on the same JS thread); ticks with no frame drawn are left out. Idle seconds keep the last numbers on screen.
+ */
+function FrameStats() {
+  const [line, setLine] = useState('idle · orbit or pinch to measure');
+  useEffect(() => {
+    let frame = 0;
+    const w = { start: performance.now(), last: performance.now(), seen: drawnFrames, frames: 0, busy: 0, worst: 0, slow: 0 };
+    let shown = '';
+    const tick = () => {
+      const now = performance.now();
+      const gap = now - w.last;
+      w.last = now;
+      if (drawnFrames !== w.seen) {
+        w.frames += drawnFrames - w.seen;
+        w.seen = drawnFrames;
+        w.busy += gap;
+        w.worst = Math.max(w.worst, gap);
+        if (gap > SLOW_FRAME_MS) w.slow++;
+      }
+      if (now - w.start >= 1000) {
+        if (w.frames) {
+          shown = `${((w.frames * 1000) / w.busy).toFixed(0)} fps · worst ${w.worst.toFixed(0)} ms · ${w.slow} >33ms`;
+          setLine(shown);
+        } else {
+          setLine(shown ? `idle (last: ${shown})` : 'idle · orbit or pinch to measure');
+        }
+        Object.assign(w, { start: now, frames: 0, busy: 0, worst: 0, slow: 0 });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <Text style={styles.fps}>{line}</Text>;
+}
+
+function Button({ label, onPress, active = false }: { label: string; onPress: () => void; active?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, active && styles.buttonActive, pressed && styles.buttonPressed]}>
+      <Text style={[styles.buttonText, active && styles.buttonTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+const Row = ({ children }: { children: ReactNode }) => <View style={styles.row}>{children}</View>;
+
+export default function App() {
+  const ref = useRef<HumanBodyHandle>(null);
+  const model = useBundledModels();
+  const [sex, setSex] = useState<Sex>('male');
+  const [age, setAge] = useState(30);
+  const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
+  const [xray, setXray] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [isolated, setIsolated] = useState<string[]>([]);
+  const [colors, setColors] = useState<Record<string, string>>({});
+  const [lastPress, setLastPress] = useState<{ part: BodyPart; info: PartPressInfo } | null>(null);
+  const [errors, setErrors] = useState<{ code: string; message: string }[]>([]);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [systemOpacity, setSystemOpacity] = useState<Partial<Record<SystemId, number>>>({});
+  const [showGenitals, setShowGenitals] = useState(false);
+
+  const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
+  const modelUrls = model.urls; // a new object only when a layer becomes ready (the viewer compares its content)
+  const loading = Object.keys(BUNDLED_MODELS).filter((k) => !(k in model.urls) && !(k in model.errors));
+  const failed = Object.entries(model.errors);
+  // A bundled layer still downloading or failed is held back (it would load from the CDN); a layer the demo does not
+  // bundle (female, nervous, lymphatic) goes to the viewer, which reports `model-unavailable`.
+  const viewerSystems = useMemo(() => readySystems(systems, sex, model.urls, Object.keys(BUNDLED_MODELS)), [systems, sex, model.urls]);
+  const waiting = systems.filter((s) => !viewerSystems.includes(s)).map((s) => `${sex}/${s}`);
+
+  // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
+  const modelSet = useMemo(
+    () => getAvailableModels().filter((m) => m.sex === sex && viewerSystems.includes(m.system)).map((m) => `${m.sex}/${m.system}`).join(','),
+    [sex, viewerSystems],
+  );
+  const ready = readyFor === modelSet;
+  const onReady = useCallback(() => setReadyFor(modelSet), [modelSet]);
+  const onError = useCallback((e: HumanBodyError) => setErrors((prev) => [...prev, { code: e.code, message: e.message }]), []);
+  const onPartPress = useCallback((part: BodyPart, info: PartPressInfo) => {
+    setLastPress({ part, info });
+    setSelected([part.id]);
+  }, []);
+
+  const available = useMemo(() => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))], [sex]);
+  const allOn = available.length > 0 && available.every((s) => systems.includes(s));
+  // Each layer's opacity as the viewer draws it (skin on "auto" beside another layer is 0.3): the controls start here.
+  const shown = useMemo(() => available.filter((s) => systems.includes(s)), [available, systems]);
+  const drawnOpacity = useMemo(() => layerOpacities(shown, systemOpacity).opacity, [shown, systemOpacity]);
+  const toggleAll = () =>
+    setSystems((prev) => (allOn ? prev.filter((x) => x === 'skeleton') : [...new Set<SystemId>([...prev, 'skeleton', ...available])]));
+  // Content-stable: an unchanged value keeps the same object.
+  const setOpacity = (s: SystemId, value: number | undefined) =>
+    setSystemOpacity((prev) => {
+      if (prev[s] === value) return prev;
+      const next = { ...prev };
+      if (value === undefined) delete next[s];
+      else next[s] = value;
+      return next;
+    });
+  const stepOpacity = (s: SystemId, by: number) => setOpacity(s, Math.round(Math.min(1, Math.max(0, drawnOpacity[s] + by)) * 20) / 20);
+
+  const toggleSystem = (s: SystemId) => setSystems((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+  const stepAge = (by: number) => setAge((a) => Math.min(100, Math.max(1, a + by)));
+  const clear = () => {
+    setSelected([]);
+    setHidden([]);
+    setIsolated([]);
+    setColors({});
+  };
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.stage}>
+        {Object.keys(modelUrls).length > 0 ? (
+          <HumanBody
+            ref={ref}
+            sex={sex}
+            age={age}
+            systems={viewerSystems}
+            systemOpacity={systemOpacity}
+            showGenitals={showGenitals}
+            xray={xray}
+            selectedIds={selected}
+            hiddenIds={hidden}
+            isolateIds={isolated.length ? isolated : undefined}
+            partColors={colors}
+            modelUrls={modelUrls}
+            onReady={onReady}
+            onError={onError}
+            onPartPress={onPartPress}
+            style={styles.body}
+          />
+        ) : (
+          <Text style={styles.status}>{failed.length ? `Model download failed: ${failed.map(([k, e]) => `${k}: ${e}`).join('; ')}` : 'Loading models…'}</Text>
+        )}
+        <View style={styles.hud} pointerEvents="none">
+          <FrameStats />
+          <Text style={styles.hudText}>{ready ? 'ready' : 'loading'}</Text>
+          {loading.length > 0 && <Text style={styles.hudText}>{`downloading ${loading.length} layer${loading.length === 1 ? '' : 's'}`}</Text>}
+          {waiting.filter((k) => k in model.errors || loading.includes(k)).map((k) => (
+            <Text key={k} style={styles.hudText}>{`${k}: ${k in model.errors ? 'not shown, failed' : 'not shown yet, loading'}`}</Text>
+          ))}
+          {failed.map(([k]) => (
+            <Text key={k} style={styles.errorCode}>{`${k} failed`}</Text>
+          ))}
+        </View>
+      </View>
+
+      <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
+        <Section title="Sex">
+          <Row>
+            <Button label="Male" active={sex === 'male'} onPress={() => setSex('male')} />
+            <Button label="Female" active={sex === 'female'} onPress={() => setSex('female')} />
+          </Row>
+        </Section>
+        <Section title={`Age ${age}`}>
+          <Row>
+            {[-10, -1, 1, 10].map((by) => (
+              <Button key={by} label={by > 0 ? `+${by}` : `${by}`} onPress={() => stepAge(by)} />
+            ))}
+          </Row>
+        </Section>
+        <Section title="Systems">
+          <Row>
+            {SYSTEMS.map((s) => (
+              <Button key={s} label={s} active={systems.includes(s)} onPress={() => toggleSystem(s)} />
+            ))}
+          </Row>
+          <Row>
+            <Button label="All layers" active={allOn} onPress={toggleAll} />
+          </Row>
+          {SYSTEMS.filter((s) => systems.includes(s)).map((s) => (
+            <View key={s} style={styles.opacityRow}>
+              <Text style={styles.small}>{`${s} opacity ${drawnOpacity[s].toFixed(2)}${systemOpacity[s] === undefined ? ' (auto)' : ''}`}</Text>
+              <Row>
+                <Button label="−" onPress={() => stepOpacity(s, -0.05)} />
+                <Button label="+" onPress={() => stepOpacity(s, 0.05)} />
+                <Button
+                  label="auto"
+                  active={systemOpacity[s] === undefined}
+                  onPress={() => setOpacity(s, systemOpacity[s] === undefined ? drawnOpacity[s] : undefined)}
+                />
+              </Row>
+            </View>
+          ))}
+        </Section>
+        <View style={[styles.section, styles.switchRow]}>
+          <Text style={styles.sectionTitle}>Show genitals</Text>
+          <Switch value={showGenitals} onValueChange={setShowGenitals} />
+        </View>
+        <View style={[styles.section, styles.switchRow]}>
+          <Text style={styles.sectionTitle}>X-ray</Text>
+          <Switch value={xray} onValueChange={setXray} />
+        </View>
+        <Section title="View">
+          <Row>
+            {VIEWS.map((v) => (
+              <Button key={v} label={v} onPress={() => ref.current?.setView(v)} />
+            ))}
+            <Button label="reset" onPress={() => ref.current?.resetCamera()} />
+          </Row>
+        </Section>
+        <Section title="Search">
+          <TextInput
+            style={styles.input}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="e.g. femur, rib, skull"
+            placeholderTextColor="#7d8594"
+            autoCorrect={false}
+            autoCapitalize="none"
+            clearButtonMode="while-editing"
+          />
+          {results.map((p) => (
+            <Pressable
+              key={p.id}
+              style={({ pressed }) => [styles.result, pressed && styles.buttonPressed]}
+              onPress={() => {
+                Keyboard.dismiss();
+                setSelected([p.id]);
+                ref.current?.focus(p.id);
+              }}
+            >
+              <Text style={styles.resultText}>{p.name}</Text>
+              <Text style={styles.small}>{p.id}</Text>
+            </Pressable>
+          ))}
+        </Section>
+        <Section title={`Selection${selected.length ? ` (${selected.join(', ')})` : ''}`}>
+          <Row>
+            <Button label="Hide" onPress={() => setHidden((h) => [...new Set([...h, ...selected])])} />
+            <Button label="Isolate" onPress={() => setIsolated(selected)} />
+            <Button
+              label="Colour red"
+              onPress={() => setColors((c) => ({ ...c, ...Object.fromEntries(selected.map((id) => [id, '#ff0000'])) }))}
+            />
+            <Button label="Clear" onPress={clear} />
+          </Row>
+        </Section>
+        <Section title="Last press">
+          {lastPress ? (
+            <>
+              <Text style={styles.pressName}>{`${lastPress.part.name} · ${lastPress.part.id}`}</Text>
+              <Text style={styles.mono}>{JSON.stringify(lastPress, null, 2)}</Text>
+              <Button label="Clear last press" onPress={() => setLastPress(null)} />
+            </>
+          ) : (
+            <Text style={styles.small}>Tap a bone.</Text>
+          )}
+        </Section>
+        <Section title="Errors">
+          {errors.length ? (
+            errors.map((e, i) => (
+              <Text key={i} style={styles.small}>
+                <Text style={styles.errorCode}>{e.code}</Text>
+                {` ${e.message}`}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.small}>None.</Text>
+          )}
+        </Section>
+        <Text style={styles.footer}>{attribution}</Text>
+      </ScrollView>
+      <StatusBar style="light" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#1d2026' },
+  stage: { flex: 11, backgroundColor: '#1d2026', justifyContent: 'center' },
+  body: { flex: 1 },
+  status: { color: '#d0d4dc', fontSize: 14, textAlign: 'center' },
+  hud: { position: 'absolute', top: TOP_INSET, right: 10, alignItems: 'flex-end' },
+  fps: { color: '#7CFC9A', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  hudText: { color: '#d0d4dc', fontSize: 11 },
+  panel: { flex: 9, backgroundColor: '#f4f5f7' },
+  panelContent: { padding: 12, paddingBottom: 40 },
+  section: { marginBottom: 12 },
+  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#2a2f3a', marginBottom: 6 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  opacityRow: { marginTop: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  button: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#dde1e8' },
+  buttonActive: { backgroundColor: '#3a4150' },
+  buttonPressed: { opacity: 0.6 },
+  buttonText: { color: '#2a2f3a', fontSize: 14, fontWeight: '600' },
+  buttonTextActive: { color: '#ffffff' },
+  input: { borderWidth: 1, borderColor: '#c4c9d2', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15, color: '#1d2026', backgroundColor: '#ffffff' },
+  result: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c4c9d2' },
+  resultText: { fontSize: 15, color: '#1d2026' },
+  small: { fontSize: 12, color: '#4a5160' },
+  pressName: { fontSize: 15, fontWeight: '700', color: '#1d2026', marginBottom: 4 },
+  mono: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 11, color: '#2a2f3a', marginBottom: 6 },
+  errorCode: { fontWeight: '700', color: '#b3261e' },
+  footer: { fontSize: 11, color: '#6b7280', marginTop: 8 },
+});

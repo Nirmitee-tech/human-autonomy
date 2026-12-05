@@ -1,0 +1,24 @@
+#
+# Please refer to the following page for license information:
+# https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+#
+#
+# Compatibility version : 4.0
+# File ID : FJ2143
+# Representation ID : BP6081
+# Build-up logic : FMA 3.0 is_a
+# Concept ID : FMA70249
+# English name : Right femoral artery
+# Bounds(mm): (-66.252700,-143.052900,470.336400)-(-37.638700,-85.398000,830.325300)
+# Volume(cm3): 32.932500
+#
+# Synthetic geometry for tests: the header above is a real BodyParts3D 4.0 excerpt, the geometry below is made up.
+v 4 0 0
+v 4 1 0
+v 4 0 1
+vn 0 0 1
+vn 0 0 1
+vn 0 0 1
+g grp1
+usemtl mtl1
+f 1//1 2//2 3//3

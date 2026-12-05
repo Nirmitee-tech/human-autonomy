@@ -1,0 +1,18 @@
+# Hand-made fixes to the artery rules (tools/pipeline/src/rules/vessels.ts); pnpm pipeline:generate arteries applies them.
+# Right-side meshes BodyParts3D left without a concept join the part of their left mirror's unsided concept (add_mesh,
+# as ruling R13' did for the muscles): each is the mirror image (x -> -x) of a claimed artery mesh "<id>M".
+# regionAt takes the region of the nearest skeleton segment at a part's centroid. An unsided part with one mesh per hand
+# (or thigh) has its centroid at the midline, between them; a part whose centroid lies just past a level its vessel does
+# not cross, or whose mirror twin's centroid falls on the other side of a near tie, takes the region where it lies.
+target,field,value,reason
+FJ1656,add_mesh,FMA50544,"mirror of FJ1656M (x -35.7 to 0.6 mm; FJ1656M x -0.6 to 35.7 mm; each vertex within 0.13 mm of a mirrored FJ1656M vertex, 99% within 0.08 mm): BodyParts3D gives this right-side copy no concept; FMA50544 Anterior inferior cerebellar artery is the twin's unsided concept"
+FJ1664,add_mesh,FMA77439,"mirror of FJ1664M (x -68.1 to -43.7 mm; FJ1664M x 43.7 to 68.1 mm; each vertex within 0.01 mm of a mirrored FJ1664M vertex): BodyParts3D gives this right-side copy no concept; FMA77439 Artery of central sulcus is unsided in FMA"
+FJ1665,add_mesh,FMA77439,"mirror of FJ1665M (x -69.2 to -38.2 mm; FJ1665M x 38.2 to 69.2 mm; each vertex within 0.05 mm of a mirrored FJ1665M vertex, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77439 Artery of central sulcus is unsided in FMA"
+FJ1719,add_mesh,FMA71502,"mirror of FJ1719M (x -53.0 to -8.4 mm; FJ1719M x 8.4 to 53.0 mm; each vertex within 0.01 mm of a mirrored FJ1719M vertex): BodyParts3D gives this right-side copy no concept; FMA71502 Set of posterior temporal branches of lateral occipital artery is unsided in FMA"
+FMA70800,region,Upper limb,"Set of dorsal metacarpal arteries: one mesh per hand (FJ2347 x -290 to -224 mm, FJ2348 x 224 to 290 mm, each Upper limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+FMA71562,region,Lower limb,"Set of calcaneal branches of posterior tibial artery: one mesh per side (FJ2195 x -147 to -75 mm, FJ2091 x 75 to 147 mm, both at 0.76 to 0.84 m, in the upper thighs: each Lower limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+FMA3941,region,Neck,"Right common carotid artery: runs up the neck from behind the right sternoclavicular joint; its centroid lies 3 mm below the neck segment's lower end, so regionAt gave Thorax"
+FMA4058,region,Neck,"Left common carotid artery: from the aortic arch it runs up the neck, the longer part of its length; its centroid lies 13 mm below the neck segment's lower end, so regionAt gave Thorax"
+FMA4134,region,Neck,"Left deep cervical artery: ascends at the back of the neck; its mirror twin, the right deep cervical artery (centroid x -0.040 m vs 0.039 m, the same height), is Neck; this centroid lies at a near tie of the neck and trunk segments and regionAt gave Thorax"
+FMA50519,region,Head,"Right posterior inferior cerebellar artery: intracranial, it winds round the medulla to the underside of the cerebellum (the organs layer's Brain, in the Head); its centroid lies behind the foramen magnum, nearer the neck segment, so regionAt gave Neck"
+FMA50520,region,Head,"Left posterior inferior cerebellar artery: intracranial, it winds round the medulla to the underside of the cerebellum (the organs layer's Brain, in the Head); its centroid lies behind the foramen magnum, nearer the neck segment, so regionAt gave Neck"

@@ -1,0 +1,3 @@
+id,name,kind,side,region,group_id,standard_bone_id,male_mesh_ids,id_override_reason
+FMA24474,Right femur,bone,right,Lower limb,FMA24174,FMA24474,FJ3365,
+FMA24475,Left femur,bone,left,Lower limb,FMA24175,FMA24475,FJ3259,

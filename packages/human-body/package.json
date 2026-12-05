@@ -1,0 +1,103 @@
+{
+  "name": "@nirmitee/human-body",
+  "version": "0.2.0",
+  "description": "3D human anatomy for React and React Native",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./lib/module/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/src/index.d.ts",
+  "react-native": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/typescript/src/index.d.ts",
+      "react-native": "./src/index.ts",
+      "default": "./lib/module/index.js"
+    },
+    "./core": {
+      "types": "./lib/typescript/src/core/index.d.ts",
+      "react-native": "./src/core/index.ts",
+      "default": "./lib/module/core/index.js"
+    },
+    "./assets/*": "./assets/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "assets",
+    "ATTRIBUTION.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "bob build && node scripts/fully-specify-imports.mjs lib/module lib/typescript",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  },
+  "dependencies": {
+    "three-mesh-bvh": "~0.10.0"
+  },
+  "devDependencies": {
+    "@react-three/fiber": "~9.8.2",
+    "@react-three/test-renderer": "9.1.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "@types/three": "~0.187.0",
+    "es-module-lexer": "^2.3.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-builder-bob": "^0.40.0",
+    "three": "~0.187.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@react-three/fiber": "^9.8",
+    "react": ">=19 <19.4",
+    "three": ">=0.187",
+    "react-dom": ">=19 <19.4",
+    "react-native": ">=0.79",
+    "expo-gl": ">=11.0",
+    "expo-asset": ">=8.4",
+    "expo-file-system": ">=11.0"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "expo-gl": {
+      "optional": true
+    },
+    "expo-asset": {
+      "optional": true
+    },
+    "expo-file-system": {
+      "optional": true
+    }
+  }
+}

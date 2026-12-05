@@ -1,0 +1,363 @@
+{
+ "graphs": [
+  {
+   "id": "http://purl.obolibrary.org/obo/uberon/uberon-basic.json",
+   "nodes": [
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0000981",
+     "lbl": "femur",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:9611"
+       },
+       {
+        "val": "NCIT:C12717"
+       }
+      ],
+      "definition": {
+       "val": "Endochondral longbone connecting the pelvic girdle with posterior zeugopodium skeleton.[VSAO, modified]."
+      },
+      "synonyms": [
+       {
+        "pred": "hasExactSynonym",
+        "val": "thigh bone"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "femoral bone"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "mesomere 1 of pevlic appendage"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "os femorale"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "os femoris"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "os longissimum"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "proximal metapterygial mesomere of pelvic appendage"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "proximal metapterygial mesomere of pelvic fin"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0001430",
+     "lbl": "distal carpal bone 1",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:23721"
+       },
+       {
+        "val": "NCIT:C12857"
+       }
+      ],
+      "synonyms": [
+       {
+        "pred": "hasExactSynonym",
+        "val": "distal carpal 1"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "greater multangular bone"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "os trapezium"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "trapezial bone"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "trapezium"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "trapezium bone"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "carpal 1"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "greater multangular"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "greater multiangular"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "hand distal carpal bone 1"
+       },
+       {
+        "pred": "hasRelatedSynonym",
+        "val": "manus distal carpal bone 1"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0002205",
+     "lbl": "manubrium of sternum",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:7486"
+       }
+      ],
+      "definition": {
+       "val": "The cranial most segment of the sternum. Located ventrally with a quadrangular shape, wider superiorly and narrower inferiorly, it articulates with the clavicles and the first two ribs[MP,WP]."
+      },
+      "synonyms": [
+       {
+        "pred": "hasBroadSynonym",
+        "val": "manubrium"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "manubrium of sternum"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "manubrium sterni"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "sternal manubrium"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "sternal rostrum"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "sternum rostrum"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9999999",
+     "lbl": "femur duplicate",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:9611"
+       }
+      ]
+     },
+     "_synthetic": true,
+     "_note": "SYNTHETIC: same FMA xref as femur but no definition/NCIT, so it loses on rank"
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000002",
+     "lbl": "tie node high id",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: equal-rank tie-break pair for FMA:88001",
+     "meta": {
+      "definition": {
+       "val": "Synthetic definition for tie node high id."
+      },
+      "xrefs": [
+       {
+        "val": "FMA:88001"
+       }
+      ],
+      "synonyms": []
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000001",
+     "lbl": "tie node low id",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: equal-rank tie-break pair for FMA:88001",
+     "meta": {
+      "definition": {
+       "val": "Synthetic definition for tie node low id."
+      },
+      "xrefs": [
+       {
+        "val": "FMA:88001"
+       }
+      ],
+      "synonyms": []
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0001105",
+     "lbl": "clavicle bone",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:13321"
+       },
+       {
+        "val": "NCIT:C12695"
+       }
+      ],
+      "definition": {
+       "val": "A paired dermal or endochondral bone that is part of the pectoral girdle. The clavicle may be in contact with the interclavicle or coracoid and forms an attachment site for pectoral musculature. [PHENOSCAPE:ad].",
+       "xrefs": [
+        "PHENOSCAPE:ad",
+        "https://github.com/obophenotype/uberon/issues/103"
+       ]
+      },
+      "synonyms": [
+       {
+        "pred": "hasExactSynonym",
+        "val": "clavicle"
+       },
+       {
+        "pred": "hasExactSynonym",
+        "val": "collarbone"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_0008255",
+     "lbl": "right clavicle",
+     "type": "CLASS",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:13322"
+       }
+      ],
+      "definition": {
+       "val": "A clavicle that is in the right side of a entire appendicular skeleton.",
+       "xrefs": [
+        "OBOL:automatic"
+       ]
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000010",
+     "lbl": "templated widget",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: template-style definition (matches the generated pattern) without the OBOL:automatic tag",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88010"
+       }
+      ],
+      "definition": {
+       "val": "A widget that is part of a entire gadget region. Curator text follows.",
+       "xrefs": [
+        "https://orcid.org/0000-0000-0000-0000"
+       ]
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000011",
+     "lbl": "inline tagged widget",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: definition carrying Uberon's inline [Automatically generated definition] tag, no xref",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88011"
+       }
+      ],
+      "definition": {
+       "val": "Any widget organ that is part of a gizmo [Automatically generated definition]."
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000040",
+     "lbl": "defective widget",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: a human-written definition with a typo; the test listing it in text-skip.csv must fall through to the parent's NCIt text",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88040"
+       }
+      ],
+      "definition": {
+       "val": "A widget that sits on the femur colummn.",
+       "xrefs": [
+        "https://orcid.org/0000-0000-0000-0000"
+       ]
+      }
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000012",
+     "lbl": "generated only",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: only a generated definition and no FMA parents, so the part gets synonyms but no description",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88012"
+       }
+      ],
+      "definition": {
+       "val": "A gadget that is in_the_lateral_side_of a gizmo.",
+       "xrefs": [
+        "OBOL:automatic"
+       ]
+      },
+      "synonyms": [
+       {
+        "pred": "hasExactSynonym",
+        "val": "generated-only synonym"
+       }
+      ]
+     }
+    },
+    {
+     "id": "http://purl.obolibrary.org/obo/UBERON_9000020",
+     "lbl": "bare chain node",
+     "type": "CLASS",
+     "_synthetic": true,
+     "_note": "SYNTHETIC: no definition or NCIT; the first match for the FMA chains that test the description hop bound",
+     "meta": {
+      "xrefs": [
+       {
+        "val": "FMA:88020"
+       },
+       {
+        "val": "FMA:88030"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

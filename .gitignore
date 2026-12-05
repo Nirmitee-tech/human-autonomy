@@ -1,0 +1,13 @@
+node_modules/
+.worktrees/
+.DS_Store
+.cache/
+dist/
+*.tsbuildinfo
+coverage/
+.vitest/
+lib/
+
+apps/web-demo/public/assets
+test-results/
+playwright-report/

@@ -1,0 +1,181 @@
+import { describe, expect, test } from 'vitest';
+import data from '../src/data/skeleton';
+import {
+  Groups,
+  createCatalog,
+  expandIds,
+  getAncestors,
+  getAvailableModels,
+  getChildren,
+  getPart,
+  listParts,
+  searchParts,
+  type BodyPart,
+  type ModelInfo,
+} from '../src/index';
+
+describe('catalog', () => {
+  test('getPart returns the right femur', () =>
+    expect(getPart('FMA24474')).toMatchObject({ name: 'Right femur', side: 'right', region: 'Lower limb', kind: 'bone' }));
+  test('getPart unknown is undefined', () => expect(getPart('nope')).toBeUndefined());
+  test('getAncestors runs root first', () =>
+    expect(getAncestors('FMA24474').map((g) => g.id)).toEqual(['FMA23881', 'FMA71222', 'FMA24169', 'FMA24174']));
+  test('getAncestors of a group is root to parent; unknown is empty', () => {
+    expect(getAncestors('FMA24169').map((g) => g.id)).toEqual(['FMA23881', 'FMA71222']);
+    expect(getAncestors('FMA23881')).toEqual([]);
+    expect(getAncestors('nope')).toEqual([]);
+  });
+  test('getChildren follows childIds; part/unknown give []', () => {
+    const g = getPart('FMA7485') as { childIds: string[] };
+    expect(getChildren('FMA7485').map((c) => c.id)).toEqual(g.childIds);
+    expect(getChildren('FMA24474')).toEqual([]);
+    expect(getChildren('nope')).toEqual([]);
+  });
+  test('expandIds turns a group into its parts and reports unknown ids', () => {
+    const r = expandIds(['FMA7485', 'nope']);
+    expect(r.partIds.sort()).toEqual(['FMA7486', 'FMA7487', 'FMA7488']);
+    expect(r.unknownIds).toEqual(['nope']);
+  });
+  test('expandIds de-duplicates in first-occurrence order', () => {
+    expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds[0]).toBe('FMA7487');
+    expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds).toHaveLength(3);
+  });
+  test('listParts filters by sex model', () => {
+    // The skeleton's 275 parts (268 with a mesh), the skin's 22 and the muscles' 403 and the organs' 257 (all with a
+    // mesh: 252 from BodyParts3D and HuBMAP's five lung lobes), the arteries' 424 and the veins' 217 (all with a mesh).
+    expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217);
+    expect(listParts({ sex: 'female' })).toHaveLength(0);
+    expect(listParts()).toHaveLength(275 + 22 + 403 + 257 + 424 + 217);
+    expect(listParts({ system: 'skin' })).toHaveLength(22);
+    expect(listParts({ system: 'muscles' })).toHaveLength(403);
+    expect(listParts({ system: 'organs' })).toHaveLength(257);
+    expect(listParts({ system: 'arteries' })).toHaveLength(424);
+    expect(listParts({ system: 'veins' })).toHaveLength(217);
+    expect(listParts({ system: 'muscles', kind: 'tendon' })).toHaveLength(5);
+    expect(listParts({ side: 'left', kind: 'bone' }).every((p) => p.side === 'left' && p.kind === 'bone')).toBe(true);
+  });
+  test('coccyx is listed without a male model', () => expect(getPart('FMA20229')).toMatchObject({ models: {} }));
+  test('the lungs are HuBMAP\'s five lobes, under the right and left lung (spec §9.4)', () => {
+    const lobes = (group: string) => expandIds([group]).partIds.filter((id) => getPart(id)!.name.includes('lobe of'));
+    expect(lobes(Groups.rightLung).sort()).toEqual(['FMA7333', 'FMA7337', 'FMA7383']);
+    expect(lobes(Groups.leftLung).sort()).toEqual(['FMA7370', 'FMA7371']);
+    expect(getPart('FMA7333')).toMatchObject({
+      name: 'Upper lobe of right lung', system: 'organs', kind: 'organ', side: 'right', region: 'Thorax',
+      models: { male: { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0' } },
+    });
+    expect((getPart('FMA7333') as BodyPart).models.male!.sourceIds).toContain('VH_M_right_apical_bronchopulmonary_segment');
+    expect(listParts({ system: 'organs' }).filter((p) => p.models.male?.method === 'registered-mesh')).toHaveLength(5);
+  });
+  test('getAvailableModels lists the male skeleton, skin, muscles, organs, arteries and veins', () =>
+    expect(getAvailableModels()).toEqual([
+      { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'male', system: 'organs', file: 'male/organs.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'male', system: 'arteries', file: 'male/arteries.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'male', system: 'veins', file: 'male/veins.glb', ages: [1, 100], representsAge: 30 },
+    ]));
+
+  test('expandIds on the root skeleton group yields all 275 parts', () => {
+    const r = expandIds([Groups.skeleton]);
+    expect(r.partIds).toHaveLength(275);
+    expect(new Set(r.partIds).size).toBe(275);
+    expect(r.unknownIds).toEqual([]);
+  });
+  test('expandIds on a nested group (right hand) yields 8 + 5 + 14 = 27 parts', () => {
+    const r = expandIds([Groups.rightHand]);
+    expect(r.partIds).toHaveLength(27);
+    expect(r.unknownIds).toEqual([]);
+    expect(r.partIds.every((id) => !('childIds' in (getPart(id) as object)))).toBe(true);
+  });
+  test('a group followed by its own part has no duplicate and keeps first-occurrence order', () => {
+    const group = expandIds(['FMA7485']).partIds;
+    const r = expandIds(['FMA7485', group[1] as string, 'FMA24474', 'FMA7485']);
+    expect(r.partIds).toEqual([...group, 'FMA24474']);
+    const r2 = expandIds([group[2] as string, 'FMA7485']);
+    expect(r2.partIds).toEqual([group[2], ...group.filter((id) => id !== group[2])]);
+  });
+  test('expandIds de-duplicates the full array and unknown ids', () => {
+    const r = expandIds(['FMA7487', 'FMA7485', 'FMA7487', 'x', 'x']);
+    expect(r.partIds).toEqual(['FMA7487', ...expandIds(['FMA7485']).partIds.filter((id) => id !== 'FMA7487')]);
+    expect(r.unknownIds).toEqual(['x']);
+  });
+
+  // Test files are ES modules (strict mode), so writing to a frozen object throws.
+  test('returned parts, groups and models are frozen: mutation throws and never leaks', () => {
+    const femur = getPart('FMA24474') as BodyPart;
+    const before = structuredClone(femur);
+    expect(() => void (femur.name = 'Changed')).toThrow(TypeError);
+    expect(() => femur.path.push('FMA1')).toThrow(TypeError);
+    expect(() => void (femur.models.male!.sourceIds[0] = 'x')).toThrow(TypeError);
+    expect(() => void (femur.synonyms![0] = 'x')).toThrow(TypeError);
+    expect(() => void ((getPart('FMA7485') as { childIds: string[] }).childIds.length = 0)).toThrow(TypeError);
+    const [model] = getAvailableModels();
+    expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
+    expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
+    expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
+    expect(getAvailableModels()).toHaveLength(6);
+    expect(getPart('FMA24474')).toEqual(before);
+    expect(searchParts('right femur')[0]).toEqual(before);
+    expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);
+  });
+  test('createCatalog freezes its own copy and leaves the data it was given alone', () => {
+    const own = structuredClone(data);
+    const c = createCatalog(own);
+    expect(Object.isFrozen(own.parts[0])).toBe(false);
+    own.parts[0]!.name = 'Changed';
+    expect(c.getPart(own.parts[0]!.id)!.name).not.toBe('Changed');
+    expect(Object.isFrozen(c.getPart(own.parts[0]!.id))).toBe(true);
+  });
+
+  test('a part keeps its defaultColor through createCatalog; shipped parts have none', () => {
+    const own = structuredClone(data);
+    own.parts[0]!.defaultColor = '#7a2e22';
+    expect(createCatalog(own).getPart(own.parts[0]!.id)).toMatchObject({ defaultColor: '#7a2e22' });
+    expect(data.parts.some((p) => 'defaultColor' in p)).toBe(false);
+  });
+
+  describe('several layers', () => {
+    const part = (id: string, system: BodyPart['system']): BodyPart => ({
+      id, name: id, system, kind: 'bone', side: 'midline', region: 'Skull', path: [`G${system}`], models: {},
+    });
+    const layer = (system: BodyPart['system'], ids: string[]) => ({
+      version: 1 as const,
+      parts: ids.map((id) => part(id, system)),
+      groups: [{ id: `G${system}`, name: system, system, path: [], childIds: ids }],
+      models: [],
+    });
+    const a = layer('skeleton', ['FMA1', 'FMA2']);
+    const b = layer('skin', ['FMA3']);
+
+    test('createCatalog([a, b]) finds parts from both layers and filters by system', () => {
+      const c = createCatalog([a, b]);
+      expect(c.getPart('FMA1')).toBeDefined();
+      expect(c.getPart('FMA3')).toBeDefined();
+      expect(c.getPart('Gskin')).toBeDefined();
+      expect(c.listParts({ system: 'skin' }).map((p) => p.id)).toEqual(['FMA3']);
+      expect(c.listParts({ system: 'skeleton' }).map((p) => p.id)).toEqual(['FMA1', 'FMA2']);
+      expect(c.listParts()).toHaveLength(3);
+    });
+    test('a duplicate id across layers throws', () => {
+      expect(() => createCatalog([a, layer('skin', ['FMA2'])])).toThrow(/duplicate id FMA2/);
+    });
+    test('a duplicate group id across layers throws', () => {
+      const clash = { ...b, groups: [...b.groups, { id: 'Gskeleton', name: 'skin', system: 'skin' as const, path: [], childIds: [] }] };
+      expect(() => createCatalog([a, clash])).toThrow(/duplicate id Gskeleton/);
+    });
+    test('every layer must share version', () => {
+      expect(() => createCatalog([a, { ...b, version: 2 as 1 }])).toThrow('catalog layers disagree on version');
+    });
+    test('models are de-duplicated by sex + system, in first-listed order', () => {
+      const skeleton: ModelInfo = { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 };
+      const skin: ModelInfo = { ...skeleton, system: 'skin', file: 'male/skin.glb' };
+      const female: ModelInfo = { ...skeleton, sex: 'female', file: 'female/skeleton.glb' };
+      const c = createCatalog([
+        { ...a, models: [skeleton] },
+        { ...b, models: [skin, { ...skeleton }, female] },
+      ]);
+      expect(c.getAvailableModels()).toEqual([skeleton, skin, female]);
+    });
+  });
+});

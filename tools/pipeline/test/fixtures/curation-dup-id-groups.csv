@@ -1,0 +1,6 @@
+id,name,parent_id
+FMA23881,Skeleton,
+FMA24174,Skeleton of right free lower limb,FMA23881
+FMA24175,Skeleton of left free lower limb,FMA23881
+FMA9140,Thoracic vertebral column,FMA23881
+FMA24474,Right femur,FMA23881

@@ -1,0 +1,24 @@
+#
+# Please refer to the following page for license information:
+# https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+#
+#
+# Compatibility version : 4.0
+# File ID : FJ2074
+# Representation ID : BP6082
+# Build-up logic : FMA 3.0 is_a
+# Concept ID : FMA70250
+# English name : Left femoral artery
+# Bounds(mm): (37.740300,-143.096300,470.352900)-(66.297500,-85.345000,830.471400)
+# Volume(cm3): 33.052200
+#
+# Synthetic geometry for tests: the header above is a real BodyParts3D 4.0 excerpt, the geometry below is made up.
+v 3 0 0
+v 3 1 0
+v 3 0 1
+vn 0 0 1
+vn 0 0 1
+vn 0 0 1
+g grp1
+usemtl mtl1
+f 1//1 2//2 3//3

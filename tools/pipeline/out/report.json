@@ -1,0 +1,3651 @@
+{
+  "reportVersion": 2,
+  "placement": {
+    "offset": [
+      0.000647,
+      0.078111,
+      -0.100768
+    ],
+    "floorMeshId": "FJ2810"
+  },
+  "layers": {
+    "skeleton": {
+      "parts": 275,
+      "groups": 52,
+      "partsWithMaleModel": 268,
+      "maleMeshes": 270,
+      "chunks": 3,
+      "triangles": 290756,
+      "vertices": 190910,
+      "glbBytes": 4816400,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.7067,
+      "bounds": {
+        "min": [
+          -0.3233,
+          0.0076,
+          -0.1188
+        ],
+        "max": [
+          0.3246,
+          1.7144,
+          0.1353
+        ]
+      },
+      "missingMale": [
+        "FMA74050",
+        "FMA74052",
+        "FMA74048",
+        "FMA74051",
+        "FMA74053",
+        "FMA74049",
+        "FMA20229"
+      ],
+      "withoutDescription": [],
+      "descriptionSources": {
+        "ncit": 270,
+        "uberon": 5,
+        "none": 0
+      },
+      "curationWarnings": 32,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 621562,
+        "triangles": 290756,
+        "kept": 0.4678,
+        "partsAboveRatio": 247,
+        "largestParts": [
+          {
+            "id": "FMA52740",
+            "name": "Ethmoid",
+            "sourceTriangles": 22276,
+            "triangles": 8634
+          },
+          {
+            "id": "FMA52734",
+            "name": "Frontal bone",
+            "sourceTriangles": 14510,
+            "triangles": 5084
+          },
+          {
+            "id": "FMA16202",
+            "name": "Sacrum",
+            "sourceTriangles": 9922,
+            "triangles": 5044
+          },
+          {
+            "id": "FMA52735",
+            "name": "Occipital bone",
+            "sourceTriangles": 12450,
+            "triangles": 4914
+          },
+          {
+            "id": "FMA52736",
+            "name": "Sphenoid bone",
+            "sourceTriangles": 8154,
+            "triangles": 4230
+          },
+          {
+            "id": "FMA13396",
+            "name": "Left scapula",
+            "sourceTriangles": 28106,
+            "triangles": 4214
+          },
+          {
+            "id": "FMA13395",
+            "name": "Right scapula",
+            "sourceTriangles": 26172,
+            "triangles": 3924
+          },
+          {
+            "id": "FMA52788",
+            "name": "Right parietal bone",
+            "sourceTriangles": 13002,
+            "triangles": 3712
+          },
+          {
+            "id": "FMA52789",
+            "name": "Left parietal bone",
+            "sourceTriangles": 13210,
+            "triangles": 3708
+          },
+          {
+            "id": "FMA53649",
+            "name": "Right maxilla",
+            "sourceTriangles": 5324,
+            "triangles": 3664
+          }
+        ]
+      },
+      "variants": {}
+    },
+    "skin": {
+      "parts": 22,
+      "groups": 7,
+      "partsWithMaleModel": 22,
+      "maleMeshes": 3,
+      "chunks": 1,
+      "triangles": 86913,
+      "vertices": 54438,
+      "glbBytes": 1395008,
+      "glbBudgetBytes": 2000000,
+      "heightM": 1.7295,
+      "bounds": {
+        "min": [
+          -0.3334,
+          0,
+          -0.146
+        ],
+        "max": [
+          0.3334,
+          1.7295,
+          0.146
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA10462",
+          "name": "Skin of back"
+        },
+        {
+          "id": "FMA37722",
+          "name": "Skin of right arm"
+        },
+        {
+          "id": "FMA37723",
+          "name": "Skin of left arm"
+        },
+        {
+          "id": "FMA37791",
+          "name": "Skin of right thigh"
+        },
+        {
+          "id": "FMA37792",
+          "name": "Skin of left thigh"
+        },
+        {
+          "id": "FMA38266",
+          "name": "Skin of right forearm"
+        },
+        {
+          "id": "FMA38267",
+          "name": "Skin of left forearm"
+        },
+        {
+          "id": "FMA45285",
+          "name": "Skin of buttock"
+        },
+        {
+          "id": "FMA322817",
+          "name": "Skin of male external genitalia"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 12,
+        "uberon": 1,
+        "none": 9
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.001,
+        "lockBorder": true,
+        "sourceTriangles": 225749,
+        "triangles": 86913,
+        "kept": 0.385,
+        "partsAboveRatio": 23,
+        "largestParts": [
+          {
+            "id": "FMA54241",
+            "name": "Hair of head",
+            "sourceTriangles": 18006,
+            "triangles": 9294
+          },
+          {
+            "id": "FMA38296",
+            "name": "Skin of right hand",
+            "sourceTriangles": 19712,
+            "triangles": 8562
+          },
+          {
+            "id": "FMA38297",
+            "name": "Skin of left hand",
+            "sourceTriangles": 19316,
+            "triangles": 8476
+          },
+          {
+            "id": "FMA12166",
+            "name": "Skin of head",
+            "sourceTriangles": 22471,
+            "triangles": 8267
+          },
+          {
+            "id": "FMA322817",
+            "name": "Skin of male external genitalia",
+            "sourceTriangles": 9732,
+            "triangles": 6908
+          },
+          {
+            "id": "FMA37835",
+            "name": "Skin of right foot",
+            "sourceTriangles": 11414,
+            "triangles": 5170
+          },
+          {
+            "id": "FMA37836",
+            "name": "Skin of left foot",
+            "sourceTriangles": 11408,
+            "triangles": 5144
+          },
+          {
+            "id": "FMA23021",
+            "name": "Skin of neck",
+            "sourceTriangles": 3783,
+            "triangles": 3123
+          },
+          {
+            "id": "FMA54319",
+            "name": "Pubic hair",
+            "sourceTriangles": 2960,
+            "triangles": 2834
+          },
+          {
+            "id": "FMA37722",
+            "name": "Skin of right arm",
+            "sourceTriangles": 9272,
+            "triangles": 2682
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": []
+      }
+    },
+    "muscles": {
+      "parts": 403,
+      "groups": 271,
+      "partsWithMaleModel": 403,
+      "maleMeshes": 425,
+      "chunks": 5,
+      "triangles": 449150,
+      "vertices": 307419,
+      "glbBytes": 7639896,
+      "glbBudgetBytes": 8000000,
+      "heightM": 1.6097,
+      "bounds": {
+        "min": [
+          -0.3187,
+          0.0053,
+          -0.1253
+        ],
+        "max": [
+          0.32,
+          1.6151,
+          0.1256
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA13381",
+          "name": "Right rhomboid major"
+        },
+        {
+          "id": "FMA13382",
+          "name": "Left rhomboid major"
+        },
+        {
+          "id": "FMA13383",
+          "name": "Right rhomboid minor"
+        },
+        {
+          "id": "FMA13384",
+          "name": "Left rhomboid minor"
+        },
+        {
+          "id": "FMA22546",
+          "name": "Right extensor hallucis longus"
+        },
+        {
+          "id": "FMA22547",
+          "name": "Left extensor hallucis longus"
+        },
+        {
+          "id": "FMA22850",
+          "name": "Lateral lumbar intertransversarius"
+        },
+        {
+          "id": "FMA22851",
+          "name": "Medial lumbar intertransversarius"
+        },
+        {
+          "id": "FMA22890",
+          "name": "Right interspinalis thoracis"
+        },
+        {
+          "id": "FMA22891",
+          "name": "Left interspinalis thoracis"
+        },
+        {
+          "id": "FMA32534",
+          "name": "Right obliquus capitis superior"
+        },
+        {
+          "id": "FMA32535",
+          "name": "Left obliquus capitis superior"
+        },
+        {
+          "id": "FMA32536",
+          "name": "Right obliquus capitis inferior"
+        },
+        {
+          "id": "FMA32537",
+          "name": "Left obliquus capitis inferior"
+        },
+        {
+          "id": "FMA33581",
+          "name": "Ascending part of right trapezius"
+        },
+        {
+          "id": "FMA33583",
+          "name": "Ascending part of left trapezius"
+        },
+        {
+          "id": "FMA33584",
+          "name": "Transverse part of right trapezius"
+        },
+        {
+          "id": "FMA33585",
+          "name": "Transverse part of left trapezius"
+        },
+        {
+          "id": "FMA33586",
+          "name": "Descending part of right trapezius"
+        },
+        {
+          "id": "FMA33587",
+          "name": "Descending part of left trapezius"
+        },
+        {
+          "id": "FMA34680",
+          "name": "Clavicular part of right deltoid"
+        },
+        {
+          "id": "FMA34681",
+          "name": "Clavicular part of left deltoid"
+        },
+        {
+          "id": "FMA34682",
+          "name": "Acromial part of right deltoid"
+        },
+        {
+          "id": "FMA34683",
+          "name": "Acromial part of left deltoid"
+        },
+        {
+          "id": "FMA34684",
+          "name": "Spinal part of right deltoid"
+        },
+        {
+          "id": "FMA34685",
+          "name": "Spinal part of left deltoid"
+        },
+        {
+          "id": "FMA34690",
+          "name": "Clavicular part of right pectoralis major"
+        },
+        {
+          "id": "FMA34691",
+          "name": "Clavicular part of left pectoralis major"
+        },
+        {
+          "id": "FMA37695",
+          "name": "Medial head of right triceps brachii"
+        },
+        {
+          "id": "FMA37696",
+          "name": "Medial head of left triceps brachii"
+        },
+        {
+          "id": "FMA37697",
+          "name": "Lateral head of right triceps brachii"
+        },
+        {
+          "id": "FMA37698",
+          "name": "Lateral head of left triceps brachii"
+        },
+        {
+          "id": "FMA37699",
+          "name": "Long head of right triceps brachii"
+        },
+        {
+          "id": "FMA37700",
+          "name": "Long head of left triceps brachii"
+        },
+        {
+          "id": "FMA38454",
+          "name": "Right pronator quadratus"
+        },
+        {
+          "id": "FMA38455",
+          "name": "Left pronator quadratus"
+        },
+        {
+          "id": "FMA38525",
+          "name": "Right extensor indicis"
+        },
+        {
+          "id": "FMA38526",
+          "name": "Left extensor indicis"
+        },
+        {
+          "id": "FMA38560",
+          "name": "Humeral head of right pronator teres"
+        },
+        {
+          "id": "FMA38561",
+          "name": "Humeral head of left pronator teres"
+        },
+        {
+          "id": "FMA38562",
+          "name": "Ulnar head of right pronator teres"
+        },
+        {
+          "id": "FMA38563",
+          "name": "Ulnar head of left pronator teres"
+        },
+        {
+          "id": "FMA38617",
+          "name": "Humeral head of right flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA38618",
+          "name": "Humeral head of left flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA38619",
+          "name": "Ulnar head of right flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA38620",
+          "name": "Ulnar head of left flexor carpi ulnaris"
+        },
+        {
+          "id": "FMA42398",
+          "name": "Set of lumbricals of right hand"
+        },
+        {
+          "id": "FMA42399",
+          "name": "Set of lumbricals of left hand"
+        },
+        {
+          "id": "FMA42402",
+          "name": "Set of palmar interossei of right hand"
+        },
+        {
+          "id": "FMA42403",
+          "name": "Set of palmar interossei of left hand"
+        },
+        {
+          "id": "FMA42404",
+          "name": "Set of dorsal interossei of right hand"
+        },
+        {
+          "id": "FMA42405",
+          "name": "Set of dorsal interossei of left hand"
+        },
+        {
+          "id": "FMA43886",
+          "name": "Right adductor minimus"
+        },
+        {
+          "id": "FMA43887",
+          "name": "Left adductor minimus"
+        },
+        {
+          "id": "FMA45874",
+          "name": "Abdominal part of right pectoralis major"
+        },
+        {
+          "id": "FMA45875",
+          "name": "Abdominal part of left pectoralis major"
+        },
+        {
+          "id": "FMA45888",
+          "name": "Long head of right biceps femoris"
+        },
+        {
+          "id": "FMA45889",
+          "name": "Long head of left biceps femoris"
+        },
+        {
+          "id": "FMA45891",
+          "name": "Short head of right biceps femoris"
+        },
+        {
+          "id": "FMA45892",
+          "name": "Short head of left biceps femoris"
+        },
+        {
+          "id": "FMA45971",
+          "name": "Medial head of right flexor hallucis brevis"
+        },
+        {
+          "id": "FMA45972",
+          "name": "Medial head of left flexor hallucis brevis"
+        },
+        {
+          "id": "FMA45973",
+          "name": "Lateral head of right flexor hallucis brevis"
+        },
+        {
+          "id": "FMA45974",
+          "name": "Lateral head of left flexor hallucis brevis"
+        },
+        {
+          "id": "FMA46018",
+          "name": "Oblique head of right adductor hallucis"
+        },
+        {
+          "id": "FMA46019",
+          "name": "Oblique head of left adductor hallucis"
+        },
+        {
+          "id": "FMA46020",
+          "name": "Transverse head of right adductor hallucis"
+        },
+        {
+          "id": "FMA46021",
+          "name": "Transverse head of left adductor hallucis"
+        },
+        {
+          "id": "FMA46121",
+          "name": "Oblique head of right adductor pollicis"
+        },
+        {
+          "id": "FMA46122",
+          "name": "Oblique head of left adductor pollicis"
+        },
+        {
+          "id": "FMA46123",
+          "name": "Transverse head of right adductor pollicis"
+        },
+        {
+          "id": "FMA46124",
+          "name": "Transverse head of left adductor pollicis"
+        },
+        {
+          "id": "FMA46284",
+          "name": "Superior oblique part of left longus colli"
+        },
+        {
+          "id": "FMA46286",
+          "name": "Vertical intermediate part of left longus colli"
+        },
+        {
+          "id": "FMA46288",
+          "name": "Inferior oblique part of left longus colli"
+        },
+        {
+          "id": "FMA46442",
+          "name": "Tendinous arch of levator ani"
+        },
+        {
+          "id": "FMA46611",
+          "name": "Straight part of right cricothyroid"
+        },
+        {
+          "id": "FMA46612",
+          "name": "Straight part of left cricothyroid"
+        },
+        {
+          "id": "FMA46613",
+          "name": "Oblique part of right cricothyroid"
+        },
+        {
+          "id": "FMA46614",
+          "name": "Oblique part of left cricothyroid"
+        },
+        {
+          "id": "FMA54159",
+          "name": "Tendon of right levator palpebrae superioris"
+        },
+        {
+          "id": "FMA65198",
+          "name": "Superficial head of right flexor pollicis brevis"
+        },
+        {
+          "id": "FMA65199",
+          "name": "Superficial head of left flexor pollicis brevis"
+        },
+        {
+          "id": "FMA71307",
+          "name": "Set of interspinales lumborum"
+        },
+        {
+          "id": "FMA71309",
+          "name": "Set of interspinales cervicis"
+        },
+        {
+          "id": "FMA71442",
+          "name": "Set of anterior cervical intertransversarii"
+        },
+        {
+          "id": "FMA71443",
+          "name": "Set of posterior cervical intertransversarii"
+        },
+        {
+          "id": "FMA74075",
+          "name": "Set of right levatores costarum longi"
+        },
+        {
+          "id": "FMA74076",
+          "name": "Set of left levatores costarum longi"
+        },
+        {
+          "id": "FMA74077",
+          "name": "Set of right levatores costarum breves"
+        },
+        {
+          "id": "FMA74078",
+          "name": "Set of left levatores costarum breves"
+        },
+        {
+          "id": "FMA79979",
+          "name": "Sternocostal part of right pectoralis major"
+        },
+        {
+          "id": "FMA79980",
+          "name": "Sternocostal part of left pectoralis major"
+        },
+        {
+          "id": "FMA258850",
+          "name": "Intermediate tendon of right digastric"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 160,
+        "uberon": 149,
+        "none": 94
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.003,
+        "lockBorder": false,
+        "sourceTriangles": 2402096,
+        "triangles": 449150,
+        "kept": 0.187,
+        "partsAboveRatio": 277,
+        "largestParts": [
+          {
+            "id": "FMA9756",
+            "name": "External intercostal muscle",
+            "sourceTriangles": 197856,
+            "triangles": 29674
+          },
+          {
+            "id": "FMA9757",
+            "name": "Internal intercostal muscle",
+            "sourceTriangles": 179676,
+            "triangles": 26950
+          },
+          {
+            "id": "FMA9758",
+            "name": "Innermost intercostal muscle",
+            "sourceTriangles": 174436,
+            "triangles": 26164
+          },
+          {
+            "id": "FMA13336",
+            "name": "Right external oblique",
+            "sourceTriangles": 111826,
+            "triangles": 16772
+          },
+          {
+            "id": "FMA13337",
+            "name": "Left external oblique",
+            "sourceTriangles": 111826,
+            "triangles": 16770
+          },
+          {
+            "id": "FMA13295",
+            "name": "Diaphragm",
+            "sourceTriangles": 68522,
+            "triangles": 10278
+          },
+          {
+            "id": "FMA13398",
+            "name": "Right serratus anterior",
+            "sourceTriangles": 49212,
+            "triangles": 7380
+          },
+          {
+            "id": "FMA13399",
+            "name": "Left serratus anterior",
+            "sourceTriangles": 49212,
+            "triangles": 7380
+          },
+          {
+            "id": "FMA46671",
+            "name": "Right palatopharyngeus",
+            "sourceTriangles": 41400,
+            "triangles": 6210
+          },
+          {
+            "id": "FMA46672",
+            "name": "Left palatopharyngeus",
+            "sourceTriangles": 41400,
+            "triangles": 6210
+          }
+        ],
+        "weld": true,
+        "specks": {
+          "maxTriangles": 50,
+          "minGapM": 0.008
+        }
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [
+          {
+            "meshId": "FJ1284",
+            "reason": "Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1292",
+            "reason": "Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1329",
+            "reason": "Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1334",
+            "reason": "Check ligament of right lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1335",
+            "reason": "Check ligament of right medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1380",
+            "reason": "Trochlea of right superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments"
+          },
+          {
+            "meshId": "FJ1449M",
+            "reason": "a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1450",
+            "reason": "copy of FJ2548, which muscles ships (External anal sphincter): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept"
+          },
+          {
+            "meshId": "FJ1450M",
+            "reason": "a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1453M",
+            "reason": "a second copy of FJ2544 (Left iliococcygeus): bounds within 0.4 mm, vertices a median 0.4 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1457M",
+            "reason": "a second copy of FJ2545 (Left pubococcygeus): bounds within 0.2 mm, vertices a median 0.4 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1458M",
+            "reason": "a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1465",
+            "reason": "copy of FJ2553, which muscles ships (Tendinous arch of levator ani): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept"
+          },
+          {
+            "meshId": "FJ1465M",
+            "reason": "a second copy of FJ2552 (Tendinous arch of levator ani, left): bounds within 0.1 mm, vertices a median 0.4 mm apart; drawn twice otherwise"
+          }
+        ],
+        "overrides": [
+          {
+            "target": "FMA21930",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "perineal muscle: its FMA ancestry (Muscle of trunk) names no body region; the perineum is the pelvic outlet"
+          },
+          {
+            "target": "FMA45854",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45854",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45855",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45855",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45856",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45856",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45857",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45857",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45858",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45858",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA45859",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "levator ani portion: its name names no muscle; FMA's Muscle of pelvis above the levator ani collapsed into Muscle of trunk"
+          },
+          {
+            "target": "FMA45859",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "levator ani portion: pelvic floor (the levator ani is a Muscle of pelvis in FMA)"
+          },
+          {
+            "target": "FMA46442",
+            "field": "group_id",
+            "value": "FMA58274",
+            "reason": "the levator ani's tendinous origin: with the levator ani portions"
+          },
+          {
+            "target": "FMA46442",
+            "field": "region",
+            "value": "Pelvis",
+            "reason": "the levator ani's tendinous origin on the pelvic side wall"
+          },
+          {
+            "target": "FMA46604",
+            "field": "group_id",
+            "value": "FMA46583",
+            "reason": "zone of the oblique arytenoid in FMA: beside that muscle"
+          },
+          {
+            "target": "FMA46604",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46605",
+            "field": "group_id",
+            "value": "FMA46583",
+            "reason": "zone of the oblique arytenoid in FMA: beside that muscle"
+          },
+          {
+            "target": "FMA46605",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46611",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Right cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46611",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46612",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Left cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46612",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46613",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Right cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46613",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA46614",
+            "field": "group_id",
+            "value": "FMA55226",
+            "reason": "part of the cricothyroid, an Intrinsic muscle of larynx; FMA labels the muscle \"Left cricothyroid muscle\", so the name rule misses it"
+          },
+          {
+            "target": "FMA46614",
+            "field": "region",
+            "value": "Neck",
+            "reason": "intrinsic muscle of the larynx"
+          },
+          {
+            "target": "FMA258847",
+            "field": "group_id",
+            "value": "FMA65004",
+            "reason": "the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles"
+          },
+          {
+            "target": "FMA258847",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "tendon at the back of the ankle"
+          },
+          {
+            "target": "FMA258850",
+            "field": "group_id",
+            "value": "FMA46291",
+            "reason": "joins the two bellies of the right digastric (on the left the same piece is part of the Left digastric mesh)"
+          },
+          {
+            "target": "FMA258850",
+            "field": "region",
+            "value": "Neck",
+            "reason": "digastric tendon above the hyoid"
+          },
+          {
+            "target": "FMA258850",
+            "field": "name",
+            "value": "Intermediate tendon of right digastric",
+            "reason": "FMA's label \"Right intermediate tendon\" names no muscle, so a tap on it would not say whose tendon it is: it is the right digastric's"
+          },
+          {
+            "target": "FMA258850",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is Uberon tendon's (two is-a hops up), \"A band of fibrous connective tissue that joins bone to muscle\": this tendon joins the digastric's two bellies, not bone to muscle"
+          },
+          {
+            "target": "FMA323234",
+            "field": "name",
+            "value": "Extensor carpi radialis muscle",
+            "reason": "FMA's label \"Extensor carpi radiali muscle\" has a typo: radiali for radialis (its parts are Extensor carpi radialis longus and brevis)"
+          },
+          {
+            "target": "FMA264844",
+            "field": "group_id",
+            "value": "FMA65004",
+            "reason": "the tendon of the gastrocnemius and soleus (FMA files it under Skeletal ligament): with those muscles"
+          },
+          {
+            "target": "FMA264844",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "tendon at the back of the ankle"
+          },
+          {
+            "target": "FMA42398",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42399",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42402",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42403",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42404",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA42405",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "set of intrinsic muscles of the hand; its FMA chain (Musculature of subdivision of free upper limb) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71307",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71309",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature of subdivision of trunk) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71442",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA71443",
+            "field": "region",
+            "value": "Back",
+            "reason": "small muscles between the vertebrae, on the back; its FMA chain (Musculature) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74075",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74076",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74077",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA74078",
+            "field": "region",
+            "value": "Back",
+            "reason": "muscles from the transverse processes to the ribs, on the back; its FMA chain (Musculature of chest) names no body region (ruling R17)"
+          },
+          {
+            "target": "FMA43886",
+            "field": "group_id",
+            "value": "FMA22443",
+            "reason": "a segment of the right adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22459 Right adductor magnus is a part and cannot also be a group (ruling R19)"
+          },
+          {
+            "target": "FMA43886",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+          },
+          {
+            "target": "FMA43887",
+            "field": "group_id",
+            "value": "FMA22443",
+            "reason": "a segment of the left adductor magnus in FMA (Segment of skeletal muscle): beside it, since FMA22460 Left adductor magnus is a part and cannot also be a group (ruling R19)"
+          },
+          {
+            "target": "FMA43887",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "thigh muscle; its FMA chain (Segment of skeletal muscle) names no body region (ruling R19)"
+          },
+          {
+            "target": "FJ1284",
+            "field": "exclude",
+            "value": "Check ligament of left lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1292",
+            "field": "exclude",
+            "value": "Check ligament of left medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1329",
+            "field": "exclude",
+            "value": "Trochlea of left superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1334",
+            "field": "exclude",
+            "value": "Check ligament of right lateral rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1335",
+            "field": "exclude",
+            "value": "Check ligament of right medial rectus: a ligament (FMA: Ligament organ component), claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1380",
+            "field": "exclude",
+            "value": "Trochlea of right superior oblique: the muscle's pulley, a Skeletal ligament in FMA, claimed by the name rule; spec §9.1 excludes ligaments",
+            "reason": ""
+          },
+          {
+            "target": "FJ1449M",
+            "field": "exclude",
+            "value": "a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1450M",
+            "field": "exclude",
+            "value": "a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1453M",
+            "field": "exclude",
+            "value": "a second copy of FJ2544 (Left iliococcygeus): bounds within 0.4 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1457M",
+            "field": "exclude",
+            "value": "a second copy of FJ2545 (Left pubococcygeus): bounds within 0.2 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1458M",
+            "field": "exclude",
+            "value": "a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1465M",
+            "field": "exclude",
+            "value": "a second copy of FJ2552 (Tendinous arch of levator ani, left): bounds within 0.1 mm, vertices a median 0.4 mm apart; drawn twice otherwise",
+            "reason": ""
+          },
+          {
+            "target": "FJ1451",
+            "field": "add_mesh",
+            "value": "FMA9756",
+            "reason": "mirror of FJ1451M (x -136.2 to -23.3 mm; FJ1451M x 23.3 to 136.2 mm; mirrored vertices within 0.77 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9756 External intercostal muscle is unsided in FMA"
+          },
+          {
+            "target": "FJ1454",
+            "field": "add_mesh",
+            "value": "FMA9758",
+            "reason": "mirror of FJ1454M (x -134.6 to -50.8 mm; FJ1454M x 50.8 to 134.6 mm; mirrored vertices within 0.61 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9758 Innermost intercostal muscle is unsided in FMA"
+          },
+          {
+            "target": "FJ1455",
+            "field": "add_mesh",
+            "value": "FMA9757",
+            "reason": "mirror of FJ1455M (x -132.9 to -16.2 mm; FJ1455M x 16.2 to 132.9 mm; mirrored vertices within 1.19 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA9757 Internal intercostal muscle is unsided in FMA"
+          },
+          {
+            "target": "FJ1525",
+            "field": "add_mesh",
+            "value": "FMA23083",
+            "reason": "mirror of FJ1525M (x -30.1 to 1.5 mm; FJ1525M x -1.5 to 30.1 mm; mirrored vertices within 1.08 mm, 99% within 0.03 mm): BodyParts3D gives this right-side copy no concept; FMA23083 Thoracic rotator is unsided in FMA"
+          },
+          {
+            "target": "FJ1543",
+            "field": "add_mesh",
+            "value": "FMA77179",
+            "reason": "mirror of FJ1543M (x -8.0 to -0.1 mm; FJ1543M x 0.1 to 8.0 mm; mirrored vertices within 0.07 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77179 Spinalis is unsided in FMA"
+          },
+          {
+            "target": "FJ1547",
+            "field": "add_mesh",
+            "value": "FMA22850",
+            "reason": "mirror of FJ1547M (x -46.9 to -18.7 mm; FJ1547M x 18.7 to 46.9 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA22850 Lateral lumbar intertransversarius is unsided in FMA"
+          },
+          {
+            "target": "FJ1548",
+            "field": "add_mesh",
+            "value": "FMA22851",
+            "reason": "mirror of FJ1548M (x -46.4 to -21.0 mm; FJ1548M x 21.0 to 46.4 mm; mirrored vertices within 0.49 mm, 99% within 0.07 mm): BodyParts3D gives this right-side copy no concept; FMA22851 Medial lumbar intertransversarius is unsided in FMA"
+          },
+          {
+            "target": "FJ1549",
+            "field": "add_mesh",
+            "value": "FMA71442",
+            "reason": "mirror of FJ1549M (x -37.6 to -15.5 mm; FJ1549M x 15.5 to 37.6 mm; mirrored vertices within 0.12 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71442 Set of anterior cervical intertransversarii is unsided in FMA"
+          },
+          {
+            "target": "FJ1550",
+            "field": "add_mesh",
+            "value": "FMA71307",
+            "reason": "mirror of FJ1550M (x -4.6 to 1.1 mm; FJ1550M x -1.1 to 4.6 mm; mirrored vertices within 0.02 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71307 Set of interspinales lumborum is unsided in FMA"
+          },
+          {
+            "target": "FJ1552",
+            "field": "add_mesh",
+            "value": "FMA71309",
+            "reason": "mirror of FJ1552M (x -7.1 to 0.7 mm; FJ1552M x -0.7 to 7.1 mm; mirrored vertices within 0.20 mm, 99% within 0.06 mm): BodyParts3D gives this right-side copy no concept; FMA71309 Set of interspinales cervicis is unsided in FMA"
+          },
+          {
+            "target": "FJ1553",
+            "field": "add_mesh",
+            "value": "FMA71443",
+            "reason": "mirror of FJ1553M (x -39.7 to -21.4 mm; FJ1553M x 21.4 to 39.7 mm; mirrored vertices within 0.33 mm, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA71443 Set of posterior cervical intertransversarii is unsided in FMA"
+          },
+          {
+            "target": "FJ1469",
+            "field": "move_mesh",
+            "value": "FMA37388",
+            "reason": "labelled Left flexor pollicis brevis but on the right hand: x -301.3 to -256.0 mm, and BodyParts3D's right is -x; the right muscle's superficial head FJ1514 is at x -302.0 to -259.8 (ruling R18)"
+          },
+          {
+            "target": "FJ1469M",
+            "field": "move_mesh",
+            "value": "FMA37389",
+            "reason": "labelled Right flexor pollicis brevis but on the left hand: x 256.0 to 301.3 mm, and BodyParts3D's right is -x; it is the mirror of FJ1469 (ruling R18)"
+          },
+          {
+            "target": "FJ2742",
+            "field": "move_mesh",
+            "value": "FMA46634",
+            "reason": "labelled Right middle pharyngeal constrictor but on the left: x -0.7 to 17.7 mm, 85% of its surface more than 2 mm left of the midline (BodyParts3D's right is -x); FJ2738-FJ2748 are the left pharyngeal muscles (ruling R18)"
+          },
+          {
+            "target": "FJ2754",
+            "field": "move_mesh",
+            "value": "FMA46633",
+            "reason": "labelled Left middle pharyngeal constrictor but on the right: x -19.2 to -0.4 mm, 90% of its surface more than 2 mm right of the midline (BodyParts3D's right is -x); FJ2750-FJ2760 are the right pharyngeal muscles (ruling R18)"
+          },
+          {
+            "target": "FJ1450",
+            "field": "exclude_mesh",
+            "value": "copy of FJ2548, which muscles ships (External anal sphincter): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+            "reason": ""
+          },
+          {
+            "target": "FJ1465",
+            "field": "exclude_mesh",
+            "value": "copy of FJ2553, which muscles ships (Tendinous arch of levator ani): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+            "reason": ""
+          },
+          {
+            "target": "FMA46442",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is Uberon tendon's (two is-a hops up), \"A band of fibrous connective tissue that joins bone to muscle\": this arch is a thickening of the pelvic fascia that anchors levator ani, not a tendon joining bone to muscle"
+          }
+        ]
+      },
+      "removedSpecks": [
+        {
+          "id": "FMA13352",
+          "name": "Right thyrohyoid",
+          "pieces": 4,
+          "triangles": 20,
+          "minGapMm": 18
+        },
+        {
+          "id": "FMA13408",
+          "name": "Right sternocleidomastoid",
+          "pieces": 4,
+          "triangles": 20,
+          "minGapMm": 102.7
+        },
+        {
+          "id": "FMA22851",
+          "name": "Medial lumbar intertransversarius",
+          "pieces": 4,
+          "triangles": 20,
+          "minGapMm": 9.3
+        },
+        {
+          "id": "FMA45854",
+          "name": "Right pubococcygeus",
+          "pieces": 9,
+          "triangles": 50,
+          "minGapMm": 13.9
+        },
+        {
+          "id": "FMA45856",
+          "name": "Right puborectalis",
+          "pieces": 28,
+          "triangles": 150,
+          "minGapMm": 9.6
+        },
+        {
+          "id": "FMA45858",
+          "name": "Right iliococcygeus",
+          "pieces": 5,
+          "triangles": 30,
+          "minGapMm": 19.7
+        },
+        {
+          "id": "FMA46313",
+          "name": "Right rectus capitis anterior",
+          "pieces": 1,
+          "triangles": 8,
+          "minGapMm": 28.5
+        },
+        {
+          "id": "FMA46604",
+          "name": "Right aryepiglotticus",
+          "pieces": 12,
+          "triangles": 36,
+          "minGapMm": 8.9
+        },
+        {
+          "id": "FMA46611",
+          "name": "Straight part of right cricothyroid",
+          "pieces": 3,
+          "triangles": 6,
+          "minGapMm": 11.2
+        }
+      ]
+    },
+    "organs": {
+      "parts": 257,
+      "groups": 15,
+      "partsWithMaleModel": 257,
+      "maleMeshes": 396,
+      "chunks": 5,
+      "triangles": 432170,
+      "vertices": 293881,
+      "glbBytes": 7313036,
+      "glbBudgetBytes": 8000000,
+      "heightM": 0.9407,
+      "bounds": {
+        "min": [
+          -0.1261,
+          0.7679,
+          -0.1111
+        ],
+        "max": [
+          0.1272,
+          1.7086,
+          0.1077
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA7260",
+          "name": "Anterior papillary muscle of right ventricle"
+        },
+        {
+          "id": "FMA7261",
+          "name": "Posterior papillary muscle of right ventricle"
+        },
+        {
+          "id": "FMA7262",
+          "name": "Septal papillary muscle of right ventricle"
+        },
+        {
+          "id": "FMA7264",
+          "name": "Anterior papillary muscle of left ventricle"
+        },
+        {
+          "id": "FMA7265",
+          "name": "Anterolateral head of lateral papillary muscle of left ventricle"
+        },
+        {
+          "id": "FMA9457",
+          "name": "Wall of right atrium"
+        },
+        {
+          "id": "FMA9531",
+          "name": "Wall of left atrium"
+        },
+        {
+          "id": "FMA14964",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "id": "FMA14965",
+          "name": "Middle part of ileum"
+        },
+        {
+          "id": "FMA14966",
+          "name": "Distal part of ileum"
+        },
+        {
+          "id": "FMA15739",
+          "name": "Hepatovenous segment II"
+        },
+        {
+          "id": "FMA15741",
+          "name": "Hepatovenous segment III"
+        },
+        {
+          "id": "FMA15742",
+          "name": "Hepatovenous segment IV"
+        },
+        {
+          "id": "FMA15743",
+          "name": "Hepatovenous segment V"
+        },
+        {
+          "id": "FMA15744",
+          "name": "Hepatovenous segment VI"
+        },
+        {
+          "id": "FMA15745",
+          "name": "Hepatovenous segment VII"
+        },
+        {
+          "id": "FMA15746",
+          "name": "Hepatovenous segment VIII"
+        },
+        {
+          "id": "FMA15747",
+          "name": "Hepatovenous segment IX"
+        },
+        {
+          "id": "FMA16981",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "id": "FMA16982",
+          "name": "Middle part of jejunum"
+        },
+        {
+          "id": "FMA16983",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "id": "FMA58607",
+          "name": "Optic part of right retina"
+        },
+        {
+          "id": "FMA58608",
+          "name": "Optic part of left retina"
+        },
+        {
+          "id": "FMA63103",
+          "name": "Pancreatic duct tree"
+        },
+        {
+          "id": "FMA68211",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "id": "FMA68212",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "id": "FMA68213",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "id": "FMA68214",
+          "name": "Medial segmental bronchial tree"
+        },
+        {
+          "id": "FMA68215",
+          "name": "Lateral segmental bronchial tree"
+        },
+        {
+          "id": "FMA68216",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "id": "FMA68218",
+          "name": "Right medial basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68220",
+          "name": "Right lateral basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68221",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68222",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "id": "FMA68223",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "id": "FMA68225",
+          "name": "Left posterior segmental bronchial tree"
+        },
+        {
+          "id": "FMA68226",
+          "name": "Superior lingular bronchial tree"
+        },
+        {
+          "id": "FMA68227",
+          "name": "Inferior lingular bronchial tree"
+        },
+        {
+          "id": "FMA68228",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "id": "FMA68230",
+          "name": "Left medial basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68231",
+          "name": "Left anterior basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68232",
+          "name": "Left lateral basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68233",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA68321",
+          "name": "Right anterior basal segmental bronchial tree"
+        },
+        {
+          "id": "FMA71867",
+          "name": "Anterior superior tributary of right hepatic biliary tree"
+        },
+        {
+          "id": "FMA71868",
+          "name": "Anterior inferior tributary of right hepatic biliary tree"
+        },
+        {
+          "id": "FMA71869",
+          "name": "Posterior superior tributary of right hepatic biliary tree"
+        },
+        {
+          "id": "FMA71870",
+          "name": "Posterior inferior tributary of right hepatic biliary tree"
+        },
+        {
+          "id": "FMA71885",
+          "name": "Medial superior tributary of left hepatic biliary tree"
+        },
+        {
+          "id": "FMA71886",
+          "name": "Medial inferior tributary of left hepatic biliary tree"
+        },
+        {
+          "id": "FMA71887",
+          "name": "Lateral superior tributary of left hepatic biliary tree"
+        },
+        {
+          "id": "FMA71888",
+          "name": "Lateral inferior tributary of left hepatic biliary tree"
+        },
+        {
+          "id": "FMA71889",
+          "name": "Caudate lobe tributary of left hepatic biliary tree"
+        },
+        {
+          "id": "FMA72800",
+          "name": "Anterior part of right superior temporal gyrus"
+        },
+        {
+          "id": "FMA72801",
+          "name": "Anterior part of left superior temporal gyrus"
+        },
+        {
+          "id": "FMA72804",
+          "name": "Posterior part of right superior temporal gyrus"
+        },
+        {
+          "id": "FMA72805",
+          "name": "Posterior part of left superior temporal gyrus"
+        },
+        {
+          "id": "FMA76903",
+          "name": "Left duct of caudate lobe of liver"
+        },
+        {
+          "id": "FMA258714",
+          "name": "Right thalamus"
+        },
+        {
+          "id": "FMA258716",
+          "name": "Left thalamus"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 154,
+        "uberon": 43,
+        "none": 60
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 1178500,
+        "triangles": 432170,
+        "kept": 0.3667,
+        "partsAboveRatio": 240,
+        "largestParts": [
+          {
+            "id": "FMA58483",
+            "name": "Right corona ciliaris",
+            "sourceTriangles": 22692,
+            "triangles": 11806
+          },
+          {
+            "id": "FMA260791",
+            "name": "White matter of right cerebral hemisphere",
+            "sourceTriangles": 26512,
+            "triangles": 10746
+          },
+          {
+            "id": "FMA260794",
+            "name": "White matter of left cerebral hemisphere",
+            "sourceTriangles": 25542,
+            "triangles": 10566
+          },
+          {
+            "id": "FMA58484",
+            "name": "Left corona ciliaris",
+            "sourceTriangles": 17858,
+            "triangles": 10166
+          },
+          {
+            "id": "FMA13884",
+            "name": "Wall of ventricle",
+            "sourceTriangles": 37442,
+            "triangles": 7170
+          },
+          {
+            "id": "FMA67944",
+            "name": "Cerebellum",
+            "sourceTriangles": 47700,
+            "triangles": 7154
+          },
+          {
+            "id": "FMA15746",
+            "name": "Hepatovenous segment VIII",
+            "sourceTriangles": 40748,
+            "triangles": 6112
+          },
+          {
+            "id": "FMA58271",
+            "name": "Right sclera",
+            "sourceTriangles": 39524,
+            "triangles": 5928
+          },
+          {
+            "id": "FMA58272",
+            "name": "Left sclera",
+            "sourceTriangles": 39504,
+            "triangles": 5924
+          },
+          {
+            "id": "FMA58300",
+            "name": "Left choroid",
+            "sourceTriangles": 35622,
+            "triangles": 5858
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [
+          {
+            "meshId": "FJ1282",
+            "reason": "Anterior chamber of left eyeball: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1283",
+            "reason": "Left anterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1284",
+            "reason": "Check ligament of left lateral rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1288",
+            "reason": "Left ciliary ganglion: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1290",
+            "reason": "Left frontal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1291",
+            "reason": "Left common tendinous ring: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1292",
+            "reason": "Check ligament of left medial rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1293",
+            "reason": "Inferior branch of left oculomotor nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1296",
+            "reason": "Left infratrochlear nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1300",
+            "reason": "Left lacrimal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1301",
+            "reason": "Left lacrimal lake: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1310",
+            "reason": "Left nasociliary nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1311",
+            "reason": "Communicating branch of left nasociliary nerve with left ciliary ganglion: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1312",
+            "reason": "Left ophthalmic nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1313",
+            "reason": "Left optic nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1315",
+            "reason": "Left posterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1318",
+            "reason": "Left long ciliary nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1319",
+            "reason": "Short ciliary nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1320",
+            "reason": "Suspensory ligament of left lens: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1321",
+            "reason": "Superior branch of left oculomotor nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1325",
+            "reason": "Left supra-orbital nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1326",
+            "reason": "Left supratrochlear nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1330",
+            "reason": "Left trochlear nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1332",
+            "reason": "Anterior chamber of right eyeball: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1333",
+            "reason": "Right anterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1334",
+            "reason": "Check ligament of right lateral rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1335",
+            "reason": "Check ligament of right medial rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1339",
+            "reason": "Right ciliary ganglion: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1341",
+            "reason": "Right frontal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1342",
+            "reason": "Right common tendinous ring: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1344",
+            "reason": "Inferior branch of right oculomotor nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1347",
+            "reason": "Right infratrochlear nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1351",
+            "reason": "Right lacrimal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1352",
+            "reason": "Right lacrimal lake: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1361",
+            "reason": "Right nasociliary nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1362",
+            "reason": "Communicating branch of right nasociliary nerve with right ciliary ganglion: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1363",
+            "reason": "Right ophthalmic nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1364",
+            "reason": "Right optic nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1366",
+            "reason": "Right posterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1369",
+            "reason": "Right long ciliary nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1370",
+            "reason": "Short ciliary nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1371",
+            "reason": "Suspensory ligament of right lens: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1372",
+            "reason": "Superior branch of right oculomotor nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1376",
+            "reason": "Right supra-orbital nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1377",
+            "reason": "Right supratrochlear nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1381",
+            "reason": "Right trochlear nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1392",
+            "reason": "Interosseous membrane of right leg: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1392M",
+            "reason": "Interosseous membrane of left leg: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1423",
+            "reason": "Right iliotibial tract: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1423M",
+            "reason": "Left iliotibial tract: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1424",
+            "reason": "Right long plantar ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1424M",
+            "reason": "Left long plantar ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1448",
+            "reason": "Linea alba: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1471",
+            "reason": "Flexor retinaculum of right wrist: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1471M",
+            "reason": "Flexor retinaculum of left wrist: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1476",
+            "reason": "Interosseous membrane of right forearm: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1476M",
+            "reason": "Interosseous membrane of left forearm: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1730",
+            "reason": "Third ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1731",
+            "reason": "Fourth ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1737",
+            "reason": "Central canal of spinal cord: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1738",
+            "reason": "Cerebral aqueduct: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1752",
+            "reason": "Interventricular foramen: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1763",
+            "reason": "Interpeduncular fossa: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1767",
+            "reason": "Left lateral ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1772",
+            "reason": "Left optic nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1811",
+            "reason": "Interpeduncular fossa: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1814",
+            "reason": "Right lateral ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1819",
+            "reason": "Right optic nerve: a nerve or ganglion (spec §9.1)"
+          },
+          {
+            "meshId": "FJ1843",
+            "reason": "Tentorium cerebelli: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2422",
+            "reason": "Cavity of left ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2423",
+            "reason": "Cavity of right ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2424",
+            "reason": "Cavity of right atrium: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2425",
+            "reason": "Cavity of left atrium: an anatomical space or cavity, not tissue (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2744",
+            "reason": "Left pterygomandibular raphe: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2749",
+            "reason": "Pharyngeal raphe: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2756",
+            "reason": "Right pterygomandibular raphe: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2763",
+            "reason": "Left stylohyoid ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2764",
+            "reason": "Right stylohyoid ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2771",
+            "reason": "Hyo-epiglottic ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2777",
+            "reason": "Left conus elasticus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2779",
+            "reason": "Left lateral thyrohyoid ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2786",
+            "reason": "Left thyrohyoid membrane: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2787",
+            "reason": "Left vocal ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2789",
+            "reason": "Median cricothyroid ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2790",
+            "reason": "Median thyrohyoid ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2794",
+            "reason": "Right conus elasticus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2797",
+            "reason": "Right lateral thyrohyoid ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2804",
+            "reason": "Right thyrohyoid membrane: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2805",
+            "reason": "Right vocal ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2807",
+            "reason": "Thyro-epiglottic ligament: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ2812",
+            "reason": "Eyebrow: facial hair: the skin layer ships hair of head and pubic hair only"
+          },
+          {
+            "meshId": "FJ3396",
+            "reason": "Mesentery of small intestine: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ3397",
+            "reason": "Mesoappendix: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          },
+          {
+            "meshId": "FJ3398",
+            "reason": "Transverse mesocolon: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
+          }
+        ],
+        "overrides": [
+          {
+            "target": "FMA55130",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Epiglottis: part of the larynx, with the laryngeal cartilages (Neck); its centroid lies 5 mm above the head segment's lower end, so regionAt gave Head"
+          },
+          {
+            "target": "FJ1735",
+            "field": "move_mesh",
+            "value": "FMA73461",
+            "reason": "labelled Brachium of left superior colliculus but on the right: x -18.4 to -3.3 mm, all of it right of the midline (BodyParts3D's right is -x), beside the right superior colliculus FJ1826 (x -8.5 to -0.8) (ruling R18)"
+          },
+          {
+            "target": "FJ1736",
+            "field": "move_mesh",
+            "value": "FMA73462",
+            "reason": "labelled Brachium of right superior colliculus but on the left: x 2.0 to 17.0 mm, all of it left of the midline (BodyParts3D's right is -x), beside the left superior colliculus FJ1779 (x -0.6 to 7.2) (ruling R18)"
+          }
+        ]
+      },
+      "lungs": {
+        "source": {
+          "id": "hubmap-lung-male",
+          "dataset": "HuBMAP VH_M Lung v1.4",
+          "sha256": "bba95516fa993ac45c3b1c53f32b58d97232ffd78ae56397e5a2589c6ce4903d"
+        },
+        "gates": {
+          "airwayInside": 0.95,
+          "penetration": 0.005
+        },
+        "checks": [
+          {
+            "side": "right",
+            "airwayInside": 0.9576,
+            "ribs": 0.0034,
+            "heart": 0.00342,
+            "diaphragm": 0.00347,
+            "pass": true
+          },
+          {
+            "side": "left",
+            "airwayInside": 0.9616,
+            "ribs": 0.00347,
+            "heart": 0.00339,
+            "diaphragm": 0.00325,
+            "pass": true
+          }
+        ],
+        "fit": {
+          "right": {
+            "pairs": 10,
+            "poseRotationDeg": 7.78,
+            "poseTranslationM": [
+              0.0408,
+              0.7529,
+              0.1468
+            ],
+            "poseRmsM": 0.0172,
+            "axisScale": [
+              1.0713,
+              1.12,
+              0.91
+            ],
+            "axisShiftM": [
+              -0.0025,
+              -0.0094,
+              0.0025
+            ],
+            "warp": {
+              "maxDisplacementM": 0.0274,
+              "radiusM": 0.08,
+              "rounds": 5,
+              "centres": 285,
+              "flipped": 0
+            }
+          },
+          "left": {
+            "pairs": 9,
+            "poseRotationDeg": 7.21,
+            "poseTranslationM": [
+              -0.0134,
+              0.7502,
+              0.1521
+            ],
+            "poseRmsM": 0.0245,
+            "axisScale": [
+              0.965,
+              1.16,
+              0.9363
+            ],
+            "axisShiftM": [
+              -0.0094,
+              -0.0156,
+              0
+            ],
+            "warp": {
+              "maxDisplacementM": 0.0209,
+              "radiusM": 0.08,
+              "rounds": 4,
+              "centres": 279,
+              "flipped": 0
+            }
+          }
+        },
+        "lobes": [
+          {
+            "id": "FMA7333",
+            "sourceIds": [
+              "VH_M_right_apical_bronchopulmonary_segment",
+              "VH_M_right_posterior_bronchopulmonary_segment",
+              "VH_M_right_anterior_bronchopulmonary_segment",
+              "VH_M_hilum_upper_R"
+            ],
+            "triangles": 2542,
+            "vertices": 1370
+          },
+          {
+            "id": "FMA7383",
+            "sourceIds": [
+              "VH_M_right_lateral_bronchopulmonary_segment",
+              "VH_M_right_medial_bronchopulmonary_segment",
+              "VH_M_hilum_middle_R"
+            ],
+            "triangles": 2648,
+            "vertices": 1404
+          },
+          {
+            "id": "FMA7337",
+            "sourceIds": [
+              "VH_M_hilum_lower_R",
+              "VH_M_right_anterior_basal_bronchopulmonary_segment",
+              "VH_M_right_lateral_basal_bronchopulmonary_segment",
+              "VH_M_right_medial_basal_bronchopulmonary_segment",
+              "VH_M_right_posterior_basal_bronchopulmonary_segment",
+              "VH_M_right_superior_bronchopulmonary_segment"
+            ],
+            "triangles": 4012,
+            "vertices": 2197
+          },
+          {
+            "id": "FMA7370",
+            "sourceIds": [
+              "VH_M_hilum_upper_L",
+              "VH_M_left_lingula_superior_bronchopulmonary_segment",
+              "VH_M_left_posterior_bronchopulmonary_segment",
+              "VH_M_left_anterior_bronchopulmonary_segment",
+              "VH_M_left_apical_bronchopulmonary_segment",
+              "VH_M_left_lingula_inferior_bronchopulmonary_segment"
+            ],
+            "triangles": 3994,
+            "vertices": 2202
+          },
+          {
+            "id": "FMA7371",
+            "sourceIds": [
+              "VH_M_hilum_lower_L",
+              "VH_M_left_anterior_basal_bronchopulmonary_segment",
+              "VH_M_left_lateral_basal_bronchopulmonary_segment",
+              "VH_M_left_medial_basal_bronchopulmonary_segment",
+              "VH_M_left_posetrior_basal_bronchopulmonary_segment",
+              "VH_M_left_superior_bronchopulmonary_segment"
+            ],
+            "triangles": 3468,
+            "vertices": 1916
+          }
+        ]
+      },
+      "missing": [
+        {
+          "id": "FMA9603",
+          "name": "Thyroid gland",
+          "reason": "not in BodyParts3D 4.0"
+        }
+      ]
+    },
+    "arteries": {
+      "parts": 424,
+      "groups": 164,
+      "partsWithMaleModel": 424,
+      "maleMeshes": 636,
+      "chunks": 3,
+      "triangles": 263700,
+      "vertices": 172245,
+      "glbBytes": 4364344,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.7038,
+      "bounds": {
+        "min": [
+          -0.3238,
+          0.0052,
+          -0.1105
+        ],
+        "max": [
+          0.3251,
+          1.709,
+          0.1344
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA3802",
+          "name": "Trunk of right coronary artery"
+        },
+        {
+          "id": "FMA3807",
+          "name": "Conus branch of right coronary artery"
+        },
+        {
+          "id": "FMA3815",
+          "name": "First anterior ventricular branch of right coronary artery"
+        },
+        {
+          "id": "FMA3837",
+          "name": "First posterior ventricular branch of right coronary artery"
+        },
+        {
+          "id": "FMA3840",
+          "name": "Posterior interventricular branch of right coronary artery"
+        },
+        {
+          "id": "FMA3847",
+          "name": "First septal branch of right posterior interventricular artery"
+        },
+        {
+          "id": "FMA3848",
+          "name": "Second septal branch of right posterior interventricular artery"
+        },
+        {
+          "id": "FMA3855",
+          "name": "Trunk of left coronary artery"
+        },
+        {
+          "id": "FMA3872",
+          "name": "First right anterior branch of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA3874",
+          "name": "Second right anterior branch of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA3876",
+          "name": "Third right anterior branch of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA4057",
+          "name": "Right dorsal scapular artery"
+        },
+        {
+          "id": "FMA4112",
+          "name": "Left second posterior intercostal artery"
+        },
+        {
+          "id": "FMA5041",
+          "name": "Right second posterior intercostal artery"
+        },
+        {
+          "id": "FMA8634",
+          "name": "Left apical segmental artery"
+        },
+        {
+          "id": "FMA8635",
+          "name": "Left posterior segmental artery"
+        },
+        {
+          "id": "FMA8639",
+          "name": "Superior lingular artery"
+        },
+        {
+          "id": "FMA8640",
+          "name": "Inferior lingular artery"
+        },
+        {
+          "id": "FMA8642",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "id": "FMA8644",
+          "name": "Left medial basal segmental artery"
+        },
+        {
+          "id": "FMA8645",
+          "name": "Left anterior basal segmental artery"
+        },
+        {
+          "id": "FMA8646",
+          "name": "Left lateral basal segmental artery"
+        },
+        {
+          "id": "FMA8647",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "id": "FMA10552",
+          "name": "Left dorsal scapular artery"
+        },
+        {
+          "id": "FMA10681",
+          "name": "Left suprascapular artery"
+        },
+        {
+          "id": "FMA10698",
+          "name": "Right suprascapular artery"
+        },
+        {
+          "id": "FMA13279",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "id": "FMA14177",
+          "name": "Bronchial branch of arch of aorta"
+        },
+        {
+          "id": "FMA14790",
+          "name": "Inferior pancreatic artery"
+        },
+        {
+          "id": "FMA14820",
+          "name": "Ascending branch of inferior branch of ileocolic artery"
+        },
+        {
+          "id": "FMA14831",
+          "name": "Marginal artery of colon"
+        },
+        {
+          "id": "FMA20801",
+          "name": "Right lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA20802",
+          "name": "Left lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA21422",
+          "name": "Descending branch of right lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA21423",
+          "name": "Descending branch of left lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA22507",
+          "name": "Right descending genicular artery"
+        },
+        {
+          "id": "FMA22508",
+          "name": "Left descending genicular artery"
+        },
+        {
+          "id": "FMA22562",
+          "name": "Right middle genicular artery"
+        },
+        {
+          "id": "FMA22563",
+          "name": "Left middle genicular artery"
+        },
+        {
+          "id": "FMA22586",
+          "name": "Right medial superior genicular artery"
+        },
+        {
+          "id": "FMA22587",
+          "name": "Left medial superior genicular artery"
+        },
+        {
+          "id": "FMA22588",
+          "name": "Right lateral superior genicular artery"
+        },
+        {
+          "id": "FMA22589",
+          "name": "Left lateral superior genicular artery"
+        },
+        {
+          "id": "FMA22764",
+          "name": "Right radial recurrent artery"
+        },
+        {
+          "id": "FMA22766",
+          "name": "Left radial recurrent artery"
+        },
+        {
+          "id": "FMA22772",
+          "name": "Dorsal carpal branch of right radial artery"
+        },
+        {
+          "id": "FMA22773",
+          "name": "Dorsal carpal branch of left radial artery"
+        },
+        {
+          "id": "FMA22777",
+          "name": "Right arteria radialis indicis"
+        },
+        {
+          "id": "FMA22778",
+          "name": "Left arteria radialis indicis"
+        },
+        {
+          "id": "FMA22839",
+          "name": "Right deep palmar arch"
+        },
+        {
+          "id": "FMA22840",
+          "name": "Left deep palmar arch"
+        },
+        {
+          "id": "FMA22856",
+          "name": "Right first common palmar digital artery"
+        },
+        {
+          "id": "FMA22858",
+          "name": "Lateral proper palmar digital artery of right middle finger"
+        },
+        {
+          "id": "FMA22860",
+          "name": "Lateral proper palmar digital artery of left middle finger"
+        },
+        {
+          "id": "FMA22864",
+          "name": "Right palmar metacarpal artery"
+        },
+        {
+          "id": "FMA22865",
+          "name": "Left palmar metacarpal artery"
+        },
+        {
+          "id": "FMA22905",
+          "name": "Right arteria princeps pollicis"
+        },
+        {
+          "id": "FMA22907",
+          "name": "Left arteria princeps pollicis"
+        },
+        {
+          "id": "FMA23050",
+          "name": "Medial proper palmar digital artery of right index finger"
+        },
+        {
+          "id": "FMA23051",
+          "name": "Medial proper palmar digital artery of left index finger"
+        },
+        {
+          "id": "FMA23052",
+          "name": "Medial proper palmar digital artery of right ring finger"
+        },
+        {
+          "id": "FMA23054",
+          "name": "Lateral proper palmar digital artery of right little finger"
+        },
+        {
+          "id": "FMA23055",
+          "name": "Lateral proper palmar digital artery of left little finger"
+        },
+        {
+          "id": "FMA23063",
+          "name": "Pectoral branch of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23064",
+          "name": "Pectoral branch of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23068",
+          "name": "Acromial branch of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23069",
+          "name": "Acromial branch of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23072",
+          "name": "Deltoid branch of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23073",
+          "name": "Deltoid branch of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23180",
+          "name": "Right circumflex scapular artery"
+        },
+        {
+          "id": "FMA23181",
+          "name": "Left circumflex scapular artery"
+        },
+        {
+          "id": "FMA43890",
+          "name": "Right inferior medial genicular artery"
+        },
+        {
+          "id": "FMA43891",
+          "name": "Left inferior medial genicular artery"
+        },
+        {
+          "id": "FMA43892",
+          "name": "Right inferior lateral genicular artery"
+        },
+        {
+          "id": "FMA43893",
+          "name": "Left inferior lateral genicular artery"
+        },
+        {
+          "id": "FMA43907",
+          "name": "Right anterior tibial recurrent artery"
+        },
+        {
+          "id": "FMA43908",
+          "name": "Left anterior tibial recurrent artery"
+        },
+        {
+          "id": "FMA43931",
+          "name": "Right lateral plantar artery"
+        },
+        {
+          "id": "FMA43932",
+          "name": "Left lateral plantar artery"
+        },
+        {
+          "id": "FMA43943",
+          "name": "Right plantar arch"
+        },
+        {
+          "id": "FMA43944",
+          "name": "Left plantar arch"
+        },
+        {
+          "id": "FMA50146",
+          "name": "Branch of right anterior choroidal artery to posterior limb of right internal capsule"
+        },
+        {
+          "id": "FMA50147",
+          "name": "Branch of left anterior choroidal artery to posterior limb of left internal capsule"
+        },
+        {
+          "id": "FMA50351",
+          "name": "Intermediomedial branch of right callosomarginal artery"
+        },
+        {
+          "id": "FMA50352",
+          "name": "Intermediomedial branch of left callosomarginal artery"
+        },
+        {
+          "id": "FMA50353",
+          "name": "Posteromedial branch of right callosomarginal artery"
+        },
+        {
+          "id": "FMA50354",
+          "name": "Posteromedial branch of left callosomarginal artery"
+        },
+        {
+          "id": "FMA50357",
+          "name": "Paracentral branch of right callosomarginal artery"
+        },
+        {
+          "id": "FMA50358",
+          "name": "Paracentral branch of left callosomarginal artery"
+        },
+        {
+          "id": "FMA50361",
+          "name": "Precuneal branch of right pericallosal artery"
+        },
+        {
+          "id": "FMA50362",
+          "name": "Precuneal branch of left pericallosal artery"
+        },
+        {
+          "id": "FMA50366",
+          "name": "Sphenoid part of right middle cerebral artery"
+        },
+        {
+          "id": "FMA50367",
+          "name": "Sphenoid part of left middle cerebral artery"
+        },
+        {
+          "id": "FMA50369",
+          "name": "Insular part of right middle cerebral artery"
+        },
+        {
+          "id": "FMA50370",
+          "name": "Insular part of left middle cerebral artery"
+        },
+        {
+          "id": "FMA50380",
+          "name": "Right polar temporal artery"
+        },
+        {
+          "id": "FMA50381",
+          "name": "Left polar temporal artery"
+        },
+        {
+          "id": "FMA50428",
+          "name": "Hypothalamic branch of right posterior communicating artery"
+        },
+        {
+          "id": "FMA50429",
+          "name": "Hypothalamic branch of left posterior communicating artery"
+        },
+        {
+          "id": "FMA50532",
+          "name": "Right anterior spinal artery"
+        },
+        {
+          "id": "FMA50533",
+          "name": "Left anterior spinal artery"
+        },
+        {
+          "id": "FMA50639",
+          "name": "Precommunicating part of right posterior cerebral artery"
+        },
+        {
+          "id": "FMA50640",
+          "name": "Precommunicating part of left posterior cerebral artery"
+        },
+        {
+          "id": "FMA50641",
+          "name": "Postcommunicating part of right posterior cerebral artery"
+        },
+        {
+          "id": "FMA50642",
+          "name": "Postcommunicating part of left posterior cerebral artery"
+        },
+        {
+          "id": "FMA50660",
+          "name": "Posteromedial central branch of right posterior cerebral artery"
+        },
+        {
+          "id": "FMA50661",
+          "name": "Posteromedial central branch of left posterior cerebral artery"
+        },
+        {
+          "id": "FMA50696",
+          "name": "Superior vermian branch of medial branch of right superior cerebellar artery"
+        },
+        {
+          "id": "FMA50697",
+          "name": "Superior vermian branch of medial branch of left superior cerebellar artery"
+        },
+        {
+          "id": "FMA63822",
+          "name": "Set of posterior intercostal arteries"
+        },
+        {
+          "id": "FMA66242",
+          "name": "Right first posterior intercostal artery"
+        },
+        {
+          "id": "FMA66243",
+          "name": "Left first posterior intercostal artery"
+        },
+        {
+          "id": "FMA66363",
+          "name": "Trunk of right renal artery"
+        },
+        {
+          "id": "FMA66364",
+          "name": "Trunk of left renal artery"
+        },
+        {
+          "id": "FMA66563",
+          "name": "Trunk of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA66564",
+          "name": "Trunk of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA68197",
+          "name": "Right upper lobar artery"
+        },
+        {
+          "id": "FMA69490",
+          "name": "Right lateral tarsal artery"
+        },
+        {
+          "id": "FMA69491",
+          "name": "Left lateral tarsal artery"
+        },
+        {
+          "id": "FMA69514",
+          "name": "Right deep plantar artery"
+        },
+        {
+          "id": "FMA69515",
+          "name": "Left deep plantar artery"
+        },
+        {
+          "id": "FMA70442",
+          "name": "Anterior superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70443",
+          "name": "Anterior inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70445",
+          "name": "Posterior superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70446",
+          "name": "Posterior inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70449",
+          "name": "Medial superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70450",
+          "name": "Medial inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70452",
+          "name": "Lateral superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70453",
+          "name": "Lateral inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70456",
+          "name": "Trunk of right hepatic artery"
+        },
+        {
+          "id": "FMA70457",
+          "name": "Trunk of left hepatic artery"
+        },
+        {
+          "id": "FMA70486",
+          "name": "Anterior division of right renal artery"
+        },
+        {
+          "id": "FMA70487",
+          "name": "Anterior division of left renal artery"
+        },
+        {
+          "id": "FMA70489",
+          "name": "Posterior division of right renal artery"
+        },
+        {
+          "id": "FMA70490",
+          "name": "Posterior division of left renal artery"
+        },
+        {
+          "id": "FMA70801",
+          "name": "Set of dorsal digital arteries"
+        },
+        {
+          "id": "FMA70815",
+          "name": "Set of perforating arteries"
+        },
+        {
+          "id": "FMA70821",
+          "name": "Set of common plantar digital arteries"
+        },
+        {
+          "id": "FMA71502",
+          "name": "Set of posterior temporal branches of lateral occipital artery"
+        },
+        {
+          "id": "FMA71537",
+          "name": "Set of oesophageal branches of thoracic aorta"
+        },
+        {
+          "id": "FMA71562",
+          "name": "Set of calcaneal branches of posterior tibial artery"
+        },
+        {
+          "id": "FMA71564",
+          "name": "Set of plantar digital arteries proper"
+        },
+        {
+          "id": "FMA71708",
+          "name": "Right lobe branch of right hepatic artery"
+        },
+        {
+          "id": "FMA71710",
+          "name": "Left lobe branch of left hepatic artery"
+        },
+        {
+          "id": "FMA74912",
+          "name": "Trunk of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA76128",
+          "name": "Trunk of inferior terminal branch of right middle cerebral artery"
+        },
+        {
+          "id": "FMA76129",
+          "name": "Trunk of inferior terminal branch of left middle cerebral artery"
+        },
+        {
+          "id": "FMA76574",
+          "name": "Trunk of gastroduodenal artery"
+        },
+        {
+          "id": "FMA85112",
+          "name": "Medial proper palmar digital artery of right middle finger"
+        },
+        {
+          "id": "FMA85115",
+          "name": "Lateral proper palmar digital artery of right ring finger"
+        },
+        {
+          "id": "FMA85116",
+          "name": "Lateral proper palmar digital artery of left ring finger"
+        },
+        {
+          "id": "FMA85118",
+          "name": "Left first common palmar digital artery"
+        },
+        {
+          "id": "FMA85119",
+          "name": "Right second common palmar digital artery"
+        },
+        {
+          "id": "FMA85120",
+          "name": "Left second common palmar digital artery"
+        },
+        {
+          "id": "FMA85121",
+          "name": "Right third common palmar digital artery"
+        },
+        {
+          "id": "FMA85122",
+          "name": "Left third common palmar digital artery"
+        },
+        {
+          "id": "FMA85123",
+          "name": "Right fourth common palmar digital artery"
+        },
+        {
+          "id": "FMA85124",
+          "name": "Left fourth common palmar digital artery"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 179,
+        "uberon": 87,
+        "none": 158
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 976552,
+        "triangles": 263700,
+        "kept": 0.27,
+        "partsAboveRatio": 348,
+        "largestParts": [
+          {
+            "id": "FMA63822",
+            "name": "Set of posterior intercostal arteries",
+            "sourceTriangles": 73014,
+            "triangles": 10952
+          },
+          {
+            "id": "FMA70801",
+            "name": "Set of dorsal digital arteries",
+            "sourceTriangles": 39594,
+            "triangles": 5938
+          },
+          {
+            "id": "FMA14735",
+            "name": "Lumbar artery",
+            "sourceTriangles": 24556,
+            "triangles": 3682
+          },
+          {
+            "id": "FMA14773",
+            "name": "Splenic artery",
+            "sourceTriangles": 6444,
+            "triangles": 2872
+          },
+          {
+            "id": "FMA43897",
+            "name": "Left anterior tibial artery",
+            "sourceTriangles": 17412,
+            "triangles": 2610
+          },
+          {
+            "id": "FMA43896",
+            "name": "Right anterior tibial artery",
+            "sourceTriangles": 17334,
+            "triangles": 2600
+          },
+          {
+            "id": "FMA77380",
+            "name": "Right popliteal artery",
+            "sourceTriangles": 16778,
+            "triangles": 2516
+          },
+          {
+            "id": "FMA50519",
+            "name": "Right posterior inferior cerebellar artery",
+            "sourceTriangles": 4040,
+            "triangles": 2508
+          },
+          {
+            "id": "FMA77381",
+            "name": "Left popliteal artery",
+            "sourceTriangles": 16732,
+            "triangles": 2508
+          },
+          {
+            "id": "FMA50520",
+            "name": "Left posterior inferior cerebellar artery",
+            "sourceTriangles": 4040,
+            "triangles": 2488
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": [
+          {
+            "target": "FJ1656",
+            "field": "add_mesh",
+            "value": "FMA50544",
+            "reason": "mirror of FJ1656M (x -35.7 to 0.6 mm; FJ1656M x -0.6 to 35.7 mm; each vertex within 0.13 mm of a mirrored FJ1656M vertex, 99% within 0.08 mm): BodyParts3D gives this right-side copy no concept; FMA50544 Anterior inferior cerebellar artery is the twin's unsided concept"
+          },
+          {
+            "target": "FJ1664",
+            "field": "add_mesh",
+            "value": "FMA77439",
+            "reason": "mirror of FJ1664M (x -68.1 to -43.7 mm; FJ1664M x 43.7 to 68.1 mm; each vertex within 0.01 mm of a mirrored FJ1664M vertex): BodyParts3D gives this right-side copy no concept; FMA77439 Artery of central sulcus is unsided in FMA"
+          },
+          {
+            "target": "FJ1665",
+            "field": "add_mesh",
+            "value": "FMA77439",
+            "reason": "mirror of FJ1665M (x -69.2 to -38.2 mm; FJ1665M x 38.2 to 69.2 mm; each vertex within 0.05 mm of a mirrored FJ1665M vertex, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77439 Artery of central sulcus is unsided in FMA"
+          },
+          {
+            "target": "FJ1719",
+            "field": "add_mesh",
+            "value": "FMA71502",
+            "reason": "mirror of FJ1719M (x -53.0 to -8.4 mm; FJ1719M x 8.4 to 53.0 mm; each vertex within 0.01 mm of a mirrored FJ1719M vertex): BodyParts3D gives this right-side copy no concept; FMA71502 Set of posterior temporal branches of lateral occipital artery is unsided in FMA"
+          },
+          {
+            "target": "FMA70800",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "Set of dorsal metacarpal arteries: one mesh per hand (FJ2347 x -290 to -224 mm, FJ2348 x 224 to 290 mm, each Upper limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+          },
+          {
+            "target": "FMA71562",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Set of calcaneal branches of posterior tibial artery: one mesh per side (FJ2195 x -147 to -75 mm, FJ2091 x 75 to 147 mm, both at 0.76 to 0.84 m, in the upper thighs: each Lower limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+          },
+          {
+            "target": "FMA3941",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Right common carotid artery: runs up the neck from behind the right sternoclavicular joint; its centroid lies 3 mm below the neck segment's lower end, so regionAt gave Thorax"
+          },
+          {
+            "target": "FMA4058",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Left common carotid artery: from the aortic arch it runs up the neck, the longer part of its length; its centroid lies 13 mm below the neck segment's lower end, so regionAt gave Thorax"
+          },
+          {
+            "target": "FMA4134",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Left deep cervical artery: ascends at the back of the neck; its mirror twin, the right deep cervical artery (centroid x -0.040 m vs 0.039 m, the same height), is Neck; this centroid lies at a near tie of the neck and trunk segments and regionAt gave Thorax"
+          },
+          {
+            "target": "FMA50519",
+            "field": "region",
+            "value": "Head",
+            "reason": "Right posterior inferior cerebellar artery: intracranial, it winds round the medulla to the underside of the cerebellum (the organs layer's Brain, in the Head); its centroid lies behind the foramen magnum, nearer the neck segment, so regionAt gave Neck"
+          },
+          {
+            "target": "FMA50520",
+            "field": "region",
+            "value": "Head",
+            "reason": "Left posterior inferior cerebellar artery: intracranial, it winds round the medulla to the underside of the cerebellum (the organs layer's Brain, in the Head); its centroid lies behind the foramen magnum, nearer the neck segment, so regionAt gave Neck"
+          }
+        ]
+      }
+    },
+    "veins": {
+      "parts": 217,
+      "groups": 76,
+      "partsWithMaleModel": 217,
+      "maleMeshes": 395,
+      "chunks": 2,
+      "triangles": 203202,
+      "vertices": 120985,
+      "glbBytes": 3168944,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.4589,
+      "bounds": {
+        "min": [
+          -0.3237,
+          0.0009,
+          -0.1162
+        ],
+        "max": [
+          0.325,
+          1.4599,
+          0.1374
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA4712",
+          "name": "Posterior vein of left ventricle"
+        },
+        {
+          "id": "FMA4716",
+          "name": "Right marginal vein"
+        },
+        {
+          "id": "FMA4797",
+          "name": "Left superior intercostal vein"
+        },
+        {
+          "id": "FMA4843",
+          "name": "Right ascending lumbar vein"
+        },
+        {
+          "id": "FMA4877",
+          "name": "Right superior intercostal vein"
+        },
+        {
+          "id": "FMA4950",
+          "name": "Left ascending lumbar vein"
+        },
+        {
+          "id": "FMA12858",
+          "name": "Ascending lumbar vein"
+        },
+        {
+          "id": "FMA15370",
+          "name": "Lumbar vein"
+        },
+        {
+          "id": "FMA15395",
+          "name": "Sigmoid vein"
+        },
+        {
+          "id": "FMA15414",
+          "name": "Right portal vein"
+        },
+        {
+          "id": "FMA15415",
+          "name": "Left portal vein"
+        },
+        {
+          "id": "FMA15420",
+          "name": "Anterior superior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15421",
+          "name": "Anterior inferior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15423",
+          "name": "Posterior superior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15424",
+          "name": "Posterior inferior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15425",
+          "name": "Caudate lobe branch of left portal vein"
+        },
+        {
+          "id": "FMA15428",
+          "name": "Medial superior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15429",
+          "name": "Medial inferior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15431",
+          "name": "Lateral superior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15432",
+          "name": "Lateral inferior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15793",
+          "name": "Tributary of middle hepatic vein"
+        },
+        {
+          "id": "FMA15796",
+          "name": "Posterior superior segmental tributary of right hepatic vein"
+        },
+        {
+          "id": "FMA15797",
+          "name": "Posterior inferior segmental tributary of right hepatic vein"
+        },
+        {
+          "id": "FMA15798",
+          "name": "Anterior superior segmental tributary of right hepatic vein"
+        },
+        {
+          "id": "FMA15800",
+          "name": "Anterior inferior segmental tributary of middle hepatic vein"
+        },
+        {
+          "id": "FMA15801",
+          "name": "Medial inferior segmental tributary of middle hepatic vein"
+        },
+        {
+          "id": "FMA15802",
+          "name": "Medial superior segmental tributary of left hepatic vein"
+        },
+        {
+          "id": "FMA15803",
+          "name": "Lateral superior segmental tributary of left hepatic vein"
+        },
+        {
+          "id": "FMA15804",
+          "name": "Lateral inferior segmental tributary of left hepatic vein"
+        },
+        {
+          "id": "FMA18909",
+          "name": "Right superior gluteal vein"
+        },
+        {
+          "id": "FMA18910",
+          "name": "Left superior gluteal vein"
+        },
+        {
+          "id": "FMA18912",
+          "name": "Right inferior gluteal vein"
+        },
+        {
+          "id": "FMA18913",
+          "name": "Left inferior gluteal vein"
+        },
+        {
+          "id": "FMA22912",
+          "name": "Right deep palmar venous arch"
+        },
+        {
+          "id": "FMA22913",
+          "name": "Left deep palmar venous arch"
+        },
+        {
+          "id": "FMA22915",
+          "name": "Right superficial palmar venous arch"
+        },
+        {
+          "id": "FMA22916",
+          "name": "Left superficial palmar venous arch"
+        },
+        {
+          "id": "FMA22920",
+          "name": "Right palmar metacarpal vein"
+        },
+        {
+          "id": "FMA22921",
+          "name": "Left palmar metacarpal vein"
+        },
+        {
+          "id": "FMA22923",
+          "name": "Common palmar digital vein"
+        },
+        {
+          "id": "FMA22954",
+          "name": "Dorsal metacarpal vein"
+        },
+        {
+          "id": "FMA22968",
+          "name": "Right median antebrachial vein"
+        },
+        {
+          "id": "FMA22969",
+          "name": "Left median antebrachial vein"
+        },
+        {
+          "id": "FMA44499",
+          "name": "Tributary of plantar venous arch"
+        },
+        {
+          "id": "FMA44504",
+          "name": "Plantar metatarsal vein"
+        },
+        {
+          "id": "FMA44883",
+          "name": "Plantar venous arch of right foot"
+        },
+        {
+          "id": "FMA44884",
+          "name": "Plantar venous arch of left foot"
+        },
+        {
+          "id": "FMA44885",
+          "name": "Right fibular vein"
+        },
+        {
+          "id": "FMA44886",
+          "name": "Left fibular vein"
+        },
+        {
+          "id": "FMA44887",
+          "name": "Right genicular vein"
+        },
+        {
+          "id": "FMA44888",
+          "name": "Left genicular vein"
+        },
+        {
+          "id": "FMA44920",
+          "name": "Right lateral circumflex femoral vein"
+        },
+        {
+          "id": "FMA44922",
+          "name": "Left lateral circumflex femoral vein"
+        },
+        {
+          "id": "FMA51042",
+          "name": "Right deep femoral vein"
+        },
+        {
+          "id": "FMA51043",
+          "name": "Left deep femoral vein"
+        },
+        {
+          "id": "FMA62506",
+          "name": "Dorsal venous network of right hand"
+        },
+        {
+          "id": "FMA62507",
+          "name": "Dorsal venous network of left hand"
+        },
+        {
+          "id": "FMA66403",
+          "name": "Anterior interventricular vein"
+        },
+        {
+          "id": "FMA68880",
+          "name": "Trunk of right apical segmental vein"
+        },
+        {
+          "id": "FMA70839",
+          "name": "Set of anterior intercostal veins"
+        },
+        {
+          "id": "FMA70917",
+          "name": "Set of dorsal digital veins"
+        },
+        {
+          "id": "FMA70919",
+          "name": "Set of plantar digital veins"
+        },
+        {
+          "id": "FMA70922",
+          "name": "Set of perforating veins"
+        },
+        {
+          "id": "FMA71904",
+          "name": "Pre-hepatic portal vein"
+        },
+        {
+          "id": "FMA76767",
+          "name": "Anterior cardiac vein"
+        },
+        {
+          "id": "FMA77949",
+          "name": "Right circumflex scapular vein"
+        },
+        {
+          "id": "FMA77950",
+          "name": "Left circumflex scapular vein"
+        },
+        {
+          "id": "FMA77954",
+          "name": "Right anterior circumflex humeral vein"
+        },
+        {
+          "id": "FMA77955",
+          "name": "Left anterior circumflex humeral vein"
+        },
+        {
+          "id": "FMA82695",
+          "name": "Trunk of right portal vein"
+        },
+        {
+          "id": "FMA82697",
+          "name": "Trunk of left portal vein"
+        },
+        {
+          "id": "FMA82706",
+          "name": "Caudate lobe branch of right portal vein"
+        },
+        {
+          "id": "FMA85096",
+          "name": "Proper palmar digital vein of right index finger"
+        },
+        {
+          "id": "FMA85097",
+          "name": "Proper palmar digital vein of left index finger"
+        },
+        {
+          "id": "FMA85098",
+          "name": "Proper palmar digital vein of right middle finger"
+        },
+        {
+          "id": "FMA85099",
+          "name": "Proper palmar digital vein of left middle finger"
+        },
+        {
+          "id": "FMA85100",
+          "name": "Proper palmar digital vein of right ring finger"
+        },
+        {
+          "id": "FMA85101",
+          "name": "Proper palmar digital vein of left ring finger"
+        },
+        {
+          "id": "FMA85102",
+          "name": "Proper palmar digital vein of right little finger"
+        },
+        {
+          "id": "FMA85103",
+          "name": "Proper palmar digital vein of left little finger"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 66,
+        "uberon": 71,
+        "none": 80
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 945916,
+        "triangles": 203202,
+        "kept": 0.2148,
+        "partsAboveRatio": 148,
+        "largestParts": [
+          {
+            "id": "FMA70839",
+            "name": "Set of anterior intercostal veins",
+            "sourceTriangles": 76688,
+            "triangles": 11502
+          },
+          {
+            "id": "FMA21380",
+            "name": "Left great saphenous vein",
+            "sourceTriangles": 30040,
+            "triangles": 4506
+          },
+          {
+            "id": "FMA21379",
+            "name": "Right great saphenous vein",
+            "sourceTriangles": 30036,
+            "triangles": 4504
+          },
+          {
+            "id": "FMA13326",
+            "name": "Left cephalic vein",
+            "sourceTriangles": 22874,
+            "triangles": 3430
+          },
+          {
+            "id": "FMA13325",
+            "name": "Right cephalic vein",
+            "sourceTriangles": 22622,
+            "triangles": 3392
+          },
+          {
+            "id": "FMA15415",
+            "name": "Left portal vein",
+            "sourceTriangles": 8060,
+            "triangles": 2900
+          },
+          {
+            "id": "FMA22910",
+            "name": "Left basilic vein",
+            "sourceTriangles": 18338,
+            "triangles": 2750
+          },
+          {
+            "id": "FMA4838",
+            "name": "Azygos vein",
+            "sourceTriangles": 18260,
+            "triangles": 2738
+          },
+          {
+            "id": "FMA22909",
+            "name": "Right basilic vein",
+            "sourceTriangles": 18150,
+            "triangles": 2722
+          },
+          {
+            "id": "FMA15370",
+            "name": "Lumbar vein",
+            "sourceTriangles": 17754,
+            "triangles": 2662
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": [
+          {
+            "target": "FJ3589",
+            "field": "move_mesh",
+            "value": "FMA4950",
+            "reason": "labelled Right ascending lumbar vein but on the left (x 11.8 to 25.2 mm; BodyParts3D's right is -x); its upper end (x 22.7 mm, z 1072.8 mm) meets the lowest point of the Hemiazygos vein FJ3434 (x 22.6 mm, z 1070.3 mm), which the left ascending lumbar vein continues into (ruling R18)"
+          },
+          {
+            "target": "FJ3493",
+            "field": "move_mesh",
+            "value": "FMA4843",
+            "reason": "labelled Left ascending lumbar vein but on the right (x -27.6 to -7.2 mm; BodyParts3D's right is -x); its upper end (x -10.2 mm, z 1080.2 mm) meets the lowest point of the Azygos vein FJ3416 (x -9.9 mm, z 1073.8 mm), which the right ascending lumbar vein continues into (ruling R18)"
+          },
+          {
+            "target": "FJ2190",
+            "field": "move_mesh",
+            "value": "FMA70922",
+            "reason": "labelled Right fibular vein but in the left thigh (x 63.9 to 90.9 mm, z 540 to 718 mm; the fibular veins lie in the legs, below z 266): it is the mirror image of FJ2192, a mesh of the Set of perforating veins in the right thigh (each vertex within 2.05 mm of a mirrored FJ2192 vertex, 99% within 1.43 mm) (ruling R18)"
+          },
+          {
+            "target": "FMA22923",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "Common palmar digital vein: one mesh per hand (FJ2352 x -276 to -238 mm, FJ2322 x 238 to 276 mm, each Upper limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+          },
+          {
+            "target": "FMA51042",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Right deep femoral vein: in the upper medial thigh, a tributary of the femoral vein (Lower limb); its centroid lies 0.07 m below the pubic symphysis and 0.059 m from the midline, medial to the hip joint (0.087 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA51043",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Left deep femoral vein: in the upper medial thigh, a tributary of the femoral vein (Lower limb); its centroid lies 0.07 m below the pubic symphysis and 0.059 m from the midline, medial to the hip joint (0.088 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA44918",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Right medial circumflex femoral vein: winds round the neck of the femur, as the lateral circumflex femoral vein (Lower limb) does on the other side; its centroid lies 0.079 m from the midline, just medial to the hip joint (0.087 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA44919",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Left medial circumflex femoral vein: winds round the neck of the femur, as the lateral circumflex femoral vein (Lower limb) does on the other side; its centroid lies 0.079 m from the midline, just medial to the hip joint (0.088 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA78121",
+            "field": "region",
+            "value": "Thorax",
+            "reason": "Superior phrenic vein: drains the upper, thoracic surface of the diaphragm into the azygos vein and the inferior vena cava; its centroid lies 11 mm below the chest/abdomen level, so regionAt gave Abdomen"
+          }
+        ]
+      }
+    }
+  },
+  "catalog": {
+    "modules": {
+      "arteries.ts": {
+        "bytes": 227906,
+        "gzipBytes": 21441
+      },
+      "index.ts": {
+        "bytes": 407,
+        "gzipBytes": 221
+      },
+      "muscles.ts": {
+        "bytes": 292705,
+        "gzipBytes": 28746
+      },
+      "organs.ts": {
+        "bytes": 141252,
+        "gzipBytes": 17657
+      },
+      "skeleton.ts": {
+        "bytes": 180321,
+        "gzipBytes": 13911
+      },
+      "skin.ts": {
+        "bytes": 9877,
+        "gzipBytes": 1528
+      },
+      "veins.ts": {
+        "bytes": 109718,
+        "gzipBytes": 11448
+      }
+    },
+    "totalGzipBytes": 94952,
+    "budgetGzipBytes": 350000
+  },
+  "assignment": {
+    "gate": "fail",
+    "meshes": 2234,
+    "assigned": 2125,
+    "excluded": 109,
+    "unassigned": 0,
+    "firstUnassigned": [],
+    "doubleAssigned": [],
+    "claimed": {
+      "skeleton": 270,
+      "skin": 3,
+      "muscles": 425,
+      "organs": 396,
+      "arteries": 636,
+      "veins": 395
+    },
+    "duplicates": [
+      {
+        "meshId": "FJ2013",
+        "reason": "duplicate of FJ1846"
+      },
+      {
+        "meshId": "FJ2386",
+        "reason": "duplicate of FJ1916"
+      },
+      {
+        "meshId": "FJ2394",
+        "reason": "duplicate of FJ1924"
+      },
+      {
+        "meshId": "FJ2769",
+        "reason": "duplicate of FJ2440"
+      },
+      {
+        "meshId": "FJ2772",
+        "reason": "duplicate of FJ3201"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+// The native demo mounts each layer when its own file is ready: one failed download blocks only its own layer.
+// The demo's loader is a pure module (no React Native imports), loaded by a computed path because the demo is
+// outside this package's TypeScript root.
+import { fileURLToPath } from 'node:url';
+import { expect, test } from 'vitest';
+
+interface LayerModels {
+  urls: Record<string, string>;
+  errors: Record<string, string>;
+}
+type Loader = (keys: string[], load: (key: string) => Promise<string>, onChange: (m: LayerModels) => void) => Promise<LayerModels>;
+const modulePath = fileURLToPath(new URL('../../../apps/native-demo/layer-models.ts', import.meta.url));
+const loadLayerModels = async (): Promise<Loader> => ((await import(/* @vite-ignore */ modulePath)) as { loadLayerModels: Loader }).loadLayerModels;
+
+test('a layer whose download fails leaves the others mounted, and reports its own error', async () => {
+  const load = loadLayerModels();
+  const seen: LayerModels[] = [];
+  const result = await (await load)(
+    ['male/skeleton', 'male/veins', 'male/skin'],
+    async (key) => {
+      if (key === 'male/veins') throw new Error('404');
+      return `file:///${key}.glb`;
+    },
+    (m) => seen.push(m),
+  );
+  expect(result.urls).toEqual({ 'male/skeleton': 'file:///male/skeleton.glb', 'male/skin': 'file:///male/skin.glb' });
+  expect(Object.keys(result.errors)).toEqual(['male/veins']);
+  expect(result.errors['male/veins']).toContain('404');
+  expect(seen).toHaveLength(3); // a change per layer settled
+});
+
+test('each layer is reported as soon as its own file is ready, not when all are', async () => {
+  const load = await loadLayerModels();
+  let release!: (uri: string) => void;
+  const slow = new Promise<string>((resolve) => (release = resolve));
+  const seen: LayerModels[] = [];
+  const done = load(['male/skeleton', 'male/muscles'], (key) => (key === 'male/muscles' ? slow : Promise.resolve('file:///s.glb')), (m) => seen.push(m));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(seen.at(-1)?.urls).toEqual({ 'male/skeleton': 'file:///s.glb' }); // muscles still downloading
+  release('file:///m.glb');
+  expect((await done).urls).toEqual({ 'male/skeleton': 'file:///s.glb', 'male/muscles': 'file:///m.glb' });
+});
+
+type ReadySystems = (systems: string[], sex: string, urls: Record<string, string>, bundled: string[]) => string[];
+const readySystemsFn = async () => ((await import(/* @vite-ignore */ modulePath)) as { readySystems: ReadySystems }).readySystems;
+const BUNDLED = ['male/skeleton', 'male/skin', 'male/muscles', 'male/veins'];
+
+test('a bundled layer that is still downloading or has failed is not passed to the viewer', async () => {
+  const readySystems = await readySystemsFn();
+  const urls = { 'male/skeleton': 'file:///s.glb', 'male/skin': 'file:///k.glb' };
+  // muscles is still downloading, veins failed (neither is in urls)
+  expect(readySystems(['skeleton', 'muscles', 'veins', 'skin'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'skin']);
+});
+
+test('a layer the demo does not bundle goes to the viewer, which reports model-unavailable (ruling C32)', async () => {
+  const readySystems = await readySystemsFn();
+  const urls = { 'male/skeleton': 'file:///s.glb' };
+  expect(readySystems(['skeleton'], 'female', urls, BUNDLED)).toEqual(['skeleton']); // female has no bundled files
+  expect(readySystems(['skeleton', 'nervous', 'lymphatic'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous', 'lymphatic']);
+  expect(readySystems(['skeleton', 'muscles', 'nervous'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous']); // muscles held back
+});

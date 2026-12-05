@@ -1,0 +1,10 @@
+# Hand-made fixes to the organ rules (tools/pipeline/src/rules/organs.ts); pnpm pipeline:generate organs applies them.
+# regionAt takes the nearest skeleton segment; in front of the pelvis it says Pelvis by itself (ruling C9), so the
+# genitals and the lowest gut loops need no row. The epiglottis, part of the larynx, lies just above the lower end of
+# the head segment.
+# Meshes BodyParts3D labels with the wrong side move to the other side's part (move_mesh; its right is -x), as for the
+# muscles (ruling R18).
+target,field,value,reason
+FMA55130,region,Neck,"Epiglottis: part of the larynx, with the laryngeal cartilages (Neck); its centroid lies 5 mm above the head segment's lower end, so regionAt gave Head"
+FJ1735,move_mesh,FMA73461,"labelled Brachium of left superior colliculus but on the right: x -18.4 to -3.3 mm, all of it right of the midline (BodyParts3D's right is -x), beside the right superior colliculus FJ1826 (x -8.5 to -0.8) (ruling R18)"
+FJ1736,move_mesh,FMA73462,"labelled Brachium of right superior colliculus but on the left: x 2.0 to 17.0 mm, all of it left of the midline (BodyParts3D's right is -x), beside the left superior colliculus FJ1779 (x -0.6 to 7.2) (ruling R18)"
