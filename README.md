@@ -1,7 +1,16 @@
-# Human Autonomy
+# Human Autonomy: interactive 3D human body for React and React Native
 
-**An open-source, interactive 3D human body for React and React Native.** You can tap any bone, muscle, organ or
-blood vessel, and your app receives a structured record of that part.
+[![npm version](https://img.shields.io/npm/v/@nirmitee/human-body.svg)](https://www.npmjs.com/package/@nirmitee/human-body)
+[![npm downloads](https://img.shields.io/npm/dm/@nirmitee/human-body.svg)](https://www.npmjs.com/package/@nirmitee/human-body)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platforms: web, iOS, Android](https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android-informational)
+![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)
+
+**Human Autonomy** ([`@nirmitee/human-body`](https://www.npmjs.com/package/@nirmitee/human-body) on npm) is an
+open-source **3D human anatomy viewer and body map component** for React, React Native and Expo, built on three.js
+and React Three Fiber. Switch six layers on and off (skeleton, skin, muscles, organs, arteries and veins) and tap any
+of about 1,600 bones, muscles, organs and blood vessels: your app receives the part's FMA ID, name, side, body region
+and description.
 
 ![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and all layers together](docs/images/layers-lineup.png)
 
@@ -10,7 +19,8 @@ blood vessel, and your app receives a structured record of that part.
 The goal is a complete, explorable human body: **male and female, at every age from 1 to 100**. It is built only
 from open anatomical data whose licences allow commercial use. Every tappable part is a real anatomical structure
 with a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a name, a side, a body region, a place in
-the anatomy hierarchy and a plain-language description. You can use it in health, fitness and education apps.
+the anatomy hierarchy and a plain-language description. Use it in health, fitness, physiotherapy and
+medical-education apps, or as a pain or injury location picker.
 
 > **Status:** the adult male body is complete, with six layers and about 1,600 tappable parts. The female body and
 > age variation are under development. See [Status](#status) and [Roadmap](#roadmap).
@@ -75,17 +85,26 @@ description) appears in the side panel.
 - **Real lungs.** The lung surfaces come from the HuBMAP Human Reference Atlas. They are fitted into the body along
   the airways, and build-time checks ensure they stay inside the ribs and above the diaphragm.
 
-## Quick start
+## Installation
 
-The package is not on npm yet. Run it from this repository:
+### React (web)
 
 ```bash
-pnpm install
-pnpm web-demo       # web demo on http://localhost:5199
-pnpm native-demo    # Expo app: scan the QR code with Expo Go
+npm install @nirmitee/human-body three @react-three/fiber
 ```
 
-Using it in an app:
+Works with Vite, webpack 5 and Next.js, with React 19.0 to 19.3. Step-by-step guide: **[React guide](docs/guides/react.md)**.
+
+### React Native and Expo (iOS and Android)
+
+```bash
+npx expo install @nirmitee/human-body three @react-three/fiber expo-gl expo-asset expo-file-system
+```
+
+Needs React Native 0.79 or later (Expo SDK 53 or later) and two lines of Metro config. Step-by-step guide:
+**[React Native guide](docs/guides/react-native.md)**.
+
+## Usage
 
 ```tsx
 import { useState } from 'react';
@@ -107,8 +126,45 @@ export function Body() {
 }
 ```
 
-The full API covers props, events, handle methods, the data API, installation on web, Expo, bare React Native and
-Next.js, and model hosting. It is documented in [`packages/human-body/README.md`](packages/human-body/README.md).
+The same component runs on React Native: use `<View style={{ flex: 1 }}>` and `<Text>` in place of `<div>` and
+`<small>`. By default, the 3D models load from the jsDelivr CDN, and each layer downloads only when it is switched
+on. To serve them yourself, see [model hosting](packages/human-body/README.md#model-files-and-hosting).
+
+## Documentation
+
+| | |
+|---|---|
+| [React guide](docs/guides/react.md) | Install, layers, taps, highlighting, camera, model hosting, Next.js |
+| [React Native guide](docs/guides/react-native.md) | Expo and bare React Native, Metro, TypeScript, offline models |
+| [API reference](packages/human-body/README.md) | Every prop, event, handle method and data function |
+| [Attribution](packages/human-body/ATTRIBUTION.md) | Data sources, licences and the changes made to them |
+| [Contributing](CONTRIBUTING.md) | Repository setup, tests, rebuilding the models, releasing |
+
+## Use cases: body map, muscle map, pain location picker
+
+- **Fitness and workout apps:** a muscle map that highlights the muscles an exercise trains.
+- **Physiotherapy, pain and injury reporting:** a body map on which a patient taps where it hurts and your app
+  records the exact structure.
+- **Medical and anatomy education:** an anatomy explorer with layers, x-ray mode, search and descriptions.
+- **Health and wearable apps:** colour organs or regions from your own data with `partColors`, on a reference body
+  that is clearly labelled illustrative.
+- **Symptom checkers and telehealth intake:** a precise body part picker that returns FMA IDs instead of free text.
+
+## How it differs from 2D SVG body highlighters
+
+Packages such as [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) and
+[react-body-highlighter](https://github.com/giavinh79/react-body-highlighter) draw a flat front and back outline of
+the body in SVG. They are small and a good fit when a rough muscle map is enough. Choose this package when you need:
+
+- **Real 3D anatomy** that the user can rotate and zoom, with layers you can see through (x-ray mode).
+- **Every structure, not only muscle groups:** about 1,600 bones, muscles, organs, arteries and veins, each a
+  separate tappable part.
+- **Precise IDs:** every part has a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a place in
+  the anatomy hierarchy, a body region and a description, so a tap can be stored, searched and mapped to other
+  data.
+- **One component for the web, iOS and Android.**
+
+The trade-off is size: each 3D layer is a 1.4 to 7.6 MB download, while an SVG body map is a few kilobytes.
 
 ## Repository layout
 
@@ -117,6 +173,7 @@ packages/human-body   the library: <HumanBody>, the data API, the 3D models (ass
 tools/pipeline        builds the models and catalogs from the source anatomy data (rules, checks, simplification)
 apps/web-demo         React web demo (Vite) with a control for every option, plus Playwright end-to-end tests
 apps/native-demo      Expo demo for iOS and Android, with an on-screen frame-time readout
+docs/guides           step-by-step guides for React and React Native
 ```
 
 ## How it is built
@@ -167,10 +224,17 @@ The code is open source under the [MIT licence](LICENSE). The anatomy data keeps
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run the checks:
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the repository, the
+demos, the tests, rebuilding the models from the source data, and releasing.
 
 ```bash
-pnpm test           # unit tests: pipeline and package
-pnpm -r typecheck
-pnpm test:e2e       # browser tests against the web demo
+pnpm install
+pnpm web-demo       # web demo on http://localhost:5199
+pnpm native-demo    # Expo app: scan the QR code with Expo Go
+pnpm test           # unit tests
 ```
+
+## Licence
+
+MIT for the code: see [LICENSE](LICENSE). The anatomy data is CC BY 4.0 or CC BY 3.0 and needs the credit
+described in [Data, licences and credit](#data-licences-and-credit).

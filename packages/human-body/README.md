@@ -1,12 +1,26 @@
 # @nirmitee/human-body
 
-An interactive 3D human body for React and React Native. Tap a bone and your app gets the part (FMA ID, name,
-side, region, description); select, highlight, colour, hide or isolate parts and groups through props; and
-look parts up through a data API that needs no 3D at all (and has its own entry,
-[`@nirmitee/human-body/core`](#3d-free-entry-nirmiteehuman-bodycore), for servers, scripts and tests).
+[![npm version](https://img.shields.io/npm/v/@nirmitee/human-body.svg)](https://www.npmjs.com/package/@nirmitee/human-body)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Nirmitee-tech/human-autonomy/blob/main/LICENSE)
+![Platforms: web, iOS, Android](https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android-informational)
+
+**Interactive 3D human body and anatomy viewer for React and React Native (Expo).** Tap any of about 1,600 bones,
+muscles, organs, arteries and veins, and your app gets the part (FMA ID, name, side, body region, description).
+Select, highlight, colour, hide or isolate parts and groups through props, and look parts up through a data API that
+needs no 3D at all. That API has its own entry,
+[`@nirmitee/human-body/core`](#3d-free-entry-nirmiteehuman-bodycore), for servers, scripts and tests.
+
+![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and all layers together](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/layers-lineup.png)
 
 One component, `<HumanBody>`, works on the web (React DOM) and on iOS and Android (React Native through
 Expo modules). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
+
+**Step-by-step guides:** [React (web)](https://github.com/Nirmitee-tech/human-autonomy/blob/main/docs/guides/react.md) ·
+[React Native and Expo](https://github.com/Nirmitee-tech/human-autonomy/blob/main/docs/guides/react-native.md)
+
+```sh
+npm install @nirmitee/human-body three @react-three/fiber
+```
 
 ```tsx
 import { useState } from 'react';

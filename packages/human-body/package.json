@@ -1,8 +1,40 @@
 {
   "name": "@nirmitee/human-body",
   "version": "0.2.0",
-  "description": "3D human anatomy for React and React Native",
+  "description": "Interactive 3D human body and anatomy viewer for React and React Native (Expo). Tap bones, muscles, organs and blood vessels. Built on three.js.",
+  "keywords": [
+    "anatomy",
+    "human-anatomy",
+    "human-body",
+    "3d-anatomy",
+    "body-map",
+    "muscle-map",
+    "body-highlighter",
+    "react",
+    "react-native",
+    "expo",
+    "threejs",
+    "react-three-fiber",
+    "muscles",
+    "organs",
+    "skeleton",
+    "medical",
+    "medical-education",
+    "fitness",
+    "physiotherapy",
+    "bodyparts3d"
+  ],
   "license": "MIT",
+  "author": "Nirmitee",
+  "homepage": "https://github.com/Nirmitee-tech/human-autonomy#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nirmitee-tech/human-autonomy.git",
+    "directory": "packages/human-body"
+  },
+  "bugs": {
+    "url": "https://github.com/Nirmitee-tech/human-autonomy/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./lib/module/index.js",
@@ -28,7 +60,8 @@
     "src",
     "assets",
     "ATTRIBUTION.md",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "bob build && node scripts/fully-specify-imports.mjs lib/module lib/typescript",
@@ -99,5 +132,8 @@
     "expo-file-system": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
