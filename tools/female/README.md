@@ -42,6 +42,13 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    if a region's own-fit RMS exceeds its gate, and writes one RAS-mm PLY per bone plus `placement.json` (each
    region's RMS, gate and transform, and which region placed each bone). The tibiae, fibulae and patellae take
    their femur's fit until the Denver bones replace them.
+4. `.venv/bin/python -I -m female skull .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/skull --ct .cache/derived/ct/vhf-ct-370.nii.gz`
+   warps the male BodyParts3D head bones (22 skull bones, 28 teeth, the hyoid) onto the CT's `skull` label: a
+   similarity fit, then coherent point drift (two passes, beta 40 mm, lambda 3), with the jaw (mandible and lower
+   teeth) fitted and warped on its own and then shut until the teeth meet. Only the 22 skull bones drive the fit;
+   the teeth and the hyoid ride along. It fails if the female's outer skull surface is more than 2.5 mm (p95) from
+   the warped bones, or if the warp's Jacobian determinant leaves [0.5, 2]. Writes one RAS-mm PLY per bone
+   (`<BodyParts3D file ID>.ply`), `skull.json` and front and side QC pictures (`--ct` draws the CT behind them).
 
 ## Bone table
 
@@ -59,3 +66,6 @@ the `method`, `dataset` and `licence` strings the package model uses.
   480 mm, 0.9375 mm grid.
 - **Arms.** The patient's right humerus is cut off at the edge of the field of view along about 20 cm of its
   shaft (files ≈1350–1550). The left arm, both forearms and both hands are fully in view.
+- **Head.** The upper jaw has no teeth; the lower jaw keeps only its front teeth (incisors and canines). The mouth
+  hangs open by about the height of the missing upper teeth. TotalSegmentator's `skull` label is the whole skull:
+  cranium, face, mandible and the teeth there are. The hyoid is in the CT but has no `total` label.
