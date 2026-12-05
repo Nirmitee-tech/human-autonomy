@@ -40,3 +40,13 @@ test('each layer is reported as soon as its own file is ready, not when all are'
   release('file:///m.glb');
   expect((await done).urls).toEqual({ 'male/skeleton': 'file:///s.glb', 'male/muscles': 'file:///m.glb' });
 });
+
+test('a requested layer that is still downloading or has failed is not passed to the viewer', async () => {
+  const { readySystems } = (await import(/* @vite-ignore */ modulePath)) as {
+    readySystems: (systems: string[], sex: string, urls: Record<string, string>) => string[];
+  };
+  const urls = { 'male/skeleton': 'file:///s.glb', 'male/skin': 'file:///k.glb' };
+  // muscles is still downloading, veins failed (neither is in urls); female has no files at all
+  expect(readySystems(['skeleton', 'muscles', 'veins', 'skin'], 'male', urls)).toEqual(['skeleton', 'skin']);
+  expect(readySystems(['skeleton'], 'female', urls)).toEqual([]);
+});

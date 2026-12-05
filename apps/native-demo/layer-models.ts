@@ -29,3 +29,12 @@ export async function loadLayerModels(
   );
   return models;
 }
+
+/**
+ * The requested systems that have a local file, for `<HumanBody systems>`. A requested layer still downloading, or
+ * whose download failed, is left out: the viewer would otherwise fall back to the CDN for it (unpublished, fully
+ * non-local). The caller shows the left-out layers as loading or failed.
+ */
+export function readySystems<S extends string>(systems: readonly S[], sex: string, urls: Record<string, string>): S[] {
+  return systems.filter((s) => `${sex}/${s}` in urls);
+}

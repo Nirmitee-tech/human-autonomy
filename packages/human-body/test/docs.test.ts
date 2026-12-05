@@ -36,7 +36,8 @@ describe('README', () => {
     expect(readme).toContain("not any particular person's body");
   });
   test('documents layerOpacities as it is exported', () => {
-    expect(readme).toContain(
+    // The README row is a table cell, where a literal `|` is written `\\|`.
+    expect(readme.replaceAll('\\|', '|')).toContain(
       '(shownSystems: readonly SystemId[], systemOpacity: Record<string, unknown> | undefined) => { opacity: Record<SystemId, number>; warnings: string[] }',
     );
   });

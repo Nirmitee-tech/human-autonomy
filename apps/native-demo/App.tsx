@@ -32,7 +32,7 @@ import {
   View,
 } from 'react-native';
 import { Scene } from 'three';
-import { loadLayerModels, type LayerModels } from './layer-models';
+import { loadLayerModels, readySystems, type LayerModels } from './layer-models';
 
 /** Every layer model this package version has, bundled with the app, by `modelUrls` key. */
 const BUNDLED_MODELS = {
@@ -161,6 +161,9 @@ export default function App() {
   const modelUrls = model.urls; // a new object only when a layer becomes ready (the viewer compares its content)
   const loading = Object.keys(BUNDLED_MODELS).filter((k) => !(k in model.urls) && !(k in model.errors));
   const failed = Object.entries(model.errors);
+  // Only layers with a local file go to the viewer: a requested layer still downloading or failed would load from the CDN.
+  const viewerSystems = useMemo(() => readySystems(systems, sex, model.urls), [systems, sex, model.urls]);
+  const waiting = systems.filter((s) => !viewerSystems.includes(s)).map((s) => `${sex}/${s}`);
 
   // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
   const modelSet = useMemo(
@@ -210,7 +213,7 @@ export default function App() {
             ref={ref}
             sex={sex}
             age={age}
-            systems={systems}
+            systems={viewerSystems}
             systemOpacity={systemOpacity}
             showGenitals={showGenitals}
             xray={xray}
@@ -231,6 +234,9 @@ export default function App() {
           <FrameStats />
           <Text style={styles.hudText}>{ready ? 'ready' : 'loading'}</Text>
           {loading.length > 0 && <Text style={styles.hudText}>{`downloading ${loading.length} layer${loading.length === 1 ? '' : 's'}`}</Text>}
+          {waiting.filter((k) => k in model.errors || loading.includes(k)).map((k) => (
+            <Text key={k} style={styles.hudText}>{`${k}: ${k in model.errors ? 'not shown, failed' : 'not shown yet, loading'}`}</Text>
+          ))}
           {failed.map(([k]) => (
             <Text key={k} style={styles.errorCode}>{`${k} failed`}</Text>
           ))}
