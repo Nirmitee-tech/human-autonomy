@@ -8,9 +8,9 @@ All three sources come from one woman, the Visible Human Female (age 59):
 
 | Source | What we take | Licence |
 |---|---|---|
-| HuBMAP HRA, united female v1.10 | Vertebrae C1–L6, discs, sacrum, coccyx, hip bones, sternum and manubrium | CC BY 4.0 |
-| Denver (Andreassen et al. 2023) | Leg and foot bones (and, later, leg muscles) | CC BY 4.0 |
-| NLM Visible Human Female CT | Ribs, costal cartilage, clavicles, scapulae, humeri, skull, forearms, hands | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
+| HuBMAP HRA, united female v1.10 | Vertebrae C1–L6, discs, sacrum, coccyx, hip bones, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
+| Denver (Andreassen et al. 2023) | Nothing yet: their files were not available, so loading their leg and foot bones (and, later, leg muscles) is a follow-up | CC BY 4.0 |
+| NLM Visible Human Female CT | Ribs, costal cartilage, clavicles, scapulae, humeri, skull, forearms, hands, feet (the last four as male templates fitted to it) | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
 
 TotalSegmentator (Apache-2.0) is used as a build tool, with the free `total` task only.
 
@@ -27,8 +27,8 @@ Downloads and intermediate files live in `tools/female/.cache/` (git-ignored, ab
   (`headers/`), from `https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Female-Images/radiological/`.
 - `hubmap-vh-f/`: `3d-vh-f-united.glb` and `crosswalk.csv` from
   `https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/assets/`.
-- `denver-vhf/`: the Denver "Final 3D STL Models" and "Aligned CT DICOM" zips. The site is behind Cloudflare,
-  so download these in a browser from https://digitalcommons.du.edu/visiblehuman/1/.
+- `denver-vhf/` (not used yet; the follow-up): the Denver "Final 3D STL Models" and "Aligned CT DICOM" zips. The
+  site is behind Cloudflare, so download these in a browser from https://digitalcommons.du.edu/visiblehuman/1/.
 
 ## Steps
 
@@ -41,7 +41,7 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    fits each region of HuBMAP's bones (pelvis + lumbar, thoracic, cervical, sternum, each femur) onto the CT, fails
    if a region's own-fit RMS exceeds its gate, and writes one RAS-mm PLY per bone plus `placement.json` (each
    region's RMS, gate and transform, and which region placed each bone). The tibiae, fibulae and patellae take
-   their femur's fit until the Denver bones replace them.
+   their femur's fit here; step 6 refits all eight leg bones on her stitched CT.
 4. `.venv/bin/python -I -m female skull .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/skull --ct .cache/derived/ct/vhf-ct-370.nii.gz`
    warps the male BodyParts3D head bones (22 skull bones, 28 teeth, the hyoid) onto the CT's `skull` label: a
    similarity fit, then coherent point drift (two passes, beta 40 mm, lambda 3), with the jaw (mandible and lower
@@ -98,19 +98,76 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      - Front and side pictures of each shipped arm over the CT of that arm's bone.
      - A PLY (`<BodyParts3D file ID>.ply`, RAS mm) for each bone of an arm that passes its gate or check. The
        command fails, after writing the rest, if an arm does not.
+6. `.venv/bin/python -I -m female legs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz .cache/derived/ct/vhf-ct-371.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/legs --hubmap .cache/derived/hubmap-placed`
+   builds her legs and feet (`legs.py`). The Denver meshes are not used (their files were not available); loading
+   them is a follow-up.
+   - **The stitch** (`stitch_371`) moves series 371 into the 370 frame. The series barely overlap (see below), so
+     her femur bridges them: HuBMAP's femur (as step 3 placed it) is fitted to her femur in both series at once
+     (her TotalSegmentator femur in 370, her leg's bone in 371), and her shaft must run on across the cut.
+     - Her leg's bone in 371 (`leg_bone_mask`): HU > 200 on its side of the midline, kept by `limbs.joined_bone`
+       (as the arm's), each axial slice's holes filled. Her left big toe crosses the midline by up to 10 mm, 3-6 mm
+       from her right foot, so a sliver of it goes with the right leg (seen in the right leg's pictures). Nothing is
+       fitted to it.
+     - Starts: 371's cut onto 370's, overlapping by 0 to 200 mm in steps of 25; the best ICP fit of the femur's
+       part below the cut onto her 371 bone wins.
+     - Then rounds of: each femur refitted on her femur in both series; the stitch refitted on two terms weighted
+       alike, the femur on her 371 bone and her shaft across the cut. For the second, each series' femur surface
+       within 10 mm of the cut (less the 3 mm at the cut, which the meshing rounds off) is slid along the shaft into
+       the heights the other series holds, and only the miss across the shaft counts.
+     - Both legs are stitched together, then each alone; a leg goes alone only if the joint stitch fits it more than
+       10% worse (RMS) than its own (her legs moved between the scans).
+     - Gate, per leg: her shaft across the cut, RMS at most 1.5 mm.
+   - **Leg bones**: HuBMAP's femur, patella, tibia and fibula (as step 3 placed them) are each refitted rigidly on
+     their own onto her bone in the stitched CT, the way step 3 fits (`hubmap._fit`). Gates, own-fit RMS: femur,
+     tibia and fibula at most 2.0 mm, patella 2.5 mm. HuBMAP's femurs lack their condyles' articular patches (step
+     3's `KEEP` leaves them out as partial surfaces), so each femur shows a hole at the knee.
+   - **Feet: one rigid copy per foot** of the male BodyParts3D foot (7 tarsals, 5 metatarsals, 14 phalanges and
+     the sesamoids: 27 parts, 28 meshes), in his arrangement, like the arms:
+     - scaled by her tibias' length over his (`limbs._length` of surface samples for both: hers of her CT bone
+       surface that is her fitted tibia's, his of the BodyParts3D tibia), averaged over the sides whose tibia passes;
+     - placed by its talus and calcaneus on her rear foot (`fit_foot`): her leg's bone up to 40 mm above her
+       tibia's lowest point, less what lies within 1.5 mm of her fitted tibia and fibula.
+       - Starts (`foot_starts`): the male tibia and fibula fitted onto hers at the scale carry his foot, turned about
+         her ankle by -80..40 degrees and tilted by ±15.
+       - The pose: from each start a two-way similarity fit of the pair (free size); the nearest gives the turn and
+         place, and her rear foot's own size (`free_scale`, recorded). Then that pose at the scale is refined by a
+         rigid fit of the pair (`limbs.fit_rigid_group`). A rigid fit at a size that is not hers, started from the
+         turns alone, settles lopsided (snug on one side, loose on the other).
+       - Gate: the pair's surface to her bone, p95 at most 5 mm, before seating.
+       - Her feet are larger than this scale makes them: her talus and calcaneus fit the male pair at 1.08 times his
+         size (`free_scale`), the tibia ratio is 0.91, so the shipped feet are about 15% smaller than hers, and the
+         pair gate passes with little margin (p95 4.64 and 4.81 mm on 2026-12-05).
+     - seated at the ankle (`joints.seat_joint`, shared with the elbow): the whole foot translated, at most 15 mm,
+       so that its talus's gaps to her fitted tibia and fibula match the male's talus-tibia and talus-fibula gaps
+       times the scale. Gate: each gap within 2 mm of its target, and no point of any foot bone more than 1 mm
+       inside the tibia or fibula.
+   - What ships: each leg bone that passes, if its leg's stitch passes; a foot if its tibia and fibula ship and it
+     passes its own gates.
+   - Outputs (`.cache/derived/legs/`): `legs.json` (the stitch and its residuals, each bone's fit and gate, the
+     scale, each foot's fit, seat and gates); front and side pictures of each leg over the stitched CT of its bone
+     (`legs-<side>-<view>.png`); one `<source_key>.ply` (RAS mm, 370 frame) per bone that ships. A foot part of two
+     male meshes (the sesamoids, `FJ3372 FJ3376`) is one PLY of both, named by the whole key, as skull and limbs
+     would. These leg PLYs supersede step 3's for the eight leg bones. The command fails, after writing the rest, if
+     a bone does not ship.
 
 ## Bone table
 
 `bones.csv` lists every female bone the plan produces: a permanent `file_id` (`VF0001`..., never renumbered; new bones
-go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `ct`, `template`, `denver`) with
-its `source_key` (HuBMAP node without `VH_F_`, TotalSegmentator class, BodyParts3D file ID, or Denver file stem), and
-the `method`, `dataset` and `licence` strings the package model uses.
+go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `ct`, `template`) with its
+`source_key` (HuBMAP node without `VH_F_`, TotalSegmentator class, or the BodyParts3D file IDs of the male part,
+space separated), and the `method`, `dataset` and `licence` strings the package model uses. The rows planned for the
+Denver meshes (VF0045–VF0106) are now HuBMAP's leg bones and the male template's feet, at the same `file_id`s; the
+Denver follow-up would switch them back.
 
 ## What the CT holds (checked 2026-12-05)
 
 - **Two series.** Series 370 was scanned head first, from the top of the head to mid-thigh (files 1001–1985).
   Series 371 was scanned feet first, from the thighs to the feet (files 1986–2734). Series 371's table origin was
   reset, so its S coordinates restart. Each series is kept in its own frame.
+  - They barely overlap: they meet at mid-thigh, 371's first slice (S = −82 mm in its frame) on 370's last
+    (S = −1022 mm). Her femurs are cut there, with about 16 cm of each in 370 (head to mid-shaft) and 26 cm in 371.
+  - The stitch (step 6) moves 371 by about (5.1, −1.6, −940.0) mm and turns it 1.4°; her legs kept their places
+    relative to each other (one stitch fits both).
 - **Field of view.** It changes within each series: 250, 370, 440 and 480 mm. Every slice is resampled onto a
   480 mm, 0.9375 mm grid.
 - **Arms.** The patient's right humerus is cut off at the edge of the field of view along about 20 cm of its

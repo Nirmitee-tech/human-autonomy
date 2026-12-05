@@ -43,68 +43,68 @@ VF0041,FMA8531,ct,rib_right_11,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0042,FMA8532,ct,rib_left_11,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0043,FMA8533,ct,rib_right_12,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0044,FMA8534,ct,rib_left_12,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0045,FMA230986,denver,middle_phalanx_toe_5_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0046,FMA230988,denver,middle_phalanx_toe_5_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0047,FMA24474,denver,femur_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0048,FMA24475,denver,femur_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0049,FMA24477,denver,tibia_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0050,FMA24478,denver,tibia_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0051,FMA24480,denver,fibula_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0052,FMA24481,denver,fibula_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0053,FMA24482,denver,talus_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0054,FMA24483,denver,talus_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0055,FMA24486,denver,patella_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0056,FMA24487,denver,patella_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0057,FMA24497,denver,calcaneus_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0058,FMA24498,denver,calcaneus_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0059,FMA24500,denver,navicular_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0060,FMA24501,denver,navicular_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0061,FMA24507,denver,metatarsal_1_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0062,FMA24508,denver,metatarsal_1_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0063,FMA24509,denver,metatarsal_2_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0064,FMA24510,denver,metatarsal_2_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0065,FMA24511,denver,metatarsal_3_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0066,FMA24512,denver,metatarsal_3_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0067,FMA24513,denver,metatarsal_4_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0068,FMA24514,denver,metatarsal_4_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0069,FMA24515,denver,metatarsal_5_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0070,FMA24516,denver,metatarsal_5_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0071,FMA24521,denver,medial_cuneiform_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0072,FMA24522,denver,medial_cuneiform_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0073,FMA24523,denver,intermediate_cuneiform_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0074,FMA24524,denver,intermediate_cuneiform_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0075,FMA24525,denver,lateral_cuneiform_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0076,FMA24526,denver,lateral_cuneiform_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0077,FMA24528,denver,cuboid_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0078,FMA24529,denver,cuboid_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0079,FMA32634,denver,proximal_phalanx_toe_2_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0080,FMA32635,denver,proximal_phalanx_toe_2_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0081,FMA32636,denver,proximal_phalanx_toe_3_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0082,FMA32637,denver,proximal_phalanx_toe_3_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0083,FMA32638,denver,proximal_phalanx_toe_4_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0084,FMA32639,denver,proximal_phalanx_toe_4_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0085,FMA32640,denver,proximal_phalanx_toe_5_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0086,FMA32641,denver,proximal_phalanx_toe_5_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0087,FMA32642,denver,middle_phalanx_toe_2_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0088,FMA32643,denver,middle_phalanx_toe_2_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0089,FMA32644,denver,middle_phalanx_toe_3_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0090,FMA32645,denver,middle_phalanx_toe_3_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0091,FMA32646,denver,middle_phalanx_toe_4_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0092,FMA32647,denver,middle_phalanx_toe_4_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0093,FMA32650,denver,distal_phalanx_toe_1_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0094,FMA32651,denver,distal_phalanx_toe_1_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0095,FMA32652,denver,distal_phalanx_toe_2_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0096,FMA32653,denver,distal_phalanx_toe_2_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0097,FMA32654,denver,distal_phalanx_toe_3_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0098,FMA32655,denver,distal_phalanx_toe_3_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0099,FMA32656,denver,distal_phalanx_toe_4_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0100,FMA32657,denver,distal_phalanx_toe_4_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0101,FMA32658,denver,distal_phalanx_toe_5_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0102,FMA32659,denver,distal_phalanx_toe_5_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0103,FMA43253,denver,proximal_phalanx_toe_1_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0104,FMA43254,denver,proximal_phalanx_toe_1_L,registered-mesh,Denver VHF,CC BY 4.0
-VF0105,FMA45097,denver,sesamoid_R,registered-mesh,Denver VHF,CC BY 4.0
-VF0106,FMA45098,denver,sesamoid_L,registered-mesh,Denver VHF,CC BY 4.0
+VF0045,FMA230986,template,FJ3305,template-fit,VHF CT,NLM Terms and Conditions
+VF0046,FMA230988,template,FJ3298,template-fit,VHF CT,NLM Terms and Conditions
+VF0047,FMA24474,hubmap,femur_R,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0048,FMA24475,hubmap,femur_L,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0049,FMA24477,hubmap,tibia_R,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0050,FMA24478,hubmap,tibia_L,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0051,FMA24480,hubmap,fibula_R,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0052,FMA24481,hubmap,fibula_L,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0053,FMA24482,template,FJ3385,template-fit,VHF CT,NLM Terms and Conditions
+VF0054,FMA24483,template,FJ3280,template-fit,VHF CT,NLM Terms and Conditions
+VF0055,FMA24486,hubmap,patella_R,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0056,FMA24487,hubmap,patella_L,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
+VF0057,FMA24497,template,FJ3360,template-fit,VHF CT,NLM Terms and Conditions
+VF0058,FMA24498,template,FJ3256,template-fit,VHF CT,NLM Terms and Conditions
+VF0059,FMA24500,template,FJ3308,template-fit,VHF CT,NLM Terms and Conditions
+VF0060,FMA24501,template,FJ3307,template-fit,VHF CT,NLM Terms and Conditions
+VF0061,FMA24507,template,FJ3351,template-fit,VHF CT,NLM Terms and Conditions
+VF0062,FMA24508,template,FJ3241,template-fit,VHF CT,NLM Terms and Conditions
+VF0063,FMA24509,template,FJ3353,template-fit,VHF CT,NLM Terms and Conditions
+VF0064,FMA24510,template,FJ3244,template-fit,VHF CT,NLM Terms and Conditions
+VF0065,FMA24511,template,FJ3355,template-fit,VHF CT,NLM Terms and Conditions
+VF0066,FMA24512,template,FJ3247,template-fit,VHF CT,NLM Terms and Conditions
+VF0067,FMA24513,template,FJ3357,template-fit,VHF CT,NLM Terms and Conditions
+VF0068,FMA24514,template,FJ3250,template-fit,VHF CT,NLM Terms and Conditions
+VF0069,FMA24515,template,FJ3359,template-fit,VHF CT,NLM Terms and Conditions
+VF0070,FMA24516,template,FJ3253,template-fit,VHF CT,NLM Terms and Conditions
+VF0071,FMA24521,template,FJ3377,template-fit,VHF CT,NLM Terms and Conditions
+VF0072,FMA24522,template,FJ3271,template-fit,VHF CT,NLM Terms and Conditions
+VF0073,FMA24523,template,FJ3370,template-fit,VHF CT,NLM Terms and Conditions
+VF0074,FMA24524,template,FJ3264,template-fit,VHF CT,NLM Terms and Conditions
+VF0075,FMA24525,template,FJ3373,template-fit,VHF CT,NLM Terms and Conditions
+VF0076,FMA24526,template,FJ3267,template-fit,VHF CT,NLM Terms and Conditions
+VF0077,FMA24528,template,FJ3364,template-fit,VHF CT,NLM Terms and Conditions
+VF0078,FMA24529,template,FJ3258,template-fit,VHF CT,NLM Terms and Conditions
+VF0079,FMA32634,template,FJ3319,template-fit,VHF CT,NLM Terms and Conditions
+VF0080,FMA32635,template,FJ3328,template-fit,VHF CT,NLM Terms and Conditions
+VF0081,FMA32636,template,FJ3320,template-fit,VHF CT,NLM Terms and Conditions
+VF0082,FMA32637,template,FJ3311,template-fit,VHF CT,NLM Terms and Conditions
+VF0083,FMA32638,template,FJ3321,template-fit,VHF CT,NLM Terms and Conditions
+VF0084,FMA32639,template,FJ3312,template-fit,VHF CT,NLM Terms and Conditions
+VF0085,FMA32640,template,FJ3324,template-fit,VHF CT,NLM Terms and Conditions
+VF0086,FMA32641,template,FJ3315,template-fit,VHF CT,NLM Terms and Conditions
+VF0087,FMA32642,template,FJ3300,template-fit,VHF CT,NLM Terms and Conditions
+VF0088,FMA32643,template,FJ3293,template-fit,VHF CT,NLM Terms and Conditions
+VF0089,FMA32644,template,FJ3301,template-fit,VHF CT,NLM Terms and Conditions
+VF0090,FMA32645,template,FJ3294,template-fit,VHF CT,NLM Terms and Conditions
+VF0091,FMA32646,template,FJ3302,template-fit,VHF CT,NLM Terms and Conditions
+VF0092,FMA32647,template,FJ3295,template-fit,VHF CT,NLM Terms and Conditions
+VF0093,FMA32650,template,FJ3192,template-fit,VHF CT,NLM Terms and Conditions
+VF0094,FMA32651,template,FJ3182,template-fit,VHF CT,NLM Terms and Conditions
+VF0095,FMA32652,template,FJ3189,template-fit,VHF CT,NLM Terms and Conditions
+VF0096,FMA32653,template,FJ3179,template-fit,VHF CT,NLM Terms and Conditions
+VF0097,FMA32654,template,FJ3190,template-fit,VHF CT,NLM Terms and Conditions
+VF0098,FMA32655,template,FJ3180,template-fit,VHF CT,NLM Terms and Conditions
+VF0099,FMA32656,template,FJ3191,template-fit,VHF CT,NLM Terms and Conditions
+VF0100,FMA32657,template,FJ3181,template-fit,VHF CT,NLM Terms and Conditions
+VF0101,FMA32658,template,FJ3195,template-fit,VHF CT,NLM Terms and Conditions
+VF0102,FMA32659,template,FJ3185,template-fit,VHF CT,NLM Terms and Conditions
+VF0103,FMA43253,template,FJ3310,template-fit,VHF CT,NLM Terms and Conditions
+VF0104,FMA43254,template,FJ3329,template-fit,VHF CT,NLM Terms and Conditions
+VF0105,FMA45097,template,FJ3372 FJ3376,template-fit,VHF CT,NLM Terms and Conditions
+VF0106,FMA45098,template,FJ3266 FJ3270,template-fit,VHF CT,NLM Terms and Conditions
 VF0107,FMA10014,hubmap,thoracic_vertebra_9,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
 VF0108,FMA10037,hubmap,thoracic_vertebra_10,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0
 VF0109,FMA10059,hubmap,thoracic_vertebra_11,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0

@@ -58,7 +58,7 @@ _DISCS = {
 
 
 def _leg(side: str) -> list[str]:
-    # leg fallback until the Denver bones are registered
+    # placed on the femur's fit here; female.legs refits each leg bone on the stitched CT (series 370 and 371)
     return [f"tibia_{side}", f"fibula_{side}", f"patella_{side}"]
 
 

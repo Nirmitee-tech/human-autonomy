@@ -12,7 +12,8 @@ DATASETS = {"HuBMAP VH_F v1.10", "Denver VHF", "VHF CT"}
 LICENCES = {"CC BY 4.0", "NLM Terms and Conditions"}
 
 # file_id order: rows sorted by source (ct, denver, hubmap, template), then by part_id, numbered VF0001...
-# The ids never change once assigned: add new bones at the end, never renumber.
+# The ids never change once assigned: add new bones at the end, never renumber. (The Denver files never came: the
+# rows planned for them, VF0045-VF0106, are now HuBMAP's leg bones and the male template's feet, at the same ids.)
 PINNED = [
     ("VF0001", "FMA13322", "ct", "clavicula_right"),
     ("VF0002", "FMA13323", "ct", "clavicula_left"),
@@ -68,7 +69,7 @@ NO_FEMALE_ROW = {
     "FMA7488",  # xiphoid process
 }
 ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"]
-TOES = {"big": 1, "second": 2, "third": 3, "fourth": 4, "little": 5}
+LEG_BONES = ("femur", "patella", "tibia", "fibula")
 
 
 def male():
@@ -110,6 +111,10 @@ def test_hubmap_source_keys_exist_in_manifest():
 def test_row_count_and_parts_without_female_row():
     rs = rows()
     assert len(rs) == 270
+    counts = {}
+    for r in rs:
+        counts[r["source"]] = counts.get(r["source"], 0) + 1
+    assert counts == {"ct": 44, "hubmap": 55 + 8, "template": 109 + 54}  # no Denver rows (the files never came)
     covered = {r["part_id"] for r in rs}
     assert set(male()) - covered == NO_FEMALE_ROW
 
@@ -118,28 +123,24 @@ def _name_number(name):
     for i, w in enumerate(ORD, 1):
         if re.search(rf"\b{w}\b", name):
             return i
-    for w, i in TOES.items():
-        if re.search(rf"\b{w} toe\b", name):
-            return i
     return None
 
 
 KIND_WORDS = {  # source_key stem -> word that must appear in the catalog name
     "rib": "rib", "costal_cartilage": "costal cartilage", "clavicula": "clavicle", "scapula": "scapula",
     "humerus": "humerus", "femur": "femur", "patella": "patella", "tibia": "tibia", "fibula": "fibula",
-    "sesamoid": "sesamoid", "navicular": "navicular", "calcaneus": "calcaneus", "cuboid": "cuboid",
-    "intermediate_cuneiform": "intermediate cuneiform", "lateral_cuneiform": "lateral cuneiform",
-    "medial_cuneiform": "medial cuneiform", "talus": "talus", "metatarsal": "metatarsal",
-    "distal_phalanx_toe": "distal phalanx", "middle_phalanx_toe": "middle phalanx",
-    "proximal_phalanx_toe": "proximal phalanx",
 }
 
 
-def test_ct_and_denver_keys_agree_with_catalog_name():
+def _leg_row(r):
+    return r["source"] == "hubmap" and r["source_key"].rsplit("_", 1)[0] in LEG_BONES
+
+
+def test_ct_and_leg_keys_agree_with_catalog_name():
     m = male()
     checked = 0
     for r in rows():
-        if r["source"] not in ("ct", "denver"):
+        if r["source"] != "ct" and not _leg_row(r):
             continue
         name, key = m[r["part_id"]]["name"].lower(), r["source_key"]
         parsed = re.fullmatch(r"([a-z_]+?)(?:_(left|right))?(?:_(\d+))?(?:_([LR]))?", key)
@@ -153,4 +154,18 @@ def test_ct_and_denver_keys_agree_with_catalog_name():
             expected = _name_number(name)
             assert expected == n, r
         checked += 1
-    assert checked == 44 + 62
+    assert checked == 44 + 8
+
+
+def test_lower_limb_rows():
+    """The leg bones are HuBMAP's (refitted on the stitched CT); every foot bone is the male template's."""
+    m = male()
+    lower = [r for r in rows() if r["part_id"] in m and m[r["part_id"]]["region"] == "Lower limb"]
+    assert len(lower) == 62
+    legs = [r for r in lower if _leg_row(r)]
+    assert sorted(r["source_key"] for r in legs) == sorted(f"{b}_{s}" for b in LEG_BONES for s in "LR")
+    feet = [r for r in lower if not _leg_row(r)]
+    assert len(feet) == 54 and all(r["source"] == "template" for r in feet)
+    assert {r["source_key"] for r in feet if "sesamoid" in m[r["part_id"]]["name"].lower()} == {
+        "FJ3372 FJ3376", "FJ3266 FJ3270",
+    }

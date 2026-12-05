@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import csv
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +25,7 @@ from scipy.spatial.transform import Rotation
 from female.chain import BONE_POINTS, OWN_TRIM, PLACE_ROUNDS, _fit_bone, _in_view, _long_axis, _near, _target, fit_chain
 from female.ctbones import FACE, surface
 from female.frames import _apply, icp, kabsch
+from female.joints import DEPTH_MM, GAP_TOL_MM, joint_gaps, joint_gate, joint_targets, seat_joint
 from female.warp import (
     FIT_SAMPLES,
     OUTER_DENSITY,
@@ -75,12 +76,8 @@ PAIR_P95_MM = 5.0  # the shipped arm's radius and ulna to her bone, p95 (her wri
 MIRROR_RESIDUAL_MM = 1e-3  # the right humerus must be the mirrored left one moved rigidly, to this (PLY precision)
 ELBOW_MM = 15.0  # the mirrored right arm's check: the shipped right humerus ends this close to her labelled one
 DISTAL_MM = 20.0  # a humerus's distal end: the middle of its surface's last this many mm along its long axis
-SEAT_MAX_MM = 15.0  # seating the elbow moves the arm group at most this far
-SEAT_STEPS_MM = ((2.0, 16.0), (0.5, 2.0), (0.125, 0.5), (0.03125, 0.125))  # search grids: (step, half width)
-SEAT_DENSITY = 1.0  # surface samples per mm^2 while searching
-SEAT_PULL = 1e-3  # 1/mm^2: among seats that meet the gaps alike, the shortest move wins
-ELBOW_GAP_TOL_MM = 2.0  # the elbow gate: each forearm bone's gap to the humerus within this of the template's
-ELBOW_DEPTH_MM = 1.0  # and no forearm point more than this inside the humerus
+ELBOW_GAP_TOL_MM = GAP_TOL_MM  # the elbow gate (`joints.joint_gate`): each forearm bone's gap to the humerus within
+ELBOW_DEPTH_MM = DEPTH_MM  # this of the template's, and no forearm point more than this inside the humerus
 
 
 class LimbError(RuntimeError):
@@ -253,10 +250,9 @@ def arm_bone_mask(
     TRUNK_MARGIN_MM): TotalSegmentator has no forearm or hand classes and calls some wrist and hand bones sacrum,
     lumbar or humerus, but only as small stray pieces.
 
-    What is left holds more than the arm: streaks, wires and calcified vessels. A morphological opening drops what is
-    one voxel thin (streaks, wires). The arm's bones are then the pieces joined to the largest piece by gaps of at
-    most HOP_MM: inside the arm's soft tissue they lie close together, while the hands rest on her thighs with skin,
-    fat and muscle between them and any other bone. Each kept piece gets back the rim the opening took from it.
+    What is left holds more than the arm: streaks, wires and calcified vessels. `joined_bone` keeps the arm: the
+    pieces joined to the largest by gaps of at most HOP_MM, after an opening (her hands rest on her thighs, with skin,
+    fat and muscle between them and any other bone).
     """
     if side not in ("left", "right"):
         raise ValueError(f"side must be 'left' or 'right', not {side!r}")
@@ -304,17 +300,26 @@ def arm_bone_mask(
         shape = [1, 1, 1]
         shape[a] = -1
         bone &= keep[a][crop[a]].reshape(shape)
+    out = np.zeros(labels.shape, bool)
+    out[crop] = joined_bone(bone, spacing)
+    return out
+
+
+def joined_bone(bone: np.ndarray, spacing: Sequence[float]) -> np.ndarray:
+    """One limb's bone in a mask of bone (`spacing`: mm per voxel along each axis) that holds more: a morphological
+    opening drops what is one voxel thin (streaks, wires); the limb's bones are then the pieces joined to the largest
+    piece by gaps of at most HOP_MM (inside a limb's soft tissue its bones lie close together; other bone, and the
+    other limb, lie farther away). Each kept piece gets back the rim the opening took from it. Returns a mask like
+    `bone`."""
     solid = ndimage.binary_opening(bone, structure=FACE)  # no streaks or wires, one voxel thin
     pieces, n = ndimage.label(solid, structure=np.ones((3, 3, 3)))
-    out = np.zeros(labels.shape, bool)
     if n == 0:
-        return out
+        return np.zeros(bone.shape, bool)
     sizes = ndimage.sum_labels(np.ones_like(pieces), pieces, index=np.arange(1, n + 1))
     seed = int(np.argmax(sizes)) + 1
     joined, _ = ndimage.label(ndimage.distance_transform_edt(~solid, sampling=spacing) <= HOP_MM / 2)
-    arm = solid & (joined == joined[pieces == seed][0])
-    out[crop] = bone & ndimage.binary_dilation(arm, structure=np.ones((3, 3, 3)))  # the rim the opening took
-    return out
+    limb = solid & (joined == joined[pieces == seed][0])
+    return bone & ndimage.binary_dilation(limb, structure=np.ones((3, 3, 3)))  # the rim the opening took
 
 
 # --- the shipped arm: one rigid copy of the male group ---------------------------------------------------------------
@@ -446,60 +451,21 @@ def elbow_check(shipped: trimesh.Trimesh, hers: trimesh.Trimesh) -> dict:
     }
 
 
-class _SignedDistance:
-    """Signed distance (mm) to a closed mesh with outward faces: the distance to the nearest of dense samples on its
-    surface, negative where the point lies behind that sample's face (inside the mesh). The sign is the face's normal
-    at the nearest surface point, so it holds in hollows (the elbow's fossae) as well as on bulges."""
-
-    def __init__(self, mesh: trimesh.Trimesh, density: float = SURFACE_DENSITY):
-        count = int(np.clip(mesh.area * density, 20000, 4_000_000))
-        points, faces = trimesh.sample.sample_surface(mesh, count, seed=9)
-        self.points, self.normals = np.asarray(points), mesh.face_normals[faces]
-        self.tree = cKDTree(self.points)
-
-    def __call__(self, points: np.ndarray) -> np.ndarray:
-        d, i = self.tree.query(points)
-        inside = ((points - self.points[i]) * self.normals[i]).sum(1) < 0
-        return np.where(inside, -d, d)
-
-
-def _forearm_points(mesh: trimesh.Trimesh, density: float = SURFACE_DENSITY) -> np.ndarray:
-    return np.vstack([mesh.vertices, _dense(mesh, density, seed=10)])
-
-
 def elbow_gaps(humerus: trimesh.Trimesh, bones: Mapping[str, trimesh.Trimesh]) -> dict[str, dict]:
-    """Per forearm bone (`bones`: e.g. radius and ulna): its gap to the humerus (mm), the least signed distance of its
-    vertices and dense surface points to the humerus (`_SignedDistance`; negative where it reaches inside), and how
-    deep it reaches inside (0 if not)."""
-    sd = _SignedDistance(humerus)
-    out = {}
-    for key, mesh in bones.items():
-        gap = float(sd(_forearm_points(mesh)).min())
-        out[key] = {"gap_mm": round(gap, 3), "depth_mm": round(max(0.0, -gap), 3)}
-    return out
+    """Per forearm bone (`bones`: e.g. radius and ulna): its gap to the humerus (`joints.joint_gaps`)."""
+    return joint_gaps({key: (mesh, humerus) for key, mesh in bones.items()})
 
 
 def elbow_targets(humerus: trimesh.Trimesh, radius: trimesh.Trimesh, ulna: trimesh.Trimesh, scale: float) -> dict:
-    """The gaps (mm) the male template keeps at the elbow (`elbow_gaps` of his humerus, radius and ulna, in his own
-    arrangement), at her `scale`."""
-    gaps = elbow_gaps(humerus, {"radius": radius, "ulna": ulna})
-    return {key: round(g["gap_mm"] * scale, 3) for key, g in gaps.items()}
+    """The gaps (mm) the male template keeps at the elbow (`joints.joint_targets` of his humerus, radius and ulna, in
+    his own arrangement), at her `scale`."""
+    return joint_targets({"radius": (radius, humerus), "ulna": (ulna, humerus)}, scale)
 
 
 def elbow_gate(gaps: Mapping[str, dict], targets: Mapping[str, float]) -> dict:
-    """The elbow gate: each forearm bone's gap within ELBOW_GAP_TOL_MM of its target, and none reaching more than
-    ELBOW_DEPTH_MM inside the humerus."""
-    off = {k: round(abs(gaps[k]["gap_mm"] - targets[k]), 3) for k in targets}
-    deepest = max(gaps[k]["depth_mm"] for k in targets)
-    passed = all(v <= ELBOW_GAP_TOL_MM for v in off.values()) and deepest <= ELBOW_DEPTH_MM
-    return {
-        "targets_mm": dict(targets),
-        "gaps": {k: dict(gaps[k]) for k in targets},
-        "off_target_mm": off,
-        "tolerance_mm": ELBOW_GAP_TOL_MM,
-        "max_depth_mm": ELBOW_DEPTH_MM,
-        "passed": bool(passed),
-    }
+    """The elbow gate (`joints.joint_gate`): each forearm bone's gap within ELBOW_GAP_TOL_MM of its target, and none
+    reaching more than ELBOW_DEPTH_MM inside the humerus."""
+    return joint_gate(gaps, targets)
 
 
 def seat_elbow(
@@ -509,48 +475,12 @@ def seat_elbow(
     humerus: trimesh.Trimesh,
     targets: Mapping[str, float],
 ) -> tuple[dict[str, trimesh.Trimesh], dict]:
-    """Seat a placed arm group at its elbow: the translation of the whole group, at most SEAT_MAX_MM, that brings the
-    `radius` and `ulna` bones' gaps to the humerus (`elbow_gaps`) to their `targets` (`elbow_targets`). Nothing else
-    fixes how far along her forearm a fit of the pair lies where it merges with her wrist, and an open elbow does
-    not survive the re-pose about it. Searched on grids of SEAT_STEPS_MM, each about the last best, with surfaces
-    sampled at SEAT_DENSITY, the cost the squared misses plus a small pull to the shortest move; the gaps reported
-    and gated are then measured in full (`elbow_gaps`). Returns the seated group and a report: the translation,
-    the gaps before and after, and the gate (`elbow_gate`) after."""
-    sd = _SignedDistance(humerus, SEAT_DENSITY)
-    pts = {}
-    for key, name in (("radius", radius), ("ulna", ulna)):
-        p = _forearm_points(group[name], SEAT_DENSITY)
-        s = sd(p)
-        pts[key] = p[s <= s.min() + 2 * SEAT_MAX_MM]  # sd is 1-Lipschitz: no other point can be nearest after a seat
-
-    def gaps(t: np.ndarray) -> dict[str, float]:
-        return {k: float(sd(p + t).min()) if len(p) else np.inf for k, p in pts.items()}
-
-    def cost(t: np.ndarray) -> float:
-        g = gaps(t)
-        return sum((g[k] - targets[k]) ** 2 for k in targets) + SEAT_PULL * float(t @ t)
-
-    best = np.zeros(3)
-    for step, half in SEAT_STEPS_MM:
-        axis = np.arange(-half, half + step / 2, step)
-        grid = best + np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
-        grid = grid[np.linalg.norm(grid, axis=1) <= SEAT_MAX_MM]
-        best = min(grid, key=cost)
-    seated = {k: trimesh.Trimesh(m.vertices + best, m.faces.copy(), process=False) for k, m in group.items()}
-    names = {"radius": radius, "ulna": ulna}
-    before = elbow_gaps(humerus, {k: group[n] for k, n in names.items()})
-    after = elbow_gaps(humerus, {k: seated[n] for k, n in names.items()})
-    gate = elbow_gate(after, targets)
-    report = {
-        "translation_mm": np.round(best, 3).tolist(),
-        "moved_mm": round(float(np.linalg.norm(best)), 3),
-        "limit_mm": SEAT_MAX_MM,
-        "before": before,
-        "after": after,
-        "gate": gate,
-        "passed": gate["passed"],
-    }
-    return seated, report
+    """Seat a placed arm group at its elbow (`joints.seat_joint`): the translation of the whole group, at most
+    `joints.SEAT_MAX_MM`, that brings the `radius` and `ulna` bones' gaps to the humerus to their `targets`
+    (`elbow_targets`). Nothing else fixes how far along her forearm a fit of the pair lies where it merges with her
+    wrist, and an open elbow does not survive the re-pose about it. Returns the seated group and a report: the
+    translation, the gaps before and after, and the elbow gate after."""
+    return seat_joint(group, {"radius": (radius, humerus), "ulna": (ulna, humerus)}, targets)
 
 
 def arm_verdicts(left: Mapping[str, bool], right: Mapping[str, bool]) -> dict[str, bool]:
@@ -595,29 +525,38 @@ def _role(name: str) -> tuple[str, str]:
     raise ValueError(f"not a forearm or hand bone: {name!r}")
 
 
-def arm_parts(bones_csv: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> dict[str, dict]:
-    """The forearm and hand rows of bones.csv (template rows whose male part is in the Upper limb region):
-    {source_key: {ids, part_id, name, side, kind, role}}. `ids` are the BodyParts3D file IDs of the key."""
+def catalog_parts(
+    source: str, regions: Collection[str], bones_csv: Path = BONES_CSV, male_csv: Path = MALE_CSV
+) -> dict[str, dict]:
+    """The bones.csv rows of one `source` whose male part lies in one of the male catalog's `regions`:
+    {source_key: {part_id, name, side, region, male_ids}} (`male_ids`: the male part's BodyParts3D file IDs), and for
+    template rows `ids`, the BodyParts3D file IDs the key lists (whitespace separated, as the male catalog's
+    male_mesh_ids, which it must equal)."""
     with open(male_csv, newline="") as fh:
         male = {r["id"]: r for r in csv.DictReader(fh)}
     parts = {}
     with open(bones_csv, newline="") as fh:
         for row in csv.DictReader(fh):
-            if row["source"] != "template" or male[row["part_id"]]["region"] != "Upper limb":
+            m = male.get(row["part_id"])
+            if row["source"] != source or m is None or m["region"] not in regions:
                 continue
-            m = male[row["part_id"]]
-            ids = row["source_key"].split()
-            if ids != m["male_mesh_ids"].split():
-                raise ValueError(f"{row['file_id']}: source_key {row['source_key']!r} is not the male mesh list")
-            kind, role = _role(m["name"])
-            parts[row["source_key"]] = {
-                "ids": ids,
-                "part_id": row["part_id"],
-                "name": m["name"],
-                "side": m["side"],
-                "kind": kind,
-                "role": role,
-            }
+            part = {"part_id": row["part_id"], "name": m["name"], "side": m["side"], "region": m["region"]}
+            part["male_ids"] = m["male_mesh_ids"].split()
+            if source == "template":
+                part["ids"] = row["source_key"].split()
+                if part["ids"] != m["male_mesh_ids"].split():
+                    raise ValueError(f"{row['file_id']}: source_key {row['source_key']!r} is not the male mesh list")
+            parts[row["source_key"]] = part
+    return parts
+
+
+def arm_parts(bones_csv: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> dict[str, dict]:
+    """The forearm and hand rows of bones.csv (template rows whose male part is in the Upper limb region):
+    {source_key: {ids, part_id, name, side, kind, role}}. `ids` are the BodyParts3D file IDs of the key."""
+    parts = {}
+    for key, p in catalog_parts("template", ["Upper limb"], bones_csv, male_csv).items():
+        kind, role = _role(p["name"])
+        parts[key] = {k: p[k] for k in ("ids", "part_id", "name", "side")} | {"kind": kind, "role": role}
     return parts
 
 
@@ -658,12 +597,15 @@ def arm_tree(parts: Mapping[str, dict]) -> tuple[list[str], dict[str, str | None
 # --- output --------------------------------------------------------------------------------------------------------
 
 
-def write_outputs(out_dir: Path, meshes: Mapping[str, trimesh.Trimesh], report: dict) -> None:
-    """Write limbs.json, and one `<key>.ply` for each bone that passed its gate. PLYs of an earlier run go first."""
+def write_outputs(
+    out_dir: Path, meshes: Mapping[str, trimesh.Trimesh], report: dict, name: str = "limbs.json"
+) -> None:
+    """Write the report (`name`), and one `<key>.ply` for each bone that passed its gate. PLYs of an earlier run go
+    first."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("*.ply"):
         old.unlink()
-    (out_dir / "limbs.json").write_text(json.dumps(report, indent=1))
+    (out_dir / name).write_text(json.dumps(report, indent=1))
     for key, mesh in meshes.items():
         if report["bones"][key]["passed"]:
             mesh.export(out_dir / f"{key}.ply")

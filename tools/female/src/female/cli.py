@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, hubmap, limbs, skull
+from female import ct, ctbones, hubmap, legs, limbs, skull
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -39,6 +39,18 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument(
         "--ctbones", type=Path, help="ctbones output dir, for humerus_left/right.ply (default: <out>/../ctbones)"
     )
+    p = sub.add_parser(
+        "legs",
+        help="her legs and feet: HuBMAP's leg bones refitted on the stitched CT, one rigid scaled male foot per leg",
+    )
+    p.add_argument("ct370", type=Path, help="CT volume (HU), series 370 (head to mid-thigh)")
+    p.add_argument("seg", type=Path, help="TotalSegmentator multilabel NIfTI (total task) of series 370")
+    p.add_argument("ct371", type=Path, help="CT volume (HU), series 371 (mid-thigh to feet)")
+    p.add_argument("bp3d_dir", type=Path, help="BodyParts3D OBJ dir (.../isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99)")
+    p.add_argument("out", type=Path)
+    p.add_argument(
+        "--hubmap", type=Path, help="hubmap output dir, for the placed leg bones (default: <out>/../hubmap-placed)"
+    )
     args = ap.parse_args(argv)
     if args.command == "ct":
         ct.convert(args.cache, args.out, args.spacing)
@@ -50,3 +62,5 @@ def main(argv: list[str] | None = None) -> None:
         skull.run(args.seg, args.bp3d_dir, args.out, args.ct)
     elif args.command == "limbs":
         limbs.run(args.ct, args.seg, args.bp3d_dir, args.out, args.ctbones or args.out.parent / "ctbones")
+    elif args.command == "legs":
+        legs.run(args.ct370, args.seg, args.ct371, args.bp3d_dir, args.hubmap or args.out.parent / "hubmap-placed", args.out)

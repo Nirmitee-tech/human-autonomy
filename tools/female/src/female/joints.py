@@ -1,0 +1,157 @@
+"""Joint seating: a placed group of template bones moved, as one, until its gaps to fixed bones are the template's.
+
+A rigid template group (a forearm and hand, a foot) is placed on her CT by some of its bones. Where her bone merges
+at the joint, nothing in that fit says how far into the joint the group sits. The template itself does: the gaps its
+own bones keep there (`joint_targets`). `seat_joint` translates the whole group until its gaps (`joint_gaps`) match
+those, and `joint_gate` judges the result. The elbow (`female.limbs`: radius and ulna to the humerus) and the ankle
+(`female.legs`: talus to tibia and fibula) use it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping
+
+import numpy as np
+import trimesh
+from scipy.spatial import cKDTree
+
+from female.warp import SURFACE_DENSITY, _dense
+
+SEAT_MAX_MM = 15.0  # seating moves the group at most this far
+SEAT_STEPS_MM = ((2.0, 16.0), (0.5, 2.0), (0.125, 0.5), (0.03125, 0.125))  # search grids: (step, half width)
+SEAT_DENSITY = 1.0  # surface samples per mm^2 while searching
+SEAT_PULL = 1e-3  # 1/mm^2: among seats that meet the gaps alike, the shortest move wins
+GAP_TOL_MM = 2.0  # the joint gate: each gap within this of its target
+DEPTH_MM = 1.0  # and no point of the group more than this inside a fixed bone
+INSIDE_COS = 0.5  # a point is inside if its offset from the nearest surface sample is within 60 deg of inwards
+
+# A pair: (moving bone, fixed bone). The moving bone is one of the group's; the fixed one is not moved by the seat.
+Pair = tuple[trimesh.Trimesh, trimesh.Trimesh]
+
+
+class SignedDistance:
+    """Signed distance (mm) to a closed mesh with outward faces: the distance to the nearest of dense samples on its
+    surface, negative where the point lies behind that sample's face (inside the mesh). The sign is the face's normal
+    at the nearest surface point, so it holds in hollows (the elbow's fossae) as well as on bulges. A point counts as
+    behind the face only if its offset from the sample points against the normal by over INSIDE_COS: just past a rim
+    (below a tibia's plafond, beside its edge) the nearest sample lies on the side wall, and the offset runs along
+    that wall's face, not through it."""
+
+    def __init__(self, mesh: trimesh.Trimesh, density: float = SURFACE_DENSITY):
+        count = int(np.clip(mesh.area * density, 20000, 4_000_000))
+        points, faces = trimesh.sample.sample_surface(mesh, count, seed=9)
+        self.points, self.normals = np.asarray(points), mesh.face_normals[faces]
+        self.tree = cKDTree(self.points)
+
+    def __call__(self, points: np.ndarray) -> np.ndarray:
+        d, i = self.tree.query(points)
+        inside = ((points - self.points[i]) * self.normals[i]).sum(1) < -INSIDE_COS * d
+        return np.where(inside, -d, d)
+
+
+def _points(mesh: trimesh.Trimesh, density: float = SURFACE_DENSITY) -> np.ndarray:
+    """A bone's vertices and dense surface samples: where it comes nearest another bone."""
+    return np.vstack([mesh.vertices, _dense(mesh, density, seed=10)])
+
+
+def _distances(fixed: Collection[trimesh.Trimesh], density: float = SURFACE_DENSITY) -> dict[int, SignedDistance]:
+    """One SignedDistance per distinct fixed mesh (by identity)."""
+    return {id(m): SignedDistance(m, density) for m in fixed}
+
+
+def joint_gaps(pairs: Mapping[str, Pair]) -> dict[str, dict]:
+    """Per pair (name -> (moving bone, fixed bone)): the gap (mm), the least signed distance of the moving bone's
+    vertices and dense surface points to the fixed bone (`SignedDistance`; negative where it reaches inside), and how
+    deep it reaches inside (0 if not)."""
+    sd = _distances([f for _, f in pairs.values()])
+    out = {}
+    for name, (moving, fixed) in pairs.items():
+        gap = float(sd[id(fixed)](_points(moving)).min())
+        out[name] = {"gap_mm": round(gap, 3), "depth_mm": round(max(0.0, -gap), 3)}
+    return out
+
+
+def joint_targets(pairs: Mapping[str, Pair], scale: float) -> dict[str, float]:
+    """The gaps (mm) the template keeps at the joint (`joint_gaps` of its own bones, in its own arrangement), at her
+    `scale`."""
+    return {name: round(g["gap_mm"] * scale, 3) for name, g in joint_gaps(pairs).items()}
+
+
+def depth_inside(meshes: Collection[trimesh.Trimesh], fixed: Collection[trimesh.Trimesh]) -> float:
+    """How deep (mm, 0 if not at all) any vertex or dense surface point of `meshes` reaches inside any `fixed` mesh
+    (`SignedDistance`)."""
+    if not meshes:
+        return 0.0
+    points = np.vstack([_points(m) for m in meshes])
+    deepest = max((-float(sd(points).min()) for sd in _distances(fixed).values()), default=0.0)
+    return round(max(0.0, deepest), 3)
+
+
+def joint_gate(gaps: Mapping[str, dict], targets: Mapping[str, float], depth_mm: float | None = None) -> dict:
+    """The joint gate: each gap within GAP_TOL_MM of its target, and no moving bone (nor, given `depth_mm`, any other
+    bone of the group: `depth_inside`) reaching more than DEPTH_MM inside a fixed bone."""
+    off = {k: round(abs(gaps[k]["gap_mm"] - targets[k]), 3) for k in targets}
+    deepest = max([gaps[k]["depth_mm"] for k in targets] + ([] if depth_mm is None else [depth_mm]))
+    passed = all(v <= GAP_TOL_MM for v in off.values()) and deepest <= DEPTH_MM
+    out = {
+        "targets_mm": dict(targets),
+        "gaps": {k: dict(gaps[k]) for k in targets},
+        "off_target_mm": off,
+        "tolerance_mm": GAP_TOL_MM,
+        "max_depth_mm": DEPTH_MM,
+        "passed": bool(passed),
+    }
+    if depth_mm is not None:
+        out["group_depth_mm"] = depth_mm
+    return out
+
+
+def seat_joint(
+    group: Mapping[str, trimesh.Trimesh],
+    pairs: Mapping[str, tuple[str, trimesh.Trimesh]],
+    targets: Mapping[str, float],
+    guard: Collection[str] = (),
+) -> tuple[dict[str, trimesh.Trimesh], dict]:
+    """Seat a placed group at its joint: the translation of the whole group, at most SEAT_MAX_MM, that brings each
+    pair's gap (`pairs`: name -> (the group's moving bone, a fixed bone); `joint_gaps`) to its `targets` entry
+    (`joint_targets`). Searched on grids of SEAT_STEPS_MM, each about the last best, with surfaces sampled at
+    SEAT_DENSITY, the cost the squared misses plus a small pull to the shortest move; the gaps reported and gated are
+    then measured in full. `guard` names more of the group's bones that must not reach inside a fixed bone either
+    (`depth_inside`, in the gate). Returns the seated group and a report: the translation, the gaps before and after,
+    and the gate (`joint_gate`) after."""
+    sd = _distances([f for _, f in pairs.values()], SEAT_DENSITY)
+    pts = {}
+    for name, (key, fixed) in pairs.items():
+        p = _points(group[key], SEAT_DENSITY)
+        s = sd[id(fixed)](p)
+        pts[name] = p[s <= s.min() + 2 * SEAT_MAX_MM]  # sd is 1-Lipschitz: no other point can be nearest after a seat
+
+    def gaps(t: np.ndarray) -> dict[str, float]:
+        return {k: float(sd[id(pairs[k][1])](p + t).min()) if len(p) else np.inf for k, p in pts.items()}
+
+    def cost(t: np.ndarray) -> float:
+        g = gaps(t)
+        return sum((g[k] - targets[k]) ** 2 for k in targets) + SEAT_PULL * float(t @ t)
+
+    best = np.zeros(3)
+    for step, half in SEAT_STEPS_MM:
+        axis = np.arange(-half, half + step / 2, step)
+        grid = best + np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
+        grid = grid[np.linalg.norm(grid, axis=1) <= SEAT_MAX_MM]
+        best = min(grid, key=cost)
+    seated = {k: trimesh.Trimesh(m.vertices + best, m.faces.copy(), process=False) for k, m in group.items()}
+    before = joint_gaps({k: (group[key], fixed) for k, (key, fixed) in pairs.items()})
+    after = joint_gaps({k: (seated[key], fixed) for k, (key, fixed) in pairs.items()})
+    fixed = list({id(f): f for _, f in pairs.values()}.values())
+    depth = depth_inside([seated[k] for k in guard], fixed) if guard else None
+    gate = joint_gate(after, targets, depth)
+    report = {
+        "translation_mm": np.round(best, 3).tolist(),
+        "moved_mm": round(float(np.linalg.norm(best)), 3),
+        "limit_mm": SEAT_MAX_MM,
+        "before": before,
+        "after": after,
+        "gate": gate,
+        "passed": gate["passed"],
+    }
+    return seated, report

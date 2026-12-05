@@ -7,7 +7,7 @@ import trimesh
 from scipy.spatial.transform import Rotation
 from shapes import blob, box, moved
 
-from female import limbs
+from female import joints, limbs
 from female.ctbones import surface
 from female.frames import _apply
 
@@ -324,7 +324,7 @@ def test_elbow_gate_can_fail():
     targets = limbs.elbow_targets(humerus, pair["radius"], pair["ulna"], scale=1.0)
     group = {k: m.copy().apply_translation([0, 0, -30.0]) for k, m in pair.items()}  # beyond the 15 mm seat
     _, report = limbs.seat_elbow(group, "radius", "ulna", humerus, targets)
-    assert not report["passed"] and np.linalg.norm(report["translation_mm"]) <= limbs.SEAT_MAX_MM + 1e-6
+    assert not report["passed"] and np.linalg.norm(report["translation_mm"]) <= joints.SEAT_MAX_MM + 1e-6
     inside = {k: m.copy().apply_translation([0, 0, 4.0]) for k, m in pair.items()}  # the ulna 3 mm into the humerus
     gaps = limbs.elbow_gaps(humerus, inside)
     assert gaps["ulna"]["depth_mm"] > limbs.ELBOW_DEPTH_MM

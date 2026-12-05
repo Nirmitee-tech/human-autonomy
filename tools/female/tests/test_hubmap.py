@@ -150,6 +150,6 @@ def test_regions_cover_bones_csv_hubmap_rows():
     with open(csv_path, newline="") as f:
         keys = {r["source_key"] for r in csv.DictReader(f) if r["source"] == "hubmap"}
     placed = {k for spec in hubmap.REGIONS.values() for k in [*spec["hubmap"], *spec.get("also", [])]}
-    fallbacks = {f"{b}_{s}" for b in ("femur", "tibia", "fibula", "patella") for s in "LR"}
-    assert len(fallbacks) == 8
-    assert placed == keys | fallbacks
+    legs = {f"{b}_{s}" for b in ("femur", "tibia", "fibula", "patella") for s in "LR"}
+    assert legs <= keys  # placed here on the femur's fit; female.legs refits them on the stitched CT
+    assert placed == keys
