@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, hubmap, warp
+from female import ct, ctbones, hubmap, skull
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -26,7 +26,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("seg", type=Path, help="TotalSegmentator multilabel NIfTI (total task)")
     p.add_argument("bp3d_dir", type=Path, help="BodyParts3D OBJ dir (.../isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99)")
     p.add_argument("out", type=Path)
-    p.add_argument("--ct", type=Path, help="CT volume drawn behind the QC pictures (default: the skull label)")
+    p.add_argument(
+        "--ct", type=Path, help="CT volume (HU): fits the hyoid to its bone, and is drawn behind the QC pictures"
+    )
     args = ap.parse_args(argv)
     if args.command == "ct":
         ct.convert(args.cache, args.out, args.spacing)
@@ -35,4 +37,4 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "hubmap":
         hubmap.run(args.glb_dir, args.seg, args.out)
     elif args.command == "skull":
-        warp.run(args.seg, args.bp3d_dir, args.out, args.ct)
+        skull.run(args.seg, args.bp3d_dir, args.out, args.ct)

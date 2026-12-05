@@ -91,17 +91,6 @@ def draw(
     return image.reshape(screen.height, screen.width, 3), mask.reshape(screen.height, screen.width)
 
 
-def colour(region: str, in_jaw: bool, is_mandible: bool) -> tuple[float, float, float]:
-    """QC colours: cranium ivory, mandible blue, upper teeth yellow, lower teeth orange, hyoid green."""
-    if is_mandible:
-        return (0.55, 0.75, 1.0)
-    if region == "Teeth":
-        return (1.0, 0.55, 0.2) if in_jaw else (1.0, 0.9, 0.3)
-    if region == "Neck":
-        return (0.4, 0.9, 0.4)
-    return (0.93, 0.89, 0.78)
-
-
 def compare(
     volume: np.ndarray,
     affine: np.ndarray,

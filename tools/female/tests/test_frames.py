@@ -41,3 +41,24 @@ def test_kabsch_exact_on_pairs():
 
 def test_ras_to_bp3d_flips_r_and_a():
     assert np.allclose(RAS_TO_BP3D @ [10, 20, 30, 1], [-10, -20, 30, 1])
+
+
+def test_kabsch_scale_recovers_a_similarity():
+    a = _bunny(200)
+    T = _pose(7)
+    T[:3, :3] *= 0.8
+    b = a @ T[:3, :3].T + T[:3, 3]
+    assert np.allclose(kabsch(a, b, scale=True), T, atol=1e-9)
+    assert np.isclose(np.linalg.det(kabsch(a, b)[:3, :3]), 1.0)  # without it, still rigid
+
+
+def test_icp_with_scale_recovers_a_similarity():
+    src = _bunny()
+    T = _pose(3)
+    T[:3, :3] *= 1.1
+    dst = src @ T[:3, :3].T + T[:3, 3]
+    init = np.eye(4)  # a scaled fit needs a fair start: centroids matched
+    init[:3, 3] = dst.mean(0) - src.mean(0)
+    est, rms = icp(src, dst, init, scale=True)
+    assert rms < 0.1
+    assert np.allclose(est, T, atol=0.05)

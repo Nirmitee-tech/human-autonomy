@@ -46,9 +46,13 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    warps the male BodyParts3D head bones (22 skull bones, 28 teeth, the hyoid) onto the CT's `skull` label: a
    similarity fit, then coherent point drift (two passes, beta 40 mm, lambda 3), with the jaw (mandible and lower
    teeth) fitted and warped on its own and then shut until the teeth meet. Only the 22 skull bones drive the fit;
-   the teeth and the hyoid ride along. It fails if the female's outer skull surface is more than 2.5 mm (p95) from
-   the warped bones, or if the warp's Jacobian determinant leaves [0.5, 2]. Writes one RAS-mm PLY per bone
-   (`<BodyParts3D file ID>.ply`), `skull.json` and front and side QC pictures (`--ct` draws the CT behind them).
+   the teeth and the hyoid ride along, and with `--ct` the hyoid is then fitted rigidly to its own bone in the CT
+   (it has no label). The gate is on the female's outer skull surface to the nearest warped bone, p95: at most
+   2.5 mm over the vault (from 10 mm above the nasion up) and 3.5 mm over the face, skull base and mandible; the
+   warp's Jacobian determinant must stay in [0.5, 2]. `skull.json` (fits, regional and per-bone distances, the
+   gate, the hyoid fit, the bite) and front and side QC pictures are always written; the RAS-mm PLYs, one per bone
+   (`<BodyParts3D file ID>.ply`), only when every gate passes (old ones are removed first). `--ct` also draws the
+   CT behind the QC pictures. The code: `warp.py` (generic registration, reused for the limbs) and `skull.py`.
 
 ## Bone table
 
