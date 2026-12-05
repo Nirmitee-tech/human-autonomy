@@ -67,3 +67,42 @@ that owns the code, before that task's layer depends on it. The decisions taken 
 
 - `VERSION` is still 0.1.0 although the GLB format changed: publish nothing before Plan C's 0.2.0 bump.
 - Phone run 2 should come after Plan B's final fix wave, which draws only the passes a layer needs.
+
+## Status after Plan C
+
+Plan C finished on `feat/organs-and-vessels`. Its decisions are in `2026-12-04-body-layers-C-rulings.md`.
+
+**Closed by Plan C:**
+- **The exclusion route** is the new `exclude_mesh` override. FJ1450 and FJ1465 are excluded as copies, and FJ1656, FJ1664, FJ1665 and FJ1719 joined arteries.
+- **The `'fail'` gate is on.** 0 of 2,234 meshes are unassigned.
+- **Duplicate ids across layers** are checked in `prepareBuild`.
+- **The bounds gate** compares each layer's box with the skin's, plus 0.01 m.
+- **The freshness test** covers `src/data/*.ts` and `report.json`.
+- **`SplitContext.skeletonMesh`** is documented as read-only.
+- **The text scan** added `text-skip` node rows for organs, arteries and veins.
+- **The FMA46442 description** was dropped.
+- **Variant colours** use the base part's colour (`baseIdOf`).
+- **Renderer:**
+  - fragment `discard` is replaced by vertex-shader culling;
+  - the state texture is sRGB;
+  - see-through programs compile at load;
+  - Safari prebuild pacing is 16 ms.
+- **The native demo** mounts each layer when its own GLB is ready.
+- **Docs and limits:**
+  - the README's `layerOpacities` signature matches the `.d.ts`;
+  - the tarball limit is 36 MB, and every file stays under 20 MB;
+  - VERSION is 0.2.0.
+
+**Left for phone run 2** (the user's check: `pnpm native-demo` in Expo Go; the README's "Phone check" lists what to measure):
+- per-chunk pass flags;
+- a depth-only pre-pass program;
+- whether the sRGB state texture decodes correctly on `expo-gl`;
+- the cost of the flat part-index varying on iOS Safari (ANGLE on Metal);
+- program introspection at first use on `expo-gl`.
+
+**Open for the user:**
+- muscles the source lacks, which would need a second source;
+- whether to move the ears into the skin layer (ruling C37);
+- the attribution wording (ruling C33);
+- the LICENSE copyright holder;
+- FMA credit.
