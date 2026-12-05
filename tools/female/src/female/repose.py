@@ -384,7 +384,8 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
     - The head (skull bones, teeth, hyoid) bent over her seven cervical levels (the atlas, which has no disc, about
       where it meets the axis), to lay her skull bones on his.
     - Per side: the femur (with the patella, which rides on its trochlea) about the hip; the tibia with the fibula
-      about the knee; the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it; the
+      about the knee, then seated again there (`Seat`: his tibia's gap to his femur; her own bones, unscaled; the foot
+      moves with them); the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it; the
       humerus about the shoulder; the forearm and hand (one rigid copy of his, `arm_scale` his size) about the elbow,
       its axes from the radius and ulna, then seated again at the elbow (`Seat`: his radius's and ulna's gaps to his
       humerus, times `arm_scale`).
@@ -445,6 +446,9 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
                 her([tibia, fibula]),
                 his([tibia, fibula]),
                 f"femur {side}",
+                Seat(
+                    {"tibia": (by_name[tibia].file_id, by_name[femur].file_id)}, {"tibia": (his([tibia]), his([femur]))}
+                ),
             ),
             Segment(f"foot {side}", f"ankle {side}", her(foot), her(foot), his(foot), f"leg {side}"),
             Segment(f"humerus {side}", f"shoulder {side}", her([humerus]), her([humerus]), his([humerus])),

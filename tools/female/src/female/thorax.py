@@ -7,8 +7,9 @@ placed by region (`female.hubmap`). Where they meet, two things fall short:
   with the male BodyParts3D cartilage: his cartilage mapped by its two ends (where it meets his rib, onto her rib's
   anterior end; where it meets his sternum, onto her sternum at the same level), then turned about the line between
   them to lie on her own piece. `run` writes those four (`thorax/<BodyParts3D file ID>.ply`).
-- Some rib heads stop a few mm short of their vertebra. `seat_ribs` (in the export) turns each rib, at most
-  RIB_TURN_DEG, about its junction with its cartilage until its gap to its vertebra is his (`joints.seat_turn`).
+- Some rib heads stop a few mm short of their vertebra. `seat_ribs` (in the export) turns each of ribs 1-10, at most
+  RIB_TURN_DEG, about its junction with its cartilage (or its far end) until its gap to its vertebra is his
+  (`joints.seat_turn`), and moves each floating rib (11, 12) there instead (`joints.seat_joint`).
 """
 
 from __future__ import annotations
@@ -22,10 +23,11 @@ import trimesh
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from female.joints import contact_centre, joint_gaps, seat_turn
+from female.joints import contact_centre, joint_gaps, seat_joint, seat_turn
 from female.warp import _describe, _sample
 
 RIB_TURN_DEG = 3.0  # a rib turns at most this far about its junction
+FLOATING_RIBS = (11, 12)  # these have no anterior attachment: they are moved (`joints.seat_joint`), not turned
 PIVOT_CONTACT_MM = (
     2.0  # a rib turns about its junction with its cartilage if they come this close, else about its far end
 )
@@ -60,10 +62,16 @@ def seat_ribs(
     bones: Mapping[str, trimesh.Trimesh], rows: Sequence, male: Mapping[str, trimesh.Trimesh]
 ) -> tuple[dict[str, trimesh.Trimesh], dict]:
     """Seat each rib of `rows` (`export.BoneRow`s; `bones` and `male`, her and his meshes by file ID) whose thoracic
-    vertebra is there too: turned about its pivot (`rib_pivot`; its cartilage is costal cartilage k for ribs 1-7, none
-    for 8-12, whose cartilage is not their own) by at most RIB_TURN_DEG (`joints.seat_turn`) until its gap to
-    vertebra k is his rib k's to his vertebra k. Returns `bones` with the ribs replaced, and per rib ("right 1"...)
-    the pivot, the target, the gaps before and after, the residual (after - target) and the turn."""
+    vertebra is there too, until its gap to vertebra k is his rib k's to his vertebra k:
+
+    - ribs 1-10 turned about their pivot (`rib_pivot`; the cartilage is costal cartilage k for ribs 1-7, none for 8-10,
+      whose cartilage is not their own) by at most RIB_TURN_DEG (`joints.seat_turn`);
+    - the floating ribs (FLOATING_RIBS), which have no anterior attachment to keep, moved by at most
+      `joints.SEAT_MAX_MM` (`joints.seat_joint`): a turn about their far end moves the head across the rib, and their
+      vertebra may lie along it.
+
+    Returns `bones` with the ribs replaced, and per rib ("right 1"...) how it was seated (the pivot and turn, or the
+    translation), the target, the gaps before and after and the residual (after - target)."""
     by_name = {r.name: r.file_id for r in rows}
     out = dict(bones)
     report = {}
@@ -73,24 +81,26 @@ def seat_ribs(
             rib, vertebra = by_name.get(f"{S} {o} rib"), by_name.get(f"{o.capitalize()} thoracic vertebra")
             if rib is None or vertebra is None:
                 continue
-            cartilage = by_name.get(f"{S} {o} costal cartilage") if k <= 7 else None
-            pivot, how = rib_pivot(bones[rib], bones[vertebra], None if cartilage is None else bones[cartilage])
             target = joint_gaps({"v": (male[rib], male[vertebra])})["v"]["gap_mm"]
-            seated, r = seat_turn(
-                {"rib": bones[rib]}, {"vertebra": ("rib", bones[vertebra])}, {"vertebra": target}, pivot, RIB_TURN_DEG
-            )
+            group, pairs, targets = {"rib": bones[rib]}, {"vertebra": ("rib", bones[vertebra])}, {"vertebra": target}
+            if k in FLOATING_RIBS:
+                seated, r = seat_joint(group, pairs, targets)
+                seat = {"seat": "translation", "translation_mm": r["translation_mm"], "moved_mm": r["moved_mm"]}
+                seat["limit_mm"] = r["limit_mm"]
+            else:
+                cartilage = by_name.get(f"{S} {o} costal cartilage") if k <= 7 else None
+                pivot, how = rib_pivot(bones[rib], bones[vertebra], None if cartilage is None else bones[cartilage])
+                seated, r = seat_turn(group, pairs, targets, pivot, RIB_TURN_DEG)
+                seat = {"seat": "turn", "pivot": how, "pivot_mm": r["pivot_mm"], "rotation_deg": r["rotation_deg"]}
+                seat |= {"turned_deg": r["turned_deg"], "limit_deg": RIB_TURN_DEG}
             out[rib] = seated["rib"]
             after = r["after"]["vertebra"]["gap_mm"]
             report[f"{side} {k}"] = {
-                "pivot": how,
-                "pivot_mm": r["pivot_mm"],
+                **seat,
                 "target_mm": round(target, 3),
                 "before_mm": r["before"]["vertebra"]["gap_mm"],
                 "after_mm": after,
                 "residual_mm": round(after - target, 3),
-                "rotation_deg": r["rotation_deg"],
-                "turned_deg": r["turned_deg"],
-                "limit_deg": RIB_TURN_DEG,
             }
     return out, report
 

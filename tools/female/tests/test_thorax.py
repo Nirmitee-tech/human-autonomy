@@ -16,36 +16,45 @@ def _box(lo, hi, edge=4.0):
     return trimesh.creation.box(bounds=[lo, hi]).subdivide_to_size(max_edge=edge, max_iter=10)
 
 
-def _rib_cage(rise_1, rise_12):
-    """Two straight ribs along x (head at x = 0, anterior end at x = 200), each with its vertebra `rise` mm above its
-    head; rib 1 with a costal cartilage against its anterior end, rib 12 (a floating rib) with none."""
+def _rib_cage(rise_1, rise_10, back_12):
+    """Three straight ribs along x (head at x = 0, anterior end at x = 200): rib 1 with a costal cartilage against its
+    anterior end and rib 10 (whose cartilage is not its own) each with its vertebra `rise` mm above its head; rib 12
+    (a floating rib) with its vertebra `back_12` mm beyond its head, along the rib, where no turn of it can reach."""
     return {
         "Right first rib": _box([0, -5, -5], [200, 5, 5]),
         "First thoracic vertebra": _box([-10, -10, 5 + rise_1], [10, 10, 30 + rise_1]),
         "Right first costal cartilage": _box([200.3, -4, -4], [240, 4, 4]),
+        "Right tenth rib": _box([0, -5, -105], [200, 5, -95]),
+        "Tenth thoracic vertebra": _box([-10, -10, -95 + rise_10], [10, 10, -70 + rise_10]),
         "Right twelfth rib": _box([0, -5, -205], [200, 5, -195]),
-        "Twelfth thoracic vertebra": _box([-10, -10, -195 + rise_12], [10, 10, -170 + rise_12]),
+        "Twelfth thoracic vertebra": _box([-30 - back_12, -12, -212], [-back_12, 12, -188]),
     }
 
 
-def test_seat_ribs_turns_each_rib_to_his_gap(rows):
-    """Each rib turns (at most 3 degrees) about its junction with its cartilage, or a floating rib about its far end,
-    until its gap to its vertebra is his."""
-    names = list(_rib_cage(0, 0))
+def test_seat_ribs_brings_each_rib_to_his_gap(rows):
+    """Ribs 1-10 turn (at most 3 degrees) about their junction with their cartilage, or (8-10) about their far end;
+    the floating ribs 11 and 12, with no anterior attachment to keep, move (at most 15 mm). Each ends at his gap to
+    its vertebra."""
+    names = list(_rib_cage(0, 0, 0))
     chosen = [rows[n] for n in names]
-    her = {rows[n].file_id: m for n, m in _rib_cage(6.0, 7.0).items()}
-    his = {rows[n].file_id: m for n, m in _rib_cage(1.0, 2.5).items()}
+    her = {rows[n].file_id: m for n, m in _rib_cage(6.0, 7.0, 7.0).items()}
+    his = {rows[n].file_id: m for n, m in _rib_cage(1.0, 2.5, 1.5).items()}
     seated, report = thorax.seat_ribs(her, chosen, his)
-    assert set(report) == {"right 1", "right 12"}
-    one, twelve = report["right 1"], report["right 12"]
-    assert one["pivot"] == "cartilage" and twelve["pivot"] == "far end"
+    assert set(report) == {"right 1", "right 10", "right 12"}
+    one, ten, twelve = report["right 1"], report["right 10"], report["right 12"]
+    assert (one["seat"], one["pivot"]) == ("turn", "cartilage") and (ten["seat"], ten["pivot"]) == ("turn", "far end")
     assert np.allclose(one["pivot_mm"], [200.15, 0, 0], atol=1.5) and np.allclose(
-        twelve["pivot_mm"], [200, 0, -200], atol=3
+        ten["pivot_mm"], [200, 0, -100], atol=3
     )
-    assert abs(one["target_mm"] - 1.0) < 0.3 and abs(twelve["target_mm"] - 2.5) < 0.3
-    for r in (one, twelve):
-        assert abs(r["residual_mm"]) < 0.3 and 0 < r["turned_deg"] <= thorax.RIB_TURN_DEG
+    assert twelve["seat"] == "translation" and 4.0 < twelve["moved_mm"] <= joints.SEAT_MAX_MM
+    assert [abs(r["target_mm"] - t) < 0.3 for r, t in ((one, 1.0), (ten, 2.5), (twelve, 1.5))] == [True] * 3
+    for r in (one, ten, twelve):
+        assert abs(r["residual_mm"]) < 0.3, r
+    for r in (one, ten):
+        assert 0 < r["turned_deg"] <= thorax.RIB_TURN_DEG
     assert seated[rows["First thoracic vertebra"].file_id] is her[rows["First thoracic vertebra"].file_id]
+    moved = seated[rows["Right twelfth rib"].file_id].vertices - her[rows["Right twelfth rib"].file_id].vertices
+    assert np.allclose(moved, moved[0])  # a translation, the whole rib alike
     rib = seated[rows["Right first rib"].file_id]
     gap = joints.joint_gaps({"v": (rib, her[rows["First thoracic vertebra"].file_id])})["v"]["gap_mm"]
     assert abs(gap - 1.0) < 0.3

@@ -185,9 +185,13 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      first) to at most its male counterpart's triangle count, and no fewer than 2,000. Her sixth lumbar vertebra and
      its disc take his fifth's; her coccyx, which he has not, 2,000. The pipeline simplifies by a ratio, so a bone
      larger than his would weigh more in the GLB.
-   - **Ribs** (`thorax.seat_ribs`): each rib is turned, at most 3 degrees, about where it meets its costal cartilage
-     (ribs 1-7) or about its far end (ribs 8-12, whose cartilage is not their own). The turn brings its gap to its
-     thoracic vertebra to his rib's (`joints.seat_turn`, the rotating form of the joint seat).
+   - **Ribs** (`thorax.seat_ribs`): each rib's gap to its thoracic vertebra is brought to his rib's.
+     - Ribs 1-10 are turned, at most 3 degrees, about where they meet their costal cartilage (ribs 1-7) or about
+       their far end (ribs 8-10, whose cartilage is not their own). This is `joints.seat_turn`, the rotating form of
+       the joint seat.
+     - The floating ribs 11 and 12 have no anterior attachment to keep, so they are moved instead, at most 15 mm
+       (`joints.seat_joint`). A turn about their far end moves the head across the rib, and their vertebra may lie
+       along it.
    - **Re-pose** (`repose.repose`, in RAS mm, against the male BodyParts3D bones):
      - The root: one rigid transform (no scale) for every bone, her hip bones and sacrum fitted onto his (centroids
        paired, then ICP of their surfaces). Her coccyx rides with them.
@@ -206,6 +210,8 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      - The forearm and hand are then seated again at the elbow (`joints.seat_joint`, at most 15 mm). The targets are
        his radius's and ulna's gaps to his humerus, times the arms' scale. Turned to his direction, the forearm
        meets her own humerus at a slightly different angle than at his elbow.
+     - Likewise the tibia and fibula, with the foot, are seated again at the knee. The target is his tibia's gap to
+       his femur (her own bones, so unscaled).
      - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
        other (the femoral and humeral heads, the humerus's condyles, the femur's condyles, the talus's dome).
      - A turn lays the segment's principal axis (of its surface's second moments; the forearm's of its radius and

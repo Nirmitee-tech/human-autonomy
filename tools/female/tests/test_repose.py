@@ -166,7 +166,7 @@ def test_rigid_group_stays_rigid():
 def test_skeleton_chains_cover_the_skeleton():
     """The female skeleton's chains: the root on the pelvis; the thorax bent over her six lumbar levels and the head
     over her seven cervical ones; five segments a side (the forearm with all 29 hand bones, seated again at the elbow;
-    the foot with all 27 of its parts); every bone moved by one of them at most, all 270 accounted for; 20 joints a
+    the leg seated again at the knee; the foot with all 27 of its parts); every bone moved by one of them at most, all 270 accounted for; 20 joints a
     side."""
     from female import export
 
@@ -182,7 +182,23 @@ def test_skeleton_chains_cover_the_skeleton():
     ]
     assert all(len(lv.centre) == 1 and "disk" in by_id[lv.centre[0]].name.lower() for lv in thorax.levels)
     assert sorted(by_id[k].name for k in thorax.fit) == sorted(
-        [f"{o} thoracic vertebra" for o in ("First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth")]
+        [
+            f"{o} thoracic vertebra"
+            for o in (
+                "First",
+                "Second",
+                "Third",
+                "Fourth",
+                "Fifth",
+                "Sixth",
+                "Seventh",
+                "Eighth",
+                "Ninth",
+                "Tenth",
+                "Eleventh",
+                "Twelfth",
+            )
+        ]
         + ["Body of sternum", "Manubrium"]
     )
     assert [by_id[lv.bones[0]].name for lv in head.levels] == [
@@ -206,10 +222,13 @@ def test_skeleton_chains_cover_the_skeleton():
     assert len(every) == 270
     for s in chains.segments:
         assert all(by_id[k].side == s.name.split()[1] for k in s.bones), s.name
-        assert (s.seat is not None) == s.name.startswith("forearm")
+        assert (s.seat is not None) == s.name.startswith(("forearm", "leg"))
     forearm = next(s for s in chains.segments if s.name == "forearm left")
     assert forearm.seat.scale == 0.95 and set(forearm.seat.pairs) == {"radius", "ulna"}
     assert forearm.seat.male_pairs["ulna"] == (("FJ3286",), ("FJ3262",))
+    leg = next(s for s in chains.segments if s.name == "leg left")  # her own tibia and femur: his gap, unscaled
+    assert leg.seat.scale == 1.0 and leg.seat.pairs == {"tibia": (by_name["Left tibia"], by_name["Left femur"])}
+    assert leg.seat.male_pairs == {"tibia": (("FJ3282",), ("FJ3259",))}
     assert len(chains.joints) == len(chains.male_joints) == 40
     elbow = chains.male_joints["elbow left"]
     assert elbow.ball == ("FJ3262",) and elbow.socket == ("FJ3277", "FJ3286")
@@ -345,3 +364,44 @@ def test_elbow_is_seated_again_after_its_turn():
     assert report["before"]["forearm"]["gap_mm"] > GAP_MM + 2.0
     assert abs(report["after"]["forearm"]["gap_mm"] - GAP_MM) < 0.3 and report["passed"]
     assert abs(_arm_gaps(out)["elbow"]["gap_mm"] - GAP_MM) < 0.3
+
+
+@pytest.mark.slow
+def test_a_seat_carries_the_segments_below_it():
+    """A knee's seat moves the foot hanging below the leg too. Here the forearm, 4 mm too far from the humerus, is
+    seated, and the hand (a segment of its own, turned about the wrist after) moves with it: everything below the
+    seat ends shifted by its translation from where it ends without the seat, and the elbow's gap is his."""
+    male = _male()
+    her, body = _female()
+    arm = body @ _turn_about(SHOULDER, [0, 30.0, 0])
+    away = np.eye(4)
+    away[:3, 3] = _apply(np.array([[0, 0, -4.0]]), arm)[0] - _apply(np.zeros((1, 3)), arm)[0]
+    for k in FOREARM_GROUP:
+        her[k].apply_transform(away)
+    chains = _chains()
+    seat = repose.Seat({"forearm": ("forearm", "humerus")}, {"forearm": (("m_forearm",), ("m_humerus",))}, scale=1.0)
+    hand = repose.Segment(
+        "hand",
+        "wrist",
+        bones=("carpal", "finger"),
+        axis=("carpal", "finger"),
+        male_axis=("m_carpal", "m_finger"),
+        parent="forearm",
+    )
+    chains = replace(
+        chains,
+        joints={**chains.joints, "wrist": repose.Joint(ball=("forearm",), socket=("carpal",))},
+        male_joints={**chains.male_joints, "wrist": repose.Joint(ball=("m_forearm",), socket=("m_carpal",))},
+    )
+    unseated = replace(chains, segments=(chains.segments[0], replace(chains.segments[1], bones=("forearm",)), hand))
+    seated = replace(
+        chains, segments=(chains.segments[0], replace(chains.segments[1], bones=("forearm",), seat=seat), hand)
+    )
+    log = {}
+    a, b = repose.repose(her, male, unseated), repose.repose(her, male, seated, log)
+    report = log["segments"]["forearm"]["seat"]
+    t = np.array(report["translation_mm"])
+    assert report["moved_mm"] > 1.0 and abs(report["after"]["forearm"]["gap_mm"] - GAP_MM) < 0.3
+    for k in ("forearm", "carpal", "finger"):
+        assert np.allclose(b[k].vertices - a[k].vertices, t, atol=1e-6), k
+    assert np.allclose(b["humerus"].vertices, a["humerus"].vertices)
