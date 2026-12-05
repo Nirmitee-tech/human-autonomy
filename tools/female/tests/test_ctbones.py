@@ -1,9 +1,10 @@
+import nibabel as nib
 import numpy as np
 import trimesh
 from scipy import ndimage
 from scipy.spatial.transform import Rotation
 
-from female.ctbones import clean_ribs, mirror_fit, split_costal_cartilage, surface
+from female.ctbones import clean_ribs, drop_specks, mirror_fit, split_costal_cartilage, surface
 
 NAMES = {5: "rib_left_5", 6: "rib_left_6"}
 
@@ -36,20 +37,27 @@ def test_clean_ribs_drops_floating_speck():
 def test_cartilage_split_by_nearest_rib_end():
     names = {i: f"rib_left_{i}" for i in range(1, 13)} | {50: "costal_cartilages"}
     names |= {100 + i: f"rib_right_{i}" for i in range(1, 13)}
-    lab = np.zeros((40, 80, 14), np.int16)
-    # rib k is a bar along y at x = 3k, ending at y = 20; cartilage continues from y = 21 to 30
+    lab = np.zeros((80, 80, 14), np.int16)
+    # left rib k: a bar along y at x = 3k; right rib k: the same at x = 40 + 3k. Each ends at y = 20, and its
+    # cartilage continues from y = 21 to 30, 3 voxels above the rib row.
     for k in range(1, 13):
         lab[3 * k, 0:21, 5] = k
         lab[3 * k, 21:31, 8] = 50
+        lab[40 + 3 * k, 0:21, 5] = 100 + k
+        lab[40 + 3 * k, 21:31, 8] = 50
     out = split_costal_cartilage(lab, names)
     assert set(out) == {i for i in range(1, 8)} | {100 + i for i in range(1, 8)}
-    # voxels at z=8 are 3 voxels above the rib's z=5 row; nearest rib is the one in the same x column
     for k in range(1, 8):
-        assert out[k][3 * k, 21:31, 8].all()
-        assert out[k].sum() == (10 if k < 7 else 10 * 6)
-    for k in range(8, 13):
-        assert out[7][3 * k, 21:31, 8].all()
-    assert all(m.sum() == 0 for i, m in out.items() if i > 100)
+        for base, x0 in ((0, 0), (100, 40)):
+            mask = out[base + k]
+            assert mask[x0 + 3 * k, 21:31, 8].all()
+            assert mask.sum() == (10 if k < 7 else 10 * 6)
+            # nothing from the other side
+            other = slice(40, 80) if base == 0 else slice(0, 40)
+            assert not mask[other].any()
+    for base, x0 in ((0, 0), (100, 40)):
+        for k in range(8, 13):
+            assert out[base + 7][x0 + 3 * k, 21:31, 8].all()
 
 
 def test_surface_volume():
@@ -59,6 +67,30 @@ def test_surface_volume():
     m = surface(mask, np.eye(4))
     assert m.is_watertight
     assert abs(m.volume / (4 / 3 * np.pi * r**3) - 1) < 0.03
+
+
+def test_surface_uses_the_affine():
+    # ('L','P','I')-style grid: x and y run backwards, anisotropic voxels, offset origin
+    affine = np.array([[-0.9375, 0, 0, 240.0], [0, -0.9375, 0, 100.0], [0, 0, -1.0, -300.0], [0, 0, 0, 1]])
+    mask = np.zeros((60, 70, 50), bool)
+    mask[10:40, 20:50, 5:30] = True
+    m = surface(mask, affine, smooth_iters=0)
+    corners = np.array([[10, 20, 5], [39, 49, 29]], float)
+    world = nib.affines.apply_affine(affine, corners)
+    lo, hi = world.min(0), world.max(0)
+    assert np.allclose(m.bounds[0], lo, atol=0.5)
+    assert np.allclose(m.bounds[1], hi, atol=0.5)
+    assert m.is_watertight and m.volume > 0  # outward normals despite the negative determinant
+
+
+def test_drop_specks_keeps_every_large_piece():
+    mask = np.zeros((10, 10, 100), bool)
+    mask[2:6, 2:6, 0:20] = True  # 320 voxels
+    mask[2:6, 2:6, 40:60] = True  # 320 voxels
+    mask[8, 8, 80:90] = True  # 10-voxel speck
+    out, kept, specks, dropped = drop_specks(mask)
+    assert (kept, specks, dropped) == (2, 1, 10)
+    assert out.sum() == 640
 
 
 def _humerus(seed=0):

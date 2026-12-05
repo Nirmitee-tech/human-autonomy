@@ -15,6 +15,7 @@ from skimage import measure
 from female.frames import icp
 
 FACE = ndimage.generate_binary_structure(3, 1)
+SPECK_VOXELS = 50  # cartilage pieces smaller than this are segmentation noise
 
 
 def _rib_ids(names: dict[int, str]) -> dict[int, str]:
@@ -134,6 +135,17 @@ def _largest(mask: np.ndarray) -> np.ndarray:
     return cc == int(np.argmax(ndimage.sum_labels(mask, cc, index=np.arange(1, n + 1)))) + 1
 
 
+def drop_specks(mask: np.ndarray, min_voxels: int = SPECK_VOXELS) -> tuple[np.ndarray, int, int, int]:
+    """Remove components smaller than `min_voxels`. Returns (mask, components kept, specks dropped, voxels dropped)."""
+    cc, n = ndimage.label(mask, structure=FACE)
+    if n == 0:
+        return mask, 0, 0, 0
+    sizes = ndimage.sum_labels(mask, cc, index=np.arange(1, n + 1))
+    keep = sizes >= min_voxels
+    out = np.isin(cc, np.flatnonzero(keep) + 1)
+    return out, int(keep.sum()), int((~keep).sum()), int(sizes[~keep].sum())
+
+
 def _components(mask: np.ndarray) -> int:
     return int(ndimage.label(mask, structure=FACE)[1])
 
@@ -170,7 +182,13 @@ def run(seg_path: Path, out_dir: Path) -> dict:
             add(n, _largest(labels == i))  # drop stray specks
     for rid, mask in split_costal_cartilage(labels, names).items():
         _, side, k = names[rid].split("_")
+        mask, kept, specks, dropped = drop_specks(mask)
         add(f"costal_cartilage_{side}_{k}", mask)
+        report[f"costal_cartilage_{side}_{k}"] |= {
+            "components_kept": kept,
+            "specks_dropped": specks,
+            "dropped_volume_cc": round(dropped * voxel_cc, 3),
+        }
 
     right = next(i for i, n in names.items() if n == "humerus_right")
     partial = surface(_largest(labels == right), img.affine)
