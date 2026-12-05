@@ -21,3 +21,9 @@ def test_mesh_lands_on_its_own_ct_projection(view):
     _, drawn = qc.draw([(box, (1.0, 1.0, 1.0))], screen)
     assert drawn.sum() > 1000
     assert (ct & drawn).sum() / (ct | drawn).sum() > 0.9
+
+
+def test_draw_nothing():
+    screen = qc.Screen("front", np.array([[0.0, 0, 0], [20, 20, 20]]))
+    image, drawn = qc.draw([], screen)
+    assert image.shape == (screen.height, screen.width, 3) and not drawn.any()

@@ -62,3 +62,17 @@ def test_icp_with_scale_recovers_a_similarity():
     est, rms = icp(src, dst, init, scale=True)
     assert rms < 0.1
     assert np.allclose(est, T, atol=0.05)
+
+
+def test_icp_symmetric_scale_does_not_shrink_onto_part_of_the_target():
+    src = _bunny()
+    T = _pose(3)
+    T[:3, :3] *= 0.9
+    dst = _bunny(seed=2) @ T[:3, :3].T + T[:3, 3]  # sampled apart: no point pairs
+    init = np.diag([0.6, 0.6, 0.6, 1.0])  # a poor start: too small, and off to one end
+    init[:3, 3] = dst.mean(0) - 0.6 * src.mean(0) + [20, 0, 0]
+    one_way, _ = icp(src, dst, init, iterations=200, scale=True)
+    assert np.cbrt(np.linalg.det(one_way[:3, :3])) < 0.8  # lying on part of the target is enough for it
+    est, _ = icp(src, dst, init, iterations=200, scale=True, symmetric=True)
+    assert abs(np.cbrt(np.linalg.det(est[:3, :3])) - 0.9) < 0.01
+    assert np.allclose(est[:3, 3], T[:3, 3], atol=1.0)

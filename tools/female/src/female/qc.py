@@ -69,6 +69,8 @@ def draw(
     items: list[tuple[trimesh.Trimesh, tuple[float, float, float]]], screen: Screen
 ) -> tuple[np.ndarray, np.ndarray]:
     """Shaded meshes (RGB in 0..1 per mesh), nearest surface wins. Returns the image and its covered mask."""
+    if not items:
+        return np.zeros((screen.height, screen.width, 3)), np.zeros((screen.height, screen.width), bool)
     light = -screen.d + 0.6 * screen.up - 0.4 * screen.right
     light /= np.linalg.norm(light)
     points, colours = [], []
@@ -99,18 +101,19 @@ def compare(
     fitted: list[tuple[trimesh.Trimesh, tuple[float, float, float]]],
     shipped: list[tuple[trimesh.Trimesh, tuple[float, float, float]]],
     path: Path,
+    titles: tuple[str, str, str] = ("CT", "warped bones in the CT pose, over the CT", "shipped (jaw shut)"),
+    window: tuple[float, float] = WINDOW_HU,
 ) -> None:
-    """Three panels: the CT projection; the `fitted` meshes (in the CT's pose) over it, half see-through and
-    outlined in red; the `shipped` meshes."""
+    """Three panels (`titles`): the CT projection (HU `window`); the `fitted` meshes (in the CT's pose) over it, half
+    see-through and outlined in red; the `shipped` meshes."""
     screen = Screen(view, bounds)
-    lo, hi = WINDOW_HU
+    lo, hi = window
     ct = np.clip((mip(volume, affine, screen) - lo) / (hi - lo), 0, 1)[..., None].repeat(3, -1)
     over, mask = draw(fitted, screen)
     blend = ct.copy()
     blend[mask] = 0.5 * ct[mask] + 0.5 * over[mask]
     blend[mask & ~ndimage.binary_erosion(ndimage.binary_closing(mask, iterations=2), iterations=2)] = (1.0, 0.1, 0.1)
     alone, _ = draw(shipped, screen)
-    titles = ["CT", "warped bones in the CT pose, over the CT", "shipped (jaw shut)"]
     gap, head = 8, 18
     canvas = Image.new("RGB", (3 * screen.width + 2 * gap, screen.height + head), (40, 40, 40))
     pen = ImageDraw.Draw(canvas)

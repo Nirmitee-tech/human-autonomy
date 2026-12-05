@@ -31,12 +31,20 @@ def kabsch(a: np.ndarray, b: np.ndarray, scale: bool = False) -> np.ndarray:
 
 
 def icp(
-    src: np.ndarray, dst: np.ndarray, init: np.ndarray, iterations: int = 60, trim: float = 0.9, scale: bool = False
+    src: np.ndarray,
+    dst: np.ndarray,
+    init: np.ndarray,
+    iterations: int = 60,
+    trim: float = 0.9,
+    scale: bool = False,
+    symmetric: bool = False,
 ) -> tuple[np.ndarray, float]:
     """Trimmed point-to-point ICP, rigid (or a similarity, with `scale`). Returns the 4x4 mapping src onto dst and
     the RMS (mm) over all src points.
 
     Each round pairs every moved src point with its nearest dst point and refits on the closest `trim` fraction.
+    With `symmetric`, each round also pairs every dst point with its nearest moved src point (trimmed the same way):
+    the fit must then cover dst as well as lie on it, so a scaled fit cannot shrink onto a part of dst.
     """
     tree = cKDTree(dst)
     T = init.copy()
@@ -44,7 +52,12 @@ def icp(
         moved = _apply(src, T)
         d, idx = tree.query(moved)
         keep = d <= np.quantile(d, trim)
-        step = kabsch(moved[keep], dst[idx[keep]], scale)
+        a, b = moved[keep], dst[idx[keep]]
+        if symmetric:
+            d, idx = cKDTree(moved).query(dst)
+            keep = d <= np.quantile(d, trim)
+            a, b = np.vstack([a, moved[idx[keep]]]), np.vstack([b, dst[keep]])
+        step = kabsch(a, b, scale)
         T = step @ T
         if np.linalg.norm(step[:3, 3]) < 1e-3 and np.allclose(step[:3, :3], np.eye(3), atol=1e-6):
             break

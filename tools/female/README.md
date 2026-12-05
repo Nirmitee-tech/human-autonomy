@@ -53,6 +53,34 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    gate, the hyoid fit, the bite) and front and side QC pictures are always written; the RAS-mm PLYs, one per bone
    (`<BodyParts3D file ID>.ply`), only when every gate passes (old ones are removed first). `--ct` also draws the
    CT behind the QC pictures. The code: `warp.py` (generic registration, reused for the limbs) and `skull.py`.
+5. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs`
+   fits the male BodyParts3D forearm and hand bones (per side: radius, ulna, 8 carpals, 5 metacarpals and 14
+   phalanges) to the CT, each bone moved rigidly on its own: her fingers are curled, which no smooth warp of the
+   male's nearly straight fingers can follow. The code is `limbs.py`:
+   - `arm_bone_mask`: one arm's forearm and hand bone, HU > 200 below the elbow (the lowest point of the
+     TotalSegmentator humerus, plus 30 mm for the olecranon). Labelled bone (hips, femurs, sacrum...) is left out,
+     but only its label's largest piece: TotalSegmentator has no hand classes and calls some hand bones sacrum, L2,
+     L3 or humerus. Streaks and wires are opened away, and what is left is kept only if it joins her forearm by gaps
+     of at most 6 mm (her hands rest on her thighs).
+   - `scan_view`: in a slice where her body reaches the scan's edge (at her elbows), truncation streaks run 20 mm in
+     from it; that band is neither fitted nor judged.
+   - `fit_chain(template, target_mask, affine, order, parents, ...)`: the articulated fit, generic (the feet reuse
+     it). Bones fall into groups, each placed as a whole and then fitted bone by bone, proximal to distal: rigid
+     ICP onto her bone within 15 mm, a bone starting from its parent turned about their joint (20-80 degrees, about
+     four axes) and keeping the start that fits best, a joint that opens counting against it. Bone a fitted bone has
+     claimed (within 2 mm) is left to it. Without starts from the caller, a similarity fit places the template and
+     the size is re-measured from the fitted bones until it settles (a curled hand's spread misleads a similarity).
+   - `fit_arm`: two groups. The forearm's bones start on each of her two forearm shafts, turned 12 ways, at the size
+     her humerus is to his (0.95); the hand hangs from the fitted radius, is placed by its palm (carpals and
+     metacarpals) from 60 turns about the wrist, and of the three best placings the one its fitted bones explain her
+     hand best from is kept.
+   - The gate, per bone, both ways over the part the scan saw: the bone's outer surface to her bone, and her outer
+     bone surface within 6 mm of it to it, each against her bone no bone earlier in the chain explains (a finger bone
+     lying on her radius does not pass for being on bone). p95 at most 2.5 mm, 3.5 mm for the carpals (they merge in
+     the CT); at least half of the bone in view; and a hand bone no more than 20 mm behind the wrist.
+     `limbs.json` (per bone its side, distances, gate, joint shift and 4x4) and front and side QC pictures of each
+     arm (over the CT of that arm's bone only) are always written; a PLY (`<BodyParts3D file ID>.ply`, RAS mm) only
+     for each bone that passes. A bone that fails has no female model.
 
 ## Bone table
 
@@ -69,7 +97,10 @@ the `method`, `dataset` and `licence` strings the package model uses.
 - **Field of view.** It changes within each series: 250, 370, 440 and 480 mm. Every slice is resampled onto a
   480 mm, 0.9375 mm grid.
 - **Arms.** The patient's right humerus is cut off at the edge of the field of view along about 20 cm of its
-  shaft (files ≈1350–1550). The left arm, both forearms and both hands are fully in view.
+  shaft (files ≈1350–1550). Both elbows touch the scan's edge, and the slices there carry truncation streaks
+  (HU 200–700) up to about 20 mm in from it; the right forearm runs along the edge down to about S = −680 mm. Both
+  hands are fully in view. She lies with her hands on the front of her thighs, fingers curled; some hand and wrist
+  bones carry stray TotalSegmentator labels (sacrum, L2, L3 on the right; humerus on the left).
 - **Head.** The upper jaw has no teeth; the lower jaw keeps only its front teeth (incisors and canines). The mouth
   hangs open by about the height of the missing upper teeth. TotalSegmentator's `skull` label is the whole skull:
   cranium, face, mandible and the teeth there are. The hyoid is in the CT but has no `total` label.
