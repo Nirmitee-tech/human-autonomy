@@ -92,9 +92,8 @@ GROUP_TILTS_DEG = (-30, 30)  # and also tilted this far across it, about two axe
 PAIR_P95_MM = 5.0  # the shipped arm's radius and ulna to her bone, p95 (her wrist merges with the carpals; the
 # right forearm is cut off by the scan and streaked)
 MIRROR_RESIDUAL_MM = 1e-3  # the right humerus must be the mirrored left one moved rigidly, to this (PLY precision)
-AXIS_RADIUS_MM = 225.0  # the right arm's sanity check uses only CT bone this close to the scanner's axis (15 mm
-# inside the 480 mm field of view: the scan cuts her right forearm off at its edge and streaks it)
-SANITY_P95_MM = 7.5  # the mirrored right arm's radius and ulna to that bone, p95: a check, not a fit's gate
+ELBOW_MM = 15.0  # the mirrored right arm's check: the shipped right humerus ends this close to her labelled one
+DISTAL_MM = 20.0  # a humerus's distal end: the middle of its surface's last this many mm along its long axis
 BEHIND_MM = 20.0  # a later group's bone lies beyond the joint it hangs from (a hand beyond the wrist), or at most
 # this far behind it
 
@@ -960,16 +959,41 @@ def mirror_arm(
     return right, {"transform": H.tolist(), "residual_mm": residual}
 
 
-def axis_view(target_mask: np.ndarray, affine: np.ndarray, radius: float = AXIS_RADIUS_MM):
-    """`look`-like test for points within `radius` (mm, in-plane) of the scanner's axis: the middle of the volume's
-    in-plane grid. Returns it and the axis (RAS mm)."""
-    world, coords = _axes(affine, target_mask.shape)
-    centre = np.array([coords[world.index(w)].mean() for w in (0, 1)])
+def _humerus_mesh(labels: np.ndarray, side: str, affine: np.ndarray, ids: Mapping[str, int]) -> trimesh.Trimesh:
+    """Her labelled humerus (the largest piece of its TotalSegmentator label), meshed (`ctbones.surface`)."""
+    i = ids[f"humerus_{side}"]
+    box = ndimage.find_objects(labels, max_label=i)[i - 1]
+    if box is None:
+        raise LimbError(f"no humerus_{side} label")
+    shift = np.eye(4)
+    shift[:3, 3] = [b.start for b in box]
+    return surface(_largest(labels, i, box), affine @ shift)
 
-    def within(points: np.ndarray) -> np.ndarray:
-        return np.hypot(*(points[:, :2] - centre).T) <= radius
 
-    return within, centre
+def _distal_end(mesh: trimesh.Trimesh) -> np.ndarray:
+    """A humerus's distal end (RAS mm): the middle of its surface's last DISTAL_MM along its long axis, at the
+    lower end (her arms hang down)."""
+    points = _dense(mesh, SURFACE_DENSITY, seed=8)
+    u = _long_axis(points)
+    t = points @ (u if u[2] < 0 else -u)
+    return points[t >= t.max() - DISTAL_MM].mean(0)
+
+
+def elbow_check(shipped: trimesh.Trimesh, hers: trimesh.Trimesh) -> dict:
+    """Whether the shipped humerus (which carries the arm group's elbow) ends where hers does: the distance between
+    their distal ends (`_distal_end`, the same way for both meshes; `hers`: her labelled humerus, meshed) is at most
+    ELBOW_MM."""
+    a, b = _distal_end(shipped), _distal_end(hers)
+    distance = float(np.linalg.norm(a - b))
+    return {
+        "definition": f"the middle of each humerus's surface over its last {DISTAL_MM:g} mm along its long axis, "
+        "at the lower end",
+        "shipped_end_mm": np.round(a, 2).tolist(),
+        "label_end_mm": np.round(b, 2).tolist(),
+        "distance_mm": round(distance, 2),
+        "limit_mm": ELBOW_MM,
+        "passed": distance <= ELBOW_MM,
+    }
 
 
 # --- the arm's bones -----------------------------------------------------------------------------------------------
@@ -1165,8 +1189,9 @@ def run(ct_path: Path, seg_path: Path, bp3d_dir: Path, out_dir: Path, ctbones_di
       the pair to her bone, p95 at most PAIR_P95_MM.
     - The right is the left mirrored, moved as her right humerus was (`mirror_arm`, from `ctbones_dir`'s
       humerus_left.ply and humerus_right.ply): the scan cuts her right forearm off, and both elbows then keep one
-      humerus-to-forearm relation. A check, not a fit's gate: its radius and ulna to her CT bone, both within
-      AXIS_RADIUS_MM of the scanner's axis, p95 at most SANITY_P95_MM.
+      humerus-to-forearm relation (the export re-poses each forearm about its elbow, so her CT forearm's angle never
+      reaches the product). The check: the shipped right humerus, which carries the group's elbow, ends within
+      ELBOW_MM of her labelled one (`elbow_check`); the forearm's angle to her visible right forearm is recorded.
 
     Each bone is also fitted on its own (`fit_arm`), as QC only: limbs.json's `per_bone_qc` (not the shipped pose).
 
@@ -1243,39 +1268,27 @@ def run(ct_path: Path, seg_path: Path, bp3d_dir: Path, out_dir: Path, ctbones_di
     humeri_ply = {side: trimesh.load(ctbones_dir / f"humerus_{side}.ply", process=False) for side in ("left", "right")}
     mirrored, mirror_report = mirror_arm(placed, pairs, humeri_ply["left"], humeri_ply["right"])
     shipped |= mirrored
-    within, axis = axis_view(masks["right"], affine)
-    ct = _dense(surface(ndimage.binary_fill_holes(masks["right"]), affine), SURFACE_DENSITY, seed=6)
-    ct = ct[within(ct)]
-
-    def near_axis(points: np.ndarray) -> np.ndarray:
-        return within(points) & _in_view(points, view, affine)
-
+    elbow = elbow_check(humeri_ply["right"], _humerus_mesh(labels, "right", affine, label_ids))
     right_pair = [pairs[k] for k in pair]
-    stats, share = _pair_to_ct(mirrored, right_pair, ct, near_axis)
-    passed = stats["p95"] is not None and stats["p95"] <= SANITY_P95_MM
+    shipped_axis = _long_axis(np.vstack([mirrored[k].vertices for k in right_pair]))
+    her_elbow = _elbow(_humerus(labels, "right", affine, label_ids, ndimage.find_objects(labels)))
+    her_axis = _frame(np.vstack(_shafts(masks["right"], affine, her_elbow)[0]), her_elbow)[1]
+    angle = float(np.degrees(np.arccos(min(1.0, abs(float(shipped_axis @ her_axis))))))
     report["sides"]["right"] = {
-        "placed": "mirror of left arm (R17)",
+        "placed": "mirror of left arm (R17/R18)",
         "how": "the shipped left arm mirrored through the CT frame's x = 0, then moved by the rigid transform that "
         "ctbones.mirror_fit found for the right humerus (recovered exactly from the two humerus meshes)",
         "mask_voxels": int(masks["right"].sum()),
         "humerus_transform": mirror_report["transform"],
         "humerus_residual_mm": mirror_report["residual_mm"],
-        "sanity": {
-            "pair": right_pair,
-            "measure": "radius and ulna outer surface to her CT bone, both within the radius of the scanner axis",
-            "axis_mm": np.round(axis, 2).tolist(),
-            "radius_mm": AXIS_RADIUS_MM,
-            "bone_to_ct": stats,
-            "p95_mm": stats["p95"],
-            "measured_share": share,
-            "limit_mm": SANITY_P95_MM,
-        },
-        "passed": bool(passed),
+        "elbow_check": elbow,
+        "forearm_angle_vs_her_visible_right_forearm_deg": round(angle, 1),
+        "passed": elbow["passed"],
     }
-    verdict = "passes" if passed else "FAILS"
+    verdict = "passes" if elbow["passed"] else "FAILS"
     print(
-        f"right arm (mirror of the left): radius and ulna p95 {stats['p95']} mm near the axis (limit {SANITY_P95_MM}) "
-        f"{verdict}"
+        f"right arm (mirror of the left): elbow {elbow['distance_mm']} mm from hers (limit {ELBOW_MM}) {verdict}; "
+        f"forearm {angle:.1f} deg from her visible right forearm"
     )
 
     for side, mine in (("left", left), ("right", right)):

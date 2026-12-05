@@ -429,14 +429,21 @@ def test_right_arm_is_the_mirrored_left_moved_as_the_humerus():
         limbs.mirror_arm(left, pairs, left_humerus, bent)
 
 
-def test_axis_view_keeps_what_lies_near_the_scanner_axis():
-    affine = np.diag([-0.9375, -0.9375, -1.0, 1.0])
-    affine[:3, 3] = [239.53125, 239.53125, -38.0]  # the VHF CT's grid: 512 x 512, the axis at R = A = 0
-    within, axis = limbs.axis_view(np.zeros((512, 512, 4), bool), affine)
-    assert np.allclose(axis, [0, 0], atol=1e-9)
-    edge = limbs.AXIS_RADIUS_MM
-    points = np.array([[edge - 1, 0, -40], [0, -(edge + 1), -40], [150.0, 150.0, -40]])  # the last: 212 mm out
-    assert within(points).tolist() == [True, False, True]
+def test_humerus_mesh_is_her_labelled_humerus():
+    _, labels, _, _ = _arms()
+    mesh = limbs._humerus_mesh(labels, "right", AFFINE, {n: i for i, n in NAMES.items()})
+    assert np.allclose(mesh.bounds, [[24, -3, -40], [30, 3, -5]], atol=1.2)  # the right humerus's box, in RAS mm
+
+
+def test_elbow_check_passes_on_her_elbow_and_fails_off_it():
+    shipped = trimesh.creation.cylinder(radius=11, height=300, sections=32)  # along z: the elbow end at S = -570
+    shipped.apply_translation([210.0, -60.0, -420.0])
+    hers = shipped.copy()  # her labelled humerus, meshed: here the same bone
+    report = limbs.elbow_check(shipped, hers)
+    assert report["passed"] and report["distance_mm"] < 0.5
+    assert abs(report["label_end_mm"][2] - (-570 + 7.8)) < 1.0  # the middle of its last 20 mm (the cap included)
+    report = limbs.elbow_check(shipped, hers.copy().apply_translation([0, 0, -18.0]))  # her elbow 18 mm lower
+    assert not report["passed"] and report["distance_mm"] > limbs.ELBOW_MM
 
 
 # --- the arm's bones -----------------------------------------------------------------------------------------------

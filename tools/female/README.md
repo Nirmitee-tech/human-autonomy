@@ -64,9 +64,12 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      - The right is the shipped left arm mirrored through the CT frame's x = 0, then moved by the rigid transform
        that `ctbones.mirror_fit` found for the right humerus. The transform is recovered exactly from
        `humerus_left.ply` and `humerus_right.ply` (`--ctbones`, default `<out>/../ctbones`), so both elbows keep one
-       humerus-to-forearm relation. The scan cuts her right forearm off.
-     - A check on the right, not a fit gate: its radius and ulna to her CT bone, both within 225 mm of the
-       scanner's axis (15 mm inside the 480 mm field of view), p95 at most 7.5 mm.
+       humerus-to-forearm relation. The scan cuts her right forearm off, and Task 6 re-poses each forearm about its
+       elbow anyway, so her CT forearm's angle never reaches the product.
+     - The right's check is on the elbow: the shipped `humerus_right.ply`, which carries the right arm's elbow, must
+       end within 15 mm of her TotalSegmentator `humerus_right`. "End" is the middle of each humerus's surface over
+       its last 20 mm along its long axis, at the lower end. The right forearm's angle to her visible right forearm
+       is recorded, not gated.
    - `arm_bone_mask`: one arm's forearm and hand bone, HU > 200 below the elbow (the lowest point of the
      TotalSegmentator humerus, plus 30 mm for the olecranon).
      - Labelled bone (hips, femurs, sacrum...) is left out, but only its label's largest piece. TotalSegmentator has
