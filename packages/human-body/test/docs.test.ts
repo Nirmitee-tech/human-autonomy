@@ -52,7 +52,7 @@ describe('ATTRIBUTION.md', () => {
       expect(attributionFile).toContain(credit);
     }
   });
-  test('cites HuBMAP\'s lung as the HRA asks, links it, and lists the fit among the changes (spec §9.4)', () => {
+  test('cites HuBMAP\'s lung as the HRA asks, links it, and lists the fit among the changes, not as a similarity fit (spec §9.4)', () => {
     expect(attributionFile).toContain(
       'Browne, Kristen, and Heidi Schlehlein. 2024. "3D Reference Organ for Lung, Male v1.4." https://doi.org/10.48539/HBM532.KLZD.394. Accessed on June 15, 2024.',
     );
@@ -60,8 +60,13 @@ describe('ATTRIBUTION.md', () => {
       expect(attributionFile).toContain(link);
     }
     expect(attributionFile).toContain(
-      'segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a similarity fit of the segmental airways',
+      'segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a rigid pose from the segmental airway landmarks, then per-axis scale factors, then a smooth warp',
     );
+  });
+  test('records the vessel label fixes (FJ2041 and FJ2044 are renal) and never calls the lung fit a similarity fit', () => {
+    expect(attributionFile).toMatch(/FJ2041 and FJ2044, which BodyParts3D labels Right anterior segmental artery/);
+    expect(attributionFile).toContain('right renal artery (FMA86342 and FMA86344)');
+    expect(attributionFile).not.toMatch(/similarity fit/i);
   });
   test('links the BodyParts3D licence, dataset and publication', () => {
     for (const link of [

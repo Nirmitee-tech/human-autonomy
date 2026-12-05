@@ -32,7 +32,7 @@ export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string, layer: LayerId = 'skeleton') => join(PACKAGE_DIR, 'assets', 'male', `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
-export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs'];
+export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'];
 /** Every built layer's box lies within the skin's box grown by this much (metres) on each side (spec §9.4). */
 export const BOUNDS_MARGIN_M = 0.01;
 /** The build fails when a layer's GLB is larger. */

@@ -1,4 +1,4 @@
-/** FMA IDs of commonly used groups: the skeleton's, the skin layer's two roots, the muscles layer's root and the organs layer's root and groups. */
+/** FMA IDs of commonly used groups: the skeleton's, the skin layer's two roots, the muscles layer's root and the organs layer's root and groups, and the arteries and veins layers' roots and subtrees. */
 export const Groups = {
   skeleton: 'FMA23881',
   axialSkeleton: 'FMA71221',
@@ -35,4 +35,13 @@ export const Groups = {
   genitalSystem: 'FMA7160',
   visualSystem: 'FMA7191',
   endocrineSystem: 'FMA9668',
+  /** Arterial tree organ: every part of the arteries layer. */
+  arteries: 'FMA45840',
+  systemicArterialTree: 'FMA49894',
+  pulmonaryArterialTree: 'FMA45842',
+  /** Venous tree organ: every part of the veins layer. */
+  veins: 'FMA14284',
+  systemicVenousTree: 'FMA49895',
+  pulmonaryVenousTree: 'FMA49907',
+  portalVein: 'FMA66645',
 } as const;

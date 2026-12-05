@@ -15,10 +15,11 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 
 ## BodyParts3D: the 3D model
 
-- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb`, `assets/male/muscles.glb` and `assets/male/organs.glb`
+- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb`, `assets/male/muscles.glb`, `assets/male/organs.glb`,
+  `assets/male/arteries.glb` and `assets/male/veins.glb`
   (all but the five lung lobes, which are HuBMAP's: see below), and the part names and part-to-mesh mapping in the
-  catalog (`src/data/skeleton.ts`, `src/data/skin.ts`, `src/data/muscles.ts` and `src/data/organs.ts`, built to
-  `lib/module/data/`).
+  catalog (`src/data/skeleton.ts`, `src/data/skin.ts`, `src/data/muscles.ts`, `src/data/organs.ts`,
+  `src/data/arteries.ts` and `src/data/veins.ts`, built to `lib/module/data/`).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -37,14 +38,14 @@ BodyParts3D, changed as follows:
 2. **Placement.** The body is centred on x = 0 and z = 0 with the soles of the feet on the floor (y = 0). The
    placement is taken from the skeleton together with the whole-body skin mesh (FJ2810), whose soles are lowest.
 3. **Simplification.** Each part was simplified with meshoptimizer, at most 0.2% error relative to the part's
-   size for the skeleton, 0.1% for the skin, 0.3% for the muscles and 0.2% for the organs. The skin's parts kept their borders, so
+   size for the skeleton, 0.1% for the skin, 0.3% for the muscles and 0.2% for the organs, the arteries and the veins. The skin's parts kept their borders, so
    they still meet edge to edge. Before that, each muscle mesh was welded: BodyParts3D gives a vertex one copy
    per normal along creases, and copies whose normals lie within 60° of each other were merged into one vertex
    with their mean normal, so the muscles are shaded smooth across gentle creases; sharper folds stay sharp.
 4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
    (`KHR_mesh_quantization`).
 5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
-   parts of a layer (the skeleton, the skin, the muscles, the organs) were then merged into one mesh per layer, stored in
+   parts of a layer (the skeleton, the skin, the muscles, the organs, the arteries, the veins) were then merged into one mesh per layer, stored in
    chunks of at most 65,535 vertices, each vertex tagged with its part's index.
 6. **Curated grouping.** Meshes were selected and arranged into a curated skeleton hierarchy (skull, vertebral
    column, limbs, hands, feet and so on), keyed by FMA IDs, with a side, region and kind for every part.
@@ -92,6 +93,25 @@ BodyParts3D, changed as follows:
       and were moved to the other side's part.
     - Uberon text that reached an organ part through is-a hops and named a broader structure was dropped: "organ
       part", "organ subunit", "respiratory tube" and "anatomical structure".
+14. **Arteries and veins selected and grouped.** The arteries layer holds 424 parts in 164 groups, the veins layer 217
+    parts in 76 groups, each under a root FMA concept ("Arterial tree organ" and "Venous tree organ"); the arteries
+    split into the systemic and pulmonary arterial trees, the veins into the systemic and pulmonary venous trees and
+    the portal vein. The meshes were chosen by their FMA classes (arteries and veins and their branches, tributaries,
+    trunks and sets), with a few more by their labels, and grouped under the FMA classes of the vessel's branch, at
+    most four levels deep below a tree's root. Every vessel mesh is kept (none was left out), but three arteries'
+    meshes (FJ2013, FJ2386 and FJ2394), byte-identical duplicates of other meshes, were dropped. A vessel's side is the
+    side its FMA name gives; for vessels named after an organ's side (coronary, hepatic, portal and gastric vessels)
+    that is the organ's side, not a side of the body.
+    - Rulings: the ten vessels whose label names the penis or a testis (the dorsal arteries and the deep and
+      superficial dorsal veins of the penis, and the testicular arteries and veins) are marked `sensitive`.
+    - **Label fixes.** Meshes FJ2041 and FJ2044, which BodyParts3D labels Right anterior segmental artery (a lung
+      artery, FMA8620), lie at the right kidney, beside its other segmental branches, and are filed under the Anterior
+      superior and Anterior inferior segmental branch of right renal artery (FMA86342 and FMA86344). Meshes FJ3589
+      and FJ3493 (labelled Right and Left ascending lumbar vein) were labelled with the wrong side and were moved to
+      the other side's part, and so was FJ2190 (labelled Right fibular vein), which lies in the left thigh and
+      mirrors a perforating vein, so it is filed under the Set of perforating veins.
+    - Four meshes that BodyParts3D gives no concept (FJ1656, FJ1664, FJ1665 and FJ1719), each the mirror image of a
+      claimed mesh, joined the part of that mirror's concept.
 
 The Database Center for Life Science does not endorse this package or any use of it.
 
@@ -110,7 +130,7 @@ The Database Center for Life Science does not endorse this package or any use of
 - **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
 - **Dataset page:** https://lod.humanatlas.io/ref-organ/lung-male/v1.4
 
-**Changes made to the data.** The lobes are an adaptation of HuBMAP's lung: segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a similarity fit of the segmental airways. In detail:
+**Changes made to the data.** The lobes are an adaptation of HuBMAP's lung: segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a rigid pose from the segmental airway landmarks, then per-axis scale factors, then a smooth warp. In detail:
 
 1. **Five lobes.** Each lobe is the merge of the surfaces under its HuBMAP lobe node: its bronchopulmonary segment
    surfaces and its hilum piece. The lung-level hilum surfaces `VH_M_hilum_R` and `VH_M_hilum_L` were dropped: they

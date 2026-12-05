@@ -2244,13 +2244,1309 @@
           }
         ]
       }
+    },
+    "arteries": {
+      "parts": 424,
+      "groups": 164,
+      "partsWithMaleModel": 424,
+      "maleMeshes": 636,
+      "chunks": 3,
+      "triangles": 263700,
+      "vertices": 172245,
+      "glbBytes": 4364344,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.7038,
+      "bounds": {
+        "min": [
+          -0.3238,
+          0.0052,
+          -0.1105
+        ],
+        "max": [
+          0.3251,
+          1.709,
+          0.1344
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA3802",
+          "name": "Trunk of right coronary artery"
+        },
+        {
+          "id": "FMA3807",
+          "name": "Conus branch of right coronary artery"
+        },
+        {
+          "id": "FMA3815",
+          "name": "First anterior ventricular branch of right coronary artery"
+        },
+        {
+          "id": "FMA3837",
+          "name": "First posterior ventricular branch of right coronary artery"
+        },
+        {
+          "id": "FMA3840",
+          "name": "Posterior interventricular branch of right coronary artery"
+        },
+        {
+          "id": "FMA3847",
+          "name": "First septal branch of right posterior interventricular artery"
+        },
+        {
+          "id": "FMA3848",
+          "name": "Second septal branch of right posterior interventricular artery"
+        },
+        {
+          "id": "FMA3855",
+          "name": "Trunk of left coronary artery"
+        },
+        {
+          "id": "FMA3872",
+          "name": "First right anterior branch of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA3874",
+          "name": "Second right anterior branch of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA3876",
+          "name": "Third right anterior branch of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA4057",
+          "name": "Right dorsal scapular artery"
+        },
+        {
+          "id": "FMA4112",
+          "name": "Left second posterior intercostal artery"
+        },
+        {
+          "id": "FMA5041",
+          "name": "Right second posterior intercostal artery"
+        },
+        {
+          "id": "FMA8634",
+          "name": "Left apical segmental artery"
+        },
+        {
+          "id": "FMA8635",
+          "name": "Left posterior segmental artery"
+        },
+        {
+          "id": "FMA8639",
+          "name": "Superior lingular artery"
+        },
+        {
+          "id": "FMA8640",
+          "name": "Inferior lingular artery"
+        },
+        {
+          "id": "FMA8642",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "id": "FMA8644",
+          "name": "Left medial basal segmental artery"
+        },
+        {
+          "id": "FMA8645",
+          "name": "Left anterior basal segmental artery"
+        },
+        {
+          "id": "FMA8646",
+          "name": "Left lateral basal segmental artery"
+        },
+        {
+          "id": "FMA8647",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "id": "FMA10552",
+          "name": "Left dorsal scapular artery"
+        },
+        {
+          "id": "FMA10681",
+          "name": "Left suprascapular artery"
+        },
+        {
+          "id": "FMA10698",
+          "name": "Right suprascapular artery"
+        },
+        {
+          "id": "FMA13279",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "id": "FMA14177",
+          "name": "Bronchial branch of arch of aorta"
+        },
+        {
+          "id": "FMA14790",
+          "name": "Inferior pancreatic artery"
+        },
+        {
+          "id": "FMA14820",
+          "name": "Ascending branch of inferior branch of ileocolic artery"
+        },
+        {
+          "id": "FMA14831",
+          "name": "Marginal artery of colon"
+        },
+        {
+          "id": "FMA20801",
+          "name": "Right lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA20802",
+          "name": "Left lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA21422",
+          "name": "Descending branch of right lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA21423",
+          "name": "Descending branch of left lateral circumflex femoral artery"
+        },
+        {
+          "id": "FMA22507",
+          "name": "Right descending genicular artery"
+        },
+        {
+          "id": "FMA22508",
+          "name": "Left descending genicular artery"
+        },
+        {
+          "id": "FMA22562",
+          "name": "Right middle genicular artery"
+        },
+        {
+          "id": "FMA22563",
+          "name": "Left middle genicular artery"
+        },
+        {
+          "id": "FMA22586",
+          "name": "Right medial superior genicular artery"
+        },
+        {
+          "id": "FMA22587",
+          "name": "Left medial superior genicular artery"
+        },
+        {
+          "id": "FMA22588",
+          "name": "Right lateral superior genicular artery"
+        },
+        {
+          "id": "FMA22589",
+          "name": "Left lateral superior genicular artery"
+        },
+        {
+          "id": "FMA22764",
+          "name": "Right radial recurrent artery"
+        },
+        {
+          "id": "FMA22766",
+          "name": "Left radial recurrent artery"
+        },
+        {
+          "id": "FMA22772",
+          "name": "Dorsal carpal branch of right radial artery"
+        },
+        {
+          "id": "FMA22773",
+          "name": "Dorsal carpal branch of left radial artery"
+        },
+        {
+          "id": "FMA22777",
+          "name": "Right arteria radialis indicis"
+        },
+        {
+          "id": "FMA22778",
+          "name": "Left arteria radialis indicis"
+        },
+        {
+          "id": "FMA22839",
+          "name": "Right deep palmar arch"
+        },
+        {
+          "id": "FMA22840",
+          "name": "Left deep palmar arch"
+        },
+        {
+          "id": "FMA22856",
+          "name": "Right first common palmar digital artery"
+        },
+        {
+          "id": "FMA22858",
+          "name": "Lateral proper palmar digital artery of right middle finger"
+        },
+        {
+          "id": "FMA22860",
+          "name": "Lateral proper palmar digital artery of left middle finger"
+        },
+        {
+          "id": "FMA22864",
+          "name": "Right palmar metacarpal artery"
+        },
+        {
+          "id": "FMA22865",
+          "name": "Left palmar metacarpal artery"
+        },
+        {
+          "id": "FMA22905",
+          "name": "Right arteria princeps pollicis"
+        },
+        {
+          "id": "FMA22907",
+          "name": "Left arteria princeps pollicis"
+        },
+        {
+          "id": "FMA23050",
+          "name": "Medial proper palmar digital artery of right index finger"
+        },
+        {
+          "id": "FMA23051",
+          "name": "Medial proper palmar digital artery of left index finger"
+        },
+        {
+          "id": "FMA23052",
+          "name": "Medial proper palmar digital artery of right ring finger"
+        },
+        {
+          "id": "FMA23054",
+          "name": "Lateral proper palmar digital artery of right little finger"
+        },
+        {
+          "id": "FMA23055",
+          "name": "Lateral proper palmar digital artery of left little finger"
+        },
+        {
+          "id": "FMA23063",
+          "name": "Pectoral branch of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23064",
+          "name": "Pectoral branch of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23068",
+          "name": "Acromial branch of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23069",
+          "name": "Acromial branch of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23072",
+          "name": "Deltoid branch of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23073",
+          "name": "Deltoid branch of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA23180",
+          "name": "Right circumflex scapular artery"
+        },
+        {
+          "id": "FMA23181",
+          "name": "Left circumflex scapular artery"
+        },
+        {
+          "id": "FMA43890",
+          "name": "Right inferior medial genicular artery"
+        },
+        {
+          "id": "FMA43891",
+          "name": "Left inferior medial genicular artery"
+        },
+        {
+          "id": "FMA43892",
+          "name": "Right inferior lateral genicular artery"
+        },
+        {
+          "id": "FMA43893",
+          "name": "Left inferior lateral genicular artery"
+        },
+        {
+          "id": "FMA43907",
+          "name": "Right anterior tibial recurrent artery"
+        },
+        {
+          "id": "FMA43908",
+          "name": "Left anterior tibial recurrent artery"
+        },
+        {
+          "id": "FMA43931",
+          "name": "Right lateral plantar artery"
+        },
+        {
+          "id": "FMA43932",
+          "name": "Left lateral plantar artery"
+        },
+        {
+          "id": "FMA43943",
+          "name": "Right plantar arch"
+        },
+        {
+          "id": "FMA43944",
+          "name": "Left plantar arch"
+        },
+        {
+          "id": "FMA50146",
+          "name": "Branch of right anterior choroidal artery to posterior limb of right internal capsule"
+        },
+        {
+          "id": "FMA50147",
+          "name": "Branch of left anterior choroidal artery to posterior limb of left internal capsule"
+        },
+        {
+          "id": "FMA50351",
+          "name": "Intermediomedial branch of right callosomarginal artery"
+        },
+        {
+          "id": "FMA50352",
+          "name": "Intermediomedial branch of left callosomarginal artery"
+        },
+        {
+          "id": "FMA50353",
+          "name": "Posteromedial branch of right callosomarginal artery"
+        },
+        {
+          "id": "FMA50354",
+          "name": "Posteromedial branch of left callosomarginal artery"
+        },
+        {
+          "id": "FMA50357",
+          "name": "Paracentral branch of right callosomarginal artery"
+        },
+        {
+          "id": "FMA50358",
+          "name": "Paracentral branch of left callosomarginal artery"
+        },
+        {
+          "id": "FMA50361",
+          "name": "Precuneal branch of right pericallosal artery"
+        },
+        {
+          "id": "FMA50362",
+          "name": "Precuneal branch of left pericallosal artery"
+        },
+        {
+          "id": "FMA50366",
+          "name": "Sphenoid part of right middle cerebral artery"
+        },
+        {
+          "id": "FMA50367",
+          "name": "Sphenoid part of left middle cerebral artery"
+        },
+        {
+          "id": "FMA50369",
+          "name": "Insular part of right middle cerebral artery"
+        },
+        {
+          "id": "FMA50370",
+          "name": "Insular part of left middle cerebral artery"
+        },
+        {
+          "id": "FMA50380",
+          "name": "Right polar temporal artery"
+        },
+        {
+          "id": "FMA50381",
+          "name": "Left polar temporal artery"
+        },
+        {
+          "id": "FMA50428",
+          "name": "Hypothalamic branch of right posterior communicating artery"
+        },
+        {
+          "id": "FMA50429",
+          "name": "Hypothalamic branch of left posterior communicating artery"
+        },
+        {
+          "id": "FMA50532",
+          "name": "Right anterior spinal artery"
+        },
+        {
+          "id": "FMA50533",
+          "name": "Left anterior spinal artery"
+        },
+        {
+          "id": "FMA50639",
+          "name": "Precommunicating part of right posterior cerebral artery"
+        },
+        {
+          "id": "FMA50640",
+          "name": "Precommunicating part of left posterior cerebral artery"
+        },
+        {
+          "id": "FMA50641",
+          "name": "Postcommunicating part of right posterior cerebral artery"
+        },
+        {
+          "id": "FMA50642",
+          "name": "Postcommunicating part of left posterior cerebral artery"
+        },
+        {
+          "id": "FMA50660",
+          "name": "Posteromedial central branch of right posterior cerebral artery"
+        },
+        {
+          "id": "FMA50661",
+          "name": "Posteromedial central branch of left posterior cerebral artery"
+        },
+        {
+          "id": "FMA50696",
+          "name": "Superior vermian branch of medial branch of right superior cerebellar artery"
+        },
+        {
+          "id": "FMA50697",
+          "name": "Superior vermian branch of medial branch of left superior cerebellar artery"
+        },
+        {
+          "id": "FMA63822",
+          "name": "Set of posterior intercostal arteries"
+        },
+        {
+          "id": "FMA66242",
+          "name": "Right first posterior intercostal artery"
+        },
+        {
+          "id": "FMA66243",
+          "name": "Left first posterior intercostal artery"
+        },
+        {
+          "id": "FMA66363",
+          "name": "Trunk of right renal artery"
+        },
+        {
+          "id": "FMA66364",
+          "name": "Trunk of left renal artery"
+        },
+        {
+          "id": "FMA66563",
+          "name": "Trunk of right thoraco-acromial artery"
+        },
+        {
+          "id": "FMA66564",
+          "name": "Trunk of left thoraco-acromial artery"
+        },
+        {
+          "id": "FMA68197",
+          "name": "Right upper lobar artery"
+        },
+        {
+          "id": "FMA69490",
+          "name": "Right lateral tarsal artery"
+        },
+        {
+          "id": "FMA69491",
+          "name": "Left lateral tarsal artery"
+        },
+        {
+          "id": "FMA69514",
+          "name": "Right deep plantar artery"
+        },
+        {
+          "id": "FMA69515",
+          "name": "Left deep plantar artery"
+        },
+        {
+          "id": "FMA70442",
+          "name": "Anterior superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70443",
+          "name": "Anterior inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70445",
+          "name": "Posterior superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70446",
+          "name": "Posterior inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70449",
+          "name": "Medial superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70450",
+          "name": "Medial inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70452",
+          "name": "Lateral superior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70453",
+          "name": "Lateral inferior segmental hepatic artery"
+        },
+        {
+          "id": "FMA70456",
+          "name": "Trunk of right hepatic artery"
+        },
+        {
+          "id": "FMA70457",
+          "name": "Trunk of left hepatic artery"
+        },
+        {
+          "id": "FMA70486",
+          "name": "Anterior division of right renal artery"
+        },
+        {
+          "id": "FMA70487",
+          "name": "Anterior division of left renal artery"
+        },
+        {
+          "id": "FMA70489",
+          "name": "Posterior division of right renal artery"
+        },
+        {
+          "id": "FMA70490",
+          "name": "Posterior division of left renal artery"
+        },
+        {
+          "id": "FMA70801",
+          "name": "Set of dorsal digital arteries"
+        },
+        {
+          "id": "FMA70815",
+          "name": "Set of perforating arteries"
+        },
+        {
+          "id": "FMA70821",
+          "name": "Set of common plantar digital arteries"
+        },
+        {
+          "id": "FMA71502",
+          "name": "Set of posterior temporal branches of lateral occipital artery"
+        },
+        {
+          "id": "FMA71537",
+          "name": "Set of oesophageal branches of thoracic aorta"
+        },
+        {
+          "id": "FMA71562",
+          "name": "Set of calcaneal branches of posterior tibial artery"
+        },
+        {
+          "id": "FMA71564",
+          "name": "Set of plantar digital arteries proper"
+        },
+        {
+          "id": "FMA71708",
+          "name": "Right lobe branch of right hepatic artery"
+        },
+        {
+          "id": "FMA71710",
+          "name": "Left lobe branch of left hepatic artery"
+        },
+        {
+          "id": "FMA74912",
+          "name": "Trunk of anterior interventricular branch of left coronary artery"
+        },
+        {
+          "id": "FMA76128",
+          "name": "Trunk of inferior terminal branch of right middle cerebral artery"
+        },
+        {
+          "id": "FMA76129",
+          "name": "Trunk of inferior terminal branch of left middle cerebral artery"
+        },
+        {
+          "id": "FMA76574",
+          "name": "Trunk of gastroduodenal artery"
+        },
+        {
+          "id": "FMA85112",
+          "name": "Medial proper palmar digital artery of right middle finger"
+        },
+        {
+          "id": "FMA85115",
+          "name": "Lateral proper palmar digital artery of right ring finger"
+        },
+        {
+          "id": "FMA85116",
+          "name": "Lateral proper palmar digital artery of left ring finger"
+        },
+        {
+          "id": "FMA85118",
+          "name": "Left first common palmar digital artery"
+        },
+        {
+          "id": "FMA85119",
+          "name": "Right second common palmar digital artery"
+        },
+        {
+          "id": "FMA85120",
+          "name": "Left second common palmar digital artery"
+        },
+        {
+          "id": "FMA85121",
+          "name": "Right third common palmar digital artery"
+        },
+        {
+          "id": "FMA85122",
+          "name": "Left third common palmar digital artery"
+        },
+        {
+          "id": "FMA85123",
+          "name": "Right fourth common palmar digital artery"
+        },
+        {
+          "id": "FMA85124",
+          "name": "Left fourth common palmar digital artery"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 179,
+        "uberon": 87,
+        "none": 158
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 976552,
+        "triangles": 263700,
+        "kept": 0.27,
+        "partsAboveRatio": 348,
+        "largestParts": [
+          {
+            "id": "FMA63822",
+            "name": "Set of posterior intercostal arteries",
+            "sourceTriangles": 73014,
+            "triangles": 10952
+          },
+          {
+            "id": "FMA70801",
+            "name": "Set of dorsal digital arteries",
+            "sourceTriangles": 39594,
+            "triangles": 5938
+          },
+          {
+            "id": "FMA14735",
+            "name": "Lumbar artery",
+            "sourceTriangles": 24556,
+            "triangles": 3682
+          },
+          {
+            "id": "FMA14773",
+            "name": "Splenic artery",
+            "sourceTriangles": 6444,
+            "triangles": 2872
+          },
+          {
+            "id": "FMA43897",
+            "name": "Left anterior tibial artery",
+            "sourceTriangles": 17412,
+            "triangles": 2610
+          },
+          {
+            "id": "FMA43896",
+            "name": "Right anterior tibial artery",
+            "sourceTriangles": 17334,
+            "triangles": 2600
+          },
+          {
+            "id": "FMA77380",
+            "name": "Right popliteal artery",
+            "sourceTriangles": 16778,
+            "triangles": 2516
+          },
+          {
+            "id": "FMA50519",
+            "name": "Right posterior inferior cerebellar artery",
+            "sourceTriangles": 4040,
+            "triangles": 2508
+          },
+          {
+            "id": "FMA77381",
+            "name": "Left popliteal artery",
+            "sourceTriangles": 16732,
+            "triangles": 2508
+          },
+          {
+            "id": "FMA50520",
+            "name": "Left posterior inferior cerebellar artery",
+            "sourceTriangles": 4040,
+            "triangles": 2488
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": [
+          {
+            "target": "FJ1656",
+            "field": "add_mesh",
+            "value": "FMA50544",
+            "reason": "mirror of FJ1656M (x -35.7 to 0.6 mm; FJ1656M x -0.6 to 35.7 mm; each vertex within 0.13 mm of a mirrored FJ1656M vertex, 99% within 0.08 mm): BodyParts3D gives this right-side copy no concept; FMA50544 Anterior inferior cerebellar artery is the twin's unsided concept"
+          },
+          {
+            "target": "FJ1664",
+            "field": "add_mesh",
+            "value": "FMA77439",
+            "reason": "mirror of FJ1664M (x -68.1 to -43.7 mm; FJ1664M x 43.7 to 68.1 mm; each vertex within 0.01 mm of a mirrored FJ1664M vertex): BodyParts3D gives this right-side copy no concept; FMA77439 Artery of central sulcus is unsided in FMA"
+          },
+          {
+            "target": "FJ1665",
+            "field": "add_mesh",
+            "value": "FMA77439",
+            "reason": "mirror of FJ1665M (x -69.2 to -38.2 mm; FJ1665M x 38.2 to 69.2 mm; each vertex within 0.05 mm of a mirrored FJ1665M vertex, 99% within 0.01 mm): BodyParts3D gives this right-side copy no concept; FMA77439 Artery of central sulcus is unsided in FMA"
+          },
+          {
+            "target": "FJ1719",
+            "field": "add_mesh",
+            "value": "FMA71502",
+            "reason": "mirror of FJ1719M (x -53.0 to -8.4 mm; FJ1719M x 8.4 to 53.0 mm; each vertex within 0.01 mm of a mirrored FJ1719M vertex): BodyParts3D gives this right-side copy no concept; FMA71502 Set of posterior temporal branches of lateral occipital artery is unsided in FMA"
+          },
+          {
+            "target": "FMA70800",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "Set of dorsal metacarpal arteries: one mesh per hand (FJ2347 x -290 to -224 mm, FJ2348 x 224 to 290 mm, each Upper limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+          },
+          {
+            "target": "FMA71562",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Set of calcaneal branches of posterior tibial artery: one mesh per side (FJ2195 x -147 to -75 mm, FJ2091 x 75 to 147 mm, both at 0.76 to 0.84 m, in the upper thighs: each Lower limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+          },
+          {
+            "target": "FMA3941",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Right common carotid artery: runs up the neck from behind the right sternoclavicular joint; its centroid lies 3 mm below the neck segment's lower end, so regionAt gave Thorax"
+          },
+          {
+            "target": "FMA4058",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Left common carotid artery: from the aortic arch it runs up the neck, the longer part of its length; its centroid lies 13 mm below the neck segment's lower end, so regionAt gave Thorax"
+          },
+          {
+            "target": "FMA4134",
+            "field": "region",
+            "value": "Neck",
+            "reason": "Left deep cervical artery: ascends at the back of the neck; its mirror twin, the right deep cervical artery (centroid x -0.040 m vs 0.039 m, the same height), is Neck; this centroid lies at a near tie of the neck and trunk segments and regionAt gave Thorax"
+          },
+          {
+            "target": "FMA50519",
+            "field": "region",
+            "value": "Head",
+            "reason": "Right posterior inferior cerebellar artery: intracranial, it winds round the medulla to the underside of the cerebellum (the organs layer's Brain, in the Head); its centroid lies behind the foramen magnum, nearer the neck segment, so regionAt gave Neck"
+          },
+          {
+            "target": "FMA50520",
+            "field": "region",
+            "value": "Head",
+            "reason": "Left posterior inferior cerebellar artery: intracranial, it winds round the medulla to the underside of the cerebellum (the organs layer's Brain, in the Head); its centroid lies behind the foramen magnum, nearer the neck segment, so regionAt gave Neck"
+          }
+        ]
+      }
+    },
+    "veins": {
+      "parts": 217,
+      "groups": 76,
+      "partsWithMaleModel": 217,
+      "maleMeshes": 395,
+      "chunks": 2,
+      "triangles": 203202,
+      "vertices": 120985,
+      "glbBytes": 3168944,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.4589,
+      "bounds": {
+        "min": [
+          -0.3237,
+          0.0009,
+          -0.1162
+        ],
+        "max": [
+          0.325,
+          1.4599,
+          0.1374
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA4712",
+          "name": "Posterior vein of left ventricle"
+        },
+        {
+          "id": "FMA4716",
+          "name": "Right marginal vein"
+        },
+        {
+          "id": "FMA4797",
+          "name": "Left superior intercostal vein"
+        },
+        {
+          "id": "FMA4843",
+          "name": "Right ascending lumbar vein"
+        },
+        {
+          "id": "FMA4877",
+          "name": "Right superior intercostal vein"
+        },
+        {
+          "id": "FMA4950",
+          "name": "Left ascending lumbar vein"
+        },
+        {
+          "id": "FMA12858",
+          "name": "Ascending lumbar vein"
+        },
+        {
+          "id": "FMA15370",
+          "name": "Lumbar vein"
+        },
+        {
+          "id": "FMA15395",
+          "name": "Sigmoid vein"
+        },
+        {
+          "id": "FMA15414",
+          "name": "Right portal vein"
+        },
+        {
+          "id": "FMA15415",
+          "name": "Left portal vein"
+        },
+        {
+          "id": "FMA15420",
+          "name": "Anterior superior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15421",
+          "name": "Anterior inferior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15423",
+          "name": "Posterior superior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15424",
+          "name": "Posterior inferior segmental branch of right portal vein"
+        },
+        {
+          "id": "FMA15425",
+          "name": "Caudate lobe branch of left portal vein"
+        },
+        {
+          "id": "FMA15428",
+          "name": "Medial superior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15429",
+          "name": "Medial inferior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15431",
+          "name": "Lateral superior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15432",
+          "name": "Lateral inferior segmental branch of left portal vein"
+        },
+        {
+          "id": "FMA15793",
+          "name": "Tributary of middle hepatic vein"
+        },
+        {
+          "id": "FMA15796",
+          "name": "Posterior superior segmental tributary of right hepatic vein"
+        },
+        {
+          "id": "FMA15797",
+          "name": "Posterior inferior segmental tributary of right hepatic vein"
+        },
+        {
+          "id": "FMA15798",
+          "name": "Anterior superior segmental tributary of right hepatic vein"
+        },
+        {
+          "id": "FMA15800",
+          "name": "Anterior inferior segmental tributary of middle hepatic vein"
+        },
+        {
+          "id": "FMA15801",
+          "name": "Medial inferior segmental tributary of middle hepatic vein"
+        },
+        {
+          "id": "FMA15802",
+          "name": "Medial superior segmental tributary of left hepatic vein"
+        },
+        {
+          "id": "FMA15803",
+          "name": "Lateral superior segmental tributary of left hepatic vein"
+        },
+        {
+          "id": "FMA15804",
+          "name": "Lateral inferior segmental tributary of left hepatic vein"
+        },
+        {
+          "id": "FMA18909",
+          "name": "Right superior gluteal vein"
+        },
+        {
+          "id": "FMA18910",
+          "name": "Left superior gluteal vein"
+        },
+        {
+          "id": "FMA18912",
+          "name": "Right inferior gluteal vein"
+        },
+        {
+          "id": "FMA18913",
+          "name": "Left inferior gluteal vein"
+        },
+        {
+          "id": "FMA22912",
+          "name": "Right deep palmar venous arch"
+        },
+        {
+          "id": "FMA22913",
+          "name": "Left deep palmar venous arch"
+        },
+        {
+          "id": "FMA22915",
+          "name": "Right superficial palmar venous arch"
+        },
+        {
+          "id": "FMA22916",
+          "name": "Left superficial palmar venous arch"
+        },
+        {
+          "id": "FMA22920",
+          "name": "Right palmar metacarpal vein"
+        },
+        {
+          "id": "FMA22921",
+          "name": "Left palmar metacarpal vein"
+        },
+        {
+          "id": "FMA22923",
+          "name": "Common palmar digital vein"
+        },
+        {
+          "id": "FMA22954",
+          "name": "Dorsal metacarpal vein"
+        },
+        {
+          "id": "FMA22968",
+          "name": "Right median antebrachial vein"
+        },
+        {
+          "id": "FMA22969",
+          "name": "Left median antebrachial vein"
+        },
+        {
+          "id": "FMA44499",
+          "name": "Tributary of plantar venous arch"
+        },
+        {
+          "id": "FMA44504",
+          "name": "Plantar metatarsal vein"
+        },
+        {
+          "id": "FMA44883",
+          "name": "Plantar venous arch of right foot"
+        },
+        {
+          "id": "FMA44884",
+          "name": "Plantar venous arch of left foot"
+        },
+        {
+          "id": "FMA44885",
+          "name": "Right fibular vein"
+        },
+        {
+          "id": "FMA44886",
+          "name": "Left fibular vein"
+        },
+        {
+          "id": "FMA44887",
+          "name": "Right genicular vein"
+        },
+        {
+          "id": "FMA44888",
+          "name": "Left genicular vein"
+        },
+        {
+          "id": "FMA44920",
+          "name": "Right lateral circumflex femoral vein"
+        },
+        {
+          "id": "FMA44922",
+          "name": "Left lateral circumflex femoral vein"
+        },
+        {
+          "id": "FMA51042",
+          "name": "Right deep femoral vein"
+        },
+        {
+          "id": "FMA51043",
+          "name": "Left deep femoral vein"
+        },
+        {
+          "id": "FMA62506",
+          "name": "Dorsal venous network of right hand"
+        },
+        {
+          "id": "FMA62507",
+          "name": "Dorsal venous network of left hand"
+        },
+        {
+          "id": "FMA66403",
+          "name": "Anterior interventricular vein"
+        },
+        {
+          "id": "FMA68880",
+          "name": "Trunk of right apical segmental vein"
+        },
+        {
+          "id": "FMA70839",
+          "name": "Set of anterior intercostal veins"
+        },
+        {
+          "id": "FMA70917",
+          "name": "Set of dorsal digital veins"
+        },
+        {
+          "id": "FMA70919",
+          "name": "Set of plantar digital veins"
+        },
+        {
+          "id": "FMA70922",
+          "name": "Set of perforating veins"
+        },
+        {
+          "id": "FMA71904",
+          "name": "Pre-hepatic portal vein"
+        },
+        {
+          "id": "FMA76767",
+          "name": "Anterior cardiac vein"
+        },
+        {
+          "id": "FMA77949",
+          "name": "Right circumflex scapular vein"
+        },
+        {
+          "id": "FMA77950",
+          "name": "Left circumflex scapular vein"
+        },
+        {
+          "id": "FMA77954",
+          "name": "Right anterior circumflex humeral vein"
+        },
+        {
+          "id": "FMA77955",
+          "name": "Left anterior circumflex humeral vein"
+        },
+        {
+          "id": "FMA82695",
+          "name": "Trunk of right portal vein"
+        },
+        {
+          "id": "FMA82697",
+          "name": "Trunk of left portal vein"
+        },
+        {
+          "id": "FMA82706",
+          "name": "Caudate lobe branch of right portal vein"
+        },
+        {
+          "id": "FMA85096",
+          "name": "Proper palmar digital vein of right index finger"
+        },
+        {
+          "id": "FMA85097",
+          "name": "Proper palmar digital vein of left index finger"
+        },
+        {
+          "id": "FMA85098",
+          "name": "Proper palmar digital vein of right middle finger"
+        },
+        {
+          "id": "FMA85099",
+          "name": "Proper palmar digital vein of left middle finger"
+        },
+        {
+          "id": "FMA85100",
+          "name": "Proper palmar digital vein of right ring finger"
+        },
+        {
+          "id": "FMA85101",
+          "name": "Proper palmar digital vein of left ring finger"
+        },
+        {
+          "id": "FMA85102",
+          "name": "Proper palmar digital vein of right little finger"
+        },
+        {
+          "id": "FMA85103",
+          "name": "Proper palmar digital vein of left little finger"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 66,
+        "uberon": 71,
+        "none": 80
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 945916,
+        "triangles": 203202,
+        "kept": 0.2148,
+        "partsAboveRatio": 148,
+        "largestParts": [
+          {
+            "id": "FMA70839",
+            "name": "Set of anterior intercostal veins",
+            "sourceTriangles": 76688,
+            "triangles": 11502
+          },
+          {
+            "id": "FMA21380",
+            "name": "Left great saphenous vein",
+            "sourceTriangles": 30040,
+            "triangles": 4506
+          },
+          {
+            "id": "FMA21379",
+            "name": "Right great saphenous vein",
+            "sourceTriangles": 30036,
+            "triangles": 4504
+          },
+          {
+            "id": "FMA13326",
+            "name": "Left cephalic vein",
+            "sourceTriangles": 22874,
+            "triangles": 3430
+          },
+          {
+            "id": "FMA13325",
+            "name": "Right cephalic vein",
+            "sourceTriangles": 22622,
+            "triangles": 3392
+          },
+          {
+            "id": "FMA15415",
+            "name": "Left portal vein",
+            "sourceTriangles": 8060,
+            "triangles": 2900
+          },
+          {
+            "id": "FMA22910",
+            "name": "Left basilic vein",
+            "sourceTriangles": 18338,
+            "triangles": 2750
+          },
+          {
+            "id": "FMA4838",
+            "name": "Azygos vein",
+            "sourceTriangles": 18260,
+            "triangles": 2738
+          },
+          {
+            "id": "FMA22909",
+            "name": "Right basilic vein",
+            "sourceTriangles": 18150,
+            "triangles": 2722
+          },
+          {
+            "id": "FMA15370",
+            "name": "Lumbar vein",
+            "sourceTriangles": 17754,
+            "triangles": 2662
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": [
+          {
+            "target": "FJ3589",
+            "field": "move_mesh",
+            "value": "FMA4950",
+            "reason": "labelled Right ascending lumbar vein but on the left (x 11.8 to 25.2 mm; BodyParts3D's right is -x); its upper end (x 22.7 mm, z 1072.8 mm) meets the lowest point of the Hemiazygos vein FJ3434 (x 22.6 mm, z 1070.3 mm), which the left ascending lumbar vein continues into (ruling R18)"
+          },
+          {
+            "target": "FJ3493",
+            "field": "move_mesh",
+            "value": "FMA4843",
+            "reason": "labelled Left ascending lumbar vein but on the right (x -27.6 to -7.2 mm; BodyParts3D's right is -x); its upper end (x -10.2 mm, z 1080.2 mm) meets the lowest point of the Azygos vein FJ3416 (x -9.9 mm, z 1073.8 mm), which the right ascending lumbar vein continues into (ruling R18)"
+          },
+          {
+            "target": "FJ2190",
+            "field": "move_mesh",
+            "value": "FMA70922",
+            "reason": "labelled Right fibular vein but in the left thigh (x 63.9 to 90.9 mm, z 540 to 718 mm; the fibular veins lie in the legs, below z 266): it is the mirror image of FJ2192, a mesh of the Set of perforating veins in the right thigh (each vertex within 2.05 mm of a mirrored FJ2192 vertex, 99% within 1.43 mm) (ruling R18)"
+          },
+          {
+            "target": "FMA22923",
+            "field": "region",
+            "value": "Upper limb",
+            "reason": "Common palmar digital vein: one mesh per hand (FJ2352 x -276 to -238 mm, FJ2322 x 238 to 276 mm, each Upper limb by its own centroid); their mean lies at the midline in front of the pelvis, so regionAt gave Pelvis"
+          },
+          {
+            "target": "FMA51042",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Right deep femoral vein: in the upper medial thigh, a tributary of the femoral vein (Lower limb); its centroid lies 0.07 m below the pubic symphysis and 0.059 m from the midline, medial to the hip joint (0.087 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA51043",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Left deep femoral vein: in the upper medial thigh, a tributary of the femoral vein (Lower limb); its centroid lies 0.07 m below the pubic symphysis and 0.059 m from the midline, medial to the hip joint (0.088 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA44918",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Right medial circumflex femoral vein: winds round the neck of the femur, as the lateral circumflex femoral vein (Lower limb) does on the other side; its centroid lies 0.079 m from the midline, just medial to the hip joint (0.087 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA44919",
+            "field": "region",
+            "value": "Lower limb",
+            "reason": "Left medial circumflex femoral vein: winds round the neck of the femur, as the lateral circumflex femoral vein (Lower limb) does on the other side; its centroid lies 0.079 m from the midline, just medial to the hip joint (0.088 m), so the pelvis rule (ruling C9) gave Pelvis"
+          },
+          {
+            "target": "FMA78121",
+            "field": "region",
+            "value": "Thorax",
+            "reason": "Superior phrenic vein: drains the upper, thoracic surface of the diaphragm into the azygos vein and the inferior vena cava; its centroid lies 11 mm below the chest/abdomen level, so regionAt gave Abdomen"
+          }
+        ]
+      }
     }
   },
   "catalog": {
     "modules": {
+      "arteries.ts": {
+        "bytes": 227906,
+        "gzipBytes": 21441
+      },
       "index.ts": {
-        "bytes": 326,
-        "gzipBytes": 197
+        "bytes": 407,
+        "gzipBytes": 221
       },
       "muscles.ts": {
         "bytes": 292784,
@@ -2267,9 +3563,13 @@
       "skin.ts": {
         "bytes": 9877,
         "gzipBytes": 1528
+      },
+      "veins.ts": {
+        "bytes": 109718,
+        "gzipBytes": 11448
       }
     },
-    "totalGzipBytes": 62060,
+    "totalGzipBytes": 94973,
     "budgetGzipBytes": 350000
   },
   "assignment": {

@@ -45,7 +45,7 @@ export function Viewer() {
 
 ## What is in this version
 
-This version ships four layers of the **male** body, the skeleton, the skin, the muscles and the organs:
+This version ships six layers of the **male** body, the skeleton, the skin, the muscles, the organs, the arteries and the veins:
 
 - **Skeleton** (`'skeleton'`): 275 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups;
   268 of them have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
@@ -103,10 +103,34 @@ This version ships four layers of the **male** body, the skeleton, the skin, the
   - **Not in this model.** BodyParts3D has no mesh for some well-known organs, so they are not in the catalog and
     `searchParts` finds nothing for them: the thyroid gland (only the thyroid cartilage), the parathyroid glands and
     the pancreatic islets.
+- **Arteries** (`'arteries'`): 424 parts in 164 groups, all with a mesh, under one root, `Groups.arteries` (Arterial
+  tree organ). Every part has kind `'artery'`.
+  - Two subtrees: `Groups.systemicArterialTree` (the aorta and its branches, from the arch to the arteries of the
+    brain, the limbs and the gut) and `Groups.pulmonaryArterialTree` (the pulmonary trunk and the arteries of the
+    lung segments). Below them the groups follow FMA's classes of arteries: a branch of the abdominal aorta, the
+    arteries of a limb segment, the cerebral arteries and so on, at most four levels deep.
+  - Each part is one artery named as FMA names it (such as the arch of aorta, `FMA3768`), with the side its name
+    gives. **For vessels named after an organ's side** (the coronary, hepatic, portal and gastric vessels), `side`
+    follows the FMA name: it names the organ's side or chamber, not a side of the body, so the right coronary
+    artery's branches report `'right'` although they lie left of the midline. Filter by `region` or group instead
+    when you need where a vessel lies.
+  - **Sensitive parts.** The dorsal arteries of the penis and the testicular arteries (four parts) are marked
+    `sensitive` and drawn only when `showGenitals` is true.
+- **Veins** (`'veins'`): 217 parts in 76 groups, all with a mesh, under one root, `Groups.veins` (Venous tree organ).
+  Every part has kind `'vein'`.
+  - Three subtrees: `Groups.systemicVenousTree` (the venae cavae and their tributaries, the azygos system and the
+    veins of the limbs and head), `Groups.pulmonaryVenousTree` (the pulmonary veins and the veins of the lung
+    segments) and `Groups.portalVein` (the portal vein and its branches and tributaries).
+  - Sides follow the FMA name here too, including for the vessels named after an organ's side (hepatic, portal and
+    gastric veins, the cardiac veins).
+  - **Sensitive parts.** The deep and superficial dorsal veins of the penis and the testicular veins (six parts) are
+    marked `sensitive` and drawn only when `showGenitals` is true.
+  - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
+    stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
 - `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
   the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
-- No other systems yet. `arteries`, `veins`, `nervous` and `lymphatic` are valid names that
+- No other systems yet. `nervous` and `lymphatic` are valid names that
   report `model-unavailable`; the other layers still render beside them. `vascular` no longer exists: it is now
   `arteries` plus `veins`, and asking for it reports `unknown-system`. The full list is exported as
   `SYSTEM_IDS`.
@@ -322,7 +346,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`, `skin`, `muscles` and `organs`). Nothing renders for that combination. | `{ sex, system }` |
+| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`). Nothing renders for that combination. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
@@ -354,9 +378,9 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `male/skin.glb`, `male/muscles.glb` and `male/organs.glb`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `male/skin.glb`, `male/muscles.glb`, `male/organs.glb`, `male/arteries.glb` and `male/veins.glb`. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
-| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; and the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`. |
+| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; and the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
 | `VERSION` | This package's version, e.g. `'0.1.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
@@ -382,15 +406,14 @@ getPart('FMA24474');
 ```
 
 - `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'`
-  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`).
+  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`, the arteries `'artery'`, the veins `'vein'`).
   `side`: `'left' | 'right' | 'midline'`.
 - `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
   every other part.
 - `region`: for the skeleton, `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`,
-  `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the skin and the
-  muscles, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
+  `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the other layers, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
   `'Lower limb'`. A muscle's region follows FMA's classes: the trapezius, deltoid and pectoralis major are
-  muscles of the upper limb.
+  muscles of the upper limb. A vessel's region is where it lies.
 - `path`: group IDs from the system root down to the part's own group.
 - `models`: one entry per sex that has a mesh for the part, with its source dataset and licence.
 
@@ -424,7 +447,7 @@ from the main entry.
 
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
 `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
-`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped) and `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped).
+`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped), `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped), `assets/male/arteries.glb` (4.4 MB, 2.5 MB gzipped) and `assets/male/veins.glb` (3.2 MB, 1.9 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -482,8 +505,8 @@ export function OfflineBody() {
 }
 ```
 
-Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs). This adds
-the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.3 MB more for the organs. In Expo Go
+Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs, `'male/arteries'` for the arteries, `'male/veins'` for the veins). This adds
+the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.3 MB more for the organs, 4.4 MB more for the arteries and 3.2 MB more for the veins. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
 app binary without a network request.
 

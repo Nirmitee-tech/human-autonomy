@@ -135,7 +135,7 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
   // build() checks the same before reading anything.
   await expect(build({ outSuffix: '', ratio: 0.1 })).rejects.toThrow(/^--ratio needs --layer/);
   await expect(build({ outSuffix: '', error: 0.1 })).rejects.toThrow(/^--error needs --layer/);
-  await expect(build({ outSuffix: '', layer: 'arteries' })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, organs, got "arteries"$/);
+  await expect(build({ outSuffix: '', layer: 'liver' as never })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, organs, arteries, veins, got "liver"$/);
 });
 
 test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002, the skin locks its borders, only the muscles are welded and despeckled', () => {
@@ -496,7 +496,7 @@ test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
     skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000,
   });
   expect(CATALOG_GZIP_BUDGET_BYTES).toBe(350_000);
-  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles', 'organs']);
+  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins']);
 });
 
 test('formatDataIndex writes a typed module that imports each layer', () => {
@@ -587,9 +587,10 @@ test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one
   expect(parseBuildArgs(['--layer', 'skin'])).toMatchObject({ layer: 'skin' });
   expect(parseBuildArgs(['--layer', 'muscles'])).toMatchObject({ layer: 'muscles' });
   expect(parseBuildArgs(['--layer', 'organs'])).toMatchObject({ layer: 'organs' });
-  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, got "liver"/);
-  expect(() => parseBuildArgs(['--layer', 'arteries'])).toThrow(/--layer must be one of/); // a layer id, but not built yet
-  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, got ""/);
+  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, arteries, veins, got "liver"/);
+  expect(parseBuildArgs(['--layer', 'arteries'])).toMatchObject({ layer: 'arteries' });
+  expect(parseBuildArgs(['--layer', 'veins'])).toMatchObject({ layer: 'veins' });
+  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, arteries, veins, got ""/);
   expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
 });
 

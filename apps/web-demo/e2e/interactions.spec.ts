@@ -178,10 +178,10 @@ test('a view move after an idle spell animates over several frames', async ({ pa
   expect((await frames()) - before).toBeGreaterThanOrEqual(5);
 });
 
-test('turning on arteries reports it unavailable and the skeleton still taps', async ({ page }) => {
+test('turning on nervous reports it unavailable and the skeleton still taps', async ({ page }) => {
   await page.goto('/?focus=FMA24474');
   await waitReady(page);
-  await page.getByRole('checkbox', { name: 'arteries', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'nervous', exact: true }).check();
   await expect(page.getByTestId('errors')).toContainText('model-unavailable');
   await tapUntil(page, '"id": "FMA24474"');
 });
@@ -395,4 +395,62 @@ test('skin and organs: a chest tap left of the heart reports a lung or heart par
   await organsOnly(page);
   await tapUntil(page, new RegExp(`"id": "(${LOBES.join('|')})"|"path":[^\\]]*FMA7088`));
   await expect(page.getByTestId('last-press')).not.toContainText('"system": "skin"');
+});
+
+// ---------------------------------------------------------------- the arteries and veins layers
+
+/** Sensitive vessels (spec §9.5a): the arteries and veins whose labels name the penis or a testis, as the generated catalogs list them. */
+const SENSITIVE_VESSELS = ['FMA14759', 'FMA14760', 'FMA20818', 'FMA20819', 'FMA14341', 'FMA14345', 'FMA21354', 'FMA21384', 'FMA21385', 'FMA21386'];
+
+/** Turns the arteries and/or the veins on and the skeleton off, then waits until they have loaded (and the focus has run). */
+async function vesselsOnly(page: Page, which: Array<'arteries' | 'veins'>) {
+  for (const name of which) await page.getByRole('checkbox', { name, exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+}
+
+test('arteries: a tap on the aortic arch reports it', async ({ page }) => {
+  await page.goto('/?focus=FMA3768');
+  await waitReady(page);
+  await vesselsOnly(page, ['arteries']);
+  await tapUntil(page, '"id": "FMA3768"');
+  await expect(page.getByTestId('last-press')).toContainText('"system": "arteries"');
+});
+
+test('veins: a tap on the inferior vena cava reports a vein', async ({ page }) => {
+  await page.goto('/?focus=FMA10951');
+  await waitReady(page);
+  await vesselsOnly(page, ['veins']);
+  await tapUntil(page, '"kind": "vein"');
+  await expect(page.getByTestId('last-press')).toContainText('"system": "veins"');
+});
+
+// "All layers" turns on every layer that has a model: six now, so no model-unavailable and the tap still answers.
+test('all layers: everything loads and a tap answers', async ({ page }) => {
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await page.getByRole('checkbox', { name: 'All layers' }).check();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).not.toContainText('model-unavailable');
+  await expect(page.getByTestId('errors')).toHaveText('');
+  await tapUntil(page, '"id":');
+});
+
+// Bracketed in one camera view (the deep dorsal vein of the penis at the centre; framed on the right dorsal artery,
+// FMA20818, the centre lies in the gap between that artery and its twin, so no tap there could hit): by default no sensitive vessel is
+// drawn, so the centre tap reports none (checked after the view has settled); with "Show genitals" the same tap reports one.
+test('vessels: sensitive vessels hidden by default', async ({ page }) => {
+  const lastPress = page.getByTestId('last-press');
+  await page.goto('/?focus=FMA21354');
+  await waitReady(page);
+  await vesselsOnly(page, ['arteries', 'veins']);
+  await waitSettled(page);
+  await tapCentre(page);
+  await page.waitForTimeout(1500);
+  for (const id of SENSITIVE_VESSELS) await expect(lastPress).not.toContainText(`"id": "${id}"`);
+
+  await page.getByRole('checkbox', { name: 'Show genitals' }).check();
+  await page.getByRole('button', { name: 'Clear last press' }).click();
+  await tapUntil(page, new RegExp(`"id": "(${SENSITIVE_VESSELS.join('|')})"`));
 });

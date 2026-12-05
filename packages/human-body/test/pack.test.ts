@@ -27,7 +27,7 @@ beforeAll(async () => {
 }, 120_000);
 
 /** Unpacked size of the whole package (the per-file limit stays 20 MB). */
-const UNPACKED_LIMIT = 24 * 1000 * 1000;
+const UNPACKED_LIMIT = 34 * 1000 * 1000;
 
 describe('npm package', () => {
   test('ships the web build, the TypeScript source, the catalog, the model and the attribution', () => {
@@ -60,13 +60,13 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 24 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 34 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
     // jsDelivr serves files up to 20 MB from a package (spec §7). The layers' GLB budgets (skeleton 5, skin 2 and
-    // muscles 8 MB, organs 8 MB) plus the code and catalogs come to 23.4 MB with the organs and lungs: the all-in limit moves
-    // from 20 to 24 MB for now (the organs layer; Task 11 sets the final number). No single file is near 20 MB.
+    // muscles 8 MB, organs 8 MB, arteries and veins 5 MB each) plus the code and catalogs come to 32.0 MB with the arteries
+    // and veins: the all-in limit moves from 24 to 34 MB for now (Task 11 sets the final number). No single file is near 20 MB.
     expect(Object.entries(sizes).filter(([, size]) => size >= 20 * 1000 * 1000)).toEqual([]);
     expect(unpackedSize).toBeLessThan(UNPACKED_LIMIT);
   });
@@ -162,7 +162,7 @@ describe('npm package', () => {
     );
     const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
     expect(src.bare).toEqual([]);
-    const data = ['index', 'skeleton', 'skin', 'muscles', 'organs'];
+    const data = ['index', 'skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'];
     expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat(data.map((d) => `src/data/${d}.ts`)).sort());
     expect(lib.bare).toEqual([]);
     expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat(data.map((d) => `lib/module/data/${d}.js`)).sort());

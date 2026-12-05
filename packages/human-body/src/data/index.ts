@@ -4,5 +4,7 @@ import skeleton from './skeleton';
 import skin from './skin';
 import muscles from './muscles';
 import organs from './organs';
+import arteries from './arteries';
+import veins from './veins';
 
-export const layers: CatalogData[] = [skeleton, skin, muscles, organs];
+export const layers: CatalogData[] = [skeleton, skin, muscles, organs, arteries, veins];
