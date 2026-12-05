@@ -1,0 +1,28 @@
+Reading file: /3dimage/vhfemale/radiological/ctscan/normal/c_vf1300.fre
+
+	>>>>> Image File Header - Control Data Specification <<<<<
+
+magic.................................: 0x494d4746
+length................................: 3416
+width.................................: 512
+height................................: 512
+depth.................................: 16
+
+	>>>>> Image File Header - Data Set Description <<<<<
+
+Text.............................: CT Recon HSUC/370/2/304 @ loc -337.000 mm, Wed Sep 22 15:53:08 1993
+.
+
+Patient Entry........................: 1    Head First
+Display Field of view - X (mm)...........: 480
+Display Field of view - Y (if different).: 0
+Center S coord of Plane image............: -337
+R Coord of Top Left Hand Corner..........: 240
+A Coord of Top Left Hand Corner..........: 240
+S Coord of Top Left Hand Corner..........: -337
+R Coord of Top Right Hand Corner.........: -240
+A Coord of Top Right Hand Corner.........: 240
+S Coord of Top Right Hand Corner.........: -337
+R Coord of Bottom Right Hand Corner......: -240
+A Coord of Bottom Right Hand Corner......: -240
+S Coord of Bottom Right Hand Corner......: -337

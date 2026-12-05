@@ -11,3 +11,8 @@ lib/
 apps/web-demo/public/assets
 test-results/
 playwright-report/
+
+# Python environments (female track tooling)
+.venv/
+__pycache__/
+*.egg-info/

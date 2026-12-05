@@ -1,0 +1,9 @@
+# Female-track build tools (spec §9.8). Licences: all permit commercial use of outputs.
+numpy
+scipy
+nibabel
+SimpleITK
+scikit-image
+trimesh
+TotalSegmentator   # Apache-2.0; only the free `total` task is used
+pytest
