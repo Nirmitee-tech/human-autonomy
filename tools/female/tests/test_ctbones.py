@@ -74,12 +74,14 @@ def test_surface_uses_the_affine():
     affine = np.array([[-0.9375, 0, 0, 240.0], [0, -0.9375, 0, 100.0], [0, 0, -1.0, -300.0], [0, 0, 0, 1]])
     mask = np.zeros((60, 70, 50), bool)
     mask[10:40, 20:50, 5:30] = True
-    m = surface(mask, affine, smooth_iters=0)
-    corners = np.array([[10, 20, 5], [39, 49, 29]], float)
-    world = nib.affines.apply_affine(affine, corners)
-    lo, hi = world.min(0), world.max(0)
-    assert np.allclose(m.bounds[0], lo, atol=0.5)
-    assert np.allclose(m.bounds[1], hi, atol=0.5)
+    m = surface(mask, affine)  # default smoothing: the path the CLI takes
+    # The 0.5 isosurface sits on the voxel EDGES: index 10 - 0.5 ... 39 + 0.5 and so on.
+    edges = nib.affines.apply_affine(affine, np.array([[9.5, 19.5, 4.5], [39.5, 49.5, 29.5]]))
+    lo, hi = edges.min(0), edges.max(0)
+    spacing = np.abs(np.diag(affine)[:3])
+    for axis in range(3):
+        assert abs(m.bounds[0][axis] - lo[axis]) <= 0.5 * spacing[axis]
+        assert abs(m.bounds[1][axis] - hi[axis]) <= 0.5 * spacing[axis]
     assert m.is_watertight and m.volume > 0  # outward normals despite the negative determinant
 
 
@@ -122,3 +124,13 @@ def test_mirror_fit_recovers_pose():
     rms = np.sqrt(((fit.vertices - truth.vertices) ** 2).sum(1).mean())
     assert rms < 1.0
     assert fit.metadata["rms_mm"] < 1.0
+
+
+def test_drop_specks_boundary_is_50_voxels():
+    mask = np.zeros((12, 12, 30), bool)
+    mask[0:7, 0, 0:7] = True  # 49 voxels
+    mask[0:5, 5, 10:20] = True  # 50 voxels
+    assert mask[:, :, :9].sum() == 49 and mask[:, :, 10:].sum() == 50
+    out, kept, specks, dropped = drop_specks(mask)
+    assert (kept, specks, dropped) == (1, 1, 49)
+    assert out[:, :, :9].sum() == 0 and out[:, :, 10:].sum() == 50
