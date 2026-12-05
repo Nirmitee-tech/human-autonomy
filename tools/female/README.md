@@ -41,7 +41,11 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    fits each region of HuBMAP's bones (pelvis + lumbar, thoracic, cervical, sternum, each femur) onto the CT, fails
    if a region's own-fit RMS exceeds its gate, and writes one RAS-mm PLY per bone plus `placement.json` (each
    region's RMS, gate and transform, and which region placed each bone). The tibiae, fibulae and patellae take
-   their femur's fit here; step 6 refits all eight leg bones on her stitched CT.
+   their femur's fit here; step 6 refits all eight leg bones on her stitched CT. HuBMAP's femur is open at the knee:
+   its condyles' articular surfaces are patches of their own (each condyle's front, back and distal face), which
+   `extract` merges into the femur, and it has a flat hole at each epicondyle (where the collateral ligaments attach),
+   which `extract` caps (`cap_flat_holes`: a fan from the rim's middle). The seams between the patches and the femur
+   stay open by a millimetre or two.
 4. `.venv/bin/python -I -m female skull .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/skull --ct .cache/derived/ct/vhf-ct-370.nii.gz`
    warps the male BodyParts3D head bones (22 skull bones, 28 teeth, the hyoid) onto the CT's `skull` label: a
    similarity fit, then coherent point drift (two passes, beta 40 mm, lambda 3), with the jaw (mandible and lower
@@ -99,9 +103,9 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      - A PLY (`<BodyParts3D file ID>.ply`, RAS mm) for each bone of an arm that passes its gate or check. The
        command fails, after writing the rest, if an arm does not.
 6. `.venv/bin/python -I -m female legs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz .cache/derived/ct/vhf-ct-371.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/legs --hubmap .cache/derived/hubmap-placed`
-   builds her legs and feet (`legs.py`). The Denver meshes are not used (their files were not available); loading
-   them is a follow-up.
-   - **The stitch** (`stitch_371`) moves series 371 into the 370 frame. The series barely overlap (see below), so
+   builds her legs and feet (`legs.py`; the stitch in `stitch.py`). The Denver meshes are not used (their files were
+   not available); loading them is a follow-up.
+   - **The stitch** (`stitch.stitch_371`) moves series 371 into the 370 frame. The series barely overlap (see below), so
      her femur bridges them: HuBMAP's femur (as step 3 placed it) is fitted to her femur in both series at once
      (her TotalSegmentator femur in 370, her leg's bone in 371), and her shaft must run on across the cut.
      - Her leg's bone in 371 (`leg_bone_mask`): HU > 200 on its side of the midline, kept by `limbs.joined_bone`
@@ -115,12 +119,16 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
        within 10 mm of the cut (less the 3 mm at the cut, which the meshing rounds off) is slid along the shaft into
        the heights the other series holds, and only the miss across the shaft counts.
      - Both legs are stitched together, then each alone; a leg goes alone only if the joint stitch fits it more than
-       10% worse (RMS) than its own (her legs moved between the scans).
-     - Gate, per leg: her shaft across the cut, RMS at most 1.5 mm.
+       10% worse (RMS) than its own (her legs moved between the scans). How far the two stitches place each leg apart
+       (at its knee, in mm, and in turn) is recorded.
+     - Gates, per leg: her shaft across the cut, RMS at most 1.5 mm; the bridging femur to her bone in 371, RMS at
+       most 2.0 mm; and the gap the stitch leaves between 370's last slice and 371's first at her femur, at most
+       3 mm (1 mm is the next slice). Along her shaft a femur fits about as well a few mm up or down; the series were
+       scanned one after the other, so a gap gives such a slide away. A slide that makes the series overlap is seen
+       only by the bridge's RMS.
    - **Leg bones**: HuBMAP's femur, patella, tibia and fibula (as step 3 placed them) are each refitted rigidly on
      their own onto her bone in the stitched CT, the way step 3 fits (`hubmap._fit`). Gates, own-fit RMS: femur,
-     tibia and fibula at most 2.0 mm, patella 2.5 mm. HuBMAP's femurs lack their condyles' articular patches (step
-     3's `KEEP` leaves them out as partial surfaces), so each femur shows a hole at the knee.
+     tibia and fibula at most 2.0 mm, patella 2.5 mm.
    - **Feet: one rigid copy per foot** of the male BodyParts3D foot (7 tarsals, 5 metatarsals, 14 phalanges and
      the sesamoids: 27 parts, 28 meshes), in his arrangement, like the arms:
      - scaled by her tibias' length over his (`limbs._length` of surface samples for both: hers of her CT bone
@@ -133,22 +141,26 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
          place, and her rear foot's own size (`free_scale`, recorded). Then that pose at the scale is refined by a
          rigid fit of the pair (`limbs.fit_rigid_group`). A rigid fit at a size that is not hers, started from the
          turns alone, settles lopsided (snug on one side, loose on the other).
-       - Gate: the pair's surface to her bone, p95 at most 5 mm, before seating.
-       - Her feet are larger than this scale makes them: her talus and calcaneus fit the male pair at 1.08 times his
-         size (`free_scale`), the tibia ratio is 0.91, so the shipped feet are about 15% smaller than hers, and the
-         pair gate passes with little margin (p95 4.64 and 4.81 mm on 2026-12-05).
+       - Gate: the pair's surface to her bone, p95 at most 6 mm, before seating (controller ruling R25: her rear
+         foot is larger than the scale makes his, which alone costs about 1.5 mm; the gate is for a foot placed
+         astray). The pair's distances at her own size are recorded too (`free_scale_bone_to_ct`).
+       - Her feet are larger than this scale makes them: her talus and calcaneus fit the male pair at about 1.08
+         times his size (`free_scale`), the tibia ratio is 0.91, so the shipped feet are about 15% smaller than
+         hers.
      - seated at the ankle (`joints.seat_joint`, shared with the elbow): the whole foot translated, at most 15 mm,
        so that its talus's gaps to her fitted tibia and fibula match the male's talus-tibia and talus-fibula gaps
        times the scale. Gate: each gap within 2 mm of its target, and no point of any foot bone more than 1 mm
        inside the tibia or fibula.
    - What ships: each leg bone that passes, if its leg's stitch passes; a foot if its tibia and fibula ship and it
-     passes its own gates.
+     passes its own gates. A foot that cannot be placed at all (no foot bone below her tibia, no talus...) fails on
+     its own, its error recorded; the legs still ship.
    - Outputs (`.cache/derived/legs/`): `legs.json` (the stitch and its residuals, each bone's fit and gate, the
      scale, each foot's fit, seat and gates); front and side pictures of each leg over the stitched CT of its bone
      (`legs-<side>-<view>.png`); one `<source_key>.ply` (RAS mm, 370 frame) per bone that ships. A foot part of two
      male meshes (the sesamoids, `FJ3372 FJ3376`) is one PLY of both, named by the whole key, as skull and limbs
-     would. These leg PLYs supersede step 3's for the eight leg bones. The command fails, after writing the rest, if
-     a bone does not ship.
+     would. These leg PLYs supersede step 3's for the eight leg bones. Everything an earlier run wrote is removed
+     first, so a run that stops on an error leaves neither PLYs nor `legs.json`. The command fails, after writing
+     the rest, if a bone does not ship.
 
 ## Bone table
 
@@ -166,7 +178,7 @@ Denver follow-up would switch them back.
   reset, so its S coordinates restart. Each series is kept in its own frame.
   - They barely overlap: they meet at mid-thigh, 371's first slice (S = −82 mm in its frame) on 370's last
     (S = −1022 mm). Her femurs are cut there, with about 16 cm of each in 370 (head to mid-shaft) and 26 cm in 371.
-  - The stitch (step 6) moves 371 by about (5.1, −1.6, −940.0) mm and turns it 1.4°; her legs kept their places
+  - The stitch (step 6) moves 371 by about (5.1, −1.5, −940.6) mm and turns it 1.4°; her legs kept their places
     relative to each other (one stitch fits both).
 - **Field of view.** It changes within each series: 250, 370, 440 and 480 mm. Every slice is resampled onto a
   480 mm, 0.9375 mm grid.

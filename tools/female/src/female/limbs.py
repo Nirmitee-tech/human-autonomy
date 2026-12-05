@@ -332,6 +332,7 @@ def fit_rigid_group(
     affine: np.ndarray,
     starts: Sequence[np.ndarray],
     seen: np.ndarray | None = None,
+    gate_mm: float = PAIR_P95_MM,
 ) -> tuple[dict[str, trimesh.Trimesh], dict]:
     """Place a whole template group (one frame, mm) as one rigid copy, by two of its bones (`pair`: an arm's radius
     and ulna) fitted to her bone (`target_mask` with its `affine`; `seen` as in `fit_chain`). Each of `starts` (4x4s,
@@ -344,8 +345,9 @@ def fit_rigid_group(
     arrangement, only scaled.
 
     The gate: the pair's outer surface (outer between the two), over the part the scan saw, to her bone surface, p95
-    at most PAIR_P95_MM. Returns the placed group (same keys, faces and vertex order) and a report: the start, the
-    size, the distances, the share seen, the gate, whether it passed and the 4x4 (template -> CT)."""
+    at most `gate_mm` (an arm's: PAIR_P95_MM). Returns the placed group (same keys, faces and vertex order) and a
+    report: the start, the size, the distances, the share seen, the gate, whether it passed and the 4x4 (template ->
+    CT)."""
     seen = np.ones(target_mask.shape, bool) if seen is None else np.asarray(seen, bool)
 
     def look(points: np.ndarray) -> np.ndarray:
@@ -363,7 +365,7 @@ def fit_rigid_group(
         T, _ = icp(mine, near, T, trim=OWN_TRIM)
     placed = {k: trimesh.Trimesh(_apply(m.vertices, T), m.faces.copy(), process=False) for k, m in template.items()}
     stats, share = _pair_to_ct(placed, pair, _dense(target, SURFACE_DENSITY, seed=6), look)
-    passed = stats["p95"] is not None and stats["p95"] <= PAIR_P95_MM
+    passed = stats["p95"] is not None and stats["p95"] <= gate_mm
     report = {
         "pair": list(pair),
         "start": start,
@@ -371,7 +373,7 @@ def fit_rigid_group(
         "bone_to_ct": stats,
         "p95_mm": stats["p95"],
         "seen": share,
-        "gate_mm": PAIR_P95_MM,
+        "gate_mm": gate_mm,
         "passed": bool(passed),
         "transform": T.tolist(),
     }

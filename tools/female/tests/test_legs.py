@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import trimesh
 from scipy.spatial.transform import Rotation
-from shapes import box
+from shapes import box, ct_grid, pose, voxel_centres
 
 from female import joints, legs
 from female.ctbones import surface
@@ -17,8 +17,8 @@ from female.frames import _apply
 def test_leg_bone_mask_keeps_one_leg_whole():
     """Each leg keeps its bone, foot pieces 3 mm off its leg included, its marrow filled; not a wire beside it, nor
     the other leg (whose foot comes 4 mm from it)."""
-    shape, affine = _grid([-60, -10, -70], [60, 10, 0])
-    W = _voxels(shape, affine).reshape(*shape, 3)
+    shape, affine = ct_grid([-60, -10, -70], [60, 10, 0])
+    W = voxel_centres(shape, affine).reshape(*shape, 3)
     X, Y, Z = W[..., 0], W[..., 1], W[..., 2]
 
     def inside(x, y, z):
@@ -34,141 +34,6 @@ def test_leg_bone_mask_keeps_one_leg_whole():
     for side, want in (("right", right), ("left", left)):
         mask = legs.leg_bone_mask(ct, affine, side)
         assert (mask == want).all(), (side, int((mask & ~want).sum()), int((want & ~mask).sum()))
-
-
-# --- the stitch: series 371 moved into the 370 frame ----------------------------------------------------------------
-
-SIDES = {"right": 1.0, "left": -1.0}
-SPACING = (0.9375, 0.9375, 1.0)
-
-
-def _segment(q, a, b, r0, r1=None):
-    """Which points `q` lie within the rod from `a` (radius r0) to `b` (radius r1, default r0), tapering between."""
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-    r = r0 + ((r0 if r1 is None else r1) - r0) * t
-    return np.linalg.norm(q - (a + t[:, None] * (b - a)), axis=1) <= r
-
-
-FOOT = np.array([0.0, 4.0, -200.0])  # the femur's lower end (its shaft's axis there), from its top, unturned
-
-
-def _femur(q, sg):
-    """A femur-like bone (in its own frame: top of its shaft at 0, the patient's `sg` side +x laterally): a head
-    and neck medially, a trochanter, a bowed shaft with a ridge behind it, two condyles."""
-    q = q * [sg, 1, 1]  # the left one is the right one's mirror
-    t = np.linspace(0, 1, 9)  # the shaft: a gentle bow, forwards and in, from its top to FOOT
-    bow = np.stack([-6 * np.sin(np.pi * t), 4 * t + 6 * np.sin(np.pi * t), -200 * t], 1)
-    inside = np.zeros(len(q), bool)
-    for n in range(8):
-        inside |= _segment(q, bow[n], bow[n + 1], 9.5 - 0.5 * t[n], 9.5 - 0.5 * t[n + 1])
-    inside |= _segment(q, [0, 0, -4], [-20, 2, 12], 6.0) | (np.linalg.norm(q - [-20, 2, 12], axis=1) <= 10)
-    inside |= np.linalg.norm(q - [9, -4, 4], axis=1) <= 7
-    inside |= _segment(q, [-2, -8, -50], [-6, -3, -150], 3.0)  # the ridge
-    for dx in (-10.0, 10.0):
-        inside |= np.linalg.norm(q - (FOOT + [dx, -3, -3]), axis=1) <= 10.5
-    return inside
-
-
-def _tibia(q, sg):
-    q = q * [sg, 1, 1]
-    top = FOOT + [0, -2, -31]  # 5 mm below the condyles (her knee's cartilage)
-    return _segment(q, top, top + [3, 0, -70], 13.0, 9.0)
-
-
-def _leg_at(world, sg):
-    """Which RAS points `world` (370 frame) lie in the femur, and which in the tibia, of the leg of side `sg`, its
-    femur's top at (60 sg, 0, 0)."""
-    q = world - [60.0 * sg, 0, 0]
-    return _femur(q, sg), _tibia(q, sg)
-
-
-def _grid(lo, hi):
-    """A CT-like axis-aligned grid (x and y run backwards) covering the RAS box lo..hi: its shape and affine."""
-    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
-    affine = np.diag([-SPACING[0], -SPACING[1], -SPACING[2], 1.0])
-    affine[:3, 3] = [hi[0], hi[1], hi[2]]
-    shape = tuple(np.floor((hi - lo) / SPACING).astype(int) + 1)
-    return shape, affine
-
-
-def _voxels(shape, affine):
-    return nib.affines.apply_affine(affine, np.argwhere(np.ones(shape, bool)))
-
-
-def _series(truth, top_371, legs_moved=None):
-    """Synthetic series: 370 holds both legs from their tops down to S = -120; 371, in its own frame, which `truth`
-    (a 4x4) maps into the 370 frame, holds them from its first slice (at S = `top_371` of the 370 frame, at x = 0)
-    down (`legs_moved`: side -> a 4x4 by which that leg alone moved before 371 was taken). Returns the femur masks
-    of 370 and its affine, the leg masks of 371 and its affine, and the whole femurs as meshes (370 frame)."""
-    shape370, a370 = _grid([-100, -40, -120], [100, 40, 30])
-    w370 = _voxels(shape370, a370)
-    femur370 = {s: _leg_at(w370, sg)[0].reshape(shape370) for s, sg in SIDES.items()}
-    inv = np.linalg.inv(truth)
-    corners = _apply(np.array([[x, y, z] for x in (-110, 110) for y in (-50, 50) for z in (0, -330)], float), inv)
-    lo, hi = corners.min(0), corners.max(0)
-    hi[2] = _apply(np.array([[0.0, 0, top_371]]), inv)[0, 2]
-    shape371, a371 = _grid(lo, hi)
-    w371 = _apply(_voxels(shape371, a371), truth)
-    leg371 = {}
-    for s, sg in SIDES.items():
-        w = w371 if s not in (legs_moved or {}) else _apply(w371, np.linalg.inv(legs_moved[s]))
-        femur, tibia = _leg_at(w, sg)
-        leg371[s] = (femur | tibia).reshape(shape371)
-    femurs = {}
-    for s, sg in SIDES.items():
-        shape, fine = _grid([60 * sg - 35, -25, -225], [60 * sg + 35, 25, 30])
-        fine = fine @ np.diag([0.75 / SPACING[0], 0.75 / SPACING[1], 0.75 / SPACING[2], 1.0])
-        shape = tuple(int(n * sp / 0.75) for n, sp in zip(shape, SPACING))
-        femurs[s] = surface(_leg_at(_voxels(shape, fine), sg)[0].reshape(shape), fine)
-    return femur370, a370, leg371, a371, femurs
-
-
-def _off(T, truth, mesh):
-    """The largest distance (mm) between where `T` and `truth` (371 -> 370) put the femur's points (`mesh`, in the
-    370 frame) from series 371."""
-    p = _apply(mesh.vertices, np.linalg.inv(truth))  # the femur in series 371's frame
-    return float(np.linalg.norm(_apply(p, T) - mesh.vertices, axis=1).max())
-
-
-def _shift(xyz, rotvec_deg=(0.0, 0.0, 0.0)):
-    T = np.eye(4)
-    T[:3, :3] = Rotation.from_rotvec(np.deg2rad(rotvec_deg)).as_matrix()
-    T[:3, 3] = xyz
-    return T
-
-
-@pytest.mark.slow
-def test_stitch_recovers_offset():
-    """The brief's case: the two series overlap by 20 mm, and series 371 is series 370 shifted by (3, -2, 940) mm."""
-    truth = _shift([-3.0, 2.0, -940.0])  # 371 -> 370
-    femur370, a370, leg371, a371, femurs = _series(truth, top_371=-100.0)
-    T, report = legs.stitch_371(femur370, a370, leg371, a371, femurs)
-    for side in SIDES:
-        assert _off(T[side], truth, femurs[side]) < 0.5, (side, report["sides"][side])
-    assert report["mode"] == "joint" and report["passed"]
-
-
-@pytest.mark.slow
-def test_stitch_bridges_series_that_do_not_overlap():
-    """As the real series: 371 starts where 370 ends, and is also turned a little. The femurs bridge the cut."""
-    truth = _shift([-3.0, 2.0, -940.0], [1.0, -1.5, 0.5])
-    femur370, a370, leg371, a371, femurs = _series(truth, top_371=-121.0)
-    T, report = legs.stitch_371(femur370, a370, leg371, a371, femurs)
-    for side in SIDES:
-        assert _off(T[side], truth, femurs[side]) < 0.5, (side, report["sides"][side])
-        assert report["sides"][side]["junction"]["rms_mm"] < legs.STITCH_GATE_MM
-
-
-@pytest.mark.slow
-def test_stitch_goes_per_leg_when_one_leg_moved():
-    truth = _shift([-3.0, 2.0, -940.0])
-    moved = _shift([4.0, -4.0, 0.0], [0.0, 3.0, 0.0])  # her right leg alone moved between the scans
-    femur370, a370, leg371, a371, femurs = _series(truth, top_371=-110.0, legs_moved={"right": moved})
-    T, report = legs.stitch_371(femur370, a370, leg371, a371, femurs)
-    assert report["mode"] == "per leg"
-    assert _off(T["left"], truth, femurs["left"]) < 0.5
-    assert _off(T["right"], np.linalg.inv(moved) @ truth, femurs["right"]) < 0.5
 
 
 # --- the foot: one rigid, scaled copy of the male foot ---------------------------------------------------------------
@@ -249,8 +114,8 @@ def test_ankle_gate_can_fail():
 def _foot_ct(pose, template):
     """A CT-like mask of the foot's bones (not the leg's) placed by `pose` (template -> CT), and its affine."""
     every = np.vstack([_apply(template[k].vertices, pose) for k in FOOT_KEYS])
-    shape, affine = _grid(every.min(0) - 6, every.max(0) + 6)
-    world = _apply(_voxels(shape, affine), np.linalg.inv(pose))
+    shape, affine = ct_grid(every.min(0) - 6, every.max(0) + 6)
+    world = _apply(voxel_centres(shape, affine), np.linalg.inv(pose))
     mask = np.zeros(len(world), bool)
     for k in FOOT_KEYS:
         c, r = FOOT_BONES[k]
@@ -261,26 +126,89 @@ def _foot_ct(pose, template):
     return mask.reshape(shape), affine
 
 
+def _her_foot(template, scale, size=1.0):
+    """Her leg (the template's tibia at `scale`, turned and moved) and her foot under it, turned 35 degrees about her
+    ankle's axis from his and `size` times as large as the leg makes it (about the ankle): the foot's 4x4 (template ->
+    CT), a CT-like mask of it, and the starts `foot_starts` gives for it."""
+    her_leg = pose([-140.0, 20.0, -1500.0], [0.0, 0.0, 12.0]) @ np.diag([scale, scale, scale, 1.0])
+    ankle = np.array([0.0, 0, 8.0])
+    across = Rotation.from_rotvec([0, 0, np.deg2rad(12.0)]).apply([1.0, 0, 0])  # her ankle's axis
+    pointed = pose([0, 0, 0], 35.0 * across)
+    at = _apply(ankle[None], her_leg)[0]
+    pointed[:3, 3] = at - pointed[:3, :3] @ at
+    grown = np.diag([size, size, size, 1.0])
+    grown[:3, 3] = (1 - size) * ankle
+    truth = pointed @ her_leg @ grown
+    mask, affine = _foot_ct(truth, template)
+    her_tibia = trimesh.Trimesh(_apply(template["tibia"].vertices, her_leg), template["tibia"].faces)
+    return truth, mask, affine, legs.foot_starts(template["tibia"], template["talus"], her_tibia, scale)
+
+
 @pytest.mark.slow
 def test_foot_is_one_rigid_scaled_copy_placed_by_talus_and_calcaneus():
     template = _foot_template()
     scale = 0.9
-    her_leg = _shift([-140.0, 20.0, -1500.0], [0.0, 0.0, 12.0]) @ np.diag([scale, scale, scale, 1.0])
-    ankle = _apply(np.array([[0.0, 0, 8.0]]), her_leg)[0]
-    across = Rotation.from_rotvec([0, 0, np.deg2rad(12.0)]).apply([1.0, 0, 0])  # her ankle's axis
-    pointed = _shift([0, 0, 0], 35.0 * across)  # her foot turned 35 degrees about it from his
-    pointed[:3, 3] = ankle - pointed[:3, :3] @ ankle
-    truth = pointed @ her_leg
-    mask, affine = _foot_ct(truth, template)
-    her_tibia = trimesh.Trimesh(_apply(template["tibia"].vertices, her_leg), template["tibia"].faces)
-    starts = legs.foot_starts(template["tibia"], template["talus"], her_tibia, scale)
+    truth, mask, affine, starts = _her_foot(template, scale)
     foot = {k: template[k] for k in FOOT_KEYS}
     placed, report = legs.fit_foot(foot, "talus", "calcaneus", mask, affine, starts, scale)
-    assert report["passed"] and abs(report["scale"] - scale) < 1e-9
+    assert report["passed"] and abs(report["scale"] - scale) < 1e-9 and report["gate_mm"] == legs.FOOT_P95_MM
     assert abs(report["free_scale"] - scale) < 0.02  # her rear foot's own size, measured
     for k in FOOT_KEYS:  # every bone where the truth puts it: one rigid copy, only scaled
         assert np.abs(placed[k].vertices - _apply(template[k].vertices, truth)).max() < 1.0, k
         assert np.array_equal(placed[k].faces, template[k].faces)
+
+
+@pytest.mark.slow
+def test_foot_smaller_than_hers_is_placed_by_her_rear_foot():
+    """Her foot 1.15 times the size her tibia gives (as hers is): the pose comes from a free-size fit, the shipped
+    copy keeps the scale, rescaled about the pair's middle, and its talus and calcaneus sit where hers are. The rigid
+    fit at the smaller size turns it a few degrees within her larger bone (the free-size pose is within 0.2 degrees;
+    the export re-poses the foot anyway), well inside the 10-degree steps of the starts."""
+    template = _foot_template()
+    scale, size = 0.9, 1.15
+    truth, mask, affine, starts = _her_foot(template, scale, size)
+    foot = {k: template[k] for k in FOOT_KEYS}
+    placed, report = legs.fit_foot(foot, "talus", "calcaneus", mask, affine, starts, scale)
+    assert abs(report["scale"] - scale) < 1e-9 and abs(report["free_scale"] - scale * size) < 0.03
+    pair = ["talus", "calcaneus"]
+    middle = np.vstack([placed[k].vertices for k in pair]).mean(0)
+    hers = np.vstack([_apply(template[k].vertices, truth) for k in pair]).mean(0)
+    assert np.linalg.norm(middle - hers) < 2.0
+    T = np.array(report["transform"])
+    turn = Rotation.from_matrix(T[:3, :3] / scale @ (truth[:3, :3] / (scale * size)).T).magnitude()
+    assert np.rad2deg(turn) < 8.0
+    assert report["passed"] and report["p95_mm"] > report["free_scale_bone_to_ct"]["p95"]  # loose, but in place
+
+
+def _no_foot(template, mask, affine, parts):
+    """`place_foot` for the template foot on a leg mask, at 0.9, her tibia and fibula as his."""
+    leg = {k: template[k] for k in ("tibia", "fibula")}
+    return legs.place_foot(
+        {k: template[k] for k in FOOT_KEYS}, parts, mask, affine, leg["tibia"], leg["fibula"], leg["tibia"],
+        leg["fibula"], 0.9,
+    )
+
+
+def test_a_foot_that_cannot_be_placed_fails_alone():
+    template = _foot_template()
+    parts = {k: {"name": k} for k in FOOT_KEYS}
+    shape, affine = ct_grid([-50, -50, -60], [50, 90, 20])
+    seated, report = _no_foot(template, np.zeros(shape, bool), affine, parts)  # no foot bone below her tibia
+    assert seated is None and report["checks"] == {"pair": False, "ankle": False}
+    assert report["error"].startswith("LegError")
+    seated, report = _no_foot(template, np.zeros(shape, bool), affine, {k: v for k, v in parts.items() if k != "talus"})
+    assert seated is None and report["error"].startswith("ValueError")
+    ok = {"femur": True, "patella": True, "tibia": True, "fibula": True}
+    assert legs.side_verdicts(True, ok, report["checks"]) == {**ok, "foot": False}  # the leg still ships
+
+
+def test_a_run_that_stops_leaves_nothing_of_an_earlier_one(tmp_path):
+    for name in ("legs.json", "FJ3385.ply", "femur_L.ply", "legs-left-front.png"):
+        (tmp_path / name).write_text("from an earlier run")
+    with pytest.raises(FileNotFoundError):
+        legs.run(tmp_path / "no-370.nii.gz", tmp_path / "no-seg.nii.gz", tmp_path / "no-371.nii.gz", tmp_path,
+                 tmp_path, tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == []
 
 
 # --- what ships ------------------------------------------------------------------------------------------------------

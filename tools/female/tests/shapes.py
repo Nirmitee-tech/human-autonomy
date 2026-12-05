@@ -35,3 +35,23 @@ def box(extents, centre):
     b = trimesh.creation.box(extents).subdivide_to_size(max_edge=6, max_iter=10)
     b.apply_translation(centre)
     return b
+
+
+def ct_grid(lo, hi, spacing=(0.9375, 0.9375, 1.0)):
+    """A CT-like axis-aligned grid (x and y run backwards) covering the RAS box lo..hi: its shape and affine."""
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    affine = np.diag([-spacing[0], -spacing[1], -spacing[2], 1.0])
+    affine[:3, 3] = hi
+    shape = tuple(np.floor((hi - lo) / spacing).astype(int) + 1)
+    return shape, affine
+
+
+def voxel_centres(shape, affine):
+    """RAS mm of every voxel centre of a grid, in index order."""
+    ijk = np.argwhere(np.ones(shape, bool))
+    return ijk @ affine[:3, :3].T + affine[:3, 3]
+
+
+def pose(xyz, rotvec_deg=(0.0, 0.0, 0.0)):
+    """A rigid 4x4: turned by `rotvec_deg` (about the origin), then moved by `xyz`."""
+    return similarity(1.0, rotvec_deg, xyz)

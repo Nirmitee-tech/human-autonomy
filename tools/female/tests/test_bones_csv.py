@@ -11,9 +11,9 @@ METHODS = {"ct-segmentation", "template-fit", "registered-mesh"}
 DATASETS = {"HuBMAP VH_F v1.10", "Denver VHF", "VHF CT"}
 LICENCES = {"CC BY 4.0", "NLM Terms and Conditions"}
 
-# file_id order: rows sorted by source (ct, denver, hubmap, template), then by part_id, numbered VF0001...
-# The ids never change once assigned: add new bones at the end, never renumber. (The Denver files never came: the
-# rows planned for them, VF0045-VF0106, are now HuBMAP's leg bones and the male template's feet, at the same ids.)
+# file_id order: the ids were first numbered VF0001... with the rows sorted by source and then part_id; VF0045-VF0106
+# were the rows planned for the Denver meshes, which never came, and are now HuBMAP's leg bones and the male template's
+# feet, at the same ids. The ids never change once assigned: add new bones at the end, never renumber.
 PINNED = [
     ("VF0001", "FMA13322", "ct", "clavicula_right"),
     ("VF0002", "FMA13323", "ct", "clavicula_left"),
@@ -61,8 +61,7 @@ TRIPLES = {
     "hubmap": ("registered-mesh", "HuBMAP VH_F v1.10", "CC BY 4.0"),
     "ct": ("ct-segmentation", "VHF CT", "NLM Terms and Conditions"),
     "template": ("template-fit", "VHF CT", "NLM Terms and Conditions"),
-    "denver": ("registered-mesh", "Denver VHF", "CC BY 4.0"),
-}
+}  # every source a row may have (no Denver rows: their files never came)
 RIGHT_HUMERUS = "FMA23130"
 NO_FEMALE_ROW = {
     "FMA74050", "FMA74052", "FMA74048", "FMA74051", "FMA74053", "FMA74049",  # ear ossicles

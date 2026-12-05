@@ -31,7 +31,8 @@ HUBMAP_TO_RAS = np.array(
 )
 
 # Bone surfaces we take. The hip bone is HuBMAP's "ilium" compact bone (it spans ilium, ischium and pubis);
-# spongy bone, nuclei pulposi and the knee's condyle patches are inner or partial surfaces.
+# spongy bone and nuclei pulposi are inner surfaces. The femur's condyle patches are not bones of their own: they are
+# merged into the femur (CONDYLE_PATCH).
 KEEP = re.compile(
     r"^VH_F_("
     r"(cervical|thoracic|lumbar)_vertebra_\d+"
@@ -41,6 +42,16 @@ KEEP = re.compile(
     r"|intervertebral_disk_of_.+"
     r")$"
 )
+
+# HuBMAP's femur is open where its condyles' articular surfaces are: they are patches of their own (each condyle's
+# front, back and distal face), merged into the femur. It is also open at its two epicondyles (where the collateral
+# ligaments attach): those holes are flat, and are capped.
+CONDYLE_PATCH = re.compile(
+    r"^VH_F_(lateral_condyle_of_femur_(sup|inf|frontal)_(?P<lat>[LR])"
+    r"|medial_condyle_of_(?P<med>left|right)_femur_(sup|inf)"
+    r"|distal_most_point_of_medial_condyle_(?P<dist>[LR]))$"
+)
+FLAT_HOLE = 0.2  # a hole is flat if its rim's thinnest extent is under this share of its widest
 
 _DISCS = {
     "cervical": ["intervertebral_disk_of_axis"]
@@ -109,15 +120,50 @@ def extract(glb: Path, crosswalk: Path) -> dict[str, trimesh.Trimesh]:
             ids[row["node_name"]] = (row["OntologyID"], row["label"])
     scene = trimesh.load(glb, force="scene")
     bones = {}
+    patches: dict[str, list[trimesh.Trimesh]] = {"L": [], "R": []}
     for node in sorted(scene.graph.nodes_geometry):
-        if not KEEP.match(node):
+        patch = CONDYLE_PATCH.match(node)
+        if not (patch or KEEP.match(node)):
             continue
         transform, geom_name = scene.graph.get(node)
         mesh = scene.geometry[geom_name].copy()
         mesh.apply_transform(transform)
+        if patch:
+            side = patch["lat"] or patch["dist"] or {"left": "L", "right": "R"}[patch["med"]]
+            patches[side].append(mesh)
+            continue
         mesh.metadata["ontology"], mesh.metadata["label"] = ids.get(node, ("", ""))
         bones[node.removeprefix("VH_F_")] = mesh
+    for side, extra in patches.items():
+        femur = bones.get(f"femur_{side}")
+        if femur is not None:
+            merged = trimesh.util.concatenate([cap_flat_holes(femur), *extra])
+            merged.metadata.update(femur.metadata)
+            bones[f"femur_{side}"] = merged
     return bones
+
+
+def cap_flat_holes(mesh: trimesh.Trimesh, flat: float = FLAT_HOLE) -> trimesh.Trimesh:
+    """The mesh with each flat hole closed: a fan of triangles from the middle of its rim, facing as the faces around
+    it do. A hole is flat if its rim's thinnest extent is under `flat` of its widest; other openings stay open."""
+    vertices, faces = [mesh.vertices], [mesh.faces]
+    directed = {(int(f[i]), int(f[(i + 1) % 3])) for f in mesh.faces for i in range(3)}
+    n = len(mesh.vertices)
+    for loop in mesh.outline().entities:
+        rim = np.asarray(loop.points)
+        if rim[0] != rim[-1]:
+            continue
+        points = mesh.vertices[rim[:-1]]
+        extent = np.linalg.svd(points - points.mean(0), compute_uv=False)
+        if extent[2] >= flat * extent[0]:
+            continue
+        a, b = rim[:-1], rim[1:]
+        if (int(a[0]), int(b[0])) in directed:  # the faces around run a -> b: the cap runs b -> a
+            a, b = b, a
+        vertices.append(points.mean(0)[None])
+        faces.append(np.stack([a, b, np.full(len(a), n)], 1))
+        n += 1
+    return trimesh.Trimesh(np.vstack(vertices), np.vstack(faces), process=False)
 
 
 def _sample(mesh: trimesh.Trimesh, n: int) -> np.ndarray:

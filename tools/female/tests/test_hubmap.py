@@ -153,3 +153,44 @@ def test_regions_cover_bones_csv_hubmap_rows():
     legs = {f"{b}_{s}" for b in ("femur", "tibia", "fibula", "patella") for s in "LR"}
     assert legs <= keys  # placed here on the femur's fit; female.legs refits them on the stitched CT
     assert placed == keys
+
+
+def _open_box(extents, centre, holes):
+    """A closed box (subdivided) less the faces whose centres `holes` (a function of the face centres) marks."""
+    b = trimesh.creation.box(extents).subdivide_to_size(max_edge=0.004, max_iter=10)
+    b.apply_translation(centre)
+    keep = ~holes(b.triangles_center)
+    return trimesh.Trimesh(b.vertices, b.faces[keep], process=True)
+
+
+def _boundary_edges(mesh):
+    _, counts = np.unique(mesh.edges_sorted, axis=0, return_counts=True)
+    return int((counts == 1).sum())
+
+
+def test_extract_merges_the_condyle_patches_and_caps_flat_holes(tmp_path):
+    """HuBMAP's femur is open where its articular patches (nodes of their own) go, and at its epicondyles: the patches
+    are merged into it, its flat holes capped; a curved opening (where the patches go) is left to them."""
+    flat = lambda c: (c[:, 0] > 0.0199) & (np.abs(c[:, 1] - 0.05) < 0.01) & (np.abs(c[:, 2]) < 0.01)  # noqa: E731
+    corner = lambda c: (c[:, 1] < -0.15) & ((c[:, 2] < -0.0199) | (c[:, 1] < -0.1999))  # noqa: E731
+    femur = _open_box((0.04, 0.4, 0.04), (0, 0, 0), lambda c: flat(c) | corner(c))
+    patch = trimesh.creation.box((0.03, 0.01, 0.03))
+    patch.apply_translation((0, -0.21, 0))
+    scene = trimesh.Scene()
+    scene.add_geometry(femur, node_name="VH_F_femur_L", geom_name="femur")
+    scene.add_geometry(patch, node_name="VH_F_lateral_condyle_of_femur_inf_L", geom_name="patch")
+    glb = tmp_path / "united.glb"
+    glb.write_bytes(trimesh.exchange.gltf.export_glb(scene))
+    (tmp_path / "crosswalk.csv").write_text("node_name,OntologyID,label\nVH_F_femur_L,FMA24475,Left femur\n")
+    bones = hubmap.extract(glb, tmp_path / "crosswalk.csv")
+    assert sorted(bones) == ["femur_L"]  # the patch is the femur's, not a bone of its own
+    merged = bones["femur_L"]
+    assert merged.metadata["ontology"] == "FMA24475"
+    loops = femur.outline().entities
+    assert len(loops) == 2 and _boundary_edges(femur) > 0
+    assert len(merged.vertices) == len(femur.vertices) + 1 + len(patch.vertices)  # one cap's middle, the patch
+    n = len(femur.vertices) + 1  # the femur, capped, comes first
+    capped = trimesh.Trimesh(merged.vertices[:n], merged.faces[merged.faces.max(1) < n])
+    curved = [e for e in loops if np.ptp(femur.vertices[e.points][:, 2]) > 0.01]  # the corner opening
+    assert _boundary_edges(capped) == len(curved[0].points) - 1  # only the curved opening is left open
+    assert capped.is_winding_consistent
