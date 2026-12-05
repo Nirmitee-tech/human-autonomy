@@ -37,9 +37,11 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
 
 1. `.venv/bin/python -I -m female ct .cache/nlm-vhf-ct .cache/derived/ct` writes one NIfTI volume per CT series.
 2. `TotalSegmentator -i .cache/derived/ct/vhf-ct-370.nii.gz -o .cache/derived/totalseg-370.nii.gz --ml -ta total -d mps`
-3. `src/hubmap_extract.py .cache/hubmap-vh-f .cache/derived/hubmap-bones` writes the HuBMAP bones as PLY files.
-4. `src/align.py .cache/derived/totalseg-370.nii.gz .cache/derived/hubmap-bones .cache/derived/align` fits the
-   HuBMAP bones onto the CT and reports how well each region agrees.
+3. `.venv/bin/python -I -m female hubmap .cache/hubmap-vh-f .cache/derived/totalseg-370.nii.gz .cache/derived/hubmap-placed`
+   fits each region of HuBMAP's bones (pelvis + lumbar, thoracic, cervical, sternum, each femur) onto the CT, fails
+   if a region's own-fit RMS exceeds its gate, and writes one RAS-mm PLY per bone plus `placement.json` (each
+   region's RMS, gate and transform, and which region placed each bone). The tibiae, fibulae and patellae take
+   their femur's fit until the Denver bones replace them.
 
 ## Bone table
 
