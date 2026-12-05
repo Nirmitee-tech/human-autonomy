@@ -53,16 +53,20 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    gate, the hyoid fit, the bite) and front and side QC pictures are always written; the RAS-mm PLYs, one per bone
    (`<BodyParts3D file ID>.ply`), only when every gate passes (old ones are removed first). `--ct` also draws the
    CT behind the QC pictures. The code: `warp.py` (generic registration, reused for the limbs) and `skull.py`.
-5. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs`
+5. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs --ctbones .cache/derived/ctbones`
    builds her forearms and hands from the male BodyParts3D ones (per side: radius, ulna, 8 carpals, 5 metacarpals
    and 14 phalanges). The code is `limbs.py`.
    - **Shipped: one rigid copy per arm** (`fit_rigid_group`). The whole male group is kept in his own arrangement
      (straight fingers; Task 6 re-poses the limbs to the male stance anyway). It is scaled by her left humerus's
      length over his (0.953; her right humerus is cut off by the scan), and placed by its radius and ulna.
-     - The left pair is fitted rigidly to her left forearm, starting from her two forearm shafts.
-     - The right starts from the left's fit seen in the mirror (CT x = 0) and is refitted to the part of her right
-       forearm the scan saw.
-     - Gate, per arm: the pair's surface to her bone, p95 at most 5 mm.
+     - The left pair is fitted rigidly to her left forearm, starting from her two forearm shafts. Gate: the pair's
+       surface to her bone, p95 at most 5 mm.
+     - The right is the shipped left arm mirrored through the CT frame's x = 0, then moved by the rigid transform
+       that `ctbones.mirror_fit` found for the right humerus. The transform is recovered exactly from
+       `humerus_left.ply` and `humerus_right.ply` (`--ctbones`, default `<out>/../ctbones`), so both elbows keep one
+       humerus-to-forearm relation. The scan cuts her right forearm off.
+     - A check on the right, not a fit gate: its radius and ulna to her CT bone, both within 225 mm of the
+       scanner's axis (15 mm inside the 480 mm field of view), p95 at most 7.5 mm.
    - `arm_bone_mask`: one arm's forearm and hand bone, HU > 200 below the elbow (the lowest point of the
      TotalSegmentator humerus, plus 30 mm for the olecranon).
      - Labelled bone (hips, femurs, sacrum...) is left out, but only its label's largest piece. TotalSegmentator has
@@ -81,8 +85,8 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    - Outputs:
      - `limbs.json`: the scale, each arm's fit and gate, and the per-bone QC.
      - Front and side pictures of each shipped arm over the CT of that arm's bone.
-     - A PLY (`<BodyParts3D file ID>.ply`, RAS mm) for each bone of an arm that passes. The command fails, after
-       writing the rest, if an arm does not.
+     - A PLY (`<BodyParts3D file ID>.ply`, RAS mm) for each bone of an arm that passes its gate or check. The
+       command fails, after writing the rest, if an arm does not.
 
 ## Bone table
 

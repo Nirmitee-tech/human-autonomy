@@ -22,7 +22,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 from female.ctbones import FACE, surface
-from female.frames import _apply, icp
+from female.frames import _apply, icp, kabsch
 from female.warp import (
     FIT_SAMPLES,
     OUTER_DENSITY,
@@ -91,8 +91,10 @@ GROUP_ROLLS_DEG = range(0, 360, 30)  # a later group starts turned about its lon
 GROUP_TILTS_DEG = (-30, 30)  # and also tilted this far across it, about two axes
 PAIR_P95_MM = 5.0  # the shipped arm's radius and ulna to her bone, p95 (her wrist merges with the carpals; the
 # right forearm is cut off by the scan and streaked)
-MIRROR = np.diag([-1.0, 1.0, 1.0, 1.0])  # RAS x -> -x
-MIRROR_ROLLS_DEG = (-30, -15, 15, 30)  # the mirrored arm also starts turned this far about its forearm
+MIRROR_RESIDUAL_MM = 1e-3  # the right humerus must be the mirrored left one moved rigidly, to this (PLY precision)
+AXIS_RADIUS_MM = 225.0  # the right arm's sanity check uses only CT bone this close to the scanner's axis (15 mm
+# inside the 480 mm field of view: the scan cuts her right forearm off at its edge and streaks it)
+SANITY_P95_MM = 7.5  # the mirrored right arm's radius and ulna to that bone, p95: a check, not a fit's gate
 BEHIND_MM = 20.0  # a later group's bone lies beyond the joint it hangs from (a hand beyond the wrist), or at most
 # this far behind it
 
@@ -253,15 +255,6 @@ def pair_starts(
     elbow = _elbow(humerus)
     shafts, window = _shafts(mask, affine, elbow)
     return _on_shaft(pair, _elbow(male_humerus), window, _frame(np.vstack(shafts), elbow), size)
-
-
-def mirror_starts(T: np.ndarray, pair: np.ndarray) -> list[np.ndarray]:
-    """Starts (4x4s) for the other arm's group from one arm's fit `T`: `T` seen in the mirror (`mirror`), and also
-    turned by each of MIRROR_ROLLS_DEG about the long axis of the other arm's pair (`pair`: its template points) as
-    it puts it (her two forearms need not be turned in alike)."""
-    M = mirror(T)
-    moved = _apply(pair, M)
-    return [_turn(moved.mean(0), _long_axis(moved), deg) @ M for deg in (0, *MIRROR_ROLLS_DEG)]
 
 
 def arm_bone_mask(
@@ -878,12 +871,6 @@ def fit_chain(
 # --- the shipped arm: one rigid copy of the male group ---------------------------------------------------------------
 
 
-def mirror(T: np.ndarray) -> np.ndarray:
-    """A 4x4 seen in the mirror x -> -x (RAS: through the CT frame's x = 0, left <-> right): it does to a mirror
-    image what `T` does to the original. Still a proper similarity (its rotation is a rotation)."""
-    return MIRROR @ T @ MIRROR
-
-
 def fit_rigid_group(
     template: Mapping[str, trimesh.Trimesh],
     pair: Sequence[str],
@@ -921,12 +908,7 @@ def fit_rigid_group(
             break
         T, _ = icp(mine, near, T, trim=OWN_TRIM)
     placed = {k: trimesh.Trimesh(_apply(m.vertices, T), m.faces.copy(), process=False) for k, m in template.items()}
-    surf = [_dense(placed[k], OUTER_DENSITY, seed=5) for k in pair]
-    every = np.vstack(surf)
-    every = every[outer_points(every)]
-    inside = look(every)
-    d = cKDTree(_dense(target, SURFACE_DENSITY, seed=6)).query(every[inside])[0]
-    stats = _stats(d)
+    stats, share = _pair_to_ct(placed, pair, _dense(target, SURFACE_DENSITY, seed=6), look)
     passed = stats["p95"] is not None and stats["p95"] <= PAIR_P95_MM
     report = {
         "pair": list(pair),
@@ -934,12 +916,60 @@ def fit_rigid_group(
         "scale": round(float(np.cbrt(np.linalg.det(T[:3, :3]))), 6),
         "bone_to_ct": stats,
         "p95_mm": stats["p95"],
-        "seen": round(float(inside.mean()), 3),
+        "seen": share,
         "gate_mm": PAIR_P95_MM,
         "passed": bool(passed),
         "transform": T.tolist(),
     }
     return placed, report
+
+
+def _pair_to_ct(placed: Mapping[str, trimesh.Trimesh], pair: Sequence[str], ct: np.ndarray, look) -> tuple[dict, float]:
+    """The distances (mm) from the `pair`'s outer surface (outer between the two), where `look` keeps it, to her
+    bone surface (`ct`: points on it), and the share of that surface `look` keeps."""
+    every = np.vstack([_dense(placed[k], OUTER_DENSITY, seed=5) for k in pair])
+    every = every[outer_points(every)]
+    kept = look(every)
+    d = cKDTree(ct).query(every[kept])[0] if len(ct) else np.empty(0)
+    return _stats(d), round(float(kept.mean()), 3)
+
+
+def mirror_arm(
+    left: Mapping[str, trimesh.Trimesh],
+    pairs: Mapping[str, str],
+    left_humerus: trimesh.Trimesh,
+    right_humerus: trimesh.Trimesh,
+) -> tuple[dict[str, trimesh.Trimesh], dict]:
+    """The right arm as the mirror image of the fitted left one (`left`; `pairs`: left key -> right key), through the
+    CT frame's x = 0, then moved as the right humerus was. `ctbones.mirror_fit` made her right humerus as her left
+    one mirrored the same way and moved by one rigid transform; it is recovered exactly from the two meshes (same
+    vertex order) with `frames.kabsch`, and applied to the whole mirrored arm, so both elbows keep one
+    humerus-to-forearm relation. Raises LimbError unless the humeri are such a pair (residual over
+    MIRROR_RESIDUAL_MM). Returns the right arm's bones (faces turned to face out) and the transform and residual."""
+    mirrored = left_humerus.vertices * [-1, 1, 1]
+    if mirrored.shape != right_humerus.vertices.shape:
+        raise LimbError("the right humerus is not the mirrored left one: their vertex counts differ")
+    H = kabsch(mirrored, right_humerus.vertices)
+    residual = float(np.abs(_apply(mirrored, H) - right_humerus.vertices).max())
+    if residual > MIRROR_RESIDUAL_MM:
+        raise LimbError(f"the right humerus is not the mirrored left one moved rigidly: residual {residual:.3g} mm")
+    right = {
+        pairs[k]: trimesh.Trimesh(_apply(m.vertices * [-1, 1, 1], H), m.faces[:, ::-1].copy(), process=False)
+        for k, m in left.items()
+    }
+    return right, {"transform": H.tolist(), "residual_mm": residual}
+
+
+def axis_view(target_mask: np.ndarray, affine: np.ndarray, radius: float = AXIS_RADIUS_MM):
+    """`look`-like test for points within `radius` (mm, in-plane) of the scanner's axis: the middle of the volume's
+    in-plane grid. Returns it and the axis (RAS mm)."""
+    world, coords = _axes(affine, target_mask.shape)
+    centre = np.array([coords[world.index(w)].mean() for w in (0, 1)])
+
+    def within(points: np.ndarray) -> np.ndarray:
+        return np.hypot(*(points[:, :2] - centre).T) <= radius
+
+    return within, centre
 
 
 # --- the arm's bones -----------------------------------------------------------------------------------------------
@@ -1125,21 +1155,24 @@ def _per_bone_qc(rep: dict) -> dict:
     return {k: {f: b[f] for f in keep} | {"seen": b["seen"]} for k, b in rep["bones"].items()}
 
 
-def run(ct_path: Path, seg_path: Path, bp3d_dir: Path, out_dir: Path) -> dict:
+def run(ct_path: Path, seg_path: Path, bp3d_dir: Path, out_dir: Path, ctbones_dir: Path) -> dict:
     """The female forearms and hands from the male BodyParts3D ones, one rigid copy per arm.
 
     Each arm (radius, ulna, 8 carpals, 5 metacarpals, 14 phalanges) ships as one copy of the male group, in his own
     arrangement (straight fingers; the export re-poses the limbs to the male stance anyway), scaled by her left
-    humerus's length over his (her right humerus is cut off by the scan) and placed by its radius and ulna
-    (`fit_rigid_group`): the left on her left forearm (`pair_starts`), the right from the left's fit seen in the
-    mirror (`mirror_starts`), refitted to the part of her right forearm the scan saw. The gate, per arm: the pair to
-    her bone, p95 at most PAIR_P95_MM.
+    humerus's length over his (her right humerus is cut off by the scan).
+    - The left is placed by its radius and ulna (`fit_rigid_group`, from `pair_starts`) on her left forearm. Gate:
+      the pair to her bone, p95 at most PAIR_P95_MM.
+    - The right is the left mirrored, moved as her right humerus was (`mirror_arm`, from `ctbones_dir`'s
+      humerus_left.ply and humerus_right.ply): the scan cuts her right forearm off, and both elbows then keep one
+      humerus-to-forearm relation. A check, not a fit's gate: its radius and ulna to her CT bone, both within
+      AXIS_RADIUS_MM of the scanner's axis, p95 at most SANITY_P95_MM.
 
     Each bone is also fitted on its own (`fit_arm`), as QC only: limbs.json's `per_bone_qc` (not the shipped pose).
 
     Writes limbs.json, front and side pictures of each shipped arm over the CT of that arm's bone
     (`limbs-<side>-<view>.png`), and one `<source_key>.ply` (RAS mm) for each bone of an arm that passed; PLYs of an
-    earlier run are removed first. Raises LimbError, after writing the rest, if an arm fails its gate.
+    earlier run are removed first. Raises LimbError, after writing the rest, if an arm fails its gate or check.
     """
     import nibabel as nib
 
@@ -1191,34 +1224,71 @@ def run(ct_path: Path, seg_path: Path, bp3d_dir: Path, out_dir: Path) -> dict:
         "bones": {},
     }
     shipped: dict[str, trimesh.Trimesh] = {}
-    fit: dict[str, np.ndarray] = {}
-    for side in ("left", "right"):  # the left first: the right starts from it
-        mine = {k: p for k, p in parts.items() if p["side"] == side}
-        template = {k: meshes[k] for k in mine}
-        pair = [k for k, p in mine.items() if p["kind"] == "forearm"]
-        points = _sample(_union(template, pair), FIT_SAMPLES)
-        if side == "left":
-            starts = pair_starts(masks[side], affine, humerus, points, his, size)
-            how = "fitted to her left forearm, from her two forearm shafts"
-        else:
-            starts = mirror_starts(fit["left"], points)
-            how = "the left's fit seen in the mirror (x -> -x), refitted to the part of her right forearm in view"
-        placed, rep = fit_rigid_group(template, pair, masks[side], affine, starts, seen=view)
-        fit[side] = np.array(rep["transform"])
-        shipped |= placed
-        report["sides"][side] = {"placed": how, "mask_voxels": int(masks[side].sum()), **rep}
-        for k, p in mine.items():
-            report["bones"][k] = {"side": side, "name": p["name"], "part_id": p["part_id"], "passed": rep["passed"]}
-        verdict = "passes" if rep["passed"] else "FAILS"
-        print(f"{side} arm: radius and ulna p95 {rep['p95_mm']} mm (gate {PAIR_P95_MM}, seen {rep['seen']}) {verdict}")
+    left = {k: p for k, p in parts.items() if p["side"] == "left"}
+    right = {k: p for k, p in parts.items() if p["side"] == "right"}
+    template = {k: meshes[k] for k in left}
+    pair = [k for k, p in left.items() if p["kind"] == "forearm"]
+    starts = pair_starts(masks["left"], affine, humerus, _sample(_union(template, pair), FIT_SAMPLES), his, size)
+    placed, rep = fit_rigid_group(template, pair, masks["left"], affine, starts, seen=view)
+    shipped |= placed
+    report["sides"]["left"] = {
+        "placed": "fitted to her left forearm by its radius and ulna, from her two forearm shafts",
+        "mask_voxels": int(masks["left"].sum()),
+        **rep,
+    }
+    print(f"left arm: radius and ulna p95 {rep['p95_mm']} mm (gate {PAIR_P95_MM}, seen {rep['seen']})")
 
+    by_role = {p["role"]: k for k, p in right.items()}
+    pairs = {k: by_role[p["role"]] for k, p in left.items()}
+    humeri_ply = {side: trimesh.load(ctbones_dir / f"humerus_{side}.ply", process=False) for side in ("left", "right")}
+    mirrored, mirror_report = mirror_arm(placed, pairs, humeri_ply["left"], humeri_ply["right"])
+    shipped |= mirrored
+    within, axis = axis_view(masks["right"], affine)
+    ct = _dense(surface(ndimage.binary_fill_holes(masks["right"]), affine), SURFACE_DENSITY, seed=6)
+    ct = ct[within(ct)]
+
+    def near_axis(points: np.ndarray) -> np.ndarray:
+        return within(points) & _in_view(points, view, affine)
+
+    right_pair = [pairs[k] for k in pair]
+    stats, share = _pair_to_ct(mirrored, right_pair, ct, near_axis)
+    passed = stats["p95"] is not None and stats["p95"] <= SANITY_P95_MM
+    report["sides"]["right"] = {
+        "placed": "mirror of left arm (R17)",
+        "how": "the shipped left arm mirrored through the CT frame's x = 0, then moved by the rigid transform that "
+        "ctbones.mirror_fit found for the right humerus (recovered exactly from the two humerus meshes)",
+        "mask_voxels": int(masks["right"].sum()),
+        "humerus_transform": mirror_report["transform"],
+        "humerus_residual_mm": mirror_report["residual_mm"],
+        "sanity": {
+            "pair": right_pair,
+            "measure": "radius and ulna outer surface to her CT bone, both within the radius of the scanner axis",
+            "axis_mm": np.round(axis, 2).tolist(),
+            "radius_mm": AXIS_RADIUS_MM,
+            "bone_to_ct": stats,
+            "p95_mm": stats["p95"],
+            "measured_share": share,
+            "limit_mm": SANITY_P95_MM,
+        },
+        "passed": bool(passed),
+    }
+    verdict = "passes" if passed else "FAILS"
+    print(
+        f"right arm (mirror of the left): radius and ulna p95 {stats['p95']} mm near the axis (limit {SANITY_P95_MM}) "
+        f"{verdict}"
+    )
+
+    for side, mine in (("left", left), ("right", right)):
+        ok = report["sides"][side]["passed"]
+        for k, p in mine.items():
+            report["bones"][k] = {"side": side, "name": p["name"], "part_id": p["part_id"], "passed": ok}
         arm_ct, arm_affine = _arm_ct(hu, masks[side], affine)
         corners = nib.affines.apply_affine(arm_affine, [[0, 0, 0], np.array(arm_ct.shape) - 1])
-        every = np.vstack([placed[k].vertices for k in placed])
+        every = np.vstack([shipped[k].vertices for k in mine])
         bounds = np.array([np.minimum(corners.min(0), every.min(0)), np.maximum(corners.max(0), every.max(0))])
-        drawn = [(placed[k], _colour(mine[k], rep["passed"])) for k in placed]
-        alone = [(placed[k], _colour(mine[k], True)) for k in placed]
-        titles = ("CT, this arm's bone", f"shipped arm over it ({verdict.lower()})", "shipped arm")
+        drawn = [(shipped[k], _colour(mine[k], ok)) for k in mine]
+        alone = [(shipped[k], _colour(mine[k], True)) for k in mine]
+        titles = ("CT, this arm's bone", f"shipped arm over it ({'passes' if ok else 'fails'})", "shipped arm")
         for v in ("front", "side"):
             path = out_dir / f"limbs-{side}-{v}.png"
             qc.compare(arm_ct, arm_affine, v, bounds, drawn, alone, path, titles=titles, window=QC_WINDOW_HU)
@@ -1228,5 +1298,5 @@ def run(ct_path: Path, seg_path: Path, bp3d_dir: Path, out_dir: Path) -> dict:
     print(f"{len(shipped) - len(report['failed'])} bones -> {out_dir}")
     failed = [side for side, r in report["sides"].items() if not r["passed"]]
     if failed:
-        raise LimbError(f"the {' and '.join(failed)} arm fails its gate: no PLYs for it")
+        raise LimbError(f"the {' and '.join(failed)} arm fails its gate or check: no PLYs for it")
     return report

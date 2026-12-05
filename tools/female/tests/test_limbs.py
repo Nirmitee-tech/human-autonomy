@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import trimesh
 from scipy.spatial.transform import Rotation
-from shapes import box, sample
+from shapes import blob, box, moved, sample
 
 from female import limbs
 from female.ctbones import surface
@@ -385,20 +385,20 @@ def test_shipped_group_is_one_rigid_copy_placed_by_its_pair():
     assert report["passed"] and report["p95_mm"] < 1.5
 
 
-def test_mirror_placement_recovers_the_other_arm():
-    """Her right arm from her left's fit seen in the mirror, refitted by its pair (the scan missing its top). How far
-    along her forearm the pair lies comes from the mirror (nothing else tells it there); the turn and the sideways
-    offset come from the refit."""
+def test_rigid_group_is_fitted_and_judged_on_what_the_scan_saw():
+    """The other arm (the group's mirror image), placed by its pair with the scan missing the pair's top, from a start
+    turned 5 degrees and set 6 mm aside."""
     left = _group_template()
-    right = _mirrored(left)  # the male right group: the left's mirror image
-    start = limbs.mirror(LEFT)
+    right = _mirrored(left)
+    mirror = np.diag([-1.0, 1.0, 1.0, 1.0])
+    start = mirror @ LEFT @ mirror
     axis = start[:3, :3] @ [0, 0, -1.0]
     axis /= np.linalg.norm(axis)
-    shift = np.cross(axis, [1.0, 0, 0]) * 6  # her right arm is her left's mirror, turned 5 degrees and 6 mm aside
-    truth = _nudge(start, 5 * np.cross(axis, [0, 1.0, 0]) / np.linalg.norm(np.cross(axis, [0, 1.0, 0])), shift)
+    across = np.cross(axis, [0, 1.0, 0])
+    truth = _nudge(start, 5 * across / np.linalg.norm(across), 6 * np.cross(axis, [1.0, 0, 0]))
     mask, affine = _group_target(truth, mirrored=True)
     S = nib.affines.apply_affine(affine, np.argwhere(np.ones(mask.shape, bool)))[:, 2].reshape(mask.shape)
-    seen = S <= _apply(np.array([[0.0, 0, -35]]), truth)[0, 2]  # the scan misses the top of the pair
+    seen = S <= _apply(np.array([[0.0, 0, -35]]), truth)[0, 2]
     out, report = limbs.fit_rigid_group(right, PAIR, mask & seen, affine, [start], seen=seen)
     assert max(_rms(out, right, truth).values()) < 1.0
     assert report["seen"] < 0.9 and report["passed"]
@@ -409,6 +409,34 @@ def test_pair_gate_can_fail():
     mask, affine = _group_target(LEFT, short)
     _, report = limbs.fit_rigid_group(_group_template(), PAIR, mask, affine, [LEFT])
     assert not report["passed"] and report["p95_mm"] > limbs.PAIR_P95_MM
+
+
+def test_right_arm_is_the_mirrored_left_moved_as_the_humerus():
+    left_humerus = moved(blob(), _pose(1.0, [0, 0, 0], [-150.0, 0, -400.0]))
+    H = _pose(1.0, [3.0, -5.0, 8.0], [4.0, -6.0, 10.0])  # how ctbones.mirror_fit moved the mirrored left humerus
+    right_humerus = trimesh.Trimesh(_apply(left_humerus.vertices * [-1, 1, 1], H), left_humerus.faces[:, ::-1])
+    left = {"left radius": box([8, 8, 60], [-160, 0, -500]), "left thumb": box([4, 4, 20], [-170, 20, -590])}
+    pairs = {"left radius": "right radius", "left thumb": "right thumb"}
+    right, report = limbs.mirror_arm(left, pairs, left_humerus, right_humerus)
+    assert sorted(right) == ["right radius", "right thumb"]
+    for l, r in pairs.items():  # vertex for vertex: the mirrored left, moved as the humerus was
+        assert np.allclose(right[r].vertices, _apply(left[l].vertices * [-1, 1, 1], H), rtol=0, atol=1e-9)
+        assert np.array_equal(right[r].faces, left[l].faces[:, ::-1])  # still facing out
+    assert np.allclose(report["transform"], H, atol=1e-9) and report["residual_mm"] < 1e-6
+    bent = right_humerus.copy()
+    bent.vertices[:, 2] *= 1.01  # not the mirrored left humerus moved rigidly
+    with pytest.raises(limbs.LimbError, match="humer"):
+        limbs.mirror_arm(left, pairs, left_humerus, bent)
+
+
+def test_axis_view_keeps_what_lies_near_the_scanner_axis():
+    affine = np.diag([-0.9375, -0.9375, -1.0, 1.0])
+    affine[:3, 3] = [239.53125, 239.53125, -38.0]  # the VHF CT's grid: 512 x 512, the axis at R = A = 0
+    within, axis = limbs.axis_view(np.zeros((512, 512, 4), bool), affine)
+    assert np.allclose(axis, [0, 0], atol=1e-9)
+    edge = limbs.AXIS_RADIUS_MM
+    points = np.array([[edge - 1, 0, -40], [0, -(edge + 1), -40], [150.0, 150.0, -40]])  # the last: 212 mm out
+    assert within(points).tolist() == [True, False, True]
 
 
 # --- the arm's bones -----------------------------------------------------------------------------------------------

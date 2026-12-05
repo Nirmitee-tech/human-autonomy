@@ -34,6 +34,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("seg", type=Path, help="TotalSegmentator multilabel NIfTI (total task) of that CT")
     p.add_argument("bp3d_dir", type=Path, help="BodyParts3D OBJ dir (.../isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99)")
     p.add_argument("out", type=Path)
+    p.add_argument(
+        "--ctbones", type=Path, help="ctbones output dir, for humerus_left/right.ply (default: <out>/../ctbones)"
+    )
     args = ap.parse_args(argv)
     if args.command == "ct":
         ct.convert(args.cache, args.out, args.spacing)
@@ -44,4 +47,4 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "skull":
         skull.run(args.seg, args.bp3d_dir, args.out, args.ct)
     elif args.command == "limbs":
-        limbs.run(args.ct, args.seg, args.bp3d_dir, args.out)
+        limbs.run(args.ct, args.seg, args.bp3d_dir, args.out, args.ctbones or args.out.parent / "ctbones")
