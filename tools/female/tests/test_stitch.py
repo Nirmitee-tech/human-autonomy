@@ -87,13 +87,17 @@ def _off(T, truth, mesh):
 
 @pytest.mark.slow
 def test_stitch_recovers_offset():
-    """The brief's case: the two series overlap by 20 mm, and series 371 is series 370 shifted by (3, -2, 940) mm."""
+    """The brief's case: the two series overlap by 20 mm, and series 371 is series 370 shifted by (3, -2, 940) mm.
+    Recovered; the cut gate, which expects the series to meet (as hers do), reports the 20 mm overlap."""
     truth = pose([-3.0, 2.0, -940.0])  # 371 -> 370
     femur370, a370, leg371, a371, femurs = _series(truth, top_371=-100.0)
     T, report = stitch.stitch_371(femur370, a370, leg371, a371, femurs)
+    assert report["mode"] == "joint"
     for side in SIDES:
-        assert _off(T[side], truth, femurs[side]) < 0.5, (side, report["sides"][side])
-    assert report["mode"] == "joint" and report["passed"]
+        res = report["sides"][side]
+        assert _off(T[side], truth, femurs[side]) < 0.5, (side, res)
+        assert res["gates_passed"]["junction"] and res["gates_passed"]["bridge"], res
+        assert -21.0 < res["cut_gap_mm"] < -19.0 and not res["gates_passed"]["cut_gap"]
 
 
 @pytest.mark.slow
@@ -122,8 +126,9 @@ def test_stitch_goes_per_leg_when_one_leg_moved():
 
 @pytest.mark.slow
 def test_stitch_gate_sees_371_slid_along_the_shaft():
-    """Along her shaft a femur fits about as well a few mm up or down: the gap the stitch leaves between the series'
-    cut slices gives a slide away. 371 slid 5 mm down her shafts, judged as it is, fails."""
+    """Along her shaft a femur fits about as well a few mm up or down: the gap or overlap the stitch leaves between
+    the series' cut slices gives a slide away. 371 slid 5 mm down her shafts (a gap), or 5 mm up them (an overlap),
+    judged as it is, fails."""
     truth = pose([-3.0, 2.0, -940.0], [1.0, -1.5, 0.5])
     femur370, a370, leg371, a371, femurs = _series(truth, top_371=-121.0)
     _, report = stitch.stitch_371(femur370, a370, leg371, a371, femurs, fixed={s: truth for s in SIDES})
@@ -137,6 +142,11 @@ def test_stitch_gate_sees_371_slid_along_the_shaft():
         res = report["sides"][side]
         assert not res["gates_passed"]["cut_gap"] and res["cut_gap_mm"] > stitch.CUT_GAP_MM, res
         assert res["gates_passed"]["junction"]  # across the shaft it still looks right
+    up = pose([0.0, 0.0, 5.0]) @ truth
+    _, report = stitch.stitch_371(femur370, a370, leg371, a371, femurs, fixed={s: up for s in SIDES})
+    assert not report["passed"]
+    overlaps = [v for v in report["sides"].values() if v["cut_gap_mm"] < -stitch.CUT_GAP_MM]
+    assert overlaps and all(not v["gates_passed"]["cut_gap"] for v in overlaps), report["sides"]
 
 
 @pytest.mark.slow
@@ -159,7 +169,7 @@ def test_stitch_gate_fails_with_a_femur_that_is_not_hers():
 def test_bridge_gate_can_fail():
     """The bridging femur placed 3 mm off her bone in 371 fails the bridge gate alone."""
     truth = pose([-3.0, 2.0, -940.0])
-    femur370, a370, leg371, a371, femurs = _series(truth, top_371=-110.0)
+    femur370, a370, leg371, a371, femurs = _series(truth, top_371=-121.0)
     leg = stitch._Leg(femur370["right"], a370, leg371["right"], a371, femurs["right"], 0)
     assert stitch._residuals(leg, truth, np.eye(4))["passed"]
     res = stitch._residuals(leg, truth, pose([3.0, 0.0, 0.0]))

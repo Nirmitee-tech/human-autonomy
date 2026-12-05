@@ -123,9 +123,9 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
        (at its knee, in mm, and in turn) is recorded.
      - Gates, per leg: her shaft across the cut, RMS at most 1.5 mm; the bridging femur to her bone in 371, RMS at
        most 2.0 mm; and the gap the stitch leaves between 370's last slice and 371's first at her femur, at most
-       3 mm (1 mm is the next slice). Along her shaft a femur fits about as well a few mm up or down; the series were
-       scanned one after the other, so a gap gives such a slide away. A slide that makes the series overlap is seen
-       only by the bridge's RMS.
+       3 mm either way (1 mm is the next slice; negative, the series overlap). Along her shaft a femur fits about as
+       well a few mm up or down; the series were scanned one after the other, so they meet, and a gap or an overlap
+       gives such a slide away.
    - **Leg bones**: HuBMAP's femur, patella, tibia and fibula (as step 3 placed them) are each refitted rigidly on
      their own onto her bone in the stitched CT, the way step 3 fits (`hubmap._fit`). Gates, own-fit RMS: femur,
      tibia and fibula at most 2.0 mm, patella 2.5 mm.

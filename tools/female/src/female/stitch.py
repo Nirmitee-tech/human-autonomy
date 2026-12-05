@@ -3,9 +3,9 @@ mid-thigh).
 
 The series barely overlap: they meet at mid-thigh, where her femurs are cut. So the femur bridges them: a whole femur
 (HuBMAP's, of the same donor) is fitted to her femur in both series at once, and her shaft must run on across the cut.
-The gates see three things: the miss across her shaft at the cut, the femur's fit to her bone in 371, and the gap
-the stitch leaves between the series' cut slices (along her shaft, a femur fits as well a few mm up or down; the
-two series were scanned one after the other, so they leave no gap).
+The gates see three things: the miss across her shaft at the cut, the femur's fit to her bone in 371, and the gap or
+overlap the stitch leaves between the series' cut slices (along her shaft, a femur fits as well a few mm up or down;
+the two series were scanned one after the other, so they meet: neither a gap nor an overlap of more than a few mm).
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ STITCH_STEPS = 15  # ICP steps of the stitch per round
 STITCH_TRIM = 0.9  # each term keeps its nearest 90% of pairs
 STITCH_GATE_MM = 1.5  # the stitch gates: the miss across her femur's shaft at the cut, RMS;
 BRIDGE_GATE_MM = 2.0  # the bridging femur to her bone in 371, RMS (as a femur's own fit, R15);
-CUT_GAP_MM = 3.0  # and the gap the stitch leaves between 370's last slice and 371's first, at her femur (1 mm: the
-# next slice; the series were scanned one after the other, so they leave no gap)
+CUT_GAP_MM = 3.0  # and the gap the stitch leaves between 370's last slice and 371's first, at her femur, either way
+# (1 mm: the next slice; under 0: the series overlap; they were scanned one after the other, so they meet)
 KNEE_MM = 20.0  # a femur's knee: the middle of its lowest this many mm
 PER_LEG_SHARE = 0.10  # each leg is stitched on its own if the joint stitch fits a leg this much worse than its own
 
@@ -171,12 +171,13 @@ def _refit_femur(leg: _Leg, T: np.ndarray, G: np.ndarray) -> np.ndarray:
 def _residuals(leg: _Leg, T: np.ndarray, G: np.ndarray) -> dict:
     """How well a stitch fits one leg, and its gates: her shaft across the cut (`junction`, both ways, RMS at most
     STITCH_GATE_MM), the femur placed by `G` to her bone in 371 (`bridge_rms_mm`, RMS over all its points below the
-    cut, at most BRIDGE_GATE_MM) and the gap between the series at her femur (`cut_gap_mm`, at most CUT_GAP_MM)."""
+    cut, at most BRIDGE_GATE_MM) and the gap between the series at her femur (`cut_gap_mm`, negative where they
+    overlap: at most CUT_GAP_MM either way)."""
     _, _, j = leg.junction_pairs(T, 1.0)
     _, _, b = leg.bridge_pairs(T, G, 1.0)
     rms_j, rms_b = float(np.sqrt((j**2).mean())), float(np.sqrt((b**2).mean()))
     gap = leg.cut_gap(T)
-    gates = {"junction": rms_j <= STITCH_GATE_MM, "bridge": rms_b <= BRIDGE_GATE_MM, "cut_gap": gap <= CUT_GAP_MM}
+    gates = {"junction": rms_j <= STITCH_GATE_MM, "bridge": rms_b <= BRIDGE_GATE_MM, "cut_gap": abs(gap) <= CUT_GAP_MM}
     return {
         "junction": {"rms_mm": round(rms_j, 3), "p95_mm": round(float(np.percentile(j, 95)), 3), "points": len(j)},
         "bridge_rms_mm": round(rms_b, 3),
