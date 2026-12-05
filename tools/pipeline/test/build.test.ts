@@ -181,10 +181,10 @@ test('committed report: counts and budgets', () => {
   expect(r.simplification).toMatchObject({ ratio: 0.15, error: 0.002, lockBorder: false });
 });
 
-// Every BodyParts3D mesh is assigned, excluded with a reason, or (until every layer exists) reported as unassigned.
+// Every BodyParts3D mesh is assigned to one layer or excluded with a reason: the 'fail' gate (Plan C Task 9).
 test('committed report: mesh assignment', () => {
   const a = readFullReport().assignment;
-  expect(a.gate).toBe('report');
+  expect(a.gate).toBe('fail');
   expect(a.meshes).toBe(2234);
   // The arteries' and veins' rules exist but their layers are not built yet (Task 8): their claims count all the same.
   expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 425, organs: 396, arteries: 636, veins: 395 });
@@ -195,10 +195,11 @@ test('committed report: mesh assignment', () => {
   // Besides the duplicates, the muscle overrides exclude six ligaments and six mirrored copies (curation/muscles-excluded.csv),
   // and the organ rules 94 spaces, nerves, ligaments and the like (curation/organs-excluded.csv), four of them the
   // muscles' check ligaments again.
-  expect(a.excluded).toBe(a.duplicates.length + 12 + 90);
-  expect(a.unassigned).toBe(2234 - 270 - 3 - 425 - 396 - 636 - 395 - a.excluded);
-  // Left for Task 9: two near-copies of FJ2548 and FJ2553 without a concept.
-  expect(a.firstUnassigned).toEqual(['FJ1450', 'FJ1465']);
+  // and the muscle overrides exclude two near-copies of FJ2548 and FJ2553 without a concept (exclude_mesh rows).
+  expect(a.excluded).toBe(a.duplicates.length + 12 + 90 + 2);
+  expect(a.unassigned).toBe(0);
+  expect(a.firstUnassigned).toEqual([]);
+  expect(a.assigned + a.excluded).toBe(2234);
 });
 
 // The CI guard for spec §9.2's plain wording: no Uberon text generated from logical axioms ships.
@@ -248,9 +249,9 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.muscles);
   expect(r).toMatchObject({ parts: 403, groups: 271, partsWithMaleModel: 403, maleMeshes: 425, missingMale: [], curationWarnings: 0, glbBudgetBytes: 8_000_000 });
   expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.muscles);
-  // The generated lists: six ligaments and six mirrored copies excluded; every override row applied.
-  expect(r.generation!.excluded).toHaveLength(12);
-  expect(r.generation!.overrides).toHaveLength(81);
+  // The generated lists: six ligaments, six mirrored copies and two near-copies (exclude_mesh) excluded; every override row applied.
+  expect(r.generation!.excluded).toHaveLength(14);
+  expect(r.generation!.overrides).toHaveLength(84);
   // Specks removed before simplification (MUSCLE_SPECKS): tiny pieces of nine muscles, each far from the rest of its part.
   expect(r.removedSpecks!.map((x) => `${x.id} ${x.name}`)).toEqual([
     'FMA13352 Right thyrohyoid',
@@ -730,7 +731,7 @@ test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a var
   const { rules, seen } = toySkin();
   const before = outputs();
   const { report, files } = await prepareBuild({
-    outSuffix: '', layersOverride: ['skeleton', 'skin'], rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules),
+    outSuffix: '', layersOverride: ['skeleton', 'skin'], assignmentGateOverride: 'report', rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules),
   });
   const file = (path: string) => files.find((f) => f.path === path)?.data;
   expect(files.map((f) => f.path)).toEqual([
@@ -786,7 +787,7 @@ test.skipIf(!hasCache)('a split returning an unknown key or leaving a part empty
     [{ dropLower: true }, /^FJ2810: split left FMA22984 empty$/],
   ] as [ToySkinOptions, RegExp][]) {
     const { rules } = toySkin(o);
-    const run = prepareBuild({ outSuffix: '', layer: 'skin', layersOverride: ['skeleton', 'skin'], rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) });
+    const run = prepareBuild({ outSuffix: '', layer: 'skin', layersOverride: ['skeleton', 'skin'], assignmentGateOverride: 'report', rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) });
     await expect(run).rejects.toThrow(message);
   }
 }, 240_000);
@@ -795,8 +796,18 @@ test.skipIf(!hasCache)('a mesh claimed by one layer and excluded by another fail
   // The toy skin excludes FJ3201, the skeleton's hyoid.
   const { rules } = toySkin({ excluded: [{ meshId: 'FJ3201', reason: 'toy: a skeleton mesh' }] });
   const before = outputs();
-  await expect(build({ outSuffix: '', rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) })).rejects.toThrow(
+  await expect(build({ outSuffix: '', assignmentGateOverride: 'report', rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) })).rejects.toThrow(
     /layer generation has 1 error\(s\):\n {2}mesh FJ3201 is claimed by skeleton and excluded by skin$/,
+  );
+  expect(sameOutputs(before, outputs())).toBe(true);
+}, 240_000);
+
+test.skipIf(!hasCache)('under the fail gate, a build with unassigned meshes fails, names them and writes nothing', async () => {
+  // The toy skin claims a handful of meshes; every other BodyParts3D mesh is unassigned.
+  const { rules } = toySkin();
+  const before = outputs();
+  await expect(build({ outSuffix: '', rulesOverride: { skin: rules }, curationDirOverride: toyCurationDir(rules) })).rejects.toThrow(
+    /layer generation has 1 error\(s\):\n {2}\d+ meshes are neither assigned to a layer nor excluded: FJ\d+ /,
   );
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
@@ -822,7 +833,7 @@ test.skipIf(!hasCache)('a group id shared by two layers fails the build before a
   writeLayerCsvs('muscles', formatLayerCsvs('muscles', muscles.propose([], {}, fakeRuleContext)), dir);
   const before = outputs();
   await expect(
-    prepareBuild({ outSuffix: '', layersOverride: ['skeleton', 'skin', 'muscles'], rulesOverride: { skin, muscles }, curationDirOverride: dir }),
+    prepareBuild({ outSuffix: '', layersOverride: ['skeleton', 'skin', 'muscles'], assignmentGateOverride: 'report', rulesOverride: { skin, muscles }, curationDirOverride: dir }),
   ).rejects.toThrow('duplicate id FMA7163 in layers skin and muscles');
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);

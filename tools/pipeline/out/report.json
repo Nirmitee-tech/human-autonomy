@@ -592,6 +592,10 @@
           "name": "Inferior oblique part of left longus colli"
         },
         {
+          "id": "FMA46442",
+          "name": "Tendinous arch of levator ani"
+        },
+        {
           "id": "FMA46611",
           "name": "Straight part of right cricothyroid"
         },
@@ -665,9 +669,9 @@
         }
       ],
       "descriptionSources": {
-        "ncit": 161,
+        "ncit": 160,
         "uberon": 149,
-        "none": 93
+        "none": 94
       },
       "curationWarnings": 0,
       "simplification": {
@@ -778,6 +782,10 @@
             "reason": "a second copy of FJ2542 (Left coccygeus): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise"
           },
           {
+            "meshId": "FJ1450",
+            "reason": "copy of FJ2548, which muscles ships (External anal sphincter): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept"
+          },
+          {
             "meshId": "FJ1450M",
             "reason": "a second copy of FJ2543 (External anal sphincter, left half): bounds within 0.1 mm, vertices a median 0.5 mm apart; drawn twice otherwise"
           },
@@ -792,6 +800,10 @@
           {
             "meshId": "FJ1458M",
             "reason": "a second copy of FJ2546 (Left puborectalis): bounds within 0.1 mm, vertices a median 0.3 mm apart; drawn twice otherwise"
+          },
+          {
+            "meshId": "FJ1465",
+            "reason": "copy of FJ2553, which muscles ships (Tendinous arch of levator ani): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept"
           },
           {
             "meshId": "FJ1465M",
@@ -1284,6 +1296,24 @@
             "field": "move_mesh",
             "value": "FMA46633",
             "reason": "labelled Left middle pharyngeal constrictor but on the right: x -19.2 to -0.4 mm, 90% of its surface more than 2 mm right of the midline (BodyParts3D's right is -x); FJ2750-FJ2760 are the right pharyngeal muscles (ruling R18)"
+          },
+          {
+            "target": "FJ1450",
+            "field": "exclude_mesh",
+            "value": "copy of FJ2548, which muscles ships (External anal sphincter): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+            "reason": ""
+          },
+          {
+            "target": "FJ1465",
+            "field": "exclude_mesh",
+            "value": "copy of FJ2553, which muscles ships (Tendinous arch of levator ani): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+            "reason": ""
+          },
+          {
+            "target": "FMA46442",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is Uberon tendon's (two is-a hops up), \"A band of fibrous connective tissue that joins bone to muscle\": this arch is a thickening of the pelvic fascia that anchors levator ani, not a tendon joining bone to muscle"
           }
         ]
       },
@@ -3549,8 +3579,8 @@
         "gzipBytes": 221
       },
       "muscles.ts": {
-        "bytes": 292784,
-        "gzipBytes": 28773
+        "bytes": 292705,
+        "gzipBytes": 28746
       },
       "organs.ts": {
         "bytes": 141227,
@@ -3569,19 +3599,16 @@
         "gzipBytes": 11448
       }
     },
-    "totalGzipBytes": 94973,
+    "totalGzipBytes": 94946,
     "budgetGzipBytes": 350000
   },
   "assignment": {
-    "gate": "report",
+    "gate": "fail",
     "meshes": 2234,
     "assigned": 2125,
-    "excluded": 107,
-    "unassigned": 2,
-    "firstUnassigned": [
-      "FJ1450",
-      "FJ1465"
-    ],
+    "excluded": 109,
+    "unassigned": 0,
+    "firstUnassigned": [],
     "doubleAssigned": [],
     "claimed": {
       "skeleton": 270,

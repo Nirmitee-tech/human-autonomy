@@ -330,8 +330,8 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every vessel me
   });
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
   expect(g.assignment).toMatchObject({ doubleAssigned: [], conflicts: [] });
-  // Every BodyParts3D mesh is claimed or excluded but the two copies Task 9 excludes.
-  expect(g.assignment.unassigned).toEqual(['FJ1450', 'FJ1465']);
+  // Every BodyParts3D mesh is claimed or excluded (Task 9 excludes the two near-copies FJ1450 and FJ1465).
+  expect(g.assignment.unassigned).toEqual([]);
 
   for (const [layer, root, kind] of [['arteries', ARTERIAL_TREE, 'artery'], ['veins', VENOUS_TREE, 'vein']] as const) {
     const { proposal, unused, redundant } = g.layers[layer]!;

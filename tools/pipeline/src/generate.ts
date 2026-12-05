@@ -154,7 +154,7 @@ export function generate(input: GenerateInput): Generation {
 
 /**
  * The mesh overrides must make sense against the rules' proposal. `add_mesh` gives a part only a source mesh without
- * a concept (which no rule can claim by FMA) that no layer claims yet; `move_mesh` moves only a mesh a part of this
+ * a concept (which no rule can claim by FMA) that no layer claims yet; `exclude_mesh` excludes only a source mesh that no part and no layer holds; `move_mesh` moves only a mesh a part of this
  * layer holds, and not one an exclude or add_mesh row also names. Each names its mesh once, and an existing part.
  * `claims` holds the curated layers' and the layers generated so far.
  */
@@ -167,11 +167,20 @@ function checkMeshOverrides(
 ): void {
   const seen = new Set<string>();
   for (const o of overrides) {
-    if (o.field !== 'add_mesh' && o.field !== 'move_mesh') continue;
+    if (o.field !== 'add_mesh' && o.field !== 'move_mesh' && o.field !== 'exclude_mesh') continue;
     const fail = (why: string) => {
       throw new Error(`${layer}: ${o.field} ${o.target}${why}`);
     };
     const holder = proposed.parts.find((p) => p.maleMeshIds.includes(o.target));
+    if (o.field === 'exclude_mesh') {
+      if (!meshes.has(o.target)) fail(': not a source mesh, or a dropped duplicate');
+      if (holder) fail(`: part ${holder.id} holds the mesh; use an exclude row`);
+      const claimedBy = ALL_LAYERS.find((l) => claims[l].includes(o.target));
+      if (claimedBy) fail(`: the mesh is already claimed by ${claimedBy}`);
+      if (seen.has(`exclude_mesh ${o.target}`)) fail(' is listed twice');
+      seen.add(`exclude_mesh ${o.target}`);
+      continue;
+    }
     if (o.field === 'add_mesh') {
       const mesh = meshes.get(o.target);
       if (!mesh) fail(': not a source mesh, or a dropped duplicate');

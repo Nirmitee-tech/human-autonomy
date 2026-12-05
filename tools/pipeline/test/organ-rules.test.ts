@@ -318,8 +318,6 @@ const BODY_REGIONS = ['Head', 'Neck', 'Thorax', 'Abdomen', 'Pelvis', 'Back', 'Up
 const ARTERY_CLASSES = ['FMA50720', 'FMA86187', 'FMA30313', 'FMA86256', 'FMA63812', 'FMA3728'];
 const VEIN_CLASSES = ['FMA50723', 'FMA86188', 'FMA30314', 'FMA279937', 'FMA3729', 'FMA14284'];
 const VESSEL_NAME = /(?:arter(?:y|ies)|veins?|vena cava)$|venous (?:arch|network)/i;
-/** Meshes without a concept that no layer claims, left for Task 9 (Task 7 joined FJ1656, FJ1664, FJ1665 and FJ1719 to arteries). */
-const CONCEPTLESS = ['FJ1450', 'FJ1465'];
 
 test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascular mesh is claimed or excluded; no clashes', async () => {
   const objDir = await bp3dObjDir();
@@ -365,7 +363,7 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascu
   expect(registered.map((p) => [p.id, p.maleMeshIds])).toEqual(Object.entries(LOBE_NODES).map(([id, node]) => [id, [`hubmap:${node}`]]).sort((a, b) => compareIds(a[0] as string, b[0] as string)));
   const organMeshes = [...proposal.parts.flatMap((p) => p.maleMeshIds).filter((id) => !isRegisteredMesh(id)), ...proposal.excluded.map((e) => e.meshId)];
   expect(organMeshes.filter(vascular)).toEqual([]);
-  expect(g.assignment.unassigned.filter((id) => !vascular(id))).toEqual(CONCEPTLESS);
+  expect(g.assignment.unassigned.filter((id) => !vascular(id))).toEqual([]);
 
   // Sensitive (spec §9.5a, rulings C5 and the urethra's): the penis, testes, epididymides and the urethra.
   expect(proposal.parts.filter((p) => p.sensitive).map((p) => p.name).sort()).toEqual([

@@ -107,8 +107,8 @@ export interface LayerRules {
   registered?(fma: FmaIndex): LayerPartRow[];
 }
 
-/** What happens to meshes that no layer claims or excludes. Plan C sets 'fail' once every layer exists. */
-export const ASSIGNMENT_GATE: 'report' | 'fail' = 'report';
+/** What happens to meshes that no layer claims or excludes: the build fails (every layer exists, Plan C Task 9). */
+export const ASSIGNMENT_GATE: 'report' | 'fail' = 'fail';
 
 /** Orders IDs like FJ999 < FJ1300 and FMA3734 < FMA14735 (prefix, then number); anything else as plain text. */
 export function compareIds(a: string, b: string): number {

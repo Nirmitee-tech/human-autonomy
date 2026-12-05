@@ -18,9 +18,9 @@ import { collapseSingleChildGroups, isAChains, sidedWholeByName } from '../src/r
 
 const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
 
-test('every generated layer has rules, and unassigned meshes are only reported (until Task 9)', () => {
+test('every generated layer has rules, and an unassigned mesh fails the build', () => {
   expect(Object.keys(LAYER_RULES)).toEqual(['skin', 'muscles', 'organs', 'arteries', 'veins']);
-  expect(ASSIGNMENT_GATE).toBe('report');
+  expect(ASSIGNMENT_GATE).toBe('fail');
 });
 
 // The rules modules import from layer-rules.ts; were it to import them back (the registry once lived there), a
@@ -193,11 +193,11 @@ test('toy rules: generate, apply overrides and check freshness on fixture header
 
   // Freshness: the committed copies must match what the rules give.
   const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
-  expect(generationErrors(g, dir)).toHaveLength(3);
+  expect(generationErrors(g, dir, 'report')).toHaveLength(3);
   writeLayerCsvs('arteries', arteries.csvs, dir);
-  expect(generationErrors(g, dir)).toEqual([]);
+  expect(generationErrors(g, dir, 'report')).toEqual([]);
   writeFileSync(join(dir, 'arteries-parts.csv'), arteries.csvs.parts.replace('Coeliac trunk', 'Celiac artery'));
-  expect(generationErrors(g, dir)).toEqual(['curation/arteries-parts.csv is out of date: run pnpm pipeline:generate arteries']);
+  expect(generationErrors(g, dir, 'report')).toEqual(['curation/arteries-parts.csv is out of date: run pnpm pipeline:generate arteries']);
   writeLayerCsvs('arteries', arteries.csvs, dir);
   expect(checkFresh('arteries', arteries.csvs, dir)).toEqual([]);
 
@@ -205,7 +205,7 @@ test('toy rules: generate, apply overrides and check freshness on fixture header
   const stale = { target: 'FMA99999', field: 'name' as const, value: 'Gone', reason: 'the part was renamed upstream' };
   const g2 = generate({ ...input, overrides: { arteries: [...input.overrides.arteries, stale] } });
   expect(g2.layers.arteries!.unused).toEqual([stale]);
-  expect(generationErrors(g2, dir)).toEqual([
+  expect(generationErrors(g2, dir, 'report')).toEqual([
     'curation/arteries-overrides.csv: the name override on FMA99999 matches nothing in the arteries proposal: remove or fix it',
   ]);
 
@@ -213,7 +213,7 @@ test('toy rules: generate, apply overrides and check freshness on fixture header
   const noOp = { target: 'FMA70249', field: 'region' as const, value: 'Abdomen', reason: 'the rules said Lower limb once' };
   const g3 = generate({ ...input, overrides: { arteries: [...input.overrides.arteries, noOp] } });
   expect(g3.layers.arteries).toMatchObject({ unused: [], redundant: [noOp], used: 2 });
-  expect(generationErrors(g3, dir)).toEqual([
+  expect(generationErrors(g3, dir, 'report')).toEqual([
     'curation/arteries-overrides.csv: the region override on FMA70249 sets what the arteries rules give already (Abdomen): remove it',
   ]);
 });
@@ -255,7 +255,7 @@ test('registered parts join the proposal and the committed lists, and claim no s
   expect(() => generate({ ...input, rules: { arteries: claimsLung } })).toThrow(/arteries rules claim hubmap:VH_M_lungs_R_upper_lobe, which is not a source mesh/);
 });
 
-test('generationErrors fails on double assignment always, and on unassigned meshes only under the fail gate', async () => {
+test('generationErrors fails on double assignment always, and on unassigned meshes under the fail gate (the default)', async () => {
   const input = await toyInput();
   /** A synthetic veins rule set that claims the meshes it is told to. */
   const veinsClaiming = (ids: string[]): LayerRules => ({
@@ -270,9 +270,9 @@ test('generationErrors fails on double assignment always, and on unassigned mesh
   const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
   for (const layer of ['arteries', 'veins'] as const) writeLayerCsvs(layer, g.layers[layer]!.csvs, dir);
   expect(g.assignment.doubleAssigned).toEqual([{ meshId: 'FJ2074', layers: ['arteries', 'veins'] }]);
-  expect(generationErrors(g, dir)).toEqual(['mesh FJ2074 is claimed by arteries and veins']);
+  expect(generationErrors(g, dir, 'report')).toEqual(['mesh FJ2074 is claimed by arteries and veins']);
   // The veins lists written above are leftovers once veins has no rules.
-  expect(generationErrors(generate(input), dir, 'fail')).toEqual([
+  expect(generationErrors(generate(input), dir)).toEqual([
     'curation/veins-excluded.csv belongs to veins, which has no rules',
     'curation/veins-groups.csv belongs to veins, which has no rules',
     'curation/veins-parts.csv belongs to veins, which has no rules',
@@ -305,7 +305,7 @@ test('generationErrors fails on a part with no region, or with no group of its l
   const g = generate({ ...input, rules: { veins }, overrides: {} });
   const dir = mkdtempSync(join(tmpdir(), 'layer-rules-curation-'));
   writeLayerCsvs('veins', g.layers.veins!.csvs, dir);
-  expect(generationErrors(g, dir)).toEqual([
+  expect(generationErrors(g, dir, 'report')).toEqual([
     'veins: part FMA3 (Vein without region) has no region: set one in curation/veins-overrides.csv',
     'veins: part FMA4 (Vein without group) has no group: set one in curation/veins-overrides.csv',
     'veins: part FMA5 (Vein in a stray group) is in FMA9, which is not a veins group',
@@ -503,9 +503,49 @@ test.skipIf(!hasCache)('real data: every layer is assigned, and FJ2772 is exclud
   expect(g.assignment.assigned).toBe(270 + 3 + 425 + 396 + 636 + 395);
   // The duplicates, the muscle overrides' six ligaments and six mirrored copies, and the organ rules' 94 spaces, nerves,
   // ligaments and the like but for the four check ligaments the muscle overrides exclude too.
-  expect(g.assignment.excluded).toBe(5 + 12 + 90);
-  // Left for Task 9: the two near-copies of FJ2548 and FJ2553 that have no concept.
-  expect(g.assignment.unassigned).toEqual(['FJ1450', 'FJ1465']);
+  // and the two near-copies of FJ2548 and FJ2553 without a concept (exclude_mesh rows in the muscle overrides).
+  expect(g.assignment.excluded).toBe(5 + 12 + 90 + 2);
+  expect(g.assignment.unassigned).toEqual([]);
+  expect(g.assignment.assigned + g.assignment.excluded).toBe(2234);
   expect(meshHeaders.size).toBe(2234);
   expect(generationErrors(g, CURATION_DIR)).toEqual([]);
 }, 300_000);
+
+const excludeMesh = (mesh: string, reason = 'synthetic: a copy of a claimed mesh'): Override => ({ target: mesh, field: 'exclude_mesh', value: reason, reason: '' });
+
+test('an exclude_mesh override excludes a source mesh no part holds, with its reason, in the layer\'s list', async () => {
+  const input = await toyInput();
+  const g = generate({ ...input, overrides: { arteries: [...input.overrides.arteries, excludeMesh('FJ1853')] } });
+  const arteries = g.layers.arteries!;
+  expect(arteries.proposal.excluded).toContainEqual({ meshId: 'FJ1853', reason: 'synthetic: a copy of a claimed mesh' });
+  expect(arteries.csvs.excluded).toContain('FJ1853,synthetic: a copy of a claimed mesh\n');
+  expect(arteries).toMatchObject({ unused: [], redundant: [] });
+  expect(g.assignment.unassigned).toEqual([]);
+  expect(g.assignment.excluded).toBe(4);
+});
+
+test('exclude_mesh fails on a mesh a part holds (naming the part), one claimed elsewhere, a non-source mesh, and an unused row', async () => {
+  const input = await toyInput();
+  const run = (extra: Override[], change: Partial<GenerateInput> = {}) => () =>
+    generate({ ...input, ...change, overrides: { arteries: [...input.overrides.arteries, ...extra] } });
+  expect(run([excludeMesh('FJ2143')])).toThrow(/^arteries: exclude_mesh FJ2143: part FMA70249 holds the mesh; use an exclude row$/);
+  expect(run([excludeMesh('FJ9999')])).toThrow(/^arteries: exclude_mesh FJ9999: not a source mesh, or a dropped duplicate$/);
+  expect(run([excludeMesh('FJ3201')], { curated: { skeleton: ['FJ3201'] } })).toThrow(/^arteries: exclude_mesh FJ3201: the mesh is already claimed by skeleton$/);
+  expect(run([excludeMesh('FJ1853'), excludeMesh('FJ1853', 'again')])).toThrow(/^arteries: exclude_mesh FJ1853 is listed twice$/);
+  // A mesh the rules exclude already: the row changes nothing, so it is unused and the build fails on it.
+  const excludesIt: LayerRules = {
+    layer: 'arteries',
+    propose(meshes, fmaIndex, ctx) {
+      const p = toyArteries.propose(meshes, fmaIndex, ctx);
+      p.excluded.push({ meshId: 'FJ1853', reason: 'by the rules' });
+      return p;
+    },
+  };
+  const g = generate({ ...input, rules: { arteries: excludesIt }, overrides: { arteries: [excludeMesh('FJ1853')] } });
+  expect(g.layers.arteries!.unused).toEqual([excludeMesh('FJ1853')]);
+  // In an overrides file: the reason is the value, as for exclude.
+  expect(parseOverrides('target,field,value,reason\nFJ1450,exclude_mesh,copy of FJ2548,\n', 'x.csv')).toEqual([
+    { target: 'FJ1450', field: 'exclude_mesh', value: 'copy of FJ2548', reason: '' },
+  ]);
+  expect(() => parseOverrides('target,field,value,reason\nFJ1450,exclude_mesh,,why\n', 'x.csv')).toThrow(/needs the reason in value/);
+});

@@ -107,6 +107,8 @@ export interface BuildArgs {
   layer?: LayerId;
   /** Test hook: replaces BUILT_LAYERS. */
   layersOverride?: LayerId[];
+  /** Test hook: replaces ASSIGNMENT_GATE (toy builds over a few layers leave most real meshes unassigned). */
+  assignmentGateOverride?: 'report' | 'fail';
   /** Test hook: replaces the GLB budget of the layers named. */
   budgetOverride?: Partial<Record<LayerId, number>>;
   /** Test hook: replaces CATALOG_GZIP_BUDGET_BYTES. */
@@ -612,7 +614,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   const rules = args.rulesOverride ?? LAYER_RULES;
   const generationDir = args.curationDirOverride ?? CURATION_DIR;
   const generation = await generateFromSources({ objDir, meshHeaders, fma, skeleton: curation, curationDir: generationDir, rulesOverride: rules, splitContext: ctx });
-  const generationProblems = generationErrors(generation, generationDir);
+  const generationProblems = generationErrors(generation, generationDir, args.assignmentGateOverride);
   if (generationProblems.length > 0) {
     throw new Error(`layer generation has ${generationProblems.length} error(s):\n  ${generationProblems.join('\n  ')}`);
   }
@@ -626,7 +628,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     ]) as Partial<Record<LayerId, string[]>>,
   );
   if (clash) throw new Error(clash);
-  const assignment = assignmentSummary(generation);
+  const assignment = assignmentSummary(generation, args.assignmentGateOverride);
   console.log(
     `assignment: ${assignment.assigned} assigned, ${assignment.excluded} excluded (${assignment.duplicates.length} duplicates), ` +
       `${assignment.unassigned} unassigned of ${assignment.meshes} meshes (gate: ${assignment.gate})`,

@@ -15,18 +15,20 @@ export const OVERRIDE_COLUMNS = ['target', 'field', 'value', 'reason'] as const;
  * or a mesh id for `exclude`, whose `value` is the exclusion reason shown in the lists and the report, or a mesh id
  * for `add_mesh` and `move_mesh`, whose `value` is the part that gets the mesh. `add_mesh` is only for a source mesh
  * without a concept, which no rule can claim; `move_mesh` takes a mesh from the part that holds it (the generator
- * checks both). `description`, with an empty value, drops the description a part's text sources give it, when that
+ * checks both). `exclude_mesh` is `exclude` for a mesh no part holds (a near-copy of a mesh another part ships, or a
+ * mesh without a concept no part wants): its `value` is the reason, and the generator refuses it for a held mesh.
+ * `description`, with an empty value, drops the description a part's text sources give it, when that
  * text describes another structure; text is never written by hand.
  */
 export interface Override {
   target: string;
-  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh' | 'move_mesh' | 'description';
+  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh' | 'move_mesh' | 'exclude_mesh' | 'description';
   value: string;
   reason: string;
 }
 
 const FIELDS: readonly Override['field'][] = [
-  'name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh', 'move_mesh', 'description',
+  'name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh', 'move_mesh', 'exclude_mesh', 'description',
 ];
 /** Every BodyPart kind (a Record, so the compiler flags a kind added to the package type and missing here). */
 const KINDS: Record<BodyPart['kind'], true> = {
@@ -50,8 +52,9 @@ export function parseOverrides(text: string, file: string): Override[] {
     const key = `${r.target} ${r.field}`;
     if (seen.has(key)) throw new Error(`${where}: a second ${r.field} override on ${r.target}`);
     seen.add(key);
-    if (r.field === 'exclude' && r.value === '') throw new Error(`${where}: an exclude row needs the reason in value`);
-    if (r.field !== 'exclude' && r.reason === '') throw new Error(`${where}: needs a reason`);
+    const reasonInValue = r.field === 'exclude' || r.field === 'exclude_mesh';
+    if (reasonInValue && r.value === '') throw new Error(`${where}: ${r.field === 'exclude' ? 'an exclude' : 'an exclude_mesh'} row needs the reason in value`);
+    if (!reasonInValue && r.reason === '') throw new Error(`${where}: needs a reason`);
     return { target: r.target, field: r.field as Override['field'], value: r.value, reason: r.reason };
   });
 }
@@ -94,7 +97,7 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
   /** Parts that lost a mesh; those left with none are dropped at the end (a swap empties a part only for a moment). */
   const emptied = new Set<LayerPartRow>();
   for (const o of overrides) {
-    if (o.field === 'exclude') continue;
+    if (o.field === 'exclude' || o.field === 'exclude_mesh') continue;
     if (o.field === 'add_mesh' || o.field === 'move_mesh') {
       const to = parts.get(o.value);
       check(o, to !== undefined, 'a part of this layer');
@@ -150,6 +153,13 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
   }
 
   for (const o of overrides) {
+    if (o.field === 'exclude_mesh') {
+      // The generator has checked that no part holds the mesh; a row for one the proposal excludes already changes nothing.
+      check(o, o.value !== '', 'the exclusion reason');
+      if (proposal.excluded.some((e) => e.meshId === o.target)) unused.add(o);
+      else proposal.excluded.push({ meshId: o.target, reason: o.value });
+      continue;
+    }
     if (o.field !== 'exclude') continue;
     check(o, o.value !== '', 'the exclusion reason');
     const already = proposal.excluded.find((e) => e.meshId === o.target);

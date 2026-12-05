@@ -88,3 +88,6 @@ FJ1469,move_mesh,FMA37388,"labelled Left flexor pollicis brevis but on the right
 FJ1469M,move_mesh,FMA37389,"labelled Right flexor pollicis brevis but on the left hand: x 256.0 to 301.3 mm, and BodyParts3D's right is -x; it is the mirror of FJ1469 (ruling R18)"
 FJ2742,move_mesh,FMA46634,"labelled Right middle pharyngeal constrictor but on the left: x -0.7 to 17.7 mm, 85% of its surface more than 2 mm left of the midline (BodyParts3D's right is -x); FJ2738-FJ2748 are the left pharyngeal muscles (ruling R18)"
 FJ2754,move_mesh,FMA46633,"labelled Left middle pharyngeal constrictor but on the right: x -19.2 to -0.4 mm, 90% of its surface more than 2 mm right of the midline (BodyParts3D's right is -x); FJ2750-FJ2760 are the right pharyngeal muscles (ruling R18)"
+FJ1450,exclude_mesh,"copy of FJ2548, which muscles ships (External anal sphincter): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+FJ1465,exclude_mesh,"copy of FJ2553, which muscles ships (Tendinous arch of levator ani): not byte-identical, so not dropped as a duplicate; BodyParts3D gives it no concept",
+FMA46442,description,,"its only description is Uberon tendon's (two is-a hops up), ""A band of fibrous connective tissue that joins bone to muscle"": this arch is a thickening of the pelvic fascia that anchors levator ani, not a tendon joining bone to muscle"
