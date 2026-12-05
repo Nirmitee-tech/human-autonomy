@@ -35,7 +35,7 @@ import trimesh
 
 from female import repose
 from female.frames import RAS_TO_BP3D, _apply
-from female.joints import joint_gaps
+from female.joints import DEPTH_MM, joint_gaps
 from female.limbs import BONES_CSV, MALE_CSV
 from female.skull import SKULL_REGIONS
 from female.warp import BP3D_DIR, TOOLS, load_bp3d
@@ -44,7 +44,17 @@ DERIVED_DIR = TOOLS / "female" / ".cache" / "derived"
 OUT_DIR = TOOLS / "female" / "out"
 ZIP_NAME = "vhf-skeleton-v1.zip"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # every entry's timestamp: the zip's bytes depend on the bones alone
-MAX_TRIANGLES = 50_000  # a bone with more is simplified (quadric decimation) to this many
+MIN_TRIANGLES = 2_000  # a bone is simplified (quadric decimation) to its male counterpart's triangles, at least
+# this many (`triangle_caps`)
+# her variants take the triangle count of his part they follow
+VARIANT_MALE = {
+    "variant:sixth-lumbar-vertebra": "Fifth lumbar vertebra",
+    "variant:intervertebral-disk-of-sixth-lumbar-vertebra": "Intervertebral disk of fifth lumbar vertebra",
+}
+MIDLINE_MM = 10.0  # a sided bone whose male counterpart's centroid lies this near the midline...
+CROSS_MM = 2.0  # ...may cross it by this much (the side gate)
+# junctions at joints: a bone may reach at most joints.DEPTH_MM inside the other
+JOINT_KINDS = ("hip", "shoulder", "elbow-radius", "elbow-ulna", "knee", "ankle-tibia", "ankle-fibula")
 JUNCTION_MIN_MM = 3.0  # a junction's limit is never under this
 JUNCTION_SLACK_MM = 2.0  # over the male template's own gap there, at her scale
 VARIANT_NAMES = {
@@ -109,7 +119,8 @@ def load_bones(path: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> list[BoneRo
 def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
     """Where the step that makes a row's bone leaves it: `<source_key>.ply` (RAS mm) in `ctbones/` (CT bones),
     `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding step 3's, and the
-    feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates) or `limbs/` (the arms')."""
+    feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the arms') or
+    `thorax/` (the costal cartilages fitted from the male's, `female.thorax`)."""
     if row.source == "ct":
         sub = "ctbones"
     elif row.region == "Lower limb" and row.source in ("hubmap", "template"):
@@ -120,6 +131,8 @@ def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
         sub = "skull"
     elif row.source == "template" and row.region == "Upper limb":
         sub = "limbs"
+    elif row.source == "template" and row.region == "Thoracic cage":
+        sub = "thorax"
     else:
         raise ExportError(f"{row.file_id}: no step makes a {row.source} bone of the {row.region} region")
     return Path(derived) / sub / f"{row.source_key}.ply"
@@ -136,12 +149,28 @@ def source_paths(rows: Sequence[BoneRow], derived: Path = DERIVED_DIR) -> dict[s
     return paths
 
 
-def decimate(mesh: trimesh.Trimesh, max_triangles: int = MAX_TRIANGLES) -> trimesh.Trimesh:
-    """The mesh if it has at most `max_triangles`, else a quadric-decimated copy with that many (the pipeline
-    simplifies every mesh again; this only keeps the source files to the size of BodyParts3D's)."""
+def triangle_caps(rows: Sequence[BoneRow], male_faces: Mapping[str, int]) -> dict[str, int]:
+    """Each row's triangle cap: its male counterpart's triangles (`male_faces`: BodyParts3D file ID -> triangles, summed
+    over the part's meshes), at least MIN_TRIANGLES. A variant takes the part of his it follows (VARIANT_MALE); a part
+    he has not (her coccyx) the floor."""
+    by_name = {r.name: r for r in rows}
+    caps = {}
+    for r in rows:
+        ids = by_name[VARIANT_MALE[r.part_id]].male_ids if r.part_id in VARIANT_MALE else r.male_ids
+        caps[r.file_id] = max(sum(male_faces[i] for i in ids), MIN_TRIANGLES)
+    return caps
+
+
+def decimate(mesh: trimesh.Trimesh, max_triangles: int) -> trimesh.Trimesh:
+    """The mesh if it has at most `max_triangles`, else a quadric-decimated copy with that many, its coincident
+    corners welded first (`triangle_caps`: the pipeline simplifies every mesh again by a ratio, so a bone larger than
+    his would weigh more in the GLB)."""
     if len(mesh.faces) <= max_triangles:
         return mesh
-    out = mesh.simplify_quadric_decimation(face_count=max_triangles)
+    welded = trimesh.Trimesh(np.array(mesh.vertices, float), np.array(mesh.faces, np.int64), process=False)
+    welded.merge_vertices()  # a mesh whose triangles keep their own corners (HuBMAP's discs) cannot be simplified
+    welded.remove_unreferenced_vertices()
+    out = welded.simplify_quadric_decimation(face_count=max_triangles)
     if len(out.faces) > max_triangles:
         raise ExportError(f"decimation left {len(out.faces)} triangles, over {max_triangles}")
     return trimesh.Trimesh(out.vertices, out.faces, process=False)
@@ -157,17 +186,26 @@ def to_bp3d(meshes: Mapping[str, trimesh.Trimesh]) -> dict[str, trimesh.Trimesh]
 # --- gates -----------------------------------------------------------------------------------------------------------
 
 
-def side_gate(bones: Mapping[str, trimesh.Trimesh], rows: Sequence[BoneRow]) -> dict[str, dict]:
-    """Every sided bone's centroid (BodyParts3D frame) on its side: a right bone's at X < 0, a left one's at X > 0."""
+def side_gate(
+    bones: Mapping[str, trimesh.Trimesh], rows: Sequence[BoneRow], male_x: Mapping[str, float] | None = None
+) -> dict[str, dict]:
+    """Every sided bone's centroid (BodyParts3D frame) on its side: a right bone's at X < 0, a left one's at X > 0. A
+    bone whose male counterpart's centroid (`male_x`: file ID -> his X, mm) lies within MIDLINE_MM of the midline
+    may also cross it by up to CROSS_MM (a left incisor, a nasal bone); without `male_x`, none may."""
     out = {}
     for r in rows:
-        if r.side in ("left", "right"):
-            x = float(bones[r.file_id].centroid[0])
-            out[r.file_id] = {
-                "side": r.side,
-                "centroid_x_mm": round(x, 2),
-                "passed": bool(x < 0 if r.side == "right" else x > 0),
-            }
+        if r.side not in ("left", "right"):
+            continue
+        x = float(bones[r.file_id].centroid[0])
+        his = None if male_x is None else male_x.get(r.file_id)
+        tolerance = CROSS_MM if his is not None and abs(his) <= MIDLINE_MM else 0.0
+        out[r.file_id] = {
+            "side": r.side,
+            "centroid_x_mm": round(x, 2),
+            "male_x_mm": None if his is None else round(his, 2),
+            "tolerance_mm": tolerance,
+            "passed": bool(x < tolerance if r.side == "right" else x > -tolerance),
+        }
     return out
 
 
@@ -223,14 +261,15 @@ def junction_limits(male_gaps: Mapping[str, dict], scales: Mapping[str, float] |
 
 
 def junction_gate(gaps: Mapping[str, dict], limits: Mapping[str, float]) -> dict[str, dict]:
-    return {
-        name: {
-            **g,
-            "limit_mm": limits.get(name, JUNCTION_MIN_MM),
-            "passed": g["gap_mm"] <= limits.get(name, JUNCTION_MIN_MM),
-        }
-        for name, g in gaps.items()
-    }
+    """Each pair's gap at most its limit (`limits`, else JUNCTION_MIN_MM); at a joint (JOINT_KINDS) its depth also at
+    most joints.DEPTH_MM."""
+    out = {}
+    for name, g in gaps.items():
+        limit = limits.get(name, JUNCTION_MIN_MM)
+        depth_limit = DEPTH_MM if name.split()[0] in JOINT_KINDS else None
+        passed = g["gap_mm"] <= limit and (depth_limit is None or g["depth_mm"] <= depth_limit)
+        out[name] = {**g, "limit_mm": limit, "depth_limit_mm": depth_limit, "passed": bool(passed)}
+    return out
 
 
 # --- writing ---------------------------------------------------------------------------------------------------------
@@ -277,18 +316,20 @@ def write_source(
     out_dir: Path = OUT_DIR,
     limits: Mapping[str, float] | None = None,
     report: dict | None = None,
+    male_x: Mapping[str, float] | None = None,
 ) -> Path:
     """Gate and write the source zip (`out_dir/ZIP_NAME`): one `<file_id>.obj` (`obj_bytes`) per row, from `bones`
     (file ID -> mesh in BodyParts3D's frame, one per row), and `manifest.json`. The gates (`side_gate`, then
     `junction_gate` of `junction_pairs`, each pair's limit from `limits` or JUNCTION_MIN_MM) must pass first: both are
-    run, and every failure is named. A zip of an earlier run is removed either way. Given a `report`, the gates'
+    run, and every failure is named. `male_x` (file ID -> his centroid's X) lets near-midline bones cross by
+    CROSS_MM (`side_gate`). A zip of an earlier run is removed either way. Given a `report`, the gates'
     results go in it. Returns the zip's path."""
     rows = sorted(rows, key=lambda r: r.file_id)
     if set(bones) != {r.file_id for r in rows}:
         raise ExportError("the bones are not the rows' bones, one each")
     path = Path(out_dir) / ZIP_NAME
     path.unlink(missing_ok=True)
-    sides = side_gate(bones, rows)
+    sides = side_gate(bones, rows, male_x)
     pairs = junction_pairs(rows)
     gate = junction_gate(junction_gaps(bones, pairs), limits or {})
     if report is not None:
@@ -297,7 +338,12 @@ def write_source(
     failed = [
         f"side gate: {k} ({s['side']}, centroid X {s['centroid_x_mm']} mm)" for k, s in sides.items() if not s["passed"]
     ]
-    failed += [f"junction gate: {n} ({g['gap_mm']} > {g['limit_mm']} mm)" for n, g in gate.items() if not g["passed"]]
+    failed += [
+        f"junction gate: {n} (gap {g['gap_mm']} mm, limit {g['limit_mm']}; depth {g['depth_mm']} mm, limit "
+        f"{g['depth_limit_mm']})"
+        for n, g in gate.items()
+        if not g["passed"]
+    ]
     if failed:
         raise ExportError(f"{len(failed)} gate failure(s): " + "; ".join(failed))
     entries, manifest = {}, {}
@@ -322,13 +368,19 @@ def write_source(
 # --- the run ---------------------------------------------------------------------------------------------------------
 
 
-def template_scales(derived: Path, pairs: Collection[str]) -> dict[str, float]:
-    """Her scale for each junction pair whose bone is a scaled male template, as the steps that built them recorded
-    it: an elbow's (radius, ulna) the arms' (`limbs/limbs.json`), an ankle's (talus) the feet's (`legs/legs.json`)."""
+def template_scales(derived: Path) -> dict[str, float]:
+    """Her scale for each scaled male template group, as the steps that built them recorded it: the arms'
+    (`limbs/limbs.json`) and the feet's (`legs/legs.json`)."""
     arm = json.loads((Path(derived) / "limbs" / "limbs.json").read_text())["scale"]["value"]
     foot = json.loads((Path(derived) / "legs" / "legs.json").read_text())["scale"]["value"]
-    kinds = {"elbow-radius": arm, "elbow-ulna": arm, "ankle-tibia": foot, "ankle-fibula": foot}
-    return {name: kinds[name.split()[0]] for name in pairs if name.split()[0] in kinds}
+    return {"arm": arm, "foot": foot}
+
+
+def pair_scales(pairs: Collection[str], scales: Mapping[str, float]) -> dict[str, float]:
+    """The scale of each junction pair whose bone is a scaled male template (`template_scales`): an elbow's (radius,
+    ulna) the arms', an ankle's (talus) the feet's."""
+    kinds = {"elbow-radius": "arm", "elbow-ulna": "arm", "ankle-tibia": "foot", "ankle-fibula": "foot"}
+    return {name: scales[kinds[name.split()[0]]] for name in pairs if name.split()[0] in kinds}
 
 
 def render_qc(
@@ -367,37 +419,60 @@ def render_qc(
 def run(
     derived: Path = DERIVED_DIR, bp3d_dir: Path = BP3D_DIR, out_dir: Path = OUT_DIR, qc_dir: Path | None = None
 ) -> dict:
-    """Build the source zip: load every bone (`source_paths`), simplify the largest (`decimate`), re-pose them to the
-    male (`repose.repose` on `repose.skeleton_chains`), draw the QC pictures, then gate and write the zip in
-    BodyParts3D's frame (`write_source`, each junction's limit from the male's own gap: `junction_limits`). Writes
-    `export.json` (the re-pose, the gates, each bone's triangles, the zip's sha256) to `qc_dir` (default
+    """Build the source zip:
+
+    - load every bone (`source_paths`) and simplify each to its male counterpart's triangles (`triangle_caps`,
+      `decimate`);
+    - seat each rib on its vertebra (`thorax.seat_ribs`);
+    - re-pose them to the male (`repose.repose` on `repose.skeleton_chains`: the pelvis, the spine's bends, the limbs);
+    - draw the QC pictures, then gate and write the zip in BodyParts3D's frame (`write_source`: each junction's limit
+      from the male's own gap, `junction_limits`; near-midline bones judged against his centroids).
+
+    Writes `export.json` (the triangles, the rib seats, the re-pose, the gates, the zip's sha256) to `qc_dir` (default
     `<derived>/export`), whether or not the gates pass. Returns that report."""
+    from female import thorax
+
     qc_dir = Path(qc_dir) if qc_dir is not None else Path(derived) / "export"
     qc_dir.mkdir(parents=True, exist_ok=True)
     rows = load_bones()
     paths = source_paths(rows, derived)
     loaded = {fid: trimesh.load(p, process=False) for fid, p in paths.items()}
-    her = {fid: decimate(m) for fid, m in loaded.items()}
     his = load_bp3d(sorted({i for r in rows for i in r.male_ids}), bp3d_dir)
-    log: dict = {}
-    posed = repose.repose(her, his, repose.skeleton_chains(rows), log)
-    pairs = junction_pairs(rows)
+    caps = triangle_caps(rows, {k: len(m.faces) for k, m in his.items()})
+    her = {fid: decimate(m, caps[fid]) for fid, m in loaded.items()}
     his_bones = {r.file_id: trimesh.util.concatenate([his[i] for i in r.male_ids]) for r in rows if r.male_ids}
+    her, ribs = thorax.seat_ribs(her, rows, his_bones)
+    scales = template_scales(derived)
+    log: dict = {}
+    posed = repose.repose(her, his, repose.skeleton_chains(rows, scales["arm"]), log)
+    pairs = junction_pairs(rows)
     male_gaps = junction_gaps(his_bones, pairs)
-    scales = template_scales(derived, pairs)
-    limits = junction_limits(male_gaps, scales)
+    limits = junction_limits(male_gaps, pair_scales(pairs, scales))
+    male_x = {fid: float(_apply(m.centroid[None], RAS_TO_BP3D)[0, 0]) for fid, m in his_bones.items()}
+    capped = [name for name, b in log["bends"].items() if b["capped"]]
     report = {
         "inputs": {fid: str(p.relative_to(derived)) for fid, p in paths.items()},
-        "triangles": {fid: {"input": len(loaded[fid].faces), "exported": len(her[fid].faces)} for fid in sorted(her)},
-        "max_triangles": MAX_TRIANGLES,
+        "triangles": {
+            fid: {"input": len(loaded[fid].faces), "cap": caps[fid], "exported": len(her[fid].faces)}
+            for fid in sorted(her)
+        },
+        "triangles_total": sum(len(m.faces) for m in her.values()),
+        "male_triangles_total": sum(len(m.faces) for m in his.values()),
+        "min_triangles": MIN_TRIANGLES,
+        "rib_seats": ribs,
         "repose": log,
+        "warnings": [
+            f"bend {n}: {log['bends'][n]['required_per_level_deg']} deg a level wanted, capped at "
+            f"{log['bends'][n]['per_level_deg']} ({log['bends'][n]['unturned_deg']} deg left unturned)"
+            for n in capped
+        ],
         "male_junction_gaps": male_gaps,
-        "junction_scales": scales,
+        "scales": scales,
         "qc": [str(p) for p in render_qc(posed, his, rows, qc_dir)],
     }
     gates: dict = {}
     try:
-        zip_path = write_source(to_bp3d(posed), rows, out_dir, limits, gates)
+        zip_path = write_source(to_bp3d(posed), rows, out_dir, limits, gates, male_x)
         data = zip_path.read_bytes()
         report |= {"zip": str(zip_path), "zip_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
         report["passed"] = True
@@ -406,6 +481,5 @@ def run(
         raise
     finally:
         report["gates"] = gates
-        report["triangles_total"] = sum(t["exported"] for t in report["triangles"].values())
         (qc_dir / "export.json").write_text(json.dumps(report, indent=1))
     return report

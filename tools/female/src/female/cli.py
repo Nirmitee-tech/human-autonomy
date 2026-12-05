@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, export, hubmap, legs, limbs, skull
+from female import ct, ctbones, export, hubmap, legs, limbs, skull, thorax
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -52,6 +52,11 @@ def main(argv: list[str] | None = None) -> None:
         "--hubmap", type=Path, help="hubmap output dir, for the placed leg bones (default: <out>/../hubmap-placed)"
     )
     p = sub.add_parser(
+        "thorax", help="fit the male costal cartilages 6 and 7 between her ribs and sternum (theirs stop short)"
+    )
+    p.add_argument("--derived", type=Path, default=export.DERIVED_DIR, help="the steps' outputs (.cache/derived)")
+    p.add_argument("--bp3d", type=Path, default=export.BP3D_DIR, help="BodyParts3D OBJ dir (the male bones)")
+    p = sub.add_parser(
         "export", help="re-pose every bone to the male stance, gate the result and write the source zip (out/)"
     )
     p.add_argument("--derived", type=Path, default=export.DERIVED_DIR, help="the steps' outputs (.cache/derived)")
@@ -70,7 +75,19 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "limbs":
         limbs.run(args.ct, args.seg, args.bp3d_dir, args.out, args.ctbones or args.out.parent / "ctbones")
     elif args.command == "legs":
-        legs.run(args.ct370, args.seg, args.ct371, args.bp3d_dir, args.hubmap or args.out.parent / "hubmap-placed", args.out)
+        legs.run(
+            args.ct370, args.seg, args.ct371, args.bp3d_dir, args.hubmap or args.out.parent / "hubmap-placed", args.out
+        )
     elif args.command == "export":
         report = export.run(args.derived, args.bp3d, args.out, args.qc)
+        for warning in report["warnings"]:
+            print(f"warning: {warning}")
         print(f"{report['zip']}\nsha256 {report['sha256']}  ({report['zip_bytes']} bytes)")
+    elif args.command == "thorax":
+        rows = export.load_bones()
+        d = args.derived
+        for r in thorax.run(rows, d / "ctbones", d / "hubmap-placed", args.bp3d, d / "thorax").values():
+            gaps = {k: g["gap_mm"] for k, g in r["gaps"].items()}
+            print(
+                f"{r['name']}: scale {r['scale']}, turn {r['roll_deg']} deg, piece p95 {r['piece_p95_mm']} mm, gaps {gaps}"
+            )

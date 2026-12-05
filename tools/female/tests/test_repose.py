@@ -1,4 +1,7 @@
+from dataclasses import replace
+
 import numpy as np
+import pytest
 import trimesh
 from scipy.spatial.transform import Rotation
 from shapes import pose
@@ -160,16 +163,35 @@ def test_rigid_group_stays_rigid():
     assert np.abs(_apply(before, R) - ours).max() < 1e-6
 
 
-def test_skeleton_chains_cover_the_limbs():
-    """The female skeleton's chains: the root on the pelvis and L1-L5, five segments a side (the forearm with all 29
-    hand bones, the foot with all 27 of its parts), each bone in one segment at most, and 20 joints a side."""
+def test_skeleton_chains_cover_the_skeleton():
+    """The female skeleton's chains: the root on the pelvis; the thorax bent over her six lumbar levels and the head
+    over her seven cervical ones; five segments a side (the forearm with all 29 hand bones, seated again at the elbow;
+    the foot with all 27 of its parts); every bone moved by one of them at most, all 270 accounted for; 20 joints a
+    side."""
     from female import export
 
     rows = export.load_bones()
     by_id = {r.file_id: r for r in rows}
-    chains = repose.skeleton_chains(rows)
+    by_name = {r.name: r.file_id for r in rows}
+    chains = repose.skeleton_chains(rows, arm_scale=0.95)
     assert sorted(by_id[k].name for k in chains.root) == sorted(repose.ROOT_NAMES)
     assert all(by_id[k].male_ids == v for k, v in chains.root.items())
+    thorax, head = chains.bends
+    assert [by_id[lv.bones[0]].name for lv in thorax.levels] == [
+        f"{o} lumbar vertebra" for o in ("Sixth", "Fifth", "Fourth", "Third", "Second", "First")
+    ]
+    assert all(len(lv.centre) == 1 and "disk" in by_id[lv.centre[0]].name.lower() for lv in thorax.levels)
+    assert sorted(by_id[k].name for k in thorax.fit) == sorted(
+        [f"{o} thoracic vertebra" for o in ("First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth")]
+        + ["Body of sternum", "Manubrium"]
+    )
+    assert [by_id[lv.bones[0]].name for lv in head.levels] == [
+        f"{o} cervical vertebra" for o in ("Seventh", "Sixth", "Fifth", "Fourth", "Third")
+    ] + ["Axis", "Atlas"]
+    assert head.levels[-1].centre == (by_name["Atlas"], by_name["Axis"])
+    assert len(head.fit) == 22 and {by_id[k].region for k in head.carried} == {"Skull", "Teeth", "Neck"}
+    assert len(head.carried) == 51 and len(thorax.carried) == 192
+    assert set(head.carried) <= set(thorax.carried)
     sizes = {s.name: len(s.bones) for s in chains.segments}
     assert sizes == {
         f"{seg} {side}": n
@@ -178,8 +200,148 @@ def test_skeleton_chains_cover_the_limbs():
     }
     moved = [k for s in chains.segments for k in s.bones]
     assert len(moved) == len(set(moved)) == 122
+    lumbar = [k for lv in thorax.levels for k in lv.bones]
+    assert len(lumbar) == 12 and not set(lumbar) & set(thorax.carried)
+    every = set(chains.root) | {by_name["Coccyx"]} | set(lumbar) | set(thorax.carried) | set(moved)
+    assert len(every) == 270
     for s in chains.segments:
         assert all(by_id[k].side == s.name.split()[1] for k in s.bones), s.name
+        assert (s.seat is not None) == s.name.startswith("forearm")
+    forearm = next(s for s in chains.segments if s.name == "forearm left")
+    assert forearm.seat.scale == 0.95 and set(forearm.seat.pairs) == {"radius", "ulna"}
+    assert forearm.seat.male_pairs["ulna"] == (("FJ3286",), ("FJ3262",))
     assert len(chains.joints) == len(chains.male_joints) == 40
     elbow = chains.male_joints["elbow left"]
     assert elbow.ball == ("FJ3262",) and elbow.socket == ("FJ3277", "FJ3286")
+
+
+# --- the trunk: bends spread over the spine's levels ----------------------------------------------------------------
+
+LUMBAR, NECK = 3, 2  # levels of the synthetic spine
+
+
+def _slab(lo, hi, size=(40.0, 30.0)):
+    return trimesh.creation.box(bounds=[[-size[0] / 2, -size[1] / 2, lo], [size[0] / 2, size[1] / 2, hi]])
+
+
+def _spine_male():
+    """His trunk, upright along +z: a pelvis (two hip bones and a sacrum), LUMBAR levels (a disc under each vertebra),
+    a thorax (a cage and a sternum in front of it), NECK levels and a head (a skull and a nose)."""
+    b = {
+        "hip_r": trimesh.creation.box(bounds=[[40, -40, -80], [120, 40, 0]]),
+        "hip_l": trimesh.creation.box(bounds=[[-120, -40, -80], [-40, 40, 0]]),
+        "sacrum": _slab(-60, 0),
+    }
+    z = 0.0
+    for i in range(LUMBAR):
+        b[f"disc{i}"], b[f"lumbar{i}"] = _slab(z, z + 8), _slab(z + 8, z + 30)
+        z += 30
+    b["cage"] = trimesh.creation.box(bounds=[[-110, -60, z], [110, 80, z + 220]])
+    b["sternum"] = trimesh.creation.box(bounds=[[-15, 80, z + 60], [15, 95, z + 200]])
+    z += 220
+    for i in range(NECK):
+        b[f"neckdisc{i}"], b[f"neck{i}"] = _slab(z, z + 6, (25, 20)), _slab(z + 6, z + 25, (25, 20))
+        z += 25
+    b["skull"] = trimesh.creation.box(bounds=[[-70, -90, z], [70, 90, z + 180]])
+    b["nose"] = trimesh.creation.box(bounds=[[-10, 90, z + 40], [10, 110, z + 80]])
+    return {f"m_{k}": m for k, m in b.items()}
+
+
+def _spine_chains():
+    lumbar = tuple(repose.Level((f"lumbar{i}", f"disc{i}"), (f"disc{i}",)) for i in range(LUMBAR))
+    neck = tuple(repose.Level((f"neck{i}", f"neckdisc{i}"), (f"neckdisc{i}",)) for i in range(NECK))
+    upper = tuple(k for i in range(NECK) for k in (f"neck{i}", f"neckdisc{i}"))
+    return repose.Chains(
+        root={k: (f"m_{k}",) for k in ("hip_r", "hip_l", "sacrum")},
+        joints={},
+        male_joints={},
+        segments=(),
+        bends=(
+            repose.Bend(
+                "thorax",
+                lumbar,
+                ("cage", "sternum", *upper, "skull", "nose"),
+                {"cage": ("m_cage",), "sternum": ("m_sternum",)},
+            ),
+            repose.Bend("head", neck, ("skull", "nose"), {"skull": ("m_skull",), "nose": ("m_nose",)}),
+        ),
+    )
+
+
+def _bent(bones, levels, carried, rotvec_deg):
+    """Bend a spine: each level, bottom to top, turned `rotvec_deg` about its disc's centre, carrying all above."""
+    out = {k: m.copy() for k, m in bones.items()}
+    for i, (vertebra, disc) in enumerate(levels):
+        turn = _turn_about(out[disc].centroid, rotvec_deg)
+        for k in [b for lv in levels[i:] for b in lv] + list(carried):
+            out[k].apply_transform(turn)
+    return out
+
+
+def _spine_female(per_level_lumbar, per_level_neck):
+    her = {k[2:]: m for k, m in _spine_male().items()}
+    upper = [k for i in range(NECK) for k in (f"neck{i}", f"neckdisc{i}")]
+    her = _bent(
+        her,
+        [(f"lumbar{i}", f"disc{i}") for i in range(LUMBAR)],
+        ["cage", "sternum", *upper, "skull", "nose"],
+        per_level_lumbar,
+    )
+    her = _bent(her, [(f"neck{i}", f"neckdisc{i}") for i in range(NECK)], ["skull", "nose"], per_level_neck)
+    body = pose([20.0, -30.0, 400.0], [4.0, 6.0, -10.0])
+    for m in her.values():
+        m.apply_transform(body)
+    return her
+
+
+def test_bends_spread_the_trunks_turn_over_its_levels():
+    """Her trunk bent forward 4 degrees at each lumbar level and her head 5 degrees sideways at each neck level, her
+    body moved: re-posed, every bone lies on his, each level turned back its own share, the angles recorded."""
+    male = _spine_male()
+    her = _spine_female([4.0, 0, 0], [0, 5.0, 0])
+    log = {}
+    out = repose.repose(her, male, _spine_chains(), log)
+    for k, m in out.items():
+        assert np.abs(m.vertices - male[f"m_{k}"].vertices).max() < 0.05, k
+    thorax, head = log["bends"]["thorax"], log["bends"]["head"]
+    assert abs(thorax["turn_deg"] - 4.0 * LUMBAR) < 0.05 and abs(thorax["per_level_deg"] - 4.0) < 0.02
+    assert abs(head["turn_deg"] - 5.0 * NECK) < 0.05 and abs(head["per_level_deg"] - 5.0) < 0.02
+    assert not thorax["capped"] and len(thorax["levels"]) == LUMBAR
+
+
+def test_a_bend_over_its_cap_is_capped_and_recorded():
+    male = _spine_male()
+    her = _spine_female([9.0, 0, 0], [0, 0, 0])  # 9 degrees a level: over the 6 degree cap
+    log = {}
+    out = repose.repose(her, male, _spine_chains(), log)
+    thorax = log["bends"]["thorax"]
+    assert thorax["capped"] and abs(thorax["required_per_level_deg"] - 9.0) < 0.05
+    assert abs(thorax["per_level_deg"] - repose.LEVEL_CAP_DEG) < 1e-9
+    T = kabsch(male["m_cage"].vertices, out["cage"].vertices)  # the turn the cap leaves undone
+    left = np.rad2deg(np.linalg.norm(Rotation.from_matrix(T[:3, :3]).as_rotvec()))
+    assert abs(left - LUMBAR * (9.0 - repose.LEVEL_CAP_DEG)) < 0.2
+    assert abs(thorax["unturned_deg"] - LUMBAR * (9.0 - repose.LEVEL_CAP_DEG)) < 0.1
+
+
+@pytest.mark.slow
+def test_elbow_is_seated_again_after_its_turn():
+    """Her forearm group sits 4 mm farther from her humerus than his does: after its turn, it is seated back to his
+    gap (`joints.seat_joint`), the seat recorded."""
+    male = _male()
+    her, body = _female()
+    away = np.eye(4)
+    away[:3, 3] = (
+        _apply(np.array([[0, 0, -4.0]]), body @ _turn_about(SHOULDER, [0, 30.0, 0]))[0]
+        - _apply(np.zeros((1, 3)), body @ _turn_about(SHOULDER, [0, 30.0, 0]))[0]
+    )
+    for k in FOREARM_GROUP:  # along the humerus, away from it (the forearm hangs off its end, flexed)
+        her[k].apply_transform(away)
+    chains = _chains()
+    seat = repose.Seat({"forearm": ("forearm", "humerus")}, {"forearm": (("m_forearm",), ("m_humerus",))}, scale=1.0)
+    segments = (chains.segments[0], replace(chains.segments[1], seat=seat))
+    log = {}
+    out = repose.repose(her, male, replace(chains, segments=segments), log)
+    report = log["segments"]["forearm"]["seat"]
+    assert report["before"]["forearm"]["gap_mm"] > GAP_MM + 2.0
+    assert abs(report["after"]["forearm"]["gap_mm"] - GAP_MM) < 0.3 and report["passed"]
+    assert abs(_arm_gaps(out)["elbow"]["gap_mm"] - GAP_MM) < 0.3

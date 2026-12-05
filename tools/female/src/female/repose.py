@@ -20,17 +20,22 @@ from dataclasses import dataclass
 
 import numpy as np
 import trimesh
+from scipy.spatial.transform import Rotation
 
 from female.frames import _apply, icp, kabsch
-from female.joints import SignedDistance, _points
+from female.joints import SignedDistance, _points, contact_centre, joint_targets, seat_joint
 from female.limbs import _role
 from female.warp import _describe, _sample
 
 CENTRE_DENSITY = 1.0  # surface samples per mm^2 when finding a joint's contact zone
 BAND_MM = 10.0  # a joint's contact zone: the ball's surface within this of its nearest approach to the socket
-ROOT_SAMPLES = 4000  # surface points per bone for the root fit
-ORDINALS = ("First", "Second", "Third", "Fourth", "Fifth")
-ROOT_NAMES = ("Right hip bone", "Left hip bone", "Sacrum", *(f"{o} lumbar vertebra" for o in ORDINALS))
+ROOT_SAMPLES = 4000  # surface points per bone for the root and bend fits
+LEVEL_CAP_DEG = 6.0  # a bend turns each spinal level at most this far (a larger share is capped, and recorded)
+ORDINALS = ("First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh")
+ORDINALS += ("Twelfth",)
+ROOT_NAMES = ("Right hip bone", "Left hip bone", "Sacrum")  # her coccyx rides with them (he has none to fit it to)
+LUMBAR = ORDINALS[:6]  # her lumbar vertebrae (she has six)
+CERVICAL = ("Atlas", "Axis", *(f"{o} cervical vertebra" for o in ORDINALS[2:7]))
 
 
 @dataclass(frozen=True)
@@ -43,10 +48,21 @@ class Joint:
 
 
 @dataclass(frozen=True)
+class Seat:
+    """A joint seated again after its segment's turn (`joints.seat_joint`): `pairs`, name -> (a bone of the segment,
+    the bone it meets), her keys; `male_pairs`, the same pairs in his bones (his meshes of each); his gaps there,
+    times `scale` (the segment's size over his), are the targets."""
+
+    pairs: Mapping[str, tuple[str, str]]
+    male_pairs: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]]
+    scale: float = 1.0
+
+
+@dataclass(frozen=True)
 class Segment:
     """A part of a limb turned as one rigid body about its proximal `joint`: her `bones` (its children's not
     included), the ones of them that set its axes (`axis`) and his counterparts of those (`male_axis`); `parent`, the
-    segment it hangs from (None: the trunk)."""
+    segment it hangs from (None: the trunk); `seat`, its joint seated again after the turn (None: not)."""
 
     name: str
     joint: str
@@ -54,17 +70,42 @@ class Segment:
     axis: tuple[str, ...]
     male_axis: tuple[str, ...]
     parent: str | None = None
+    seat: Seat | None = None
+
+
+@dataclass(frozen=True)
+class Level:
+    """A level of the spine: its `bones` (a vertebra and the disc under it), and what it turns about: the centroid of
+    the one bone `centre` names (the disc), or, given two, where they meet (`joints.contact_centre`: the atlas, which
+    has no disc, on the axis)."""
+
+    bones: tuple[str, ...]
+    centre: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Bend:
+    """A bend of the spine: the rotation that best lays her `fit` bones (her key -> his keys) on his, spread equally
+    over `levels` (bottom to top). Each level turns its bones, the levels above and `carried` (what rides on the
+    top level: a thorax and all it carries, a head)."""
+
+    name: str
+    levels: tuple[Level, ...]
+    carried: tuple[str, ...]
+    fit: Mapping[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
 class Chains:
     """What `repose` turns: the root's bones (her key -> his keys), the joints in her bones (`joints`) and the same
-    joints in his (`male_joints`, by the same names), and the segments, a parent before its children."""
+    joints in his (`male_joints`, by the same names), the segments (a parent before its children) and the bends of
+    the spine (`bends`, in order: each may carry the next)."""
 
     root: Mapping[str, tuple[str, ...]]
     joints: Mapping[str, Joint]
     male_joints: Mapping[str, Joint]
     segments: tuple[Segment, ...]
+    bends: tuple[Bend, ...] = ()
 
 
 # --- joints ----------------------------------------------------------------------------------------------------------
@@ -154,20 +195,34 @@ def segment_turn(
 # --- the root --------------------------------------------------------------------------------------------------------
 
 
-def root_fit(
+def rigid_fit(
     her: Mapping[str, trimesh.Trimesh], his: Mapping[str, Sequence[trimesh.Trimesh]]
 ) -> tuple[np.ndarray, float]:
-    """The rigid transform (4x4, no scale) fitting her root bones (`her`: key -> mesh) onto his (`his`: the same keys
-    -> his meshes of that bone): started from the bones' centroids paired (`frames.kabsch`), refined by ICP of their
-    surfaces (`frames.icp`, ROOT_SAMPLES points per bone). Returns it and the RMS (mm)."""
+    """The rigid transform (4x4, no scale) fitting her bones (`her`: key -> mesh) onto his (`his`: the same keys -> his
+    meshes of that bone): started from the bones' centroids paired (`frames.kabsch`; with fewer than three bones, from
+    their centroid alone), refined by ICP of their surfaces (`frames.icp`, ROOT_SAMPLES points per bone). Returns it and
+    the RMS (mm)."""
     keys = sorted(her)
-    if len(keys) < 3:
-        raise ValueError("the root needs at least three bones")
     his_bone = {k: trimesh.util.concatenate(list(his[k])) for k in keys}
-    init = kabsch(np.array([her[k].centroid for k in keys]), np.array([his_bone[k].centroid for k in keys]))
+    a = np.array([her[k].centroid for k in keys])
+    b = np.array([his_bone[k].centroid for k in keys])
+    if len(keys) >= 3:
+        init = kabsch(a, b)
+    else:
+        init = np.eye(4)
+        init[:3, 3] = b.mean(0) - a.mean(0)
     src = np.vstack([_sample(her[k], ROOT_SAMPLES, seed=i) for i, k in enumerate(keys)])
     dst = np.vstack([_sample(his_bone[k], ROOT_SAMPLES, seed=i) for i, k in enumerate(keys)])
     return icp(src, dst, init)
+
+
+def root_fit(
+    her: Mapping[str, trimesh.Trimesh], his: Mapping[str, Sequence[trimesh.Trimesh]]
+) -> tuple[np.ndarray, float]:
+    """The root: `rigid_fit` of her root bones onto his (at least three bones)."""
+    if len(her) < 3:
+        raise ValueError("the root needs at least three bones")
+    return rigid_fit(her, his)
 
 
 # --- the walk --------------------------------------------------------------------------------------------------------
@@ -197,20 +252,87 @@ def _carried(segments: Sequence[Segment]) -> dict[str, list[str]]:
     return out
 
 
+def _bend(
+    bones: Mapping[str, trimesh.Trimesh],
+    male_bones: Mapping[str, trimesh.Trimesh],
+    bend: Bend,
+    current: dict[str, np.ndarray],
+) -> dict:
+    """Apply a bend to `current` (each bone's transform so far, updated in place): the rotation of the rigid fit of
+    her `bend.fit` bones (as they are now) onto his, its angle shared equally by the levels and capped at
+    LEVEL_CAP_DEG a level; each level, bottom to top, turned about its centre (as it is by then). Returns the angles."""
+    T, rms = rigid_fit(
+        {k: _moved(bones[k], current[k]) for k in bend.fit},
+        {k: [male_bones[i] for i in v] for k, v in bend.fit.items()},
+    )
+    rotvec = Rotation.from_matrix(T[:3, :3]).as_rotvec()
+    total = float(np.rad2deg(np.linalg.norm(rotvec)))
+    required = total / len(bend.levels)
+    share = min(required, LEVEL_CAP_DEG)
+    axis = rotvec / (np.linalg.norm(rotvec) or 1.0)
+    R = Rotation.from_rotvec(np.deg2rad(share) * axis).as_matrix()
+    levels = []
+    for i, level in enumerate(bend.levels):
+        parts = [_moved(bones[k], current[k]) for k in level.centre]
+        centre = parts[0].centroid if len(parts) == 1 else contact_centre(*parts)
+        turn = _about(centre, R)
+        for k in {k for lv in bend.levels[i:] for k in lv.bones} | set(bend.carried):
+            current[k] = turn @ current[k]
+        levels.append({"bones": list(level.bones), "centre_mm": np.round(centre, 2).tolist()})
+    return {
+        "fit_rms_mm": round(rms, 3),
+        "turn_deg": round(total, 3),
+        "axis": np.round(axis, 4).tolist(),
+        "required_per_level_deg": round(required, 3),
+        "per_level_deg": share,
+        "cap_deg": LEVEL_CAP_DEG,
+        "capped": bool(required > LEVEL_CAP_DEG),
+        "unturned_deg": round(total - share * len(bend.levels), 3),
+        "levels": levels,
+    }
+
+
+def _seat(
+    bones: Mapping[str, trimesh.Trimesh],
+    male_bones: Mapping[str, trimesh.Trimesh],
+    seat: Seat,
+    moved: Collection[str],
+    current: dict[str, np.ndarray],
+) -> dict:
+    """Seat a turned segment (`joints.seat_joint`): the translation of `moved` (its bones and its descendants')
+    that brings each of `seat.pairs` to his gap times `seat.scale` (`joints.joint_targets`), applied to `current` in
+    place. Returns the seat's report."""
+
+    def his(keys: tuple[str, ...]) -> trimesh.Trimesh:
+        return trimesh.util.concatenate([male_bones[k] for k in keys])
+
+    targets = joint_targets({n: (his(a), his(b)) for n, (a, b) in seat.male_pairs.items()}, seat.scale)
+    group = {k: _moved(bones[k], current[k]) for k in moved}
+    fixed = {k: _moved(bones[k], current[k]) for _, k in seat.pairs.values()}
+    _, report = seat_joint(group, {n: (a, fixed[b]) for n, (a, b) in seat.pairs.items()}, targets)
+    shift = np.eye(4)
+    shift[:3, 3] = report["translation_mm"]
+    for k in moved:
+        current[k] = shift @ current[k]
+    return report
+
+
 def repose(
     bones: Mapping[str, trimesh.Trimesh],
     male_bones: Mapping[str, trimesh.Trimesh],
     chains: Chains,
     log: dict | None = None,
 ) -> dict[str, trimesh.Trimesh]:
-    """Her `bones` (key -> mesh, RAS mm) in the male's pose: the root (`root_fit`) for every bone, then each segment
-    of `chains` turned about its joint (`segment_turn`), carrying its descendants. `male_bones` are his (keys as
-    `chains` names them, the same frame). Returns new meshes (same keys, faces and vertex order). Given a `log`, fills
-    it with the root, each segment's turn, and each joint's centre in her CT pose, after re-posing and in his."""
+    """Her `bones` (key -> mesh, RAS mm) in the male's pose: the root (`root_fit`) for every bone, then each bend of
+    the spine (`Bend`), then each segment of `chains` turned about its joint (`segment_turn`), carrying its
+    descendants, and seated again if it says so (`Seat`). `male_bones` are his (keys as `chains` names them, the same
+    frame). Returns new meshes (same keys, faces and vertex order). Given a `log`, fills it with the root, each bend's
+    angles, each segment's turn and seat, and each joint's centre in her CT pose, after re-posing and in his."""
     T0, rms = root_fit(
         {k: bones[k] for k in chains.root}, {k: [male_bones[i] for i in v] for k, v in chains.root.items()}
     )
     current = {k: T0 for k in bones}  # each bone's transform so far
+    bends = {b.name: _bend(bones, male_bones, b, current) for b in chains.bends}
     centres = _centres(bones, chains.joints)
     his_centres = _centres(male_bones, chains.male_joints)
     carried = _carried(chains.segments)
@@ -227,10 +349,13 @@ def repose(
         for k in carried[seg.name]:
             current[k] = turn @ current[k]
         turns[seg.name] = {"joint": seg.joint, "centre_mm": np.round(centre, 2).tolist(), **report}
+        if seg.seat is not None:
+            turns[seg.name]["seat"] = _seat(bones, male_bones, seg.seat, carried[seg.name], current)
     out = {k: _moved(m, current[k]) for k, m in bones.items()}
     if log is not None:
         after = _centres(out, chains.joints)
         log["root"] = {"rms_mm": round(rms, 3), "bones": sorted(chains.root), **_describe(T0)}
+        log["bends"] = bends
         log["segments"] = turns
         log["joints"] = {
             name: {
@@ -249,14 +374,20 @@ def repose(
 # --- the female skeleton's chains ------------------------------------------------------------------------------------
 
 
-def skeleton_chains(rows: Collection) -> Chains:
+def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
     """The chains of the female skeleton (`export.load_bones` rows: her keys are file IDs, his BodyParts3D file IDs).
 
-    - Root: her hip bones, sacrum and L1-L5 onto his (she also has an L6, which he has not: it is left out).
+    - Root: her hip bones and sacrum onto his (her coccyx rides with them).
+    - The thorax (T1-T12 and their discs, the ribs, costal cartilages, sternum, manubrium, clavicles and scapulae,
+      and all it carries: the neck, the head and the arms) bent over her six lumbar levels, each vertebra with the
+      disc under it turned about that disc's centroid, to lay her T1-T12, sternum and manubrium on his.
+    - The head (skull bones, teeth, hyoid) bent over her seven cervical levels (the atlas, which has no disc, about
+      where it meets the axis), to lay her skull bones on his.
     - Per side: the femur (with the patella, which rides on its trochlea) about the hip; the tibia with the fibula
       about the knee; the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it; the
-      humerus about the shoulder; the forearm and hand (one rigid copy of his) about the elbow, its axes from the
-      radius and ulna.
+      humerus about the shoulder; the forearm and hand (one rigid copy of his, `arm_scale` his size) about the elbow,
+      its axes from the radius and ulna, then seated again at the elbow (`Seat`: his radius's and ulna's gaps to his
+      humerus, times `arm_scale`).
     - Joints: those, and (for the record) the wrist, each metacarpophalangeal and each interphalangeal joint.
     """
     by_name = {r.name: r for r in rows}
@@ -267,12 +398,16 @@ def skeleton_chains(rows: Collection) -> Chains:
     def his(names: Collection[str]) -> tuple[str, ...]:
         return tuple(i for n in names for i in by_name[n].male_ids)
 
+    def disc(vertebra: str) -> str:
+        return f"Intervertebral disk of {vertebra[0].lower()}{vertebra[1:]}"
+
     joints, male_joints, segments = {}, {}, []
 
     def joint(name: str, ball: Sequence[str], socket: Sequence[str]) -> None:
         joints[name] = Joint(her(ball), her(socket))
         male_joints[name] = Joint(his(ball), his(socket))
 
+    arms = []
     for side in ("left", "right"):
         S = side.capitalize()
         femur, tibia, fibula, humerus = (f"{S} {b}" for b in ("femur", "tibia", "fibula", "humerus"))
@@ -283,6 +418,7 @@ def skeleton_chains(rows: Collection) -> Chains:
         joint(f"shoulder {side}", [humerus], [f"{S} scapula"])
         joint(f"elbow {side}", [humerus], [radius, ulna])
         arm = sorted(r.name for r in rows if r.source == "template" and r.region == "Upper limb" and r.side == side)
+        arms += [humerus, *arm]
         role = {_role(n)[1]: n for n in arm}
         joint(f"wrist {side}", [role["scaphoid"], role["lunate"], role["triquetral"]], [radius])
         for d in range(1, 6):
@@ -292,6 +428,14 @@ def skeleton_chains(rows: Collection) -> Chains:
             joint(f"pip{d} {side}", [role[f"proximal {d}"]], [role[f"middle {d}"]])
             joint(f"dip{d} {side}", [role[f"middle {d}"]], [role[f"distal {d}"]])
         foot = sorted(r.name for r in rows if r.source == "template" and r.region == "Lower limb" and r.side == side)
+        seat = Seat(
+            {
+                "radius": (by_name[radius].file_id, by_name[humerus].file_id),
+                "ulna": (by_name[ulna].file_id, by_name[humerus].file_id),
+            },
+            {"radius": (his([radius]), his([humerus])), "ulna": (his([ulna]), his([humerus]))},
+            arm_scale,
+        )
         segments += [
             Segment(f"femur {side}", f"hip {side}", her([femur, f"{S} patella"]), her([femur]), his([femur])),
             Segment(
@@ -311,7 +455,27 @@ def skeleton_chains(rows: Collection) -> Chains:
                 her([radius, ulna]),
                 his([radius, ulna]),
                 f"humerus {side}",
+                seat,
             ),
         ]
+    thoracic = [f"{o} thoracic vertebra" for o in ORDINALS]
+    cage = [r.name for r in rows if r.region in ("Thoracic cage", "Pectoral girdle")]
+    head = [r.name for r in rows if r.region in ("Skull", "Teeth", "Neck")]
+    neck = [n for v in CERVICAL for n in (v, disc(v)) if n in by_name]
+    lumbar = tuple(Level(her([v, disc(v)]), her([disc(v)])) for v in (f"{o} lumbar vertebra" for o in reversed(LUMBAR)))
+    cervical = tuple(
+        Level(her([v, disc(v)]), her([disc(v)])) if disc(v) in by_name else Level(her([v]), her([v, "Axis"]))
+        for v in reversed(CERVICAL)
+    )
+    thorax = [*thoracic, *(disc(v) for v in thoracic), *cage]
+    fit = {
+        "thorax": [*thoracic, "Body of sternum", "Manubrium"],
+        "head": [n for n in head if by_name[n].region == "Skull"],
+    }
+    fit_map = {k: {by_name[n].file_id: by_name[n].male_ids for n in names} for k, names in fit.items()}
+    bends = (
+        Bend("thorax", lumbar, her([*thorax, *neck, *head, *arms]), fit_map["thorax"]),
+        Bend("head", cervical, her(head), fit_map["head"]),
+    )
     root = {by_name[n].file_id: by_name[n].male_ids for n in ROOT_NAMES}
-    return Chains(root=root, joints=joints, male_joints=male_joints, segments=tuple(segments))
+    return Chains(root=root, joints=joints, male_joints=male_joints, segments=tuple(segments), bends=bends)

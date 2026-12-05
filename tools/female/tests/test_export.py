@@ -55,11 +55,12 @@ def test_every_row_resolves_to_one_input(tmp_path, rows):
     paths = export.source_paths(every, tmp_path)
     assert len(set(paths.values())) == 270 and all(p.is_file() for p in paths.values())
     assert Counter(p.parent.name for p in paths.values()) == {
-        "ctbones": 44,
+        "ctbones": 40,
         "hubmap-placed": 55,
         "legs": 62,
         "skull": 51,
         "limbs": 58,
+        "thorax": 4,
     }
     assert paths[rows["Left femur"].file_id] == tmp_path / "legs" / "femur_L.ply"
     assert paths[rows["Sesamoid bone of left foot"].file_id] == tmp_path / "legs" / "FJ3266 FJ3270.ply"
@@ -188,3 +189,61 @@ def test_decimate_keeps_small_meshes_and_shrinks_large_ones():
     out = export.decimate(large, max_triangles=2000)
     assert len(out.faces) <= 2000 and out.is_watertight
     assert np.abs(np.linalg.norm(out.vertices, axis=1) - 20.0).max() < 0.5
+    loose = trimesh.Trimesh(large.triangles.reshape(-1, 3), np.arange(3 * len(large.faces)).reshape(-1, 3), process=False)
+    out = export.decimate(loose, max_triangles=2000)  # every triangle its own corners (HuBMAP's discs): welded first
+    assert len(out.faces) <= 2000 and out.is_watertight
+
+
+def test_side_gate_lets_a_near_midline_bone_cross_by_2_mm(rows):
+    """A sided bone whose male counterpart lies within 10 mm of the midline may cross it by up to 2 mm; any other
+    sided bone may not cross at all."""
+    nasal, rib = rows["Left nasal bone"], rows["Left first rib"]
+    chosen = [nasal, rib]
+
+    def gate(nasal_x, rib_x, male_x):
+        bones = {nasal.file_id: box([6, 6, 20], [nasal_x, -90, 1600]), rib.file_id: box([60, 10, 10], [rib_x, 0, 1300])}
+        return export.side_gate(bones, chosen, male_x)
+
+    near = {nasal.file_id: 2.0, rib.file_id: 60.0}
+    out = gate(-1.5, 60.0, near)
+    assert out[nasal.file_id]["passed"] and out[nasal.file_id]["tolerance_mm"] == 2.0
+    assert not gate(-2.5, 60.0, near)[nasal.file_id]["passed"]
+    assert not gate(-1.5, 60.0, {nasal.file_id: 15.0, rib.file_id: 60.0})[nasal.file_id]["passed"]
+    assert not gate(5.0, -1.0, near)[rib.file_id]["passed"]  # his rib is far from the midline: strict
+    assert not gate(-1.5, 60.0, None)[nasal.file_id]["passed"]  # no male centroids given: strict
+
+
+def test_junction_gate_limits_joint_penetration():
+    """At the hips, shoulders, elbows, knees and ankles a bone may reach at most 1 mm inside the other; elsewhere only
+    the gap is limited."""
+    gaps = {
+        "hip left": {"gap_mm": -2.0, "depth_mm": 2.0},
+        "knee left": {"gap_mm": -0.8, "depth_mm": 0.8},
+        "elbow-ulna right": {"gap_mm": -1.2, "depth_mm": 1.2},
+        "rib-vertebra left 3": {"gap_mm": -2.0, "depth_mm": 2.0},
+        "cartilage-sternum left 1": {"gap_mm": -5.0, "depth_mm": 5.0},
+    }
+    gate = export.junction_gate(gaps, {})
+    assert {k: g["passed"] for k, g in gate.items()} == {
+        "hip left": False,
+        "knee left": True,
+        "elbow-ulna right": False,
+        "rib-vertebra left 3": True,
+        "cartilage-sternum left 1": True,
+    }
+    assert gate["hip left"]["depth_limit_mm"] == 1.0 and gate["rib-vertebra left 3"]["depth_limit_mm"] is None
+
+
+def test_triangle_caps(rows):
+    """Each bone's cap: its male counterpart's triangles (all his meshes of the part), at least 2,000; her sixth lumbar
+    vertebra and its disc take his fifth's; her coccyx, which he has not, the floor."""
+    every = list(rows.values())
+    male = {i: 3000 for r in every for i in r.male_ids}
+    male |= {"FJ3168": 9000, "FJ3217": 2500, "FJ3372": 700, "FJ3376": 900, rows["Right first rib"].male_ids[0]: 1500}
+    caps = export.triangle_caps(every, male)
+    assert len(caps) == 270
+    assert caps[rows["Sixth lumbar vertebra"].file_id] == 9000
+    assert caps[rows["Intervertebral disk of sixth lumbar vertebra"].file_id] == 2500
+    assert caps[rows["Coccyx"].file_id] == 2000
+    assert caps[rows["Sesamoid bone of right foot"].file_id] == 2000  # 700 + 900, under the floor
+    assert caps[rows["Right first rib"].file_id] == 2000 and caps[rows["Left femur"].file_id] == 3000

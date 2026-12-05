@@ -113,7 +113,9 @@ def test_row_count_and_parts_without_female_row():
     counts = {}
     for r in rs:
         counts[r["source"]] = counts.get(r["source"], 0) + 1
-    assert counts == {"ct": 44, "hubmap": 55 + 8, "template": 109 + 54}  # no Denver rows (the files never came)
+    # no Denver rows (the files never came); costal cartilages 6 and 7 of each side are male templates (R32): her
+    # segmented ones stop short of her sternum
+    assert counts == {"ct": 44 - 4, "hubmap": 55 + 8, "template": 109 + 54 + 4}
     covered = {r["part_id"] for r in rs}
     assert set(male()) - covered == NO_FEMALE_ROW
 
@@ -153,7 +155,21 @@ def test_ct_and_leg_keys_agree_with_catalog_name():
             expected = _name_number(name)
             assert expected == n, r
         checked += 1
-    assert checked == 44 + 8
+    assert checked == 40 + 8
+
+
+def test_costal_cartilages_6_and_7_are_templates():
+    """Her segmented costal cartilages 6 and 7 stop 17-70 mm short of her sternum: those four rows are the male
+    cartilages fitted between her rib and sternum (`female.thorax`), at the same file_id and part_id."""
+    m = male()
+    rs = {r["file_id"]: r for r in rows()}
+    for fid, part in (("VF0028", "FMA8194"), ("VF0030", "FMA8221"), ("VF0032", "FMA8248"), ("VF0034", "FMA8275")):
+        r = rs[fid]
+        assert r["part_id"] == part and r["source"] == "template", r
+        assert r["source_key"] == m[part]["male_mesh_ids"] and "costal cartilage" in m[part]["name"].lower()
+        assert _name_number(m[part]["name"].lower()) in (6, 7)
+    ct_cartilage = [r for r in rows() if r["source"] == "ct" and r["source_key"].startswith("costal_cartilage")]
+    assert sorted(int(r["source_key"].rsplit("_", 1)[1]) for r in ct_cartilage) == [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]
 
 
 def test_lower_limb_rows():

@@ -26,13 +26,13 @@ VF0024,FMA8112,ct,costal_cartilage_left_5,ct-segmentation,VHF CT,NLM Terms and C
 VF0025,FMA8148,ct,rib_left_4,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0026,FMA8167,ct,costal_cartilage_left_4,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0027,FMA8175,ct,rib_right_6,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0028,FMA8194,ct,costal_cartilage_right_6,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0028,FMA8194,template,FJ3343,template-fit,VHF CT,NLM Terms and Conditions
 VF0029,FMA8202,ct,rib_left_6,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0030,FMA8221,ct,costal_cartilage_left_6,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0030,FMA8221,template,FJ3254,template-fit,VHF CT,NLM Terms and Conditions
 VF0031,FMA8229,ct,rib_right_7,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0032,FMA8248,ct,costal_cartilage_right_7,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0032,FMA8248,template,FJ3345,template-fit,VHF CT,NLM Terms and Conditions
 VF0033,FMA8256,ct,rib_left_7,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0034,FMA8275,ct,costal_cartilage_left_7,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0034,FMA8275,template,FJ3255,template-fit,VHF CT,NLM Terms and Conditions
 VF0035,FMA8283,ct,rib_right_8,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0036,FMA8310,ct,rib_left_8,ct-segmentation,VHF CT,NLM Terms and Conditions
 VF0037,FMA8364,ct,rib_right_9,ct-segmentation,VHF CT,NLM Terms and Conditions
