@@ -55,21 +55,29 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    CT behind the QC pictures. The code: `warp.py` (generic registration, reused for the limbs) and `skull.py`.
 5. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs --ctbones .cache/derived/ctbones`
    builds her forearms and hands from the male BodyParts3D ones (per side: radius, ulna, 8 carpals, 5 metacarpals
-   and 14 phalanges). The code is `limbs.py`.
+   and 14 phalanges). The code is `limbs.py` (the arms) and `chain.py` (the generic articulated fit).
    - **Shipped: one rigid copy per arm** (`fit_rigid_group`). The whole male group is kept in his own arrangement
      (straight fingers; Task 6 re-poses the limbs to the male stance anyway). It is scaled by her left humerus's
      length over his (0.953; her right humerus is cut off by the scan), and placed by its radius and ulna.
      - The left pair is fitted rigidly to her left forearm, starting from her two forearm shafts. Gate: the pair's
        surface to her bone, p95 at most 5 mm.
-     - The right is the shipped left arm mirrored through the CT frame's x = 0, then moved by the rigid transform
-       that `ctbones.mirror_fit` found for the right humerus. The transform is recovered exactly from
+     - The left arm is then seated at its elbow (`seat_elbow`): the whole group is translated, at most 15 mm, so
+       that its radius's and ulna's gaps to `humerus_left.ply` match the male template's gaps times the scale
+       (`elbow_targets`, measured on the BodyParts3D humerus, radius and ulna). The fit of the pair alone does not
+       fix how far along her forearm it sits.
+       - Elbow gate: each gap within 2 mm of its target, and no radius or ulna point more than 1 mm inside the
+         humerus. "Inside" is a signed distance: the distance to the nearest dense surface sample, negative behind
+         that sample's outward face.
+     - The right is the shipped (seated) left arm mirrored through the CT frame's x = 0, then moved by the rigid
+       transform that `ctbones.mirror_fit` found for the right humerus. The transform is recovered exactly from
        `humerus_left.ply` and `humerus_right.ply` (`--ctbones`, default `<out>/../ctbones`), so both elbows keep one
        humerus-to-forearm relation. The scan cuts her right forearm off, and Task 6 re-poses each forearm about its
        elbow anyway, so her CT forearm's angle never reaches the product.
      - The right's check is on the elbow: the shipped `humerus_right.ply`, which carries the right arm's elbow, must
        end within 15 mm of her TotalSegmentator `humerus_right`. "End" is the middle of each humerus's surface over
        its last 20 mm along its long axis, at the lower end. The right forearm's angle to her visible right forearm
-       is recorded, not gated.
+       is recorded, not gated. The right's own elbow gaps pass the same elbow gate. The right ships only if the left
+       does.
    - `arm_bone_mask`: one arm's forearm and hand bone, HU > 200 below the elbow (the lowest point of the
      TotalSegmentator humerus, plus 30 mm for the olecranon).
      - Labelled bone (hips, femurs, sacrum...) is left out, but only its label's largest piece. TotalSegmentator has
@@ -78,8 +86,8 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      - What is left is kept only if it joins her forearm by gaps of at most 6 mm (her hands rest on her thighs).
    - `scan_view`: in a slice where her body reaches the scan's edge (at her elbows), truncation streaks run 20 mm in
      from it. That band is neither fitted nor judged.
-   - QC only, not shipped: each bone is also fitted on its own with `fit_chain`, a generic articulated fit that the
-     feet reuse. The per-bone gates are p95 at most 2.5 mm, 3.5 mm for the carpals; results go to `per_bone_qc` in
+   - QC only, not shipped, run after the shipped PLYs are written: each bone is also fitted on its own with
+     `chain.fit_chain`, a generic articulated fit that the feet reuse. The per-bone gates are p95 at most 2.5 mm, 3.5 mm for the carpals; results go to `per_bone_qc` in
      `limbs.json`.
      - Bones fall into groups, each placed as a whole and then fitted bone by bone with rigid ICP, starting from
        the parent turned about their joint.

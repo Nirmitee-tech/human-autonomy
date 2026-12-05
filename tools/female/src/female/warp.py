@@ -99,17 +99,29 @@ def load_bp3d(file_ids: Collection[str], obj_dir: Path = BP3D_DIR) -> dict[str, 
 # --- similarity ----------------------------------------------------------------------------------------------------
 
 
+def centred_start(src_pts: np.ndarray, dst_pts: np.ndarray) -> np.ndarray:
+    """A similarity's start: `src_pts`'s centroid on `dst_pts`'s, sized by the ratio of their RMS radii."""
+    src, dst = np.asarray(src_pts, float), np.asarray(dst_pts, float)
+    s = np.sqrt(((dst - dst.mean(0)) ** 2).sum(1).mean() / ((src - src.mean(0)) ** 2).sum(1).mean())
+    init = np.diag([s, s, s, 1.0])
+    init[:3, 3] = dst.mean(0) - s * src.mean(0)
+    return init
+
+
 def similarity_fit(
-    src_pts: np.ndarray, dst_pts: np.ndarray, init: np.ndarray | None = None, iterations: int = 100, trim: float = 0.9
+    src_pts: np.ndarray,
+    dst_pts: np.ndarray,
+    init: np.ndarray | None = None,
+    iterations: int = 100,
+    trim: float = 0.9,
+    symmetric: bool = False,
 ) -> tuple[np.ndarray, float]:
     """Scaled, trimmed ICP (`frames.icp` with `scale`): the 4x4 similarity mapping `src_pts` onto `dst_pts`
-    (unpaired), and its scale. Starts from `init`, or from the centroids and the ratio of RMS radii."""
+    (unpaired), and its scale. Starts from `init`, or from `centred_start`. With `symmetric`, the fit is two-way
+    (`frames.icp`): it must cover `dst_pts` too, so it cannot shrink onto a part of them."""
     src, dst = np.asarray(src_pts, float), np.asarray(dst_pts, float)
-    if init is None:
-        s = np.sqrt(((dst - dst.mean(0)) ** 2).sum(1).mean() / ((src - src.mean(0)) ** 2).sum(1).mean())
-        init = np.diag([s, s, s, 1.0])
-        init[:3, 3] = dst.mean(0) - s * src.mean(0)
-    T, _ = icp(src, dst, init, iterations=iterations, trim=trim, scale=True)
+    init = centred_start(src, dst) if init is None else init
+    T, _ = icp(src, dst, init, iterations=iterations, trim=trim, scale=True, symmetric=symmetric)
     return T, float(np.cbrt(np.linalg.det(T[:3, :3])))
 
 

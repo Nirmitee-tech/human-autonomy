@@ -118,3 +118,15 @@ def test_bone_distances_per_bone():
     d = warp.bone_distances({"near": near, "far": far}, ["near", "far"], target)
     assert d["near"]["p95"] <= 1.1
     assert d["far"]["p95"] > 30
+
+
+def test_similarity_fit_two_way_from_the_centred_start():
+    mesh = blob()
+    truth = similarity(0.9, [4.0, -6.0, 10.0], [12, -7, 5])
+    src = sample(mesh, 6000, seed=1)
+    dst = sample(moved(mesh, truth), 6000, seed=2)
+    init = warp.centred_start(src, dst)  # the default start: centroids matched, sized by RMS radii
+    assert np.allclose(init[:3, 3] + init[:3, :3] @ src.mean(0), dst.mean(0))
+    T, scale = warp.similarity_fit(src, dst, init=init, symmetric=True)
+    assert abs(scale - 0.9) <= 0.005
+    assert np.allclose(T[:3, 3], truth[:3, 3], atol=1.0)
