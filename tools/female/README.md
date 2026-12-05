@@ -54,33 +54,35 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    (`<BodyParts3D file ID>.ply`), only when every gate passes (old ones are removed first). `--ct` also draws the
    CT behind the QC pictures. The code: `warp.py` (generic registration, reused for the limbs) and `skull.py`.
 5. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs`
-   fits the male BodyParts3D forearm and hand bones (per side: radius, ulna, 8 carpals, 5 metacarpals and 14
-   phalanges) to the CT, each bone moved rigidly on its own: her fingers are curled, which no smooth warp of the
-   male's nearly straight fingers can follow. The code is `limbs.py`:
+   builds her forearms and hands from the male BodyParts3D ones (per side: radius, ulna, 8 carpals, 5 metacarpals
+   and 14 phalanges). The code is `limbs.py`.
+   - **Shipped: one rigid copy per arm** (`fit_rigid_group`). The whole male group is kept in his own arrangement
+     (straight fingers; Task 6 re-poses the limbs to the male stance anyway). It is scaled by her left humerus's
+     length over his (0.953; her right humerus is cut off by the scan), and placed by its radius and ulna.
+     - The left pair is fitted rigidly to her left forearm, starting from her two forearm shafts.
+     - The right starts from the left's fit seen in the mirror (CT x = 0) and is refitted to the part of her right
+       forearm the scan saw.
+     - Gate, per arm: the pair's surface to her bone, p95 at most 5 mm.
    - `arm_bone_mask`: one arm's forearm and hand bone, HU > 200 below the elbow (the lowest point of the
-     TotalSegmentator humerus, plus 30 mm for the olecranon). Labelled bone (hips, femurs, sacrum...) is left out,
-     but only its label's largest piece: TotalSegmentator has no hand classes and calls some hand bones sacrum, L2,
-     L3 or humerus. Streaks and wires are opened away, and what is left is kept only if it joins her forearm by gaps
-     of at most 6 mm (her hands rest on her thighs).
+     TotalSegmentator humerus, plus 30 mm for the olecranon).
+     - Labelled bone (hips, femurs, sacrum...) is left out, but only its label's largest piece. TotalSegmentator has
+       no hand classes and calls some hand bones sacrum, L2, L3 or humerus.
+     - Streaks and wires are opened away.
+     - What is left is kept only if it joins her forearm by gaps of at most 6 mm (her hands rest on her thighs).
    - `scan_view`: in a slice where her body reaches the scan's edge (at her elbows), truncation streaks run 20 mm in
-     from it; that band is neither fitted nor judged.
-   - `fit_chain(template, target_mask, affine, order, parents, ...)`: the articulated fit, generic (the feet reuse
-     it). Bones fall into groups, each placed as a whole and then fitted bone by bone, proximal to distal: rigid
-     ICP onto her bone within 15 mm, a bone starting from its parent turned about their joint (20-80 degrees, about
-     four axes) and keeping the start that fits best, a joint that opens counting against it. Bone a fitted bone has
-     claimed (within 2 mm) is left to it. Without starts from the caller, a similarity fit places the template and
-     the size is re-measured from the fitted bones until it settles (a curled hand's spread misleads a similarity).
-   - `fit_arm`: two groups. The forearm's bones start on each of her two forearm shafts, turned 12 ways, at the size
-     her humerus is to his (0.95); the hand hangs from the fitted radius, is placed by its palm (carpals and
-     metacarpals) from 60 turns about the wrist, and of the three best placings the one its fitted bones explain her
-     hand best from is kept.
-   - The gate, per bone, both ways over the part the scan saw: the bone's outer surface to her bone, and her outer
-     bone surface within 6 mm of it to it, each against her bone no bone earlier in the chain explains (a finger bone
-     lying on her radius does not pass for being on bone). p95 at most 2.5 mm, 3.5 mm for the carpals (they merge in
-     the CT); at least half of the bone in view; and a hand bone no more than 20 mm behind the wrist.
-     `limbs.json` (per bone its side, distances, gate, joint shift and 4x4) and front and side QC pictures of each
-     arm (over the CT of that arm's bone only) are always written; a PLY (`<BodyParts3D file ID>.ply`, RAS mm) only
-     for each bone that passes. A bone that fails has no female model.
+     from it. That band is neither fitted nor judged.
+   - QC only, not shipped: each bone is also fitted on its own with `fit_chain`, a generic articulated fit that the
+     feet reuse. The per-bone gates are p95 at most 2.5 mm, 3.5 mm for the carpals; results go to `per_bone_qc` in
+     `limbs.json`.
+     - Bones fall into groups, each placed as a whole and then fitted bone by bone with rigid ICP, starting from
+       the parent turned about their joint.
+     - For an arm the groups are the forearm (on her shafts) and the hand (hung from the radius, placed by its
+       palm).
+   - Outputs:
+     - `limbs.json`: the scale, each arm's fit and gate, and the per-bone QC.
+     - Front and side pictures of each shipped arm over the CT of that arm's bone.
+     - A PLY (`<BodyParts3D file ID>.ply`, RAS mm) for each bone of an arm that passes. The command fails, after
+       writing the rest, if an arm does not.
 
 ## Bone table
 

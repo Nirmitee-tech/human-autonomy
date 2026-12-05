@@ -288,6 +288,129 @@ def test_fit_chain_groups():
     assert report["failed"] == []
 
 
+# --- the shipped arm: one rigid copy of the male group, placed by its radius and ulna ---------------------------------
+
+# Two long bones side by side and two hand bones below them: (top tip, (length, rx, ry)) along -z, each an elliptic
+# capsule with a knob off to one side near its top, so the group is chiral (its mirror image is another group).
+GROUP = {
+    "radius": ((9.0, 0.0, 0.0), (100.0, 6.0, 4.5)),
+    "ulna": ((-9.0, 0.0, 10.0), (112.0, 5.0, 4.0)),
+    "carpus": ((0.0, 0.0, -104.0), (22.0, 12.0, 6.0)),
+    "finger": ((5.0, 2.0, -128.0), (40.0, 5.0, 4.0)),
+}
+PAIR = ["radius", "ulna"]
+
+
+def _part_inside(points, key, group=GROUP):
+    top, (length, rx, ry) = group[key]
+    p = points - top
+    zc = np.clip(p[:, 2], -(length - ry), -ry)
+    core = (p[:, 0] / rx) ** 2 + (p[:, 1] / ry) ** 2 + ((p[:, 2] - zc) / ry) ** 2 <= 1
+    return core | (np.linalg.norm(p - [0.7 * rx, 0.7 * ry, -ry - 6], axis=1) <= 2.4)
+
+
+def _group_template(group=GROUP):
+    out = {}
+    for key, (top, (length, rx, _)) in group.items():
+        lo = np.array(top) - [rx + 5, rx + 5, length + 4]
+        shape = (np.array([2 * rx + 10, 2 * rx + 10, length + 8]) / 0.5).astype(int)
+        affine = np.diag([0.5, 0.5, 0.5, 1.0])
+        affine[:3, 3] = lo
+        inside = _part_inside(nib.affines.apply_affine(affine, np.argwhere(np.ones(shape, bool))), key, group)
+        out[key] = surface(inside.reshape(shape), affine)
+    return out
+
+
+def _mirrored(meshes):
+    """The mirror image (x -> -x) of each mesh, faces turned so that they still face out."""
+    return {k: trimesh.Trimesh(m.vertices * [-1, 1, 1], m.faces[:, ::-1], process=False) for k, m in meshes.items()}
+
+
+def _group_target(pose, group=GROUP, mirrored=False):
+    """A CT-like mask of the group (or of its mirror image) placed by `pose` (template -> CT), and its affine."""
+    corners = np.array([[x, y, z] for x in (-25, 25) for y in (-15, 15) for z in (15, -175)], float)
+    world = _apply(corners, pose)
+    lo, hi = world.min(0) - 6, world.max(0) + 6
+    affine = np.diag([-0.9375, -0.9375, -1.0, 1.0])
+    affine[:3, 3] = hi
+    shape = np.ceil((hi - lo) / [0.9375, 0.9375, 1.0]).astype(int)
+    pts = _apply(nib.affines.apply_affine(affine, np.argwhere(np.ones(shape, bool))), np.linalg.inv(pose))
+    if mirrored:
+        pts = pts * [-1, 1, 1]
+    mask = np.zeros(len(pts), bool)
+    for key in group:
+        mask |= _part_inside(pts, key, group)
+    return mask.reshape(shape), affine
+
+
+def _pose(scale, rotvec_deg, shift):
+    T = np.eye(4)
+    T[:3, :3] = scale * Rotation.from_rotvec(np.deg2rad(rotvec_deg)).as_matrix()
+    T[:3, 3] = shift
+    return T
+
+
+LEFT = _pose(0.95, [20.0, -10.0, 35.0], [-180.0, 30.0, -600.0])  # her left arm, as the template is to it
+
+
+def _nudge(pose, rotvec_deg, shift):
+    """`pose`, then turned about where it puts the template's middle and shifted."""
+    centre = _apply(np.array([[0.0, 0, -70]]), pose)[0]
+    T = _pose(1.0, rotvec_deg, shift)
+    T[:3, 3] += centre - T[:3, :3] @ centre
+    return T @ pose
+
+
+def _rms(out, template, pose):
+    return {
+        k: float(np.sqrt(((out[k].vertices - _apply(m.vertices, pose)) ** 2).sum(1).mean()))
+        for k, m in template.items()
+    }
+
+
+def test_shipped_group_is_one_rigid_copy_placed_by_its_pair():
+    template = _group_template()
+    mask, affine = _group_target(LEFT)
+    start = _nudge(LEFT, [6.0, 0, 0], [5.0, -3.0, 2.0])  # 6 degrees and 6 mm off, at her size
+    out, report = limbs.fit_rigid_group(template, PAIR, mask, affine, [start])
+    assert max(_rms(out, template, LEFT).values()) < 1.0  # every bone, hand too, where the pair puts it
+    scale = report["scale"]
+    centres = {k: m.vertices.mean(0) for k, m in template.items()}
+    for a in template:  # rigid: the template's own arrangement, only scaled
+        assert np.array_equal(out[a].faces, template[a].faces)
+        for b in template:
+            d0 = np.linalg.norm(centres[a] - centres[b])
+            assert abs(np.linalg.norm(out[a].vertices.mean(0) - out[b].vertices.mean(0)) - scale * d0) < 1e-6
+    assert abs(scale - 0.95) < 1e-9  # the start's size is kept
+    assert report["passed"] and report["p95_mm"] < 1.5
+
+
+def test_mirror_placement_recovers_the_other_arm():
+    """Her right arm from her left's fit seen in the mirror, refitted by its pair (the scan missing its top). How far
+    along her forearm the pair lies comes from the mirror (nothing else tells it there); the turn and the sideways
+    offset come from the refit."""
+    left = _group_template()
+    right = _mirrored(left)  # the male right group: the left's mirror image
+    start = limbs.mirror(LEFT)
+    axis = start[:3, :3] @ [0, 0, -1.0]
+    axis /= np.linalg.norm(axis)
+    shift = np.cross(axis, [1.0, 0, 0]) * 6  # her right arm is her left's mirror, turned 5 degrees and 6 mm aside
+    truth = _nudge(start, 5 * np.cross(axis, [0, 1.0, 0]) / np.linalg.norm(np.cross(axis, [0, 1.0, 0])), shift)
+    mask, affine = _group_target(truth, mirrored=True)
+    S = nib.affines.apply_affine(affine, np.argwhere(np.ones(mask.shape, bool)))[:, 2].reshape(mask.shape)
+    seen = S <= _apply(np.array([[0.0, 0, -35]]), truth)[0, 2]  # the scan misses the top of the pair
+    out, report = limbs.fit_rigid_group(right, PAIR, mask & seen, affine, [start], seen=seen)
+    assert max(_rms(out, right, truth).values()) < 1.0
+    assert report["seen"] < 0.9 and report["passed"]
+
+
+def test_pair_gate_can_fail():
+    short = {k: (top, (length * 0.7, rx, ry)) for k, (top, (length, rx, ry)) in GROUP.items()}  # her pair 30% shorter
+    mask, affine = _group_target(LEFT, short)
+    _, report = limbs.fit_rigid_group(_group_template(), PAIR, mask, affine, [LEFT])
+    assert not report["passed"] and report["p95_mm"] > limbs.PAIR_P95_MM
+
+
 # --- the arm's bones -----------------------------------------------------------------------------------------------
 
 
