@@ -1,0 +1,411 @@
+"""The female source zip: every bone of bones.csv, re-posed to the male stance, as a BodyParts3D-style OBJ.
+
+Each step before this one leaves her bones as RAS-mm PLYs in its own directory (`source_path`). `run` loads all 270,
+simplifies any over MAX_TRIANGLES (`decimate`), re-poses them to the male BodyParts3D skeleton (`female.repose`), moves
+them into BodyParts3D's frame (`frames.RAS_TO_BP3D`: rigid, so its order against the re-pose does not matter) and
+writes `out/vhf-skeleton-v1.zip` (`write_source`): one `<file_id>.obj` per bone, with the header the pipeline reads
+(File ID, Concept ID, English name) and a normal per vertex, and `manifest.json` (each bone's part, source, method,
+dataset, licence, triangles and sha256). The entries are sorted and stamped with a fixed time, so the same bones give
+the same bytes.
+
+Two gates guard the zip, and nothing is written unless both pass:
+
+- Sides: every sided bone's centroid on its own side (BodyParts3D: the patient's right is -X). Run on the re-posed
+  bones: as she lay in the CT, her left big toe crossed the midline.
+- Junctions (`junction_pairs`): where bones from different sources or steps meet (rib and costal cartilage, cartilage
+  and sternum, rib and vertebra, the hips, shoulders, elbows, knees, patellae and ankles), the gap (`joints.joint_gaps`:
+  the least signed distance; negative where they overlap) at most the pair's limit: the male template's own gap there,
+  at her scale, plus JUNCTION_SLACK_MM, and never under JUNCTION_MIN_MM (`junction_limits`).
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import os
+import zipfile
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import trimesh
+
+from female import repose
+from female.frames import RAS_TO_BP3D, _apply
+from female.joints import joint_gaps
+from female.limbs import BONES_CSV, MALE_CSV
+from female.skull import SKULL_REGIONS
+from female.warp import BP3D_DIR, TOOLS, load_bp3d
+
+DERIVED_DIR = TOOLS / "female" / ".cache" / "derived"
+OUT_DIR = TOOLS / "female" / "out"
+ZIP_NAME = "vhf-skeleton-v1.zip"
+ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # every entry's timestamp: the zip's bytes depend on the bones alone
+MAX_TRIANGLES = 50_000  # a bone with more is simplified (quadric decimation) to this many
+JUNCTION_MIN_MM = 3.0  # a junction's limit is never under this
+JUNCTION_SLACK_MM = 2.0  # over the male template's own gap there, at her scale
+VARIANT_NAMES = {
+    "variant:sixth-lumbar-vertebra": "Sixth lumbar vertebra",
+    "variant:intervertebral-disk-of-sixth-lumbar-vertebra": "Intervertebral disk of sixth lumbar vertebra",
+}
+ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
+ORDINALS += ("eleventh", "twelfth")
+# QC colours: her bones by side (a swapped side shows as a colour out of place against his), and in the overlay hers
+# ivory over his blue
+SIDE_COLOURS = {"left": (0.45, 0.65, 1.0), "right": (1.0, 0.55, 0.45), "midline": (0.92, 0.9, 0.82)}
+HER_COLOUR, HIS_COLOUR = (0.95, 0.92, 0.8), (0.35, 0.55, 1.0)
+QC_PIXEL_MM = 2.0
+
+
+class ExportError(RuntimeError):
+    """The bones cannot be exported: an input is missing, or a gate fails."""
+
+
+@dataclass(frozen=True)
+class BoneRow:
+    """A row of bones.csv, with its male part's English name, side and region (from the male catalog; a `variant:`
+    part, which has none, is named by VARIANT_NAMES and lies on the midline of the vertebral column) and his
+    BodyParts3D file IDs (`male_ids`; none for a variant, nor for her coccyx)."""
+
+    file_id: str
+    part_id: str
+    source: str
+    source_key: str
+    method: str
+    dataset: str
+    licence: str
+    name: str
+    side: str
+    region: str
+    male_ids: tuple[str, ...]
+
+
+def load_bones(path: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> list[BoneRow]:
+    """The rows of bones.csv, in its order, each with its male part's name, side, region and mesh IDs."""
+    with open(male_csv, newline="") as fh:
+        male = {r["id"]: r for r in csv.DictReader(fh)}
+    rows = []
+    with open(path, newline="") as fh:
+        for r in csv.DictReader(fh):
+            fields = {k: r[k] for k in ("file_id", "part_id", "source", "source_key", "method", "dataset", "licence")}
+            if r["part_id"] in VARIANT_NAMES:
+                part = {"name": VARIANT_NAMES[r["part_id"]], "side": "midline", "region": "Vertebral column"}
+                rows.append(BoneRow(**fields, **part, male_ids=()))
+            elif r["part_id"] in male:
+                m = male[r["part_id"]]
+                part = {"name": m["name"], "side": m["side"], "region": m["region"]}
+                rows.append(BoneRow(**fields, **part, male_ids=tuple(m["male_mesh_ids"].split())))
+            else:
+                raise ValueError(f"{r['file_id']}: part {r['part_id']!r} is in neither the male catalog nor a variant")
+    return rows
+
+
+# --- inputs ----------------------------------------------------------------------------------------------------------
+
+
+def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
+    """Where the step that makes a row's bone leaves it: `<source_key>.ply` (RAS mm) in `ctbones/` (CT bones),
+    `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding step 3's, and the
+    feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates) or `limbs/` (the arms')."""
+    if row.source == "ct":
+        sub = "ctbones"
+    elif row.region == "Lower limb" and row.source in ("hubmap", "template"):
+        sub = "legs"
+    elif row.source == "hubmap":
+        sub = "hubmap-placed"
+    elif row.source == "template" and row.region in SKULL_REGIONS:
+        sub = "skull"
+    elif row.source == "template" and row.region == "Upper limb":
+        sub = "limbs"
+    else:
+        raise ExportError(f"{row.file_id}: no step makes a {row.source} bone of the {row.region} region")
+    return Path(derived) / sub / f"{row.source_key}.ply"
+
+
+def source_paths(rows: Sequence[BoneRow], derived: Path = DERIVED_DIR) -> dict[str, Path]:
+    """Each row's input (`source_path`), by file ID. Fails if one is missing or two rows share one."""
+    paths = {r.file_id: source_path(r, derived) for r in rows}
+    missing = [f"{r.file_id} ({paths[r.file_id]})" for r in rows if not paths[r.file_id].is_file()]
+    if missing:
+        raise ExportError(f"{len(missing)} input(s) missing: " + ", ".join(missing))
+    if len(set(paths.values())) != len(paths):
+        raise ExportError("two rows share one input")
+    return paths
+
+
+def decimate(mesh: trimesh.Trimesh, max_triangles: int = MAX_TRIANGLES) -> trimesh.Trimesh:
+    """The mesh if it has at most `max_triangles`, else a quadric-decimated copy with that many (the pipeline
+    simplifies every mesh again; this only keeps the source files to the size of BodyParts3D's)."""
+    if len(mesh.faces) <= max_triangles:
+        return mesh
+    out = mesh.simplify_quadric_decimation(face_count=max_triangles)
+    if len(out.faces) > max_triangles:
+        raise ExportError(f"decimation left {len(out.faces)} triangles, over {max_triangles}")
+    return trimesh.Trimesh(out.vertices, out.faces, process=False)
+
+
+def to_bp3d(meshes: Mapping[str, trimesh.Trimesh]) -> dict[str, trimesh.Trimesh]:
+    """RAS-mm meshes moved into BodyParts3D's frame (`frames.RAS_TO_BP3D`, a rotation: faces keep their winding)."""
+    return {
+        k: trimesh.Trimesh(_apply(m.vertices, RAS_TO_BP3D), m.faces.copy(), process=False) for k, m in meshes.items()
+    }
+
+
+# --- gates -----------------------------------------------------------------------------------------------------------
+
+
+def side_gate(bones: Mapping[str, trimesh.Trimesh], rows: Sequence[BoneRow]) -> dict[str, dict]:
+    """Every sided bone's centroid (BodyParts3D frame) on its side: a right bone's at X < 0, a left one's at X > 0."""
+    out = {}
+    for r in rows:
+        if r.side in ("left", "right"):
+            x = float(bones[r.file_id].centroid[0])
+            out[r.file_id] = {
+                "side": r.side,
+                "centroid_x_mm": round(x, 2),
+                "passed": bool(x < 0 if r.side == "right" else x > 0),
+            }
+    return out
+
+
+def junction_pairs(rows: Collection[BoneRow]) -> dict[str, tuple[str, tuple[str, ...]]]:
+    """The junctions between bones of different sources or steps, among `rows`: name -> (a bone, the bones it meets),
+    as file IDs. A pair is left out unless all its bones are among `rows`.
+
+    Per side: rib k with thoracic vertebra k (1-12) and, for k = 1-7, with costal cartilage k; costal cartilage k (1-7)
+    with the sternum and manubrium (whichever is nearer); the femur's head with the hip bone; the humerus's head with
+    the scapula; the radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the
+    tibia and with the fibula."""
+    by_name = {r.name: r.file_id for r in rows}
+    spec = {}
+    for side in ("right", "left"):
+        S = side.capitalize()
+        for k, o in enumerate(ORDINALS, 1):
+            spec[f"rib-vertebra {side} {k}"] = (f"{S} {o} rib", (f"{o.capitalize()} thoracic vertebra",))
+            if k <= 7:
+                spec[f"rib-cartilage {side} {k}"] = (f"{S} {o} rib", (f"{S} {o} costal cartilage",))
+                spec[f"cartilage-sternum {side} {k}"] = (f"{S} {o} costal cartilage", ("Body of sternum", "Manubrium"))
+        spec[f"hip {side}"] = (f"{S} femur", (f"{S} hip bone",))
+        spec[f"shoulder {side}"] = (f"{S} humerus", (f"{S} scapula",))
+        spec[f"elbow-radius {side}"] = (f"{S} radius", (f"{S} humerus",))
+        spec[f"elbow-ulna {side}"] = (f"{S} ulna", (f"{S} humerus",))
+        spec[f"knee {side}"] = (f"{S} tibia", (f"{S} femur",))
+        spec[f"patella {side}"] = (f"{S} patella", (f"{S} femur",))
+        spec[f"ankle-tibia {side}"] = (f"{S} talus", (f"{S} tibia",))
+        spec[f"ankle-fibula {side}"] = (f"{S} talus", (f"{S} fibula",))
+    return {
+        name: (by_name[bone], tuple(by_name[f] for f in meets))
+        for name, (bone, meets) in spec.items()
+        if bone in by_name and all(f in by_name for f in meets)
+    }
+
+
+def junction_gaps(
+    bones: Mapping[str, trimesh.Trimesh], pairs: Mapping[str, tuple[str, tuple[str, ...]]]
+) -> dict[str, dict]:
+    """Each pair's gap and depth (`joints.joint_gaps`: the bone to the union of the bones it meets)."""
+    fixed = {meets: trimesh.util.concatenate([bones[k] for k in meets]) for _, meets in pairs.values()}
+    return joint_gaps({name: (bones[bone], fixed[meets]) for name, (bone, meets) in pairs.items()})
+
+
+def junction_limits(male_gaps: Mapping[str, dict], scales: Mapping[str, float] | None = None) -> dict[str, float]:
+    """Each pair's gap limit: the male template's gap there (`male_gaps`, `junction_gaps` of his bones) times her
+    scale for the pair (`scales`; 1 if not given: her own bones, not a scaled template), plus JUNCTION_SLACK_MM, and at
+    least JUNCTION_MIN_MM."""
+    scales = scales or {}
+    return {
+        name: max(JUNCTION_MIN_MM, round(g["gap_mm"] * scales.get(name, 1.0) + JUNCTION_SLACK_MM, 3))
+        for name, g in male_gaps.items()
+    }
+
+
+def junction_gate(gaps: Mapping[str, dict], limits: Mapping[str, float]) -> dict[str, dict]:
+    return {
+        name: {
+            **g,
+            "limit_mm": limits.get(name, JUNCTION_MIN_MM),
+            "passed": g["gap_mm"] <= limits.get(name, JUNCTION_MIN_MM),
+        }
+        for name, g in gaps.items()
+    }
+
+
+# --- writing ---------------------------------------------------------------------------------------------------------
+
+
+def obj_bytes(row: BoneRow, mesh: trimesh.Trimesh) -> bytes:
+    """A bone as an OBJ in BodyParts3D's style: a `#` header (File ID, Concept ID, English name, and the row's
+    source, method, dataset and licence), then `v`, `vn` (one per vertex) and `f a//a b//b c//c` lines."""
+    header = {
+        "File ID": row.file_id,
+        "Concept ID": row.part_id,
+        "English name": row.name,
+        "Source": f"{row.source} {row.source_key}",
+        "Method": row.method,
+        "Dataset": row.dataset,
+        "Licence": row.licence,
+        "Frame": "BodyParts3D mm (+X patient left, -Y anterior, +Z superior)",
+    }
+    buf = io.StringIO()
+    buf.write("".join(f"# {k} : {v}\n" for k, v in header.items()))
+    normals = np.nan_to_num(np.asarray(mesh.vertex_normals, float))
+    np.savetxt(buf, np.asarray(mesh.vertices, float), fmt="v %.4f %.4f %.4f")
+    np.savetxt(buf, normals, fmt="vn %.6f %.6f %.6f")
+    np.savetxt(buf, np.repeat(np.asarray(mesh.faces) + 1, 2, axis=1), fmt="f %d//%d %d//%d %d//%d")
+    return buf.getvalue().encode()
+
+
+def _zip(path: Path, entries: Mapping[str, bytes]) -> None:
+    """Write `entries` (name -> bytes) as a zip, sorted, each stamped ZIP_TIME, through a temporary file."""
+    tmp = path.with_suffix(".tmp")
+    with zipfile.ZipFile(tmp, "w") as z:
+        for name in sorted(entries):
+            info = zipfile.ZipInfo(name, date_time=ZIP_TIME)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = 0o644 << 16
+            z.writestr(info, entries[name], compresslevel=9)
+    os.replace(tmp, path)
+
+
+def write_source(
+    bones: Mapping[str, trimesh.Trimesh],
+    rows: Sequence[BoneRow],
+    out_dir: Path = OUT_DIR,
+    limits: Mapping[str, float] | None = None,
+    report: dict | None = None,
+) -> Path:
+    """Gate and write the source zip (`out_dir/ZIP_NAME`): one `<file_id>.obj` (`obj_bytes`) per row, from `bones`
+    (file ID -> mesh in BodyParts3D's frame, one per row), and `manifest.json`. The gates (`side_gate`, then
+    `junction_gate` of `junction_pairs`, each pair's limit from `limits` or JUNCTION_MIN_MM) must pass first: both are
+    run, and every failure is named. A zip of an earlier run is removed either way. Given a `report`, the gates'
+    results go in it. Returns the zip's path."""
+    rows = sorted(rows, key=lambda r: r.file_id)
+    if set(bones) != {r.file_id for r in rows}:
+        raise ExportError("the bones are not the rows' bones, one each")
+    path = Path(out_dir) / ZIP_NAME
+    path.unlink(missing_ok=True)
+    sides = side_gate(bones, rows)
+    pairs = junction_pairs(rows)
+    gate = junction_gate(junction_gaps(bones, pairs), limits or {})
+    if report is not None:
+        report["sides"] = sides
+        report["junctions"] = {name: {**g, "bones": [pairs[name][0], *pairs[name][1]]} for name, g in gate.items()}
+    failed = [
+        f"side gate: {k} ({s['side']}, centroid X {s['centroid_x_mm']} mm)" for k, s in sides.items() if not s["passed"]
+    ]
+    failed += [f"junction gate: {n} ({g['gap_mm']} > {g['limit_mm']} mm)" for n, g in gate.items() if not g["passed"]]
+    if failed:
+        raise ExportError(f"{len(failed)} gate failure(s): " + "; ".join(failed))
+    entries, manifest = {}, {}
+    for r in rows:
+        data = obj_bytes(r, bones[r.file_id])
+        entries[f"{r.file_id}.obj"] = data
+        manifest[r.file_id] = {
+            "part_id": r.part_id,
+            "source": r.source,
+            "method": r.method,
+            "dataset": r.dataset,
+            "licence": r.licence,
+            "triangles": len(bones[r.file_id].faces),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+    entries["manifest.json"] = (json.dumps(manifest, indent=1, sort_keys=True) + "\n").encode()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _zip(path, entries)
+    return path
+
+
+# --- the run ---------------------------------------------------------------------------------------------------------
+
+
+def template_scales(derived: Path, pairs: Collection[str]) -> dict[str, float]:
+    """Her scale for each junction pair whose bone is a scaled male template, as the steps that built them recorded
+    it: an elbow's (radius, ulna) the arms' (`limbs/limbs.json`), an ankle's (talus) the feet's (`legs/legs.json`)."""
+    arm = json.loads((Path(derived) / "limbs" / "limbs.json").read_text())["scale"]["value"]
+    foot = json.loads((Path(derived) / "legs" / "legs.json").read_text())["scale"]["value"]
+    kinds = {"elbow-radius": arm, "elbow-ulna": arm, "ankle-tibia": foot, "ankle-fibula": foot}
+    return {name: kinds[name.split()[0]] for name in pairs if name.split()[0] in kinds}
+
+
+def render_qc(
+    her: Mapping[str, trimesh.Trimesh],
+    his: Mapping[str, trimesh.Trimesh],
+    rows: Sequence[BoneRow],
+    qc_dir: Path,
+    pixel: float = QC_PIXEL_MM,
+) -> list[Path]:
+    """Front, side and back pictures (`qc_dir/export-<view>.png`) of her re-posed skeleton (RAS mm) beside his: hers
+    and his coloured by side (SIDE_COLOURS), then the two drawn together (hers ivory, his blue)."""
+    from female import qc
+
+    side = {r.file_id: r.side for r in rows}
+    his_side = {i: r.side for r in rows for i in r.male_ids}
+    every = np.vstack([m.bounds for m in (*her.values(), *his.values())])
+    bounds = np.array([every.min(0), every.max(0)])
+    qc_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for view in ("front", "side", "back"):
+        screen = qc.Screen(view, bounds, pixel=pixel)
+        panels = [
+            ("female", [(m, SIDE_COLOURS[side[k]]) for k, m in her.items()]),
+            ("male", [(m, SIDE_COLOURS[his_side[k]]) for k, m in his.items()]),
+            (
+                "both (her ivory)",
+                [(m, HER_COLOUR) for m in her.values()] + [(m, HIS_COLOUR) for m in his.values()],
+            ),
+        ]
+        path = qc_dir / f"export-{view}.png"
+        qc.save_panels([(f"{view}: {title}", qc.draw(items, screen)[0]) for title, items in panels], path)
+        paths.append(path)
+    return paths
+
+
+def run(
+    derived: Path = DERIVED_DIR, bp3d_dir: Path = BP3D_DIR, out_dir: Path = OUT_DIR, qc_dir: Path | None = None
+) -> dict:
+    """Build the source zip: load every bone (`source_paths`), simplify the largest (`decimate`), re-pose them to the
+    male (`repose.repose` on `repose.skeleton_chains`), draw the QC pictures, then gate and write the zip in
+    BodyParts3D's frame (`write_source`, each junction's limit from the male's own gap: `junction_limits`). Writes
+    `export.json` (the re-pose, the gates, each bone's triangles, the zip's sha256) to `qc_dir` (default
+    `<derived>/export`), whether or not the gates pass. Returns that report."""
+    qc_dir = Path(qc_dir) if qc_dir is not None else Path(derived) / "export"
+    qc_dir.mkdir(parents=True, exist_ok=True)
+    rows = load_bones()
+    paths = source_paths(rows, derived)
+    loaded = {fid: trimesh.load(p, process=False) for fid, p in paths.items()}
+    her = {fid: decimate(m) for fid, m in loaded.items()}
+    his = load_bp3d(sorted({i for r in rows for i in r.male_ids}), bp3d_dir)
+    log: dict = {}
+    posed = repose.repose(her, his, repose.skeleton_chains(rows), log)
+    pairs = junction_pairs(rows)
+    his_bones = {r.file_id: trimesh.util.concatenate([his[i] for i in r.male_ids]) for r in rows if r.male_ids}
+    male_gaps = junction_gaps(his_bones, pairs)
+    scales = template_scales(derived, pairs)
+    limits = junction_limits(male_gaps, scales)
+    report = {
+        "inputs": {fid: str(p.relative_to(derived)) for fid, p in paths.items()},
+        "triangles": {fid: {"input": len(loaded[fid].faces), "exported": len(her[fid].faces)} for fid in sorted(her)},
+        "max_triangles": MAX_TRIANGLES,
+        "repose": log,
+        "male_junction_gaps": male_gaps,
+        "junction_scales": scales,
+        "qc": [str(p) for p in render_qc(posed, his, rows, qc_dir)],
+    }
+    gates: dict = {}
+    try:
+        zip_path = write_source(to_bp3d(posed), rows, out_dir, limits, gates)
+        data = zip_path.read_bytes()
+        report |= {"zip": str(zip_path), "zip_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        report["passed"] = True
+    except ExportError as e:
+        report |= {"passed": False, "error": str(e)}
+        raise
+    finally:
+        report["gates"] = gates
+        report["triangles_total"] = sum(t["exported"] for t in report["triangles"].values())
+        (qc_dir / "export.json").write_text(json.dumps(report, indent=1))
+    return report

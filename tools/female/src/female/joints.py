@@ -24,6 +24,9 @@ SEAT_PULL = 1e-3  # 1/mm^2: among seats that meet the gaps alike, the shortest m
 GAP_TOL_MM = 2.0  # the joint gate: each gap within this of its target
 DEPTH_MM = 1.0  # and no point of the group more than this inside a fixed bone
 INSIDE_COS = 0.5  # a point is inside if its offset from the nearest surface sample is within 60 deg of inwards
+TIE_SHARE = 0.05  # samples at most this share of a point's distance farther than the nearest are as near: each must
+TIE_MM = 0.5  # see the point inside for it to be (the share at most this, of the nearest TIE_K samples)
+TIE_K = 16
 
 # A pair: (moving bone, fixed bone). The moving bone is one of the group's; the fixed one is not moved by the seat.
 Pair = tuple[trimesh.Trimesh, trimesh.Trimesh]
@@ -35,7 +38,10 @@ class SignedDistance:
     at the nearest surface point, so it holds in hollows (the elbow's fossae) as well as on bulges. A point counts as
     behind the face only if its offset from the sample points against the normal by over INSIDE_COS: just past a rim
     (below a tibia's plafond, beside its edge) the nearest sample lies on the side wall, and the offset runs along
-    that wall's face, not through it."""
+    that wall's face, not through it. And it is inside only if every sample about as near as the nearest (of the
+    TIE_K nearest, those within TIE_SHARE of its distance, at most TIE_MM, beyond it) sees it so: where a blade thins to
+    nothing (a scapula's), samples of its two faces lie at the same distance from a point beside it, and the nearest
+    may be one facing away from it."""
 
     def __init__(self, mesh: trimesh.Trimesh, density: float = SURFACE_DENSITY):
         count = int(np.clip(mesh.area * density, 20000, 4_000_000))
@@ -46,6 +52,12 @@ class SignedDistance:
     def __call__(self, points: np.ndarray) -> np.ndarray:
         d, i = self.tree.query(points)
         inside = ((points - self.points[i]) * self.normals[i]).sum(1) < -INSIDE_COS * d
+        if inside.any():
+            p = points[inside]
+            dk, ik = self.tree.query(p, k=min(TIE_K, len(self.points)))
+            behind = ((p[:, None, :] - self.points[ik]) * self.normals[ik]).sum(-1) < -INSIDE_COS * dk
+            tie = d[inside, None] + np.minimum(TIE_SHARE * d[inside, None], TIE_MM)
+            inside[inside] = (behind | (dk > tie)).all(1)
         return np.where(inside, -d, d)
 
 

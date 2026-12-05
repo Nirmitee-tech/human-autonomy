@@ -13,6 +13,7 @@ from scipy import ndimage
 VIEWS = {
     "front": (np.array([0.0, -1.0, 0.0]), np.array([0.0, 0.0, 1.0])),  # from in front: patient's right on the left
     "side": (np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0])),  # from the patient's left: face on the left
+    "back": (np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])),  # from behind: patient's right on the right
 }
 PIXEL = 0.5  # mm
 SAMPLES_PER_PIXEL = 4
@@ -114,11 +115,17 @@ def compare(
     blend[mask] = 0.5 * ct[mask] + 0.5 * over[mask]
     blend[mask & ~ndimage.binary_erosion(ndimage.binary_closing(mask, iterations=2), iterations=2)] = (1.0, 0.1, 0.1)
     alone, _ = draw(shipped, screen)
+    save_panels([(f"{view}: {t}", p) for t, p in zip(titles, [ct, blend, alone])], path)
+
+
+def save_panels(panels: list[tuple[str, np.ndarray]], path: Path) -> None:
+    """Pictures of one size (RGB in 0..1) side by side, each under its title, saved to `path`."""
+    height, width = panels[0][1].shape[:2]
     gap, head = 8, 18
-    canvas = Image.new("RGB", (3 * screen.width + 2 * gap, screen.height + head), (40, 40, 40))
+    canvas = Image.new("RGB", (len(panels) * (width + gap) - gap, height + head), (40, 40, 40))
     pen = ImageDraw.Draw(canvas)
-    for i, (title, panel) in enumerate(zip(titles, [ct, blend, alone])):
-        x = i * (screen.width + gap)
-        canvas.paste(Image.fromarray((panel * 255).astype(np.uint8)), (x, head))
-        pen.text((x + 4, 3), f"{view}: {title}", fill=(255, 255, 255))
+    for i, (title, panel) in enumerate(panels):
+        x = i * (width + gap)
+        canvas.paste(Image.fromarray((np.clip(panel, 0, 1) * 255).astype(np.uint8)), (x, head))
+        pen.text((x + 4, 3), title, fill=(255, 255, 255))
     canvas.save(path)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, hubmap, legs, limbs, skull
+from female import ct, ctbones, export, hubmap, legs, limbs, skull
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -51,6 +51,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument(
         "--hubmap", type=Path, help="hubmap output dir, for the placed leg bones (default: <out>/../hubmap-placed)"
     )
+    p = sub.add_parser(
+        "export", help="re-pose every bone to the male stance, gate the result and write the source zip (out/)"
+    )
+    p.add_argument("--derived", type=Path, default=export.DERIVED_DIR, help="the steps' outputs (.cache/derived)")
+    p.add_argument("--bp3d", type=Path, default=export.BP3D_DIR, help="BodyParts3D OBJ dir (the male bones)")
+    p.add_argument("--out", type=Path, default=export.OUT_DIR, help="where the zip goes (default: tools/female/out)")
+    p.add_argument("--qc", type=Path, help="export.json and the pictures (default: <derived>/export)")
     args = ap.parse_args(argv)
     if args.command == "ct":
         ct.convert(args.cache, args.out, args.spacing)
@@ -64,3 +71,6 @@ def main(argv: list[str] | None = None) -> None:
         limbs.run(args.ct, args.seg, args.bp3d_dir, args.out, args.ctbones or args.out.parent / "ctbones")
     elif args.command == "legs":
         legs.run(args.ct370, args.seg, args.ct371, args.bp3d_dir, args.hubmap or args.out.parent / "hubmap-placed", args.out)
+    elif args.command == "export":
+        report = export.run(args.derived, args.bp3d, args.out, args.qc)
+        print(f"{report['zip']}\nsha256 {report['sha256']}  ({report['zip_bytes']} bytes)")

@@ -8,3 +8,4 @@ trimesh
 pillow     # QC pictures
 TotalSegmentator   # Apache-2.0; only the free `total` task is used
 pytest
+fast-simplification   # quadric decimation for trimesh (MIT)

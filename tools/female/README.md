@@ -71,7 +71,8 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
        fix how far along her forearm it sits.
        - Elbow gate: each gap within 2 mm of its target, and no radius or ulna point more than 1 mm inside the
          humerus. "Inside" is a signed distance: the distance to the nearest dense surface sample, negative behind
-         that sample's outward face.
+         that sample's outward face (and behind every sample about as near: where a blade such as the scapula's
+         thins to nothing, the samples of its two faces are equally near a point beside it).
      - The right is the shipped (seated) left arm mirrored through the CT frame's x = 0, then moved by the rigid
        transform that `ctbones.mirror_fit` found for the right humerus. The transform is recovered exactly from
        `humerus_left.ply` and `humerus_right.ply` (`--ctbones`, default `<out>/../ctbones`), so both elbows keep one
@@ -161,6 +162,48 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      would. These leg PLYs supersede step 3's for the eight leg bones. Everything an earlier run wrote is removed
      first, so a run that stops on an error leaves neither PLYs nor `legs.json`. The command fails, after writing
      the rest, if a bone does not ship.
+7. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
+   `out/vhf-skeleton-v1.zip` (git-ignored: a build artefact). The code is `repose.py` and `export.py`; the options
+   (`--derived`, `--bp3d`, `--out`, `--qc`) default to the paths above.
+   - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): CT bones from `ctbones/`, every lower-limb
+     bone from `legs/` (superseding step 3's eight leg bones), HuBMAP's other bones from `hubmap-placed/`, the head's
+     templates from `skull/`, the arms' from `limbs/`. Every row must find its file. A bone over 50,000 triangles (her
+     humeri and scapulae, from the CT) is simplified to 50,000 (quadric decimation, `fast-simplification`).
+   - **Re-pose** (`repose.repose`, in RAS mm, against the male BodyParts3D bones):
+     - The root: one rigid transform (no scale) for every bone, her hip bones, sacrum and L1-L5 fitted onto his
+       (centroids paired, then ICP of their surfaces). Her L6, which he has not, is left out of the fit.
+     - Then, per side, from the trunk outwards, each segment is turned as one rigid body about its proximal joint:
+       the femur (with the patella, which rides on its trochlea) about the hip; the tibia and fibula about the knee;
+       the foot (all its bones, a scaled copy of his) about the ankle; the humerus about the shoulder; the forearm
+       and hand (a scaled copy of his) about the elbow. Its children carry its turn before getting their own.
+     - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
+       other (the femoral and humeral heads, the humerus's condyles, the femur's condyles, the talus's dome).
+     - A turn lays the segment's principal axis (of its surface's second moments; the forearm's of its radius and
+       ulna, the foot's of the whole foot) along his, pointing away from the joint, then turns it about that axis so
+       that its secondary axis lies along his. The secondary axes' signs come from the surface's skew along the
+       second and third axes. A scaled copy of his group gets his axes exactly, so it ends in his arrangement.
+     - The trunk (spine, discs, pelvis, ribs, cartilage, sternum, clavicles, scapulae) and the head take the root
+       alone.
+   - **Gates**, on the re-posed bones in BodyParts3D's frame; the zip is written only if both pass:
+     - Sides: every left bone's centroid at X > 0, every right one's at X < 0. (In the CT pose her left big toe and
+       sesamoids cross the midline.)
+     - Junctions (68 pairs): each rib with its thoracic vertebra and (1-7) its costal cartilage; each cartilage
+       (1-7) with the sternum or manubrium; the femur's head with the hip bone; the humerus's head with the scapula;
+       the radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia
+       and with the fibula. The gap (the least signed distance, `joints.joint_gaps`; negative where the bones
+       overlap) must be at most the male template's own gap for that pair (measured on the BodyParts3D bones), times
+       her scale for a scaled template (the arms' 0.953 at the elbow, the feet's 0.914 at the ankle; 1 otherwise),
+       plus 2 mm, and never less than 3 mm.
+   - **Zip**: one `<file_id>.obj` per row in BodyParts3D mm (`frames.RAS_TO_BP3D` after the re-pose), with the
+     header lines the pipeline reads (`# File ID : VF0001`, `# Concept ID : <part_id>`, `# English name : <the male
+     part's name>`, the two variants "Sixth lumbar vertebra" and "Intervertebral disk of sixth lumbar vertebra"),
+     the row's source, method, dataset and licence, then `v`, `vn` (a normal per vertex) and `f` lines; and
+     `manifest.json`: `{file_id: {part_id, source, method, dataset, licence, triangles, sha256}}`. The entries are
+     sorted and stamped 1980-01-01, so the same bones give the same bytes.
+   - **Outputs** besides the zip (`.cache/derived/export/`): `export.json` (each input, its triangles before and
+     after, the root fit, each segment's turn and axes, each joint's centre in the CT, re-posed and in the male, the
+     male junction gaps, every gate's numbers, the zip's sha256), written whether or not the gates pass; and front,
+     side and back pictures of her re-posed skeleton beside his (`export-<view>.png`).
 
 ## Bone table
 

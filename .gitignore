@@ -16,3 +16,6 @@ playwright-report/
 .venv/
 __pycache__/
 *.egg-info/
+
+# Female track build artefacts (the source zip; not committed)
+tools/female/out/

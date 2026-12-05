@@ -1,0 +1,190 @@
+import hashlib
+import json
+import re
+import zipfile
+from collections import Counter
+
+import numpy as np
+import pytest
+import trimesh
+from shapes import box
+
+from female import export
+
+# The pipeline's OBJ header rule (tools/pipeline/src/obj.ts readHeader): the leading '#' lines, each `# key : value`.
+HEADER_LINE = re.compile(r"^#\s*([^:]+?)\s*:\s*(.*?)\s*$")
+HEADER_KEYS = {"file id": "fileId", "concept id": "conceptId", "english name": "name"}
+
+
+def read_header(text):
+    out = {"fileId": "", "conceptId": "", "name": ""}
+    for line in text.splitlines():
+        if not line.startswith("#"):
+            break
+        m = HEADER_LINE.match(line)
+        if m and m.group(1).lower() in HEADER_KEYS:
+            out[HEADER_KEYS[m.group(1).lower()]] = m.group(2)
+    return out
+
+
+@pytest.fixture(scope="module")
+def rows():
+    return {r.name: r for r in export.load_bones()}
+
+
+def test_load_bones_names_every_row(rows):
+    every = export.load_bones()
+    assert len(every) == 270 and len(rows) == 270
+    assert rows["Sixth lumbar vertebra"].part_id == "variant:sixth-lumbar-vertebra"
+    assert rows["Intervertebral disk of sixth lumbar vertebra"].side == "midline"
+    assert rows["Right first rib"].side == "right" and rows["Right first rib"].file_id == "VF0007"
+    sesamoid = rows["Sesamoid bone of right foot"]
+    assert sesamoid.source_key == "FJ3372 FJ3376" and sesamoid.male_ids == ("FJ3372", "FJ3376")
+
+
+def test_every_row_resolves_to_one_input(tmp_path, rows):
+    """Each bones.csv row is found in exactly one place: its source's step's output. HuBMAP's own leg bones (step 3)
+    are superseded by the legs step's."""
+    every = list(rows.values())
+    for row in every:
+        path = export.source_path(row, tmp_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    for key in ("femur_L", "tibia_R", "patella_L", "fibula_R"):  # step 3's fallbacks, still on disk
+        (tmp_path / "hubmap-placed" / f"{key}.ply").touch()
+    paths = export.source_paths(every, tmp_path)
+    assert len(set(paths.values())) == 270 and all(p.is_file() for p in paths.values())
+    assert Counter(p.parent.name for p in paths.values()) == {
+        "ctbones": 44,
+        "hubmap-placed": 55,
+        "legs": 62,
+        "skull": 51,
+        "limbs": 58,
+    }
+    assert paths[rows["Left femur"].file_id] == tmp_path / "legs" / "femur_L.ply"
+    assert paths[rows["Sesamoid bone of left foot"].file_id] == tmp_path / "legs" / "FJ3266 FJ3270.ply"
+    paths[rows["Right first rib"].file_id].unlink()
+    with pytest.raises(export.ExportError, match="rib_right_1"):
+        export.source_paths(every, tmp_path)
+
+
+def _midline(rows):
+    """Two midline bones (BodyParts3D frame): the sacrum and her sixth lumbar vertebra (a variant)."""
+    return {
+        rows["Sacrum"].file_id: box([80, 50, 90], [0, 20, 900]),
+        rows["Sixth lumbar vertebra"].file_id: box([50, 40, 28], [0, 0, 970]),
+    }, [rows["Sacrum"], rows["Sixth lumbar vertebra"]]
+
+
+def test_export_obj_roundtrip(tmp_path, rows):
+    bones, chosen = _midline(rows)
+    path = export.write_source(bones, chosen, tmp_path)
+    assert path == tmp_path / "vhf-skeleton-v1.zip"
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        assert names == sorted(names) == ["VF0145.obj", "VF0161.obj", "manifest.json"]
+        manifest = json.loads(z.read("manifest.json"))
+        for row in chosen:
+            data = z.read(f"{row.file_id}.obj")
+            text = data.decode()
+            header = read_header(text)
+            assert header == {"fileId": row.file_id, "conceptId": row.part_id, "name": row.name}
+            lines = text.splitlines()
+            v = np.array([[float(x) for x in s.split()[1:]] for s in lines if s.startswith("v ")])
+            vn = np.array([[float(x) for x in s.split()[1:]] for s in lines if s.startswith("vn ")])
+            f = [s.split()[1:] for s in lines if s.startswith("f ")]
+            mesh = bones[row.file_id]
+            assert len(v) == len(vn) == len(mesh.vertices) and len(f) == len(mesh.faces)
+            assert np.abs(v - mesh.vertices).max() < 1e-3
+            assert np.allclose(np.linalg.norm(vn, axis=1), 1.0, atol=1e-4)
+            faces = np.array([[int(c.split("//")[0]) - 1 for c in corners] for corners in f])
+            assert (faces == mesh.faces).all()
+            entry = manifest[row.file_id]
+            assert entry == {
+                "part_id": row.part_id,
+                "source": row.source,
+                "method": row.method,
+                "dataset": row.dataset,
+                "licence": row.licence,
+                "triangles": len(mesh.faces),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
+
+
+def test_export_zip_is_reproducible(tmp_path, rows):
+    bones, chosen = _midline(rows)
+    a = export.write_source(bones, chosen, tmp_path / "a")
+    b = export.write_source({k: m.copy() for k, m in bones.items()}, list(reversed(chosen)), tmp_path / "b")
+    assert a.read_bytes() == b.read_bytes()
+
+
+def _rib(rows, x_shift=0.0, gap=1.0):
+    """Her right first rib and its costal cartilage (BodyParts3D frame: the patient's right is -x), `gap` mm apart."""
+    rib = box([60, 10, 10], [-60.0 + x_shift, 0, 1200])
+    cartilage = box([30, 8, 8], [-30.0 + gap + 15 + x_shift, 0, 1200])
+    chosen = [rows["Right first rib"], rows["Right first costal cartilage"]]
+    return {chosen[0].file_id: rib, chosen[1].file_id: cartilage}, chosen
+
+
+def test_export_side_gate(tmp_path, rows):
+    bones, chosen = _rib(rows)
+    export.write_source(bones, chosen, tmp_path / "ok")
+    crossed = dict(bones, **{chosen[0].file_id: box([60, 10, 10], [60.0, 0, 1200])})  # centroid X > 0: the left
+    with pytest.raises(export.ExportError, match="VF0007"):
+        export.write_source(crossed, chosen, tmp_path / "crossed")
+    assert not (tmp_path / "crossed" / "vhf-skeleton-v1.zip").exists()
+
+
+def test_export_junction_gate(tmp_path, rows):
+    bones, chosen = _rib(rows, gap=1.0)
+    report = {}
+    export.write_source(bones, chosen, tmp_path / "near", report=report)
+    gate = report["junctions"]["rib-cartilage right 1"]
+    assert gate["passed"] and abs(gate["gap_mm"] - 1.0) < 0.3 and gate["limit_mm"] == export.JUNCTION_MIN_MM
+    bones, chosen = _rib(rows, gap=9.0)
+    with pytest.raises(export.ExportError, match="rib-cartilage right 1"):
+        export.write_source(bones, chosen, tmp_path / "far")
+    with pytest.raises(export.ExportError):  # a limit given for the pair still holds it
+        export.write_source(bones, chosen, tmp_path / "far", limits={"rib-cartilage right 1": 5.0})
+    export.write_source(bones, chosen, tmp_path / "far", limits={"rib-cartilage right 1": 10.0})
+
+
+def test_junction_limits():
+    """Each pair's limit: the male template's gap at her scale plus 2 mm, but never under 3 mm."""
+    male = {"elbow-radius left": {"gap_mm": 4.2}, "hip left": {"gap_mm": -1.5}, "knee left": {"gap_mm": 1.2}}
+    limits = export.junction_limits(male, {"elbow-radius left": 0.95})
+    assert limits == {"elbow-radius left": round(4.2 * 0.95 + 2.0, 3), "hip left": 3.0, "knee left": 3.2}
+
+
+def test_junction_pairs_cover_bones_csv(rows):
+    pairs = export.junction_pairs(list(rows.values()))
+    kinds = Counter(name.split()[0] for name in pairs)
+    assert kinds == {
+        "rib-vertebra": 24,
+        "rib-cartilage": 14,
+        "cartilage-sternum": 14,
+        "hip": 2,
+        "shoulder": 2,
+        "elbow-radius": 2,
+        "elbow-ulna": 2,
+        "knee": 2,
+        "patella": 2,
+        "ankle-tibia": 2,
+        "ankle-fibula": 2,
+    }
+    moving, fixed = pairs["cartilage-sternum left 1"]
+    assert moving == rows["Left first costal cartilage"].file_id
+    assert set(fixed) == {rows["Body of sternum"].file_id, rows["Manubrium"].file_id}
+    assert pairs["rib-vertebra right 12"] == (
+        rows["Right twelfth rib"].file_id,
+        (rows["Twelfth thoracic vertebra"].file_id,),
+    )
+
+
+def test_decimate_keeps_small_meshes_and_shrinks_large_ones():
+    small = trimesh.creation.icosphere(subdivisions=2)
+    assert export.decimate(small, max_triangles=500) is small
+    large = trimesh.creation.icosphere(subdivisions=5, radius=20.0)
+    out = export.decimate(large, max_triangles=2000)
+    assert len(out.faces) <= 2000 and out.is_watertight
+    assert np.abs(np.linalg.norm(out.vertices, axis=1) - 20.0).max() < 0.5
