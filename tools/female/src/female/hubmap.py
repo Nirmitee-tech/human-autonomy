@@ -173,12 +173,18 @@ def place(
     report: dict = {"regions": {}, "bones": {}}
     anchor = None
     for region, spec in regions.items():
-        ids = [name_to_id[n] for n in spec["ct"] if n in name_to_id]
+        unknown = [n for n in spec["ct"] if n not in name_to_id]
+        if unknown:
+            raise PlacementError(f"{region}: unknown CT label {unknown[0]!r}")
+        missing = [n for n in [*spec["hubmap"], *spec.get("also", [])] if n not in bones]
+        if missing:
+            raise PlacementError(f"{region}: bone {missing[0]!r} is not among the extracted HuBMAP bones")
+        ids = [name_to_id[n] for n in spec["ct"]]
         mask = np.isin(labels, ids)
         if not mask.any():
             raise PlacementError(f"{region}: none of its CT labels are segmented")
         ct = np.asarray(_sample(surface(mask, affine), CT_SAMPLES))
-        fit_bones = [bones[n] for n in spec["hubmap"] if n in bones]
+        fit_bones = [bones[n] for n in spec["hubmap"]]
         hub = _sample(trimesh.util.concatenate(fit_bones), HUBMAP_SAMPLES)
         hub = hub @ HUBMAP_TO_RAS[:3, :3].T
         T, rms = _fit(hub, ct, anchor)
@@ -194,11 +200,10 @@ def place(
         if rms > gate:
             raise PlacementError(f"{region}: own-fit RMS {rms:.2f} mm exceeds its {gate} mm gate")
         for key in [*spec["hubmap"], *spec.get("also", [])]:
-            if key in bones:
-                mesh = bones[key].copy()
-                mesh.apply_transform(total)
-                placed[key] = mesh
-                report["bones"][key] = region
+            mesh = bones[key].copy()
+            mesh.apply_transform(total)
+            placed[key] = mesh
+            report["bones"][key] = region
     return placed, report
 
 

@@ -124,3 +124,32 @@ def test_extract_united_nodes(tmp_path):
     bones = hubmap.extract(glb, crosswalk)
     assert sorted(bones) == ["femur_L", "sternum"]  # ribs are not HuBMAP bones we take
     assert np.allclose(bones["femur_L"].bounds.mean(0), [2, 0, 0], atol=1e-6)
+
+
+def test_place_missing_bone_raises():
+    _, labels, a, _ = _world()
+    bones = {"a": _hub_bone(surface(a, AFFINE), np.eye(4))}
+    regions = {"A": {"hubmap": ["a"], "ct": ["a"], "gate": 1.0, "also": ["gone"]}}
+    with pytest.raises(PlacementError, match="gone"):
+        hubmap.place(bones, labels, AFFINE, NAMES, regions)
+
+
+def test_place_unknown_ct_label_raises():
+    _, labels, a, _ = _world()
+    bones = {"a": _hub_bone(surface(a, AFFINE), np.eye(4))}
+    regions = {"A": {"hubmap": ["a"], "ct": ["a", "typo_label"], "gate": 1.0}}
+    with pytest.raises(PlacementError, match="typo_label"):
+        hubmap.place(bones, labels, AFFINE, NAMES, regions)
+
+
+def test_regions_cover_bones_csv_hubmap_rows():
+    import csv
+    from pathlib import Path
+
+    csv_path = Path(__file__).parent.parent / "bones.csv"
+    with open(csv_path, newline="") as f:
+        keys = {r["source_key"] for r in csv.DictReader(f) if r["source"] == "hubmap"}
+    placed = {k for spec in hubmap.REGIONS.values() for k in [*spec["hubmap"], *spec.get("also", [])]}
+    fallbacks = {f"{b}_{s}" for b in ("femur", "tibia", "fibula", "patella") for s in "LR"}
+    assert len(fallbacks) == 8
+    assert placed == keys | fallbacks
