@@ -88,9 +88,12 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   // even 0.02 / 0.2 leaves 10.4 MB (budget 8 MB). Welded within the 60° crease angle, 0.15 / 0.003 gives 7.6 MB in
   // 5 chunks (0.0025 is 8.07 MB). Specks go first, so the boxes focus frames hold only the muscles.
   muscles: { ratio: 0.15, error: 0.003, lockBorder: false, weld: true, specks: MUSCLE_SPECKS },
+  // The defaults (0.15 / 0.002) already fit the budgets, so the next three are not tuned. Organs: 7.31 MB of 8 MB, in 5
+  // chunks; the five HuBMAP lung lobes are written as given (spec §9.4), so only BodyParts3D's organs are simplified.
   organs: { ratio: 0.15, error: 0.002, lockBorder: false },
-  // Not built yet: each layer's own task tunes its ratio and error to its budget.
+  // Arteries: 4.36 MB of 5 MB in 3 chunks. Vessels are separate tubes (not cut from one surface), so borders stay unlocked.
   arteries: { ratio: 0.15, error: 0.002, lockBorder: false },
+  // Veins: 3.17 MB of 5 MB in 2 chunks, for the same reason.
   veins: { ratio: 0.15, error: 0.002, lockBorder: false },
 };
 
@@ -281,6 +284,8 @@ export interface LayerReport {
   removedSpecks?: RemovedSpecks[];
   /** Only for the organs: HuBMAP's lobes, their fit and the lung gates (spec §9.4). */
   lungs?: LungsReport;
+  /** The organs: well-known parts BodyParts3D has no mesh for (spec §4). Absent on the other layers. */
+  missing?: { id: string; name: string; reason: string }[];
 }
 
 /** One part's specks, removed before simplification. */
@@ -495,6 +500,7 @@ async function buildLayer(
     ...(input.generation ? { generation: input.generation } : {}),
     ...(settings.specks ? { removedSpecks: cleaned.removedSpecks } : {}),
     ...(input.lungs ? { lungs: input.lungs } : {}),
+    ...(input.missing ? { missing: input.missing.map((m) => ({ ...m })) } : {}),
   };
   return { report, glb, catalog };
 }

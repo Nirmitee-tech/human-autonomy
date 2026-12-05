@@ -289,8 +289,12 @@ test('the palette: the Global Constraints colours by group id', () => {
   expect(organsRules.palette).toEqual({
     FMA7088: '#a8322d', FMA50801: '#e8c4c0', FMA7158: '#d9a3a0', FMA7309: '#e3a6a1', FMA7310: '#e3a6a1', FMA7152: '#d8a07a',
     FMA7197: '#7a2e22', FMA7159: '#9c4a3c', FMA7160: '#c98b7d', FMA7191: '#f0ece4', FMA9668: '#d6a245', FMA7196: '#6e2b3a',
-    FMA9607: '#e0c8a0',
+    FMA9607: '#e0c8a0', FMA52781: '#e0b49a',
   });
+});
+
+test('the thyroid gland is listed as missing, with its FMA id, name and reason (spec §4)', () => {
+  expect(organsRules.missing).toEqual([{ id: 'FMA9603', name: 'Thyroid gland', reason: 'not in BodyParts3D 4.0' }]);
 });
 
 test('the generated lists are byte-stable whatever the order of the meshes', () => {

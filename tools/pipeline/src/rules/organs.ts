@@ -336,5 +336,10 @@ export const organsRules: LayerRules = {
     [ENDOCRINE_SYSTEM]: '#d6a245',
     [SPLEEN]: '#6e2b3a',
     [THYMUS]: '#e0c8a0',
+    // The external ear sits directly under the root and is skin-coloured (the skin layer's base tone), so ears look like ears.
+    FMA52781: '#e0b49a',
   },
+
+  // Spec §4: the thyroid gland is in FMA (FMA9603, Endocrine system) but BodyParts3D 4.0 has no mesh for it.
+  missing: [{ id: 'FMA9603', name: 'Thyroid gland', reason: 'not in BodyParts3D 4.0' }],
 };

@@ -51,7 +51,8 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
 - **Skeleton** (`'skeleton'`): 275 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups;
   268 of them have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
   model.
-- **Skin** (`'skin'`): 22 parts in 7 groups, all with a mesh.
+- **Skin** (`'skin'`): 22 parts in 7 groups, all with a mesh. **No ears:** BodyParts3D's skin surface has no
+  auricles, so the skin layer has none; the ears ship as the organ External ear, in the organs layer.
   - 19 body regions, each an FMA "Skin of …" concept: head, neck, anterior chest, abdomen, back, pelvis and
     buttock, and each side's arm, forearm, hand, thigh, leg and foot. Together they are one seamless surface.
   - Skin of male external genitalia, and two kinds of hair: hair of head and pubic hair.
@@ -75,7 +76,8 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
     the face muscles (occipitofrontalis, orbicularis oculi and oris, zygomaticus and buccinator), the latissimus
     dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum and pyramidalis.
 - **Organs** (`'organs'`): 257 parts in 15 groups, all with a mesh, under one root, `Groups.organs`. Every part has
-  kind `'organ'` and its own default colour (`defaultColor`), by body system.
+  kind `'organ'` and a default colour (`defaultColor`): by body system, with the lungs and the external ear
+  (a skin tone, `#e0b49a`) having their own.
   - The groups are the body systems, each an FMA concept: `Groups.heart`, `Groups.brain`, `Groups.respiratorySystem`
     (with `Groups.rightLung` and `Groups.leftLung`), `Groups.alimentarySystem` (with `Groups.liver`, the small
     intestine and the large intestine), `Groups.urinarySystem`, `Groups.genitalSystem`, `Groups.visualSystem`,
@@ -415,6 +417,8 @@ getPart('FMA24474');
   `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the other layers, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
   `'Lower limb'`. A muscle's region follows FMA's classes: the trapezius, deltoid and pectoralis major are
   muscles of the upper limb. A vessel's region is where it lies.
+- `defaultColor`: optional, `#rrggbb`: the colour the part is drawn in unless `partColors` says otherwise. Present on
+  every organ part, absent on the parts of the other layers.
 - `path`: group IDs from the system root down to the part's own group.
 - `models`: one entry per sex that has a mesh for the part, with its source dataset and licence.
 
@@ -526,7 +530,9 @@ import { attribution } from '@nirmitee/human-body';
 ```
 
 [`ATTRIBUTION.md`](./ATTRIBUTION.md) lists every source, its licence and links, and the changes made to the
-data. The package's own code is MIT-licensed.
+data. The `attribution` string says the models are adapted from BodyParts3D and HuBMAP, and links the
+`ATTRIBUTION.md` of the installed version (on jsDelivr), so one credit line is enough for the licences' notice of
+modification and licence. The package's own code is MIT-licensed.
 
 ## How the package resolves
 
@@ -540,7 +546,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 175 KB, about 15 KB gzipped).
+catalog module is always included (about 1.15 MB, about 95 KB gzipped).
 
 ## Phone check
 

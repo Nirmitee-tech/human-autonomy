@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import type { Vec3 } from '../src/glb.js';
-import { lungFitKey, readLungFitCache, writeLungFitCache, type FittedLungs } from '../src/lungs/cache.js';
-import { checkLungs, type LungCheckInput } from '../src/lungs/checks.js';
+import { lungFitKey, lungSourceText, readLungFitCache, writeLungFitCache, type FittedLungs } from '../src/lungs/cache.js';
+import { checkLungs, LUNG_GATES, type LungCheckInput } from '../src/lungs/checks.js';
 import { AIRWAY_PAIRS, FIT_METHOD_VERSION, fitLungs } from '../src/lungs/fit.js';
 import { DIAPHRAGM_PART, HEART_WALLS, isRib, isSegmentalTree, lungInputMeshIds, lungInputParts, readLungInputs, type LungSourceRows } from '../src/lungs/inputs.js';
 import { prepareLungs } from '../src/lungs/prepare.js';
@@ -99,6 +99,12 @@ test('ruling C19: the cache key is the HuBMAP sha256, the input meshes\' content
   differs(lungFitKey({ hubmapSha256: SHA, parts: PARTS, hashes: new Map([...HASHES, ['FJ61', 'other']]) }));
   differs(lungFitKey({ hubmapSha256: SHA.replace('b', 'c'), parts: PARTS, hashes: HASHES }));
   differs(lungFitKey({ hubmapSha256: SHA, parts: PARTS, hashes: HASHES, version: FIT_METHOD_VERSION + 1 }));
+  // Ruling C36: the gates, the airway pairs and the text of the lungs code are in the key, so a change refits without a version bump.
+  differs(lungFitKey({ hubmapSha256: SHA, parts: PARTS, hashes: HASHES, gates: { ...LUNG_GATES, penetration: LUNG_GATES.penetration + 0.001 } }));
+  differs(lungFitKey({ hubmapSha256: SHA, parts: PARTS, hashes: HASHES, airwayPairs: AIRWAY_PAIRS.slice(1) }));
+  differs(lungFitKey({ hubmapSha256: SHA, parts: PARTS, hashes: HASHES, sources: `${lungSourceText()} // edited` }));
+  expect(lungSourceText()).toContain('export function lungFitKey');
+  expect(lungSourceText()).toContain('export function fitLungs');
   differs(lungFitKey({ hubmapSha256: SHA, parts: { ...PARTS, ribs: [...PARTS.ribs, { name: 'x', meshIds: ['FJ50'] }], diaphragm: { name: 'Diaphragm', meshIds: [] } }, hashes: HASHES }));
   const moved = PARTS.trees.map((t, i) => (i === 0 ? { ...t, meshIds: ['FJ11'] } : i === 1 ? { ...t, meshIds: ['FJ12', 'FJ13'] } : t));
   differs(lungFitKey({ hubmapSha256: SHA, parts: { ...PARTS, trees: moved }, hashes: HASHES }));

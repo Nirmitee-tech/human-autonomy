@@ -2273,7 +2273,14 @@
             "vertices": 1916
           }
         ]
-      }
+      },
+      "missing": [
+        {
+          "id": "FMA9603",
+          "name": "Thyroid gland",
+          "reason": "not in BodyParts3D 4.0"
+        }
+      ]
     },
     "arteries": {
       "parts": 424,
@@ -3583,8 +3590,8 @@
         "gzipBytes": 28746
       },
       "organs.ts": {
-        "bytes": 141227,
-        "gzipBytes": 17651
+        "bytes": 141252,
+        "gzipBytes": 17657
       },
       "skeleton.ts": {
         "bytes": 180321,
@@ -3599,7 +3606,7 @@
         "gzipBytes": 11448
       }
     },
-    "totalGzipBytes": 94946,
+    "totalGzipBytes": 94952,
     "budgetGzipBytes": 350000
   },
   "assignment": {

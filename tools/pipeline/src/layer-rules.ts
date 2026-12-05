@@ -105,6 +105,15 @@ export interface LayerRules {
    * the generator adds them to `propose`'s parts, before the overrides. Their groups must be among the proposal's.
    */
   registered?(fma: FmaIndex): LayerPartRow[];
+  /** Well-known parts the layer cannot ship because the source has no mesh for them; listed in the report (spec §4). */
+  missing?: readonly MissingPart[];
+}
+
+/** A part the source has no mesh for. */
+export interface MissingPart {
+  id: string;
+  name: string;
+  reason: string;
 }
 
 /** What happens to meshes that no layer claims or excludes: the build fails (every layer exists, Plan C Task 9). */

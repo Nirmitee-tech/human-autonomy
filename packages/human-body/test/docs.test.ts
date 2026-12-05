@@ -56,7 +56,25 @@ describe('README', () => {
   });
 });
 
+describe('README', () => {
+  test('the catalog size it states (gzipped) is the build report\'s, rounded', () => {
+    const report = JSON.parse(read('../../../tools/pipeline/out/report.json')) as { catalog: { totalGzipBytes: number } };
+    const stated = /catalog module is always included \(about [\d.]+ (?:KB|MB), about (\d+) KB gzipped\)/.exec(readme);
+    expect(stated, 'README states the catalog size as "(about X, about N KB gzipped)"').not.toBeNull();
+    expect(Number(stated![1])).toBe(Math.round(report.catalog.totalGzipBytes / 1000));
+  });
+  test('describes the organs\' defaultColor, the External ear\'s and the skin\'s missing ears', () => {
+    expect(readme).toContain('- `defaultColor`');
+    expect(readme).toContain('No ears:');
+  });
+});
+
 describe('ATTRIBUTION.md', () => {
+  test('the attribution string says the models are adapted and links this version\'s ATTRIBUTION.md; the file quotes it', () => {
+    expect(api.attribution).toContain('adapted from BodyParts3D');
+    expect(api.attribution).toContain(`https://cdn.jsdelivr.net/npm/@nirmitee/human-body@${api.VERSION}/ATTRIBUTION.md`);
+    expect(attributionFile).toContain('Anatomy models adapted from BodyParts3D');
+  });
   test('names every source and licence the attribution string credits', () => {
     for (const credit of [
       'BodyParts3D', 'The Database Center for Life Science', 'Uberon', 'NCI Thesaurus OBO Edition', 'CC BY 4.0', 'CC BY 3.0',

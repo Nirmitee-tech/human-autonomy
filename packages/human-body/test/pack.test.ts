@@ -172,9 +172,10 @@ describe('npm package', () => {
     const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
     expect(src.bare).toEqual([]);
     const data = ['index', 'skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'];
-    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat(data.map((d) => `src/data/${d}.ts`)).sort());
+    // The attribution string names this version (VERSION, a constant in src/version.ts), so the entry reaches that one file.
+    expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat(data.map((d) => `src/data/${d}.ts`), 'src/version.ts').sort());
     expect(lib.bare).toEqual([]);
-    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat(data.map((d) => `lib/module/data/${d}.js`)).sort());
+    expect(lib.reached).toEqual(modules.map((m) => `lib/module/core/${m}.js`).concat(data.map((d) => `lib/module/data/${d}.js`), 'lib/module/version.js').sort());
   });
 
   test('plain Node (no bundler) loads both entries', () => {

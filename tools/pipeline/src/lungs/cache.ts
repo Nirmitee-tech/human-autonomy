@@ -1,14 +1,18 @@
 // The fitted lobes, cached in tools/pipeline/.cache (ruling C19): `fitLungs` takes about a minute, so the build fits
 // only when its inputs change. The key is a hash of everything the fit reads: the HuBMAP file (its pinned sha256), the
-// content of each BodyParts3D input mesh by the role it plays (mesh-hash.ts's hashes), and FIT_METHOD_VERSION. The fit
+// content of each BodyParts3D input mesh by the role it plays (mesh-hash.ts's hashes), the gates, the airway pairs, the
+// text of every src/lungs/*.ts file (ruling C36: a change to the fit's code refits without a manual bump) and
+// FIT_METHOD_VERSION, kept as an explicit extra for changes outside those files. The fit
 // does not depend on the order of its inputs (ruling C20), so neither does the key. A missing, corrupt or other-key
 // entry is a miss. The gates are not cached: the build runs them on the lobes, cached or fresh.
 import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ObjMesh } from '../obj.js';
-import { FIT_METHOD_VERSION, type SideFit } from './fit.js';
+import { LUNG_GATES } from './checks.js';
+import { AIRWAY_PAIRS, FIT_METHOD_VERSION, type SideFit } from './fit.js';
 import { LOBE_NODES, type LungSide } from './hubmap.js';
 import type { LungInputParts } from './inputs.js';
 
@@ -33,6 +37,22 @@ export interface LungFitKeyInput {
   hashes: ReadonlyMap<string, string>;
   /** Default FIT_METHOD_VERSION. */
   version?: number;
+  /** Default LUNG_GATES (a test replaces it to see the key follow the gate values). */
+  gates?: unknown;
+  /** Default AIRWAY_PAIRS. */
+  airwayPairs?: unknown;
+  /** Default: the text of every src/lungs/*.ts, in file-name order. */
+  sources?: string;
+}
+
+const LUNGS_DIR = dirname(fileURLToPath(import.meta.url));
+/** The text of every `src/lungs/*.ts`, each under its file name, in name order. */
+export function lungSourceText(dir = LUNGS_DIR): string {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.ts'))
+    .sort()
+    .map((f) => `${f}\n${readFileSync(join(dir, f), 'utf8')}`)
+    .join('\n');
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
@@ -51,6 +71,9 @@ export function lungFitKey(k: LungFitKeyInput): string {
   const set = (parts: { meshIds: string[] }[]) => parts.flatMap((p) => p.meshIds.map(hashOf)).sort();
   const canonical = {
     version: k.version ?? FIT_METHOD_VERSION,
+    gates: k.gates ?? LUNG_GATES,
+    airwayPairs: k.airwayPairs ?? AIRWAY_PAIRS,
+    sources: sha256(k.sources ?? lungSourceText()),
     hubmap: k.hubmapSha256.toLowerCase(),
     trees: k.parts.trees
       .map((t) => ({ name: t.name, side: t.side, meshes: set([t]) }))

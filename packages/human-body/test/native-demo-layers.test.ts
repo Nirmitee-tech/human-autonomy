@@ -41,12 +41,21 @@ test('each layer is reported as soon as its own file is ready, not when all are'
   expect((await done).urls).toEqual({ 'male/skeleton': 'file:///s.glb', 'male/muscles': 'file:///m.glb' });
 });
 
-test('a requested layer that is still downloading or has failed is not passed to the viewer', async () => {
-  const { readySystems } = (await import(/* @vite-ignore */ modulePath)) as {
-    readySystems: (systems: string[], sex: string, urls: Record<string, string>) => string[];
-  };
+type ReadySystems = (systems: string[], sex: string, urls: Record<string, string>, bundled: string[]) => string[];
+const readySystemsFn = async () => ((await import(/* @vite-ignore */ modulePath)) as { readySystems: ReadySystems }).readySystems;
+const BUNDLED = ['male/skeleton', 'male/skin', 'male/muscles', 'male/veins'];
+
+test('a bundled layer that is still downloading or has failed is not passed to the viewer', async () => {
+  const readySystems = await readySystemsFn();
   const urls = { 'male/skeleton': 'file:///s.glb', 'male/skin': 'file:///k.glb' };
-  // muscles is still downloading, veins failed (neither is in urls); female has no files at all
-  expect(readySystems(['skeleton', 'muscles', 'veins', 'skin'], 'male', urls)).toEqual(['skeleton', 'skin']);
-  expect(readySystems(['skeleton'], 'female', urls)).toEqual([]);
+  // muscles is still downloading, veins failed (neither is in urls)
+  expect(readySystems(['skeleton', 'muscles', 'veins', 'skin'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'skin']);
+});
+
+test('a layer the demo does not bundle goes to the viewer, which reports model-unavailable (ruling C32)', async () => {
+  const readySystems = await readySystemsFn();
+  const urls = { 'male/skeleton': 'file:///s.glb' };
+  expect(readySystems(['skeleton'], 'female', urls, BUNDLED)).toEqual(['skeleton']); // female has no bundled files
+  expect(readySystems(['skeleton', 'nervous', 'lymphatic'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous', 'lymphatic']);
+  expect(readySystems(['skeleton', 'muscles', 'nervous'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous']); // muscles held back
 });

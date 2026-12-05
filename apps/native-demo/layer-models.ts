@@ -31,10 +31,16 @@ export async function loadLayerModels(
 }
 
 /**
- * The requested systems that have a local file, for `<HumanBody systems>`. A requested layer still downloading, or
- * whose download failed, is left out: the viewer would otherwise fall back to the CDN for it (unpublished, fully
- * non-local). The caller shows the left-out layers as loading or failed.
+ * The requested systems to give `<HumanBody systems>`. A layer the demo bundles is held back until its file is ready:
+ * still downloading, or failed, the viewer would otherwise fall back to the CDN for it (unpublished, fully non-local).
+ * A layer the demo does not bundle (female, nervous, lymphatic) goes to the viewer, which reports `model-unavailable`.
+ * The caller shows the held-back layers as loading or failed. `bundled` is the keys of the demo's bundled models.
  */
-export function readySystems<S extends string>(systems: readonly S[], sex: string, urls: Record<string, string>): S[] {
-  return systems.filter((s) => `${sex}/${s}` in urls);
+export function readySystems<S extends string>(
+  systems: readonly S[],
+  sex: string,
+  urls: Record<string, string>,
+  bundled: readonly string[],
+): S[] {
+  return systems.filter((s) => !bundled.includes(`${sex}/${s}`) || `${sex}/${s}` in urls);
 }

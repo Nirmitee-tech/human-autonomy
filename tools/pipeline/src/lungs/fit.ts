@@ -179,9 +179,10 @@ export function applySimilarity(m: ObjMesh, s: Similarity): ObjMesh {
 }
 
 /**
- * The version of the fit method: bump it whenever a change to src/lungs/ (the fit, the warp, the checks the fit
- * optimises against, or the HuBMAP reader) can change what `fitLungs` returns. It is part of the key of the fitted
- * lobes cached in tools/pipeline/.cache (lungs/cache.ts, ruling C19), so a bump refits.
+ * The version of the fit method: an explicit extra in the key of the fitted lobes cached in tools/pipeline/.cache
+ * (lungs/cache.ts, ruling C19). The key also hashes the text of every src/lungs/*.ts file, the gates and the airway
+ * pairs (ruling C36), so a change there refits by itself; bump this for a change the key cannot see (a dependency
+ * outside src/lungs/, such as the mesh reader).
  *   1: Task 5 (ruling C14).
  *   2: points in canonical order (C20), fissures up to 6 mm (C22), degenerate triangles skipped by the warp (C23).
  */

@@ -315,6 +315,11 @@ test('committed organs: 257 parts, five of them HuBMAP lobes (registered-mesh), 
   expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.organs);
   // 252 BodyParts3D parts on 396 meshes, and the five lobes.
   expect(r).toMatchObject({ parts: 257, groups: 15, partsWithMaleModel: 257, maleMeshes: 396, missingMale: [] });
+  // Spec §4: the thyroid gland has no BodyParts3D mesh, so the report lists it as missing; no other layer lists any.
+  expect(r.missing).toEqual([{ id: 'FMA9603', name: 'Thyroid gland', reason: 'not in BodyParts3D 4.0' }]);
+  expect(Object.entries(full.layers).filter(([l, v]) => l !== 'organs' && v!.missing !== undefined)).toEqual([]);
+  // The external ear has no group palette entry: its own, a skin tone.
+  expect(data.parts.find((p) => p.id === 'FMA52781')!.defaultColor).toBe('#e0b49a');
 
   const LOBES = [
     ['FMA7333', 'Upper lobe of right lung', 'right', 'FMA7309'],

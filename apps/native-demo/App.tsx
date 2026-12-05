@@ -161,14 +161,15 @@ export default function App() {
   const modelUrls = model.urls; // a new object only when a layer becomes ready (the viewer compares its content)
   const loading = Object.keys(BUNDLED_MODELS).filter((k) => !(k in model.urls) && !(k in model.errors));
   const failed = Object.entries(model.errors);
-  // Only layers with a local file go to the viewer: a requested layer still downloading or failed would load from the CDN.
-  const viewerSystems = useMemo(() => readySystems(systems, sex, model.urls), [systems, sex, model.urls]);
+  // A bundled layer still downloading or failed is held back (it would load from the CDN); a layer the demo does not
+  // bundle (female, nervous, lymphatic) goes to the viewer, which reports `model-unavailable`.
+  const viewerSystems = useMemo(() => readySystems(systems, sex, model.urls, Object.keys(BUNDLED_MODELS)), [systems, sex, model.urls]);
   const waiting = systems.filter((s) => !viewerSystems.includes(s)).map((s) => `${sex}/${s}`);
 
   // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
   const modelSet = useMemo(
-    () => getAvailableModels().filter((m) => m.sex === sex && systems.includes(m.system)).map((m) => `${m.sex}/${m.system}`).join(','),
-    [sex, systems],
+    () => getAvailableModels().filter((m) => m.sex === sex && viewerSystems.includes(m.system)).map((m) => `${m.sex}/${m.system}`).join(','),
+    [sex, viewerSystems],
   );
   const ready = readyFor === modelSet;
   const onReady = useCallback(() => setReadyFor(modelSet), [modelSet]);

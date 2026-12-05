@@ -18,6 +18,7 @@ import {
   type GeneratedLayerId,
   type LayerPartRow,
   type LayerRules,
+  type MissingPart,
   type SplitContext,
   repeatedMesh,
 } from './layer-rules.js';
@@ -130,6 +131,8 @@ export interface LayerInput {
   generation?: GenerationRecord;
   /** The organs only: the lungs' gates and fit (spec §9.4), for the report. */
   lungs?: LungsReport;
+  /** Generated layers only: parts the source has no mesh for (LayerRules.missing). */
+  missing?: readonly MissingPart[];
 }
 
 /** A layer's registered meshes (`hubmap:<node>`), fitted into the body (glTF space, before the offset), and their source nodes. */
@@ -172,5 +175,6 @@ export async function generatedInput(
     catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette, registered?.sources),
     curationWarnings: 0,
     generation: { excluded: proposal.excluded, overrides: generated.overrides },
+    ...(rules.missing?.length ? { missing: rules.missing } : {}),
   };
 }
