@@ -1,0 +1,48 @@
+"""Rigid registration helpers and the CT-to-BodyParts3D frame change."""
+
+from __future__ import annotations
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+# RAS mm (x=R, y=A, z=S) -> BodyParts3D mm: (x, y, z) = (-R, -A, S)
+RAS_TO_BP3D = np.diag([-1.0, -1.0, 1.0, 1.0])
+
+
+def _apply(points: np.ndarray, T: np.ndarray) -> np.ndarray:
+    return points @ T[:3, :3].T + T[:3, 3]
+
+
+def kabsch(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """4x4 rigid transform that best maps points `a` onto the paired points `b` (least squares)."""
+    ca, cb = a.mean(0), b.mean(0)
+    U, _, Vt = np.linalg.svd((a - ca).T @ (b - cb))
+    R = (U @ Vt).T
+    if np.linalg.det(R) < 0:
+        Vt[-1] *= -1
+        R = (U @ Vt).T
+    T = np.eye(4)
+    T[:3, :3] = R
+    T[:3, 3] = cb - R @ ca
+    return T
+
+
+def icp(
+    src: np.ndarray, dst: np.ndarray, init: np.ndarray, iterations: int = 60, trim: float = 0.9
+) -> tuple[np.ndarray, float]:
+    """Trimmed point-to-point rigid ICP. Returns the 4x4 mapping src onto dst and the RMS (mm) over all src points.
+
+    Each round pairs every moved src point with its nearest dst point and refits on the closest `trim` fraction.
+    """
+    tree = cKDTree(dst)
+    T = init.copy()
+    for _ in range(iterations):
+        moved = _apply(src, T)
+        d, idx = tree.query(moved)
+        keep = d <= np.quantile(d, trim)
+        step = kabsch(moved[keep], dst[idx[keep]])
+        T = step @ T
+        if np.linalg.norm(step[:3, 3]) < 1e-3 and np.allclose(step[:3, :3], np.eye(3), atol=1e-6):
+            break
+    d = tree.query(_apply(src, T))[0]
+    return T, float(np.sqrt(np.mean(d**2)))
