@@ -6,21 +6,45 @@
 //    blends over what lies behind it.
 // All are MeshStandardMaterial with the per-part colour and state read in the shader from the layer's state texture
 // (see layer-state.ts).
-import { LessEqualDepth, MeshStandardMaterial, type DataTexture, type WebGLProgramParametersWithUniforms } from 'three';
+//
+// A pass draws only its own parts. The vertex shader moves every vertex of a part outside the pass (hidden parts
+// included) outside the clip volume, so its triangles are dropped before rasterisation. A fragment `discard` would
+// do the same, but it stops tile-based phone GPUs from rejecting hidden fragments by depth early, for the whole draw.
+import {
+  LessEqualDepth,
+  MeshStandardMaterial,
+  type Camera,
+  type DataTexture,
+  type Material,
+  type Mesh,
+  type Scene,
+  type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
+} from 'three';
 import type { SystemId } from '../core/types';
 import { STATE_COLUMNS } from './layer-state';
 
+/** The part's texel, by its index (the texture is `STATE_COLUMNS` texels wide). */
+const FETCH = `vec4 partTexel = texelFetch(partState, ivec2(vPart % ${STATE_COLUMNS}, vPart / ${STATE_COLUMNS}), 0);`;
+// Every vertex of a triangle belongs to the same part, so the part index needs no interpolation: a flat varying.
 const VERTEX_DECLARATIONS = `attribute float _part;
 uniform sampler2D partState;
-varying vec4 vPartState;`;
-// Every vertex of a triangle belongs to the same part, so the varying is constant across the triangle.
-const VERTEX_FETCH = `vPartState = texelFetch(partState, ivec2(int(_part) % ${STATE_COLUMNS}, int(_part) / ${STATE_COLUMNS}), 0);`;
+flat out int vPart;`;
+const VERTEX_FETCH = `vPart = int(_part);
+${FETCH}`;
+const FRAGMENT_DECLARATIONS = `uniform sampler2D partState;
+flat in int vPart;`;
 
 // Alpha is opacity × 255: 0 is hidden, 255 fully opaque. The thresholds sit half a step from each value.
-const OPAQUE_FRAGMENT = `if (vPartState.a < 254.5 / 255.0) discard;
-diffuseColor.rgb = vPartState.rgb;`;
-const SEE_THROUGH_FRAGMENT = `if (vPartState.a < 0.5 / 255.0 || vPartState.a >= 254.5 / 255.0) discard;
-diffuseColor = vec4(vPartState.rgb, vPartState.a);`;
+const CULL = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0);';
+/** The opaque pass culls every part that is not fully opaque: hidden or see-through. */
+const OPAQUE_CULL = `if (partTexel.a < 254.5 / 255.0) ${CULL}`;
+/** The see-through passes cull every part that is hidden or fully opaque. */
+const SEE_THROUGH_CULL = `if (partTexel.a < 0.5 / 255.0 || partTexel.a >= 254.5 / 255.0) ${CULL}`;
+const OPAQUE_FRAGMENT = `${FETCH}
+diffuseColor.rgb = partTexel.rgb;`;
+const SEE_THROUGH_FRAGMENT = `${FETCH}
+diffuseColor = vec4(partTexel.rgb, partTexel.a);`;
 
 /**
  * The see-through layers' drawing order, inside out (spec §9.7): opaque meshes draw first (render order 0), then
@@ -66,9 +90,11 @@ function layerMaterial(state: DataTexture, pass: Pass): MeshStandardMaterial {
     shader.uniforms.partState = { value: state };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_DECLARATIONS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_FETCH}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_FETCH}`)
+      // After the projection, which sets gl_Position.
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${opaque ? OPAQUE_CULL : SEE_THROUGH_CULL}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vPartState;')
+      .replace('#include <common>', `#include <common>\n${FRAGMENT_DECLARATIONS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${opaque ? OPAQUE_FRAGMENT : SEE_THROUGH_FRAGMENT}`);
   };
   // One program per pass, shared by every layer's material of that pass (each keeps its own uniforms). The
@@ -90,4 +116,26 @@ export function createLayerMaterials(state: DataTexture): {
     seeThroughDepth: layerMaterial(state, 'see-through-depth'),
     seeThrough: layerMaterial(state, 'see-through'),
   };
+}
+
+/**
+ * Compiles the shader program of a layer's see-through passes now, as the layer loads. Otherwise three compiles it in
+ * the first frame that draws a see-through part (the first x-ray, opacity or skin change), which stalls that frame on
+ * a phone. `meshes` are the layer's see-through pass meshes: their materials are switched on (`visible`) for the call,
+ * as a pass with no parts is off, and back as they were after. `scene` is the scene they are drawn in: its lights are
+ * part of the program, so the first see-through frame finds it built.
+ *
+ * `gl.compile` rather than `compileAsync` on every platform (web and `expo-gl`): `compileAsync` is the same compile
+ * followed by a poll for completion, which nothing here waits for. Either way three hands the compile and link to the
+ * driver now and reads their result only at the program's first draw.
+ */
+export function compileSeeThrough(gl: WebGLRenderer, scene: Scene, camera: Camera, meshes: readonly Mesh[]): void {
+  const materials = [...new Set(meshes.map((m) => m.material as Material))];
+  const drawn = materials.map((m) => m.visible);
+  for (const m of materials) m.visible = true;
+  try {
+    for (const mesh of meshes) gl.compile(mesh, camera, scene);
+  } finally {
+    materials.forEach((m, i) => void (m.visible = drawn[i]!));
+  }
 }

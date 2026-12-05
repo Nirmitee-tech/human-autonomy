@@ -13,7 +13,7 @@ import { cameraPoseFor, fitDistance } from '../src/scene/camera-math';
 import { readLayer } from '../src/scene/LayerModel';
 import { Scene } from '../src/scene/Scene';
 import { fakeLayerSource, stateOf } from './layer-fixture';
-import { eventTarget, mesh, meshes, mount, onScreen, three, threeStore } from './r3f';
+import { eventTarget, mesh, meshes, mount, onScreen, recordCompiles, three, threeStore } from './r3f';
 
 // A deferred loader: each distinct url is one load request; the test resolves or rejects it.
 const loader = vi.hoisted(() => ({
@@ -485,6 +485,31 @@ describe('Scene several layers', () => {
       'muscles:see-through',
     ]);
     expect(meshes(r).every(drawn)).toBe(true);
+  });
+
+  test('each layer compiles its see-through programs once, at load, with the scene lights; x-ray and opacity compile nothing', async () => {
+    const catalog = withMuscles();
+    const el = (more: { xray?: boolean; systemOpacity?: Partial<Record<SystemId, number>> } = {}) => (
+      <Scene catalog={catalog} sex="male" systems={['skeleton', 'muscles']} {...more} />
+    );
+    const r = await mount(el());
+    const calls = recordCompiles(three().gl);
+    await settle(MALE);
+    await settle(MUSCLES, musclesLayer());
+    const seeThrough = meshes(r).filter((m) => m.name.includes(':see-through'));
+    expect(seeThrough.map((m) => m.name)).toEqual([
+      'skeleton:see-through-depth',
+      'skeleton:see-through',
+      'muscles:see-through-depth',
+      'muscles:see-through',
+    ]);
+    expect(calls.map((c) => c.object)).toEqual(seeThrough);
+    // The scene is the target: its lights are part of the program, so the first see-through frame finds it built.
+    for (const c of calls) expect([c.target, c.visible]).toEqual([three().scene, true]);
+    await r.update(el({ xray: true }));
+    await r.update(el({ systemOpacity: { muscles: 0.3 } }));
+    await r.update(el());
+    expect(calls).toHaveLength(4);
   });
 
   test('onReady fires once, after both; nothing is drawn until the body is framed, and the framing takes in both', async () => {

@@ -1,4 +1,4 @@
-import { Color } from 'three';
+import { Color, SRGBColorSpace } from 'three';
 import { describe, expect, test } from 'vitest';
 import type { BodyPart } from '../src/core/types';
 import { XRAY_OPACITY, type PartVisual } from '../src/core/visuals';
@@ -16,8 +16,17 @@ import {
 } from '../src/scene/layer-state';
 
 const none: PartVisual = { visible: true, emphasis: 'none', color: null, opacity: 1 };
-/** Three's linear working-space colour × 255, as the texels hold it. */
-const rgb = (c: Color) => [c.r, c.g, c.b].map((x) => Math.round(x * 255));
+/**
+ * The colour bytes a texel holds for a final colour (three's linear working space): its sRGB encoding × 255. The
+ * texture is sRGB, so the GPU decodes them back to the linear colour.
+ */
+const rgb = (c: Color) => {
+  const srgb = c.getRGB(new Color(), SRGBColorSpace);
+  return [srgb.r, srgb.g, srgb.b].map((x) => Math.round(x * 255));
+};
+/** The bytes of `#rrggbb`: what a texel holds for that colour, untinted. */
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** Tints mix in the linear working space, then the result is sRGB-encoded. */
 const mix = (a: string, b: string) => rgb(new Color(a).lerp(new Color(b), 0.5));
 const texel = (data: Uint8Array, i: number) => [...data.subarray(i * 4, i * 4 + 4)];
 const HIDE_GENITALS = { showGenitals: false };
@@ -69,7 +78,7 @@ describe('layer state texture', () => {
       ['ZERO', { ...none, opacity: 0 }],
     ]);
     expect(writeLayerState(data, ids, kinds, visuals, HIDE_GENITALS)).toBe(true);
-    const bone = rgb(new Color(BASE_COLORS.bone));
+    const bone = hex(BASE_COLORS.bone);
     expect(texel(data, 0)).toEqual([...bone, 0]);
     expect(stateAt(data, 0)).toEqual({ hidden: true, seeThrough: true });
     expect(texel(data, 1)).toEqual([...bone, 128]);
@@ -80,7 +89,7 @@ describe('layer state texture', () => {
     expect(stateAt(data, 3)).toEqual({ hidden: false, seeThrough: false });
     expect(texel(data, 4)).toEqual([...bone, 38]);
     expect(stateAt(data, 4)).toEqual({ hidden: false, seeThrough: true });
-    expect(texel(data, 5)).toEqual([...rgb(new Color(BASE_COLORS.cartilage)), 255]);
+    expect(texel(data, 5)).toEqual([...hex(BASE_COLORS.cartilage), 255]);
     expect(texel(data, 6)).toEqual([...mix('#ff0000', HIGHLIGHT_TINT), 255]);
     expect(texel(data, 7)[3]).toBe(1); // drawn (barely), so still see-through rather than hidden
     expect(stateAt(data, 7)).toEqual({ hidden: false, seeThrough: true });
@@ -93,8 +102,8 @@ describe('layer state texture', () => {
     const visuals = new Map(ids.map((id) => [id, id === 'P267' ? { ...none, color: '#00ff00' } : none]));
     writeLayerState(data, ids, kinds, visuals, HIDE_GENITALS);
     const { x, y } = texelOf(267);
-    expect(texel(data, y * STATE_COLUMNS + x)).toEqual([...rgb(new Color('#00ff00')), 255]);
-    expect(texel(data, 266)).toEqual([...rgb(new Color(BASE_COLORS.bone)), 255]);
+    expect(texel(data, y * STATE_COLUMNS + x)).toEqual([0, 255, 0, 255]);
+    expect(texel(data, 266)).toEqual([...hex(BASE_COLORS.bone), 255]);
     expect(texel(data, 268)).toEqual([0, 0, 0, 0]); // past the table: untouched
   });
 
@@ -112,7 +121,56 @@ describe('layer state texture', () => {
     const { ids, kinds, data } = layer(['A']);
     writeLayerState(data, ids, kinds, new Map([['A', { ...none, visible: false }]]), HIDE_GENITALS);
     expect(writeLayerState(data, ids, kinds, new Map(), HIDE_GENITALS)).toBe(true);
-    expect(texel(data, 0)).toEqual([...rgb(new Color(BASE_COLORS.bone)), 255]);
+    expect(texel(data, 0)).toEqual([...hex(BASE_COLORS.bone), 255]);
+  });
+});
+
+describe('sRGB colour bytes', () => {
+  test('a texel holds the sRGB bytes of its colour: #b5473a (muscle) is 181, 71, 58', () => {
+    const { ids, kinds, data } = layer(['M', 'C', 'S', 'H'], ['muscle', 'bone', 'bone', 'bone']);
+    const visuals = new Map<string, PartVisual>([
+      ['C', { ...none, color: '#b5473a', opacity: 0.3 }],
+      ['S', { ...none, emphasis: 'selected' }],
+      ['H', { ...none, emphasis: 'highlighted', color: '#ff0000' }],
+    ]);
+    writeLayerState(data, ids, kinds, visuals, HIDE_GENITALS);
+    expect(texel(data, 0)).toEqual([181, 71, 58, 255]);
+    expect(texel(data, 1)).toEqual([181, 71, 58, 77]); // alpha stays linear: opacity × 255
+    // A tint mixes in the linear working space, then the mix is encoded (not the mean of the sRGB bytes).
+    expect(texel(data, 2)).toEqual([174, 182, 223, 255]);
+    expect(texel(data, 3)).toEqual([250, 115, 6, 255]);
+  });
+
+  // The texels held linear bytes before they held sRGB bytes. What the shader reads (the GPU decodes sRGB to the linear
+  // working space) must stay within 1/255 per channel of what the linear bytes gave it.
+  test('every visual combination decodes to the colour the linear texels gave the shader, within 1/255 per channel', () => {
+    const cases: [BodyPart['kind'], Partial<PartVisual>][] = [
+      ['bone', {}],
+      ['cartilage', {}],
+      ['skin', {}],
+      ['organ', {}],
+      ['muscle', {}],
+      ['artery', {}],
+      ['vein', {}],
+      ['bone', { emphasis: 'selected' }],
+      ['bone', { emphasis: 'highlighted', color: '#ff0000' }],
+      ['bone', { color: '#00ff00' }],
+      ['bone', { emphasis: 'highlighted', color: '#00ff00' }],
+      ['organ', { color: '#7a2e22' }],
+      ['organ', { emphasis: 'selected', color: '#7a2e22' }],
+    ];
+    const ids = cases.map((_, i) => `P${i}`);
+    const { kinds, data } = layer(ids, cases.map(([kind]) => kind));
+    writeLayerState(data, ids, kinds, new Map(cases.map(([, v], i) => [ids[i]!, { ...none, ...v }])), HIDE_GENITALS);
+    cases.forEach(([kind, v], i) => {
+      // The final colour in the linear working space, and the bytes the linear texture held for it.
+      const final = new Color(v.color ?? BASE_COLORS[kind]);
+      if (v.emphasis) final.lerp(new Color(v.emphasis === 'selected' ? SELECTED_TINT : HIGHLIGHT_TINT), 0.5);
+      const linearBytes = [final.r, final.g, final.b].map((x) => Math.round(x * 255));
+      const [r, g, b] = texel(data, i);
+      const decoded = new Color().setRGB(r! / 255, g! / 255, b! / 255, SRGBColorSpace); // as the GPU decodes it
+      [decoded.r, decoded.g, decoded.b].forEach((x, c) => expect(Math.abs(x * 255 - linearBytes[c]!)).toBeLessThanOrEqual(1));
+    });
   });
 });
 
@@ -127,12 +185,12 @@ describe('per-part default colours', () => {
 
   test('a part with a default colour and no part colour writes that colour; others keep their kind colour', () => {
     const data = run(new Map());
-    expect(texel(data, 0)).toEqual([...rgb(new Color('#7a2e22')), 255]);
-    expect(texel(data, 1)).toEqual([...rgb(new Color(BASE_COLORS.organ)), 255]);
+    expect(texel(data, 0)).toEqual([0x7a, 0x2e, 0x22, 255]);
+    expect(texel(data, 1)).toEqual([...hex(BASE_COLORS.organ), 255]);
   });
 
   test('a part colour overrides it, and a selected part is tinted from it', () => {
-    expect(texel(run(new Map([['LIVER', { ...none, color: '#00ff00' }]])), 0)).toEqual([...rgb(new Color('#00ff00')), 255]);
+    expect(texel(run(new Map([['LIVER', { ...none, color: '#00ff00' }]])), 0)).toEqual([0, 255, 0, 255]);
     expect(texel(run(new Map([['LIVER', { ...none, emphasis: 'selected' }]])), 0)).toEqual([...mix('#7a2e22', SELECTED_TINT), 255]);
   });
 
@@ -173,7 +231,7 @@ describe('neutral variant entries', () => {
 
   test('showGenitals true: the variant has alpha 0; the sensitive part follows its own visual', () => {
     const { data } = layer(ids, kinds);
-    const skin = rgb(new Color(BASE_COLORS.skin));
+    const skin = hex(BASE_COLORS.skin);
     writeLayerState(data, ids, kinds, new Map([['P', P], ['S', { ...none, visible: false }]]), { showGenitals: false });
     const changed = writeLayerState(data, ids, kinds, new Map([['P', P], ['S', { ...none, opacity: 0.4 }]]), { showGenitals: true });
     expect(changed).toBe(true);

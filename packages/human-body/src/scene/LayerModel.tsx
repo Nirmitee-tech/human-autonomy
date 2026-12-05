@@ -1,12 +1,12 @@
-import { useStore } from '@react-three/fiber';
+import { useStore, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   Box3,
   DataTexture,
   Mesh,
   NearestFilter,
-  NoColorSpace,
   RGBAFormat,
+  SRGBColorSpace,
   UnsignedByteType,
   Vector3,
   type BufferGeometry,
@@ -16,7 +16,7 @@ import {
 import type { Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
-import { createLayerMaterials, seeThroughRenderOrder } from './layer-material';
+import { compileSeeThrough, createLayerMaterials, seeThroughRenderOrder } from './layer-material';
 import { layerRaycast, prebuildPicking } from './layer-raycast';
 import { baseIdOf, LAYER_EXTRAS_KEY, passesOf, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
 import { useModelScene } from './useModelScene';
@@ -99,6 +99,8 @@ interface LayerMount {
   layer: LoadedLayer;
   /** The opaque chunk meshes: they pick for the layer. */
   meshes: Mesh[];
+  /** The see-through pass meshes, the pre-pass and colour pass of each chunk in turn. */
+  seeThroughMeshes: Mesh[];
   kinds: BodyPart['kind'][];
   /** Part id → its own default colour, for the parts that have one. */
   defaultColors: Map<string, string>;
@@ -117,7 +119,9 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   const { width, height } = stateTextureSize(partIds.length);
   const data = new Uint8Array(width * height * 4);
   const texture = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
-  texture.colorSpace = NoColorSpace; // the texels already hold linear working-space colour
+  // The texels hold sRGB-encoded colour (alpha stays linear): three uploads it as SRGB8_ALPHA8, and the GPU decodes it
+  // to the linear working space on every fetch. Eight bits hold dark colours far more precisely in sRGB than linear.
+  texture.colorSpace = SRGBColorSpace;
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestFilter;
   texture.generateMipmaps = false;
@@ -127,6 +131,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
 
   // Every chunk has three meshes, one per pass, all with the layer's one texture and set of materials (spec §9.7). A
   // pass draws only while some part of the layer is in it (see LayerModel).
+  const seeThroughMeshes: Mesh[] = [];
   for (const mesh of meshes) {
     // Opaque pass: the chunk mesh itself, which also does the picking for every pass (at most one hit per chunk;
     // the scene picks among the chunks by the same rule).
@@ -145,6 +150,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
       pass.raycast = () => {};
       pass.renderOrder = renderOrder;
       mesh.add(pass);
+      seeThroughMeshes.push(pass);
     }
   }
   root.updateMatrixWorld(true);
@@ -168,7 +174,8 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
     const part = catalog.getPart(baseIdOf(id));
     if (part && 'kind' in part && part.defaultColor) defaultColors.set(baseIdOf(id), part.defaultColor);
   }
-  return { layer: { url, info, root, partIds, partBoxes, box }, meshes, kinds, defaultColors, data, texture, materials };
+  const layer = { url, info, root, partIds, partBoxes, box };
+  return { layer, meshes, seeThroughMeshes, kinds, defaultColors, data, texture, materials };
 }
 
 /**
@@ -190,6 +197,7 @@ export function LayerModel(props: {
   const source = useModelScene(url);
   const built = useMemo(() => buildLayer(source, info, url, catalog), [source, info, url, catalog]);
   const store = useStore();
+  const gl = useThree((s) => s.gl);
   // Visuals and showGenitals only rewrite texels, and switch passes on or off: the layer is not rebuilt.
   useLayoutEffect(() => {
     const written = writeLayerState(built.data, built.layer.partIds, built.kinds, visuals, { showGenitals }, built.defaultColors);
@@ -205,6 +213,11 @@ export function LayerModel(props: {
     if (written || switched) store.getState().invalidate(); // neither triggers a frame on its own
   }, [built, visuals, showGenitals, store]);
   useLayoutEffect(() => onLoaded(built.layer), [built, onLoaded]);
+  // The see-through program, once per mount, so the first x-ray or opacity change does not wait for a compile.
+  useEffect(() => {
+    const { scene, camera } = store.getState();
+    compileSeeThrough(gl, scene, camera, built.seeThroughMeshes);
+  }, [built, gl, store]);
   // Picking trees, while idle after the layer is on screen (a tap before then builds its chunk's tree itself).
   useEffect(() => prebuildPicking(built.meshes), [built]);
   useEffect(

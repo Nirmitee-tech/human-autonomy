@@ -102,7 +102,7 @@ describe('layer raycast', () => {
 });
 
 describe('prebuildPicking', () => {
-  // Without requestIdleCallback (React Native, Safari), each step is a setTimeout(…, 0).
+  // Without requestIdleCallback (React Native, Safari), each step is a setTimeout(…, 16): about one chunk a frame.
   const withoutIdleCallback = () => {
     vi.useFakeTimers();
     vi.stubGlobal('requestIdleCallback', undefined);
@@ -126,14 +126,18 @@ describe('prebuildPicking', () => {
     );
   const built = (meshes: Mesh[]) => meshes.map((m) => m.geometry.boundsTree !== undefined);
 
-  test('builds one chunk tree per callback, falling back to setTimeout(…, 0); cancelling stops the rest', () => {
+  test('builds one chunk tree per callback, falling back to setTimeout(…, 16), so steps run 16 ms apart; cancelling stops the rest', () => {
     withoutIdleCallback();
     const { meshes } = chunks();
     const cancel = prebuildPicking(meshes);
     expect(built(meshes)).toEqual([false, false, false]);
-    vi.advanceTimersToNextTimer();
+    vi.advanceTimersByTime(15);
+    expect(built(meshes)).toEqual([false, false, false]);
+    vi.advanceTimersByTime(1);
     expect(built(meshes)).toEqual([true, false, false]);
-    vi.advanceTimersToNextTimer();
+    vi.advanceTimersByTime(15); // not back to back: the next step waits its own 16 ms
+    expect(built(meshes)).toEqual([true, false, false]);
+    vi.advanceTimersByTime(1);
     expect(built(meshes)).toEqual([true, true, false]);
     cancel();
     vi.runAllTimers();

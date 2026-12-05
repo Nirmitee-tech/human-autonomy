@@ -41,27 +41,49 @@ describe('layer materials', () => {
     expect(flags(seeThrough)).toEqual([true, true, false, true]);
   });
 
-  test('the vertex shader reads each vertex part state from the texture', () => {
+  test('the vertex shader reads each vertex part state from the texture, and passes the part index on as a flat varying', () => {
     for (const m of [opaque, seeThroughDepth, seeThrough]) {
       const shader = compile(m);
       expect(shader.vertexShader).toContain('attribute float _part;');
-      expect(shader.vertexShader).toContain('texelFetch(partState, ivec2(int(_part) % 256, int(_part) / 256), 0)');
+      expect(shader.vertexShader).toContain('flat out int vPart;');
+      expect(shader.vertexShader).toContain('vPart = int(_part);');
+      expect(shader.vertexShader).toContain('vec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);');
       expect(shader.uniforms.partState!.value).toBe(state);
     }
   });
 
-  test('the opaque pass draws only fully opaque parts; the see-through pass only the rest that are drawn', () => {
+  // On tile GPUs a fragment `discard` turns off early depth rejection for the whole draw; a triangle whose vertices
+  // all lie outside the clip volume is dropped before rasterisation instead.
+  const CULL = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0);';
+  test('the vertex shader culls the parts outside its pass (hidden parts too): their vertices leave the clip volume', () => {
+    const solid = compile(opaque).vertexShader;
+    expect(solid).toContain(`if (partTexel.a < 254.5 / 255.0) ${CULL}`); // alpha 0–254: hidden or see-through
+    const clear = compile(seeThrough).vertexShader;
+    expect(clear).toContain(`if (partTexel.a < 0.5 / 255.0 || partTexel.a >= 254.5 / 255.0) ${CULL}`); // hidden or opaque
+    // After the projection, so nothing overwrites it.
+    for (const vertex of [solid, clear]) {
+      expect(vertex.indexOf(CULL)).toBeGreaterThan(vertex.indexOf('#include <project_vertex>'));
+      expect(vertex.indexOf(CULL)).toBeGreaterThan(vertex.indexOf('vPart = int(_part);'));
+    }
+    // The pre-pass culls exactly the parts its colour pass culls.
+    expect(compile(seeThroughDepth).vertexShader).toBe(clear);
+  });
+
+  test('the fragment shader discards nothing: it colours the part from its texel, found by the flat part index', () => {
     const solid = compile(opaque).fragmentShader;
-    expect(solid).toContain('discard');
-    expect(solid).toContain('if (vPartState.a < 254.5 / 255.0) discard;');
-    expect(solid).toContain('diffuseColor.rgb = vPartState.rgb;');
     const clear = compile(seeThrough).fragmentShader;
-    expect(clear).toContain('if (vPartState.a < 0.5 / 255.0 || vPartState.a >= 254.5 / 255.0) discard;');
-    expect(clear).toContain('diffuseColor = vec4(vPartState.rgb, vPartState.a);');
+    for (const fragment of [solid, clear]) {
+      expect(fragment).not.toContain('discard');
+      expect(fragment).toContain('uniform sampler2D partState;');
+      expect(fragment).toContain('flat in int vPart;');
+      expect(fragment).toContain('vec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);');
+      expect(fragment).not.toContain('vPartState');
+    }
+    expect(solid).toContain('diffuseColor.rgb = partTexel.rgb;');
+    expect(clear).toContain('diffuseColor = vec4(partTexel.rgb, partTexel.a);');
     // Injected after the colour is set up and before lighting reads it.
-    expect(clear.indexOf('diffuseColor = vec4(vPartState')).toBeGreaterThan(clear.indexOf('#include <color_fragment>'));
-    expect(clear.indexOf('diffuseColor = vec4(vPartState')).toBeLessThan(clear.indexOf('#include <lights_fragment_begin>'));
-    // The pre-pass covers exactly the parts its colour pass draws.
+    expect(clear.indexOf('diffuseColor = vec4(partTexel')).toBeGreaterThan(clear.indexOf('#include <color_fragment>'));
+    expect(clear.indexOf('diffuseColor = vec4(partTexel')).toBeLessThan(clear.indexOf('#include <lights_fragment_begin>'));
     expect(compile(seeThroughDepth).fragmentShader).toBe(clear);
   });
 

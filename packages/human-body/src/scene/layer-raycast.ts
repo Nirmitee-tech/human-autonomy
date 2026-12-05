@@ -21,14 +21,23 @@ type IdleGlobals = {
   cancelIdleCallback?: (handle: unknown) => void;
 };
 
-/** `requestIdleCallback` where the runtime has it; else (some browsers and React Native runtimes) `setTimeout(…, 0)`. */
+/** Without `requestIdleCallback`, steps are this far apart (ms): about a frame, leaving the thread time to draw. */
+const STEP_SPACING_MS = 16;
+
+/**
+ * `requestIdleCallback` where the runtime has it; else (Safari, React Native runtimes) `setTimeout(…, 16)`. With
+ * `setTimeout(…, 0)` the steps would run back to back, keeping the thread busy until the last.
+ */
 function idleScheduler(): { request: (callback: () => void) => unknown; cancel: (handle: unknown) => void } {
   const g = globalThis as IdleGlobals;
   const { requestIdleCallback: request, cancelIdleCallback: cancel } = g;
   if (typeof request === 'function' && typeof cancel === 'function') {
     return { request: (callback) => request.call(g, callback), cancel: (handle) => cancel.call(g, handle) };
   }
-  return { request: (callback) => setTimeout(callback, 0), cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>) };
+  return {
+    request: (callback) => setTimeout(callback, STEP_SPACING_MS),
+    cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  };
 }
 
 /**

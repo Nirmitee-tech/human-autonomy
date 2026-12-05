@@ -1,5 +1,5 @@
 import { act } from '@react-three/test-renderer';
-import { Box3, Color, Group, Mesh, Raycaster, Vector3, type DataTexture, type Intersection, type Material, type Object3D } from 'three';
+import { Box3, Group, Mesh, Raycaster, SRGBColorSpace, Vector3, type DataTexture, type Intersection, type Material, type Object3D } from 'three';
 import { describe, expect, test, vi } from 'vitest';
 import data from '../src/data/skeleton';
 import { createCatalog } from '../src/core/catalog';
@@ -9,7 +9,7 @@ import type { LayerHit } from '../src/scene/layer-raycast';
 import { BASE_COLORS } from '../src/scene/layer-state';
 import { LayerModel, readLayer, type LoadedLayer } from '../src/scene/LayerModel';
 import { fakeLayerSource, stateOf } from './layer-fixture';
-import { meshes, mount, threeStore } from './r3f';
+import { meshes, mount, recordingGl, three, threeStore, type CompileCall } from './r3f';
 
 // Loads come from this table instead of the network.
 const sources = vi.hoisted(() => new Map<string, unknown>());
@@ -108,6 +108,49 @@ describe('LayerModel', () => {
     expect(throughFemur(r)).toHaveLength(1);
     await r.update(el(visualsOf({ FMA24474: { visible: false } })));
     expect(throughFemur(r)).toEqual([]); // a hidden part is never hit
+    await r.unmount();
+  });
+
+  test('the state texture is sRGB: colour bytes sRGB-encoded (#b5473a is 181, 71, 58), alpha linear', async () => {
+    const { el } = setup();
+    const r = await mount(el(visualsOf({ FMA24474: { color: '#b5473a' }, FMA7486: { color: '#b5473a', opacity: 0.3 } })));
+    const state = stateOf(meshes(r)[0]!);
+    expect(state.colorSpace).toBe(SRGBColorSpace); // three uploads it as SRGB8_ALPHA8; the GPU decodes RGB to linear
+    const texel = (i: number) => Array.from((state.image.data as Uint8Array).subarray(i * 4, i * 4 + 4));
+    expect(texel(0)).toEqual([181, 71, 58, 255]);
+    expect(texel(2)).toEqual([181, 71, 58, 77]);
+    await r.unmount();
+  });
+
+  test('after it mounts, a layer compiles its see-through programs once: every see-through mesh, drawn for the call', async () => {
+    const calls: CompileCall[] = [];
+    const { el } = setup(1); // three chunks
+    const layers = (second: boolean, visuals = visualsOf()) => (
+      <group>
+        {el(visuals, URL_A)}
+        {second && el(visuals, URL_B)}
+      </group>
+    );
+    const r = await mount(layers(false), recordingGl(calls));
+    const seeThrough = () => meshes(r).filter((m) => m.name.includes(':see-through'));
+    const first = seeThrough();
+    expect(first.map((m) => m.name)).toEqual([1, 2, 3].flatMap((i) => [`skeleton_${i}:see-through-depth`, `skeleton_${i}:see-through`]));
+    expect(calls.map((c) => c.object)).toEqual(first);
+    // With the scene as the target (its lights decide the program), and the pass drawn during the call although
+    // every part is opaque; afterwards the pass is off again.
+    for (const c of calls) expect([c.target, c.visible]).toEqual([three().scene, true]);
+    for (const m of first) expect((m.material as Material).visible).toBe(false);
+    expect(drawCalls(r)).toBe(3);
+
+    // A visual change rewrites texels and compiles nothing.
+    const clear = { opacity: 0.3 };
+    await r.update(layers(false, visualsOf({ FMA24474: clear, FMA24475: clear, FMA7486: clear })));
+    expect(calls).toHaveLength(6);
+    // Another mount compiles its own materials, once; the first mount stays as it is.
+    await r.update(layers(true));
+    expect(seeThrough().slice(0, 6)).toEqual(first);
+    expect(calls.slice(6).map((c) => c.object)).toEqual(seeThrough().slice(6));
+    expect(calls).toHaveLength(12);
     await r.unmount();
   });
 
@@ -415,8 +458,7 @@ describe('LayerModel', () => {
       const { el } = setupSkin();
       const r = await mount(el(false));
       const state = stateOf(meshes(r)[0]!);
-      const { r: red, g, b } = new Color(BASE_COLORS.skin);
-      const skin = [red, g, b].map((x) => Math.round(x * 255));
+      const skin = [1, 3, 5].map((i) => parseInt(BASE_COLORS.skin.slice(i, i + 2), 16)); // sRGB bytes: the hex colour
       expect(texel(state, 2)).toEqual([...skin, 255]); // the catalog does not know the entry: skin colour
       expect(texel(state, 2)).toEqual(texel(state, 0));
       expect(texel(state, 1)[3]).toBe(0);

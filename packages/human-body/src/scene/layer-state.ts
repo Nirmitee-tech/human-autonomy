@@ -1,6 +1,6 @@
-// The per-part look of a merged layer mesh, as one RGBA8 texel per part (spec §9.7). The layer materials read
-// it in the shader; changing a prop rewrites texels, not materials.
-import { Color } from 'three';
+// The per-part look of a merged layer mesh, as one 8-bit RGBA texel per part, sRGB colour and linear alpha
+// (spec §9.7). The layer materials read it in the shader; changing a prop rewrites texels, not materials.
+import { Color, SRGBColorSpace } from 'three';
 import type { BodyPart } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 
@@ -66,15 +66,17 @@ export function texelOf(index: number): { x: number; y: number } {
 const NO_DEFAULT_COLORS: ReadonlyMap<string, string> = new Map();
 const color = new Color();
 const tint = new Color();
+const encoded = new Color();
 
 /**
  * Writes each table entry's texel into `out` (RGBA8, `stateTextureSize` texels, row-major, so entry `i` starts at
- * byte `4i`). RGB is the final colour in three's linear working space × 255: the part's default colour (from
- * `defaultColors`, by part id) else its kind's base colour, or the part colour if set, then tinted halfway towards the selection or highlight tint. A is 0 when hidden, else
- * the opacity × 255 (at least 1, so a drawn part is never mistaken for a hidden one). A part missing from
- * `visuals` shows as default. A neutral variant entry `X~neutral` takes the visual of `X`, and is hidden whenever
- * `opts.showGenitals` is exactly true (as `resolveVisuals` shows sensitive parts only then). Returns true if any
- * byte changed.
+ * byte `4i`). RGB is the final colour, sRGB-encoded × 255 (the texture is sRGB, so the GPU decodes it back to three's
+ * linear working space): the part's default colour (from `defaultColors`, by part id) else its kind's base colour, or
+ * the part colour if set, then tinted halfway towards the selection or highlight tint (mixed in the linear working
+ * space). A is linear: 0 when hidden, else the opacity × 255 (at least 1, so a drawn part is never mistaken for a
+ * hidden one). A part missing from `visuals` shows as default. A neutral variant entry `X~neutral` takes the visual of
+ * `X`, and is hidden whenever `opts.showGenitals` is exactly true (as `resolveVisuals` shows sensitive parts only
+ * then). Returns true if any byte changed.
  */
 export function writeLayerState(
   out: Uint8Array,
@@ -98,10 +100,11 @@ export function writeLayerState(
     color.set(defaultColors.get(base) ?? BASE_COLORS[kinds[i] ?? 'bone'] ?? BASE_COLORS.bone);
     if (v.color !== null) color.set(v.color); // an unknown colour string keeps the base (three warns)
     if (v.emphasis !== 'none') color.lerp(tint.set(v.emphasis === 'selected' ? SELECTED_TINT : HIGHLIGHT_TINT), TINT_AMOUNT);
+    color.getRGB(encoded, SRGBColorSpace);
     const o = i * 4;
-    put(o, byte(color.r));
-    put(o + 1, byte(color.g));
-    put(o + 2, byte(color.b));
+    put(o, byte(encoded.r));
+    put(o + 1, byte(encoded.g));
+    put(o + 2, byte(encoded.b));
     put(o + 3, visible ? Math.max(1, byte(v.opacity)) : 0);
   }
   return changed;
@@ -109,8 +112,8 @@ export function writeLayerState(
 
 /**
  * The passes the first `count` texels of `data` need drawn: `opaque` when some part is fully opaque (alpha 255),
- * `seeThrough` when some part is see-through (alpha 1–254). Each pass's shader discards every other part, so a pass
- * with no parts would draw nothing, at the cost of a draw call per chunk.
+ * `seeThrough` when some part is see-through (alpha 1–254). Each pass's vertex shader culls every other part, so a
+ * pass with no parts would draw nothing, at the cost of a draw call per chunk.
  */
 export function passesOf(data: Uint8Array, count: number): { opaque: boolean; seeThrough: boolean } {
   let opaque = false;
