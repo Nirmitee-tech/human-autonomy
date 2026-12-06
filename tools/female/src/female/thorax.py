@@ -24,6 +24,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 from female.joints import contact_centre, joint_gaps, seat_joint, seat_turn
+from female.limbs import ORDINALS
 from female.warp import _describe, _sample
 
 RIB_TURN_DEG = 3.0  # a rib turns at most this far about its junction
@@ -38,9 +39,9 @@ PIECE_REACH_MM = 20.0  # her cartilage piece: its surface within this of the lin
 ROLL_STEPS_DEG = ((2.0, 180.0), (0.25, 2.0))  # the turn about that line: searched on grids (step, half width)
 ROLL_TRIM = 0.8  # the turn's cost: the mean of the nearest 80% of her piece's distances to the template
 SAMPLES = 4000  # surface points per mesh for the fits
-ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
-ORDINALS += ("eleventh", "twelfth")
 TEMPLATE_CARTILAGES = (6, 7)
+# her own segmented cartilage k of a side: the ctbones step's output, which no bones.csv row ships any more
+PIECE = "ctbones/costal_cartilage_{side}_{k}.ply"
 
 
 # --- the ribs --------------------------------------------------------------------------------------------------------
@@ -212,12 +213,15 @@ def fit_cartilage(
     return fitted, report
 
 
-def run(rows: Sequence, ctbones_dir: Path, hubmap_dir: Path, bp3d_dir: Path, out_dir: Path) -> dict:
+def run(rows: Sequence, derived: Path, bp3d_dir: Path, out_dir: Path) -> dict:
     """Fit the male costal cartilages TEMPLATE_CARTILAGES of each side (`fit_cartilage`), the template rows of the
     thoracic cage in `rows` (`export.load_bones`), and write each as `<out_dir>/<source_key>.ply` (RAS mm) with
     `thorax.json` (each fit's report) and a front picture (`thorax-front.png`: her ribs, sternum and own cartilage
-    pieces grey, the fitted cartilages green). Earlier outputs are removed first."""
+    pieces grey, the fitted cartilages green). Her ribs, sternum and manubrium are read where their bones.csv rows
+    say (`export.source_path`, under `derived`); her own cartilage pieces from the ctbones step (PIECE). Earlier
+    outputs are removed first."""
     from female import qc
+    from female.export import source_path
     from female.warp import load_bp3d
 
     by_name = {r.name: r for r in rows}
@@ -225,34 +229,24 @@ def run(rows: Sequence, ctbones_dir: Path, hubmap_dir: Path, bp3d_dir: Path, out
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in [*out_dir.glob("*.ply"), out_dir / "thorax.json"]:
         old.unlink(missing_ok=True)
-    his_ids = {i for r in chosen for i in r.male_ids}
-    names = ["Body of sternum", "Manubrium"]
-    for r in chosen:
-        names.append(r.name.replace("costal cartilage", "rib"))
-    his_ids |= {i for n in names for i in by_name[n].male_ids}
-    his = load_bp3d(sorted(his_ids), bp3d_dir)
+    names = ["Body of sternum", "Manubrium", *(r.name.replace("costal cartilage", "rib") for r in chosen)]
+    his = load_bp3d(sorted({i for n in [*names, *(r.name for r in chosen)] for i in by_name[n].male_ids}), bp3d_dir)
 
     def his_part(name: str) -> trimesh.Trimesh:
         return trimesh.util.concatenate([his[i] for i in by_name[name].male_ids])
 
-    def load(path: Path) -> trimesh.Trimesh:
-        return trimesh.load(path, process=False)
+    def hers(name: str) -> trimesh.Trimesh:
+        return trimesh.load(source_path(by_name[name], derived), process=False)
 
-    her_sternum = trimesh.util.concatenate([load(hubmap_dir / "sternum.ply"), load(hubmap_dir / "manubrium.ply")])
+    her_sternum = trimesh.util.concatenate([hers("Body of sternum"), hers("Manubrium")])
     his_sternum = trimesh.util.concatenate([his_part("Body of sternum"), his_part("Manubrium")])
     report, fitted, shown = {}, {}, [(her_sternum, (0.95, 0.9, 0.6))]
     for r in chosen:
-        side, k = r.side, ORDINALS.index(r.name.split()[1]) + 1
-        her_rib = load(ctbones_dir / f"rib_{side}_{k}.ply")
-        piece = load(ctbones_dir / f"costal_cartilage_{side}_{k}.ply")
-        mesh, rep = fit_cartilage(
-            his_part(r.name),
-            his_part(r.name.replace("costal cartilage", "rib")),
-            his_sternum,
-            her_rib,
-            her_sternum,
-            piece,
-        )
+        rib = r.name.replace("costal cartilage", "rib")
+        her_rib = hers(rib)
+        k = ORDINALS.index(r.name.split()[1]) + 1
+        piece = trimesh.load(Path(derived) / PIECE.format(side=r.side, k=k), process=False)
+        mesh, rep = fit_cartilage(his_part(r.name), his_part(rib), his_sternum, her_rib, her_sternum, piece)
         rep["gaps"] = joint_gaps({"rib": (mesh, her_rib), "sternum": (mesh, her_sternum)})
         report[r.file_id] = {"name": r.name, "source_key": r.source_key, **rep}
         fitted[r.source_key] = mesh

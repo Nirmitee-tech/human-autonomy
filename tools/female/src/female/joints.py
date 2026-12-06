@@ -26,6 +26,8 @@ SEAT_PULL = 1e-3  # 1/mm^2: among seats that meet the gaps alike, the shortest m
 TURN_MAX_DEG = 3.0  # a turning seat (`seat_turn`) turns the group at most this far
 TURN_STEPS_DEG = ((0.5, 3.0), (0.125, 0.5), (0.03125, 0.125))  # its search grids: (step, half width), degrees
 TURN_PULL = 1e-2  # 1/deg^2: among turns that meet the gaps alike, the smallest wins
+BACK_POINTS = 2000  # a two-way seat searches with the fixed bone's this many points nearest the moving one (the
+# gaps it reports and gates are then measured in full)
 CONTACT_BAND_MM = 3.0  # `contact_centre`: each bone's surface within this of its nearest approach to the other
 GAP_TOL_MM = 2.0  # the joint gate: each gap within this of its target
 DEPTH_MM = 1.0  # and no point of the group more than this inside a fixed bone
@@ -77,22 +79,36 @@ def _distances(fixed: Collection[trimesh.Trimesh], density: float = SURFACE_DENS
     return {id(m): SignedDistance(m, density) for m in fixed}
 
 
-def joint_gaps(pairs: Mapping[str, Pair]) -> dict[str, dict]:
+def joint_gaps(pairs: Mapping[str, Pair], both: bool = False) -> dict[str, dict]:
     """Per pair (name -> (moving bone, fixed bone)): the gap (mm), the least signed distance of the moving bone's
     vertices and dense surface points to the fixed bone (`SignedDistance`; negative where it reaches inside), and how
-    deep it reaches inside (0 if not)."""
+    deep it reaches inside (0 if not).
+
+    With `both`, each way: the moving bone's points to the fixed bone (`forward_gap_mm`) and the fixed bone's to the
+    moving one (`reverse_gap_mm`); the gap is the lesser and the depth the larger. One way is blind where a bone is a
+    hollow shell (HuBMAP's hip bone is a closed cortical shell about 1.2 mm thick): points that pass its wall are in
+    its hollow, outside it; its wall, though, lies inside the other bone."""
     sd = _distances([f for _, f in pairs.values()])
+    back = _distances([m for m, _ in pairs.values()]) if both else {}
     out = {}
     for name, (moving, fixed) in pairs.items():
         gap = float(sd[id(fixed)](_points(moving)).min())
         out[name] = {"gap_mm": round(gap, 3), "depth_mm": round(max(0.0, -gap), 3)}
+        if both:
+            reverse = float(back[id(moving)](_points(fixed)).min())
+            out[name] = {
+                "gap_mm": round(min(gap, reverse), 3),
+                "depth_mm": round(max(0.0, -gap, -reverse), 3),
+                "forward_gap_mm": round(gap, 3),
+                "reverse_gap_mm": round(reverse, 3),
+            }
     return out
 
 
-def joint_targets(pairs: Mapping[str, Pair], scale: float) -> dict[str, float]:
-    """The gaps (mm) the template keeps at the joint (`joint_gaps` of its own bones, in its own arrangement), at her
-    `scale`."""
-    return {name: round(g["gap_mm"] * scale, 3) for name, g in joint_gaps(pairs).items()}
+def joint_targets(pairs: Mapping[str, Pair], scale: float, both: bool = False) -> dict[str, float]:
+    """The gaps (mm) the template keeps at the joint (`joint_gaps` of its own bones, in its own arrangement, `both`
+    ways or one), at her `scale`."""
+    return {name: round(g["gap_mm"] * scale, 3) for name, g in joint_gaps(pairs, both).items()}
 
 
 def depth_inside(meshes: Collection[trimesh.Trimesh], fixed: Collection[trimesh.Trimesh]) -> float:
@@ -124,7 +140,7 @@ def joint_gate(gaps: Mapping[str, dict], targets: Mapping[str, float], depth_mm:
     return out
 
 
-def _seat(
+def _seat_search(
     group: Mapping[str, trimesh.Trimesh],
     pairs: Mapping[str, tuple[str, trimesh.Trimesh]],
     targets: Mapping[str, float],
@@ -134,21 +150,36 @@ def _seat(
     limit: float,
     pull: float,
     reach: Callable[[np.ndarray], float],
+    both: bool = False,
 ) -> tuple[dict[str, trimesh.Trimesh], np.ndarray, dict]:
-    """The search both seats share: the motion `x` (a 3-vector, `move(points, x)` moves points by it, |x| at most
-    `limit`) that brings each pair's gap to its target, searched on the grids `steps` (step, half width), each about
-    the last best, the cost the squared misses plus `pull` |x|^2. `reach(points)` bounds how far a motion can move
-    those points. Returns the seated group, the motion, and the gaps before and after and the gate (`joint_gate`)."""
+    """The search both seats share: the motion `x` (a 3-vector, `move(points, x)` moves points by it, `move(points,
+    -x)` undoes it, |x| at most `limit`) that brings each pair's gap (`both` ways or one: `joint_gaps`) to its target,
+    searched on the grids `steps` (step, half width), each about the last best, the cost the squared misses plus
+    `pull` |x|^2. `reach(points)` bounds how far a motion can move those points. Returns the seated group, the
+    motion, and the gaps before and after and the gate (`joint_gate`)."""
     sd = _distances([f for _, f in pairs.values()], SEAT_DENSITY)
-    pts = {}
+    pts, back = {}, {}
     for name, (key, fixed) in pairs.items():
         p = _points(group[key], SEAT_DENSITY)
         s = sd[id(fixed)](p)
         pts[name] = p[s <= s.min() + 2 * reach(p)]  # sd is 1-Lipschitz: no other point can be nearest after a seat
+        if both:  # the fixed bone's points nearest the moving one, and the moving one's signed distance
+            mine = SignedDistance(group[key], SEAT_DENSITY)
+            q = _points(fixed, SEAT_DENSITY)
+            r = mine(q)
+            near = np.flatnonzero(r <= r.min() + 2 * reach(_points(group[key], SEAT_DENSITY)))
+            back[name] = (mine, q[near[np.argsort(r[near])[:BACK_POINTS]]])
+
+    def gap(k: str, x: np.ndarray) -> float:
+        p = pts[k]
+        g = float(sd[id(pairs[k][1])](move(p, x)).min()) if len(p) else np.inf
+        if k in back:  # the moving bone moved by x is the fixed points moved back by x
+            mine, q = back[k]
+            g = min(g, float(mine(move(q, -x)).min()) if len(q) else np.inf)
+        return g
 
     def cost(x: np.ndarray) -> float:
-        g = {k: float(sd[id(pairs[k][1])](move(p, x)).min()) if len(p) else np.inf for k, p in pts.items()}
-        return sum((g[k] - targets[k]) ** 2 for k in targets) + pull * float(x @ x)
+        return sum((gap(k, x) - targets[k]) ** 2 for k in targets) + pull * float(x @ x)
 
     best = np.zeros(3)
     for step, half in steps:
@@ -157,8 +188,8 @@ def _seat(
         grid = grid[np.linalg.norm(grid, axis=1) <= limit]
         best = min(grid, key=cost)
     seated = {k: trimesh.Trimesh(move(m.vertices, best), m.faces.copy(), process=False) for k, m in group.items()}
-    before = joint_gaps({k: (group[key], fixed) for k, (key, fixed) in pairs.items()})
-    after = joint_gaps({k: (seated[key], fixed) for k, (key, fixed) in pairs.items()})
+    before = joint_gaps({k: (group[key], fixed) for k, (key, fixed) in pairs.items()}, both)
+    after = joint_gaps({k: (seated[key], fixed) for k, (key, fixed) in pairs.items()}, both)
     fixed = list({id(f): f for _, f in pairs.values()}.values())
     depth = depth_inside([seated[k] for k in guard], fixed) if guard else None
     return seated, best, {"before": before, "after": after, "gate": joint_gate(after, targets, depth)}
@@ -169,16 +200,26 @@ def seat_joint(
     pairs: Mapping[str, tuple[str, trimesh.Trimesh]],
     targets: Mapping[str, float],
     guard: Collection[str] = (),
+    both: bool = False,
 ) -> tuple[dict[str, trimesh.Trimesh], dict]:
     """Seat a placed group at its joint: the translation of the whole group, at most SEAT_MAX_MM, that brings each
-    pair's gap (`pairs`: name -> (the group's moving bone, a fixed bone); `joint_gaps`) to its `targets` entry
-    (`joint_targets`). Searched on grids of SEAT_STEPS_MM, each about the last best, with surfaces sampled at
-    SEAT_DENSITY, the cost the squared misses plus a small pull to the shortest move; the gaps reported and gated are
-    then measured in full. `guard` names more of the group's bones that must not reach inside a fixed bone either
-    (`depth_inside`, in the gate). Returns the seated group and a report: the translation, the gaps before and after,
-    and the gate (`joint_gate`) after."""
-    seated, t, out = _seat(
-        group, pairs, targets, guard, lambda p, t: p + t, SEAT_STEPS_MM, SEAT_MAX_MM, SEAT_PULL, lambda p: SEAT_MAX_MM
+    pair's gap (`pairs`: name -> (the group's moving bone, a fixed bone); `joint_gaps`, `both` ways or one) to its
+    `targets` entry (`joint_targets`). Searched on grids of SEAT_STEPS_MM, each about the last best, with surfaces
+    sampled at SEAT_DENSITY, the cost the squared misses plus a small pull to the shortest move; the gaps reported and
+    gated are then measured in full. `guard` names more of the group's bones that must not reach inside a fixed bone
+    either (`depth_inside`, in the gate). Returns the seated group and a report: the translation, the gaps before and
+    after, and the gate (`joint_gate`) after."""
+    seated, t, out = _seat_search(
+        group,
+        pairs,
+        targets,
+        guard,
+        lambda p, t: p + t,
+        SEAT_STEPS_MM,
+        SEAT_MAX_MM,
+        SEAT_PULL,
+        lambda p: SEAT_MAX_MM,
+        both,
     )
     report = {
         "translation_mm": np.round(t, 3).tolist(),
@@ -210,7 +251,7 @@ def seat_turn(
     def reach(p: np.ndarray) -> float:
         return float(np.linalg.norm(p - pivot, axis=1).max()) * np.deg2rad(max_deg)
 
-    seated, x, out = _seat(group, pairs, targets, guard, move, TURN_STEPS_DEG, max_deg, TURN_PULL, reach)
+    seated, x, out = _seat_search(group, pairs, targets, guard, move, TURN_STEPS_DEG, max_deg, TURN_PULL, reach)
     report = {
         "pivot_mm": np.round(pivot, 3).tolist(),
         "rotation_deg": np.round(x, 4).tolist(),

@@ -32,11 +32,12 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
+from scipy.spatial import cKDTree
 
 from female import repose
 from female.frames import RAS_TO_BP3D, _apply
 from female.joints import DEPTH_MM, joint_gaps
-from female.limbs import BONES_CSV, MALE_CSV
+from female.limbs import BONES_CSV, MALE_CSV, ORDINALS
 from female.skull import SKULL_REGIONS
 from female.warp import BP3D_DIR, TOOLS, load_bp3d
 
@@ -61,8 +62,6 @@ VARIANT_NAMES = {
     "variant:sixth-lumbar-vertebra": "Sixth lumbar vertebra",
     "variant:intervertebral-disk-of-sixth-lumbar-vertebra": "Intervertebral disk of sixth lumbar vertebra",
 }
-ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
-ORDINALS += ("eleventh", "twelfth")
 # QC colours: her bones by side (a swapped side shows as a colour out of place against his), and in the overlay hers
 # ivory over his blue
 SIDE_COLOURS = {"left": (0.45, 0.65, 1.0), "right": (1.0, 0.55, 0.45), "midline": (0.92, 0.9, 0.82)}
@@ -244,9 +243,23 @@ def junction_pairs(rows: Collection[BoneRow]) -> dict[str, tuple[str, tuple[str,
 def junction_gaps(
     bones: Mapping[str, trimesh.Trimesh], pairs: Mapping[str, tuple[str, tuple[str, ...]]]
 ) -> dict[str, dict]:
-    """Each pair's gap and depth (`joints.joint_gaps`: the bone to the union of the bones it meets)."""
+    """Each pair's gap and depth (`joints.joint_gaps`: the bone to the union of the bones it meets). At a joint
+    (JOINT_KINDS) the depth is measured both ways and the deeper taken: her hip bone is a hollow cortical shell, and a
+    femoral head that passes its wall reads as outside it, from the femur's side. The gap stays the first way's."""
     fixed = {meets: trimesh.util.concatenate([bones[k] for k in meets]) for _, meets in pairs.values()}
-    return joint_gaps({name: (bones[bone], fixed[meets]) for name, (bone, meets) in pairs.items()})
+    joint = {n for n in pairs if n.split()[0] in JOINT_KINDS}
+    one = {n: (bones[b], fixed[m]) for n, (b, m) in pairs.items() if n not in joint}
+    out = joint_gaps(one)
+    for name, g in joint_gaps({n: (bones[pairs[n][0]], fixed[pairs[n][1]]) for n in joint}, both=True).items():
+        out[name] = {
+            "gap_mm": g["forward_gap_mm"],
+            "depth_mm": g["depth_mm"],
+            "forward_gap_mm": g["forward_gap_mm"],
+            "reverse_gap_mm": g["reverse_gap_mm"],
+            "forward_depth_mm": round(max(0.0, -g["forward_gap_mm"]), 3),
+            "reverse_depth_mm": round(max(0.0, -g["reverse_gap_mm"]), 3),
+        }
+    return {n: out[n] for n in pairs}
 
 
 def junction_limits(male_gaps: Mapping[str, dict], scales: Mapping[str, float] | None = None) -> dict[str, float]:
@@ -275,6 +288,24 @@ def junction_gate(gaps: Mapping[str, dict], limits: Mapping[str, float]) -> dict
 # --- writing ---------------------------------------------------------------------------------------------------------
 
 
+def vertex_normals(mesh: trimesh.Trimesh) -> np.ndarray:
+    """Unit normals per vertex (trimesh's: the mean of its faces'). Where those cancel (a fin of two opposite
+    triangles) or no face uses the vertex, an adjacent face's normal is taken, else the nearest good vertex's."""
+    normals = np.nan_to_num(np.asarray(mesh.vertex_normals, float))
+    bad = np.linalg.norm(normals, axis=1) < 0.5
+    if bad.any():
+        faces = mesh.face_normals
+        for v in np.flatnonzero(bad):
+            for f in mesh.vertex_faces[v]:
+                if f >= 0 and np.linalg.norm(faces[f]) > 0.5:
+                    normals[v], bad[v] = faces[f], False
+                    break
+    if bad.any() and (~bad).any():
+        near = cKDTree(mesh.vertices[~bad]).query(mesh.vertices[bad])[1]
+        normals[bad] = normals[~bad][near]
+    return normals
+
+
 def obj_bytes(row: BoneRow, mesh: trimesh.Trimesh) -> bytes:
     """A bone as an OBJ in BodyParts3D's style: a `#` header (File ID, Concept ID, English name, and the row's
     source, method, dataset and licence), then `v`, `vn` (one per vertex) and `f a//a b//b c//c` lines."""
@@ -290,7 +321,7 @@ def obj_bytes(row: BoneRow, mesh: trimesh.Trimesh) -> bytes:
     }
     buf = io.StringIO()
     buf.write("".join(f"# {k} : {v}\n" for k, v in header.items()))
-    normals = np.nan_to_num(np.asarray(mesh.vertex_normals, float))
+    normals = vertex_normals(mesh)
     np.savetxt(buf, np.asarray(mesh.vertices, float), fmt="v %.4f %.4f %.4f")
     np.savetxt(buf, normals, fmt="vn %.6f %.6f %.6f")
     np.savetxt(buf, np.repeat(np.asarray(mesh.faces) + 1, 2, axis=1), fmt="f %d//%d %d//%d %d//%d")
@@ -432,6 +463,7 @@ def run(
     `<derived>/export`), whether or not the gates pass. Returns that report."""
     from female import thorax
 
+    (Path(out_dir) / ZIP_NAME).unlink(missing_ok=True)  # a run that fails, however early, leaves no stale zip
     qc_dir = Path(qc_dir) if qc_dir is not None else Path(derived) / "export"
     qc_dir.mkdir(parents=True, exist_ok=True)
     rows = load_bones()
@@ -462,8 +494,8 @@ def run(
         "rib_seats": ribs,
         "repose": log,
         "warnings": [
-            f"bend {n}: {log['bends'][n]['required_per_level_deg']} deg a level wanted, capped at "
-            f"{log['bends'][n]['per_level_deg']} ({log['bends'][n]['unturned_deg']} deg left unturned)"
+            f"bend {n}: {log['bends'][n]['per_level_deg']} deg a level, over the {log['bends'][n]['cap_deg']} deg cap "
+            "(applied in full)"
             for n in capped
         ],
         "male_junction_gaps": male_gaps,

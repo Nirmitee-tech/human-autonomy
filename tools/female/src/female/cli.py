@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "thorax":
         rows = export.load_bones()
         d = args.derived
-        for r in thorax.run(rows, d / "ctbones", d / "hubmap-placed", args.bp3d, d / "thorax").values():
+        for r in thorax.run(rows, d, args.bp3d, d / "thorax").values():
             gaps = {k: g["gap_mm"] for k, g in r["gaps"].items()}
             print(
                 f"{r['name']}: scale {r['scale']}, turn {r['roll_deg']} deg, piece p95 {r['piece_p95_mm']} mm, gaps {gaps}"

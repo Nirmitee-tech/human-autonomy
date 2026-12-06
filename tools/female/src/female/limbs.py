@@ -496,7 +496,9 @@ def arm_verdicts(left: Mapping[str, bool], right: Mapping[str, bool]) -> dict[st
 
 CARPALS = ("scaphoid", "lunate", "triquetral", "pisiform", "trapezium", "trapezoid", "capitate", "hamate")
 DIGITS = ("thumb", "index", "middle", "ring", "little")
-ORDINALS = ("first", "second", "third", "fourth", "fifth")
+# the ordinals of bone names, first to twelfth (metacarpals, ribs, costal cartilages, vertebrae): shared by the package
+ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
+ORDINALS += ("eleventh", "twelfth")
 # carpal -> the bone it starts from: the radius carries the proximal row, the proximal row the distal one
 CARPAL_PARENT = {
     "scaphoid": "radius",

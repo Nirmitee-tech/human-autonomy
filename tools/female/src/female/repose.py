@@ -23,19 +23,20 @@ import trimesh
 from scipy.spatial.transform import Rotation
 
 from female.frames import _apply, icp, kabsch
-from female.joints import SignedDistance, _points, contact_centre, joint_targets, seat_joint
-from female.limbs import _role
+from female.joints import DEPTH_MM, SignedDistance, _points, contact_centre, joint_targets, seat_joint
+from female.limbs import ORDINALS, _role
 from female.warp import _describe, _sample
 
 CENTRE_DENSITY = 1.0  # surface samples per mm^2 when finding a joint's contact zone
 BAND_MM = 10.0  # a joint's contact zone: the ball's surface within this of its nearest approach to the socket
 ROOT_SAMPLES = 4000  # surface points per bone for the root and bend fits
-LEVEL_CAP_DEG = 6.0  # a bend turns each spinal level at most this far (a larger share is capped, and recorded)
-ORDINALS = ("First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh")
-ORDINALS += ("Twelfth",)
+SEAT_DEPTH_MM = DEPTH_MM - 0.1  # a seat bound by the joint gate's depth (1 mm) aims this deep at most: the gaps
+# it reports are measured more finely than it searches, by about 0.05 mm
+LEVEL_CAP_DEG = 6.0  # a bend's share over this at a spinal level is recorded and warned of (and applied in full)
+FIRST_WORDS = tuple(o.capitalize() for o in ORDINALS)  # `limbs.ORDINALS` as a name begins ("First thoracic...")
 ROOT_NAMES = ("Right hip bone", "Left hip bone", "Sacrum")  # her coccyx rides with them (he has none to fit it to)
-LUMBAR = ORDINALS[:6]  # her lumbar vertebrae (she has six)
-CERVICAL = ("Atlas", "Axis", *(f"{o} cervical vertebra" for o in ORDINALS[2:7]))
+LUMBAR = FIRST_WORDS[:6]  # her lumbar vertebrae (she has six)
+CERVICAL = ("Atlas", "Axis", *(f"{o} cervical vertebra" for o in FIRST_WORDS[2:7]))
 
 
 @dataclass(frozen=True)
@@ -51,11 +52,15 @@ class Joint:
 class Seat:
     """A joint seated again after its segment's turn (`joints.seat_joint`): `pairs`, name -> (a bone of the segment,
     the bone it meets), her keys; `male_pairs`, the same pairs in his bones (his meshes of each); his gaps there,
-    times `scale` (the segment's size over his), are the targets."""
+    times `scale` (the segment's size over his), are the targets. With `both`, the gaps are measured both ways
+    (`joints.joint_gaps`), for a joint whose socket is a hollow shell (her hip bone). With `depth_limit`, no target
+    is deeper than that (his femoral head sits 1.2 mm into his hip bone; hers may sit at most 1 mm into hers)."""
 
     pairs: Mapping[str, tuple[str, str]]
     male_pairs: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]]
     scale: float = 1.0
+    both: bool = False
+    depth_limit: float | None = None
 
 
 @dataclass(frozen=True)
@@ -259,16 +264,16 @@ def _bend(
     current: dict[str, np.ndarray],
 ) -> dict:
     """Apply a bend to `current` (each bone's transform so far, updated in place): the rotation of the rigid fit of
-    her `bend.fit` bones (as they are now) onto his, its angle shared equally by the levels and capped at
-    LEVEL_CAP_DEG a level; each level, bottom to top, turned about its centre (as it is by then). Returns the angles."""
+    her `bend.fit` bones (as they are now) onto his, its angle shared equally by the levels (a share over
+    LEVEL_CAP_DEG is applied in full and recorded as `capped`); each level, bottom to top, turned about its centre (as
+    it is by then). Returns the angles."""
     T, rms = rigid_fit(
         {k: _moved(bones[k], current[k]) for k in bend.fit},
         {k: [male_bones[i] for i in v] for k, v in bend.fit.items()},
     )
     rotvec = Rotation.from_matrix(T[:3, :3]).as_rotvec()
     total = float(np.rad2deg(np.linalg.norm(rotvec)))
-    required = total / len(bend.levels)
-    share = min(required, LEVEL_CAP_DEG)
+    share = total / len(bend.levels)
     axis = rotvec / (np.linalg.norm(rotvec) or 1.0)
     R = Rotation.from_rotvec(np.deg2rad(share) * axis).as_matrix()
     levels = []
@@ -283,38 +288,39 @@ def _bend(
         "fit_rms_mm": round(rms, 3),
         "turn_deg": round(total, 3),
         "axis": np.round(axis, 4).tolist(),
-        "required_per_level_deg": round(required, 3),
-        "per_level_deg": share,
+        "required_per_level_deg": round(share, 3),
+        "per_level_deg": round(share, 3),
         "cap_deg": LEVEL_CAP_DEG,
-        "capped": bool(required > LEVEL_CAP_DEG),
-        "unturned_deg": round(total - share * len(bend.levels), 3),
+        "capped": bool(share > LEVEL_CAP_DEG),  # over the cap: applied in full, reported
         "levels": levels,
     }
 
 
-def _seat(
+def _reseat(
     bones: Mapping[str, trimesh.Trimesh],
     male_bones: Mapping[str, trimesh.Trimesh],
     seat: Seat,
     moved: Collection[str],
     current: dict[str, np.ndarray],
 ) -> dict:
-    """Seat a turned segment (`joints.seat_joint`): the translation of `moved` (its bones and its descendants')
-    that brings each of `seat.pairs` to his gap times `seat.scale` (`joints.joint_targets`), applied to `current` in
-    place. Returns the seat's report."""
+    """Seat a turned segment again (`joints.seat_joint`): the translation of `moved` (its bones and its descendants')
+    that brings each of `seat.pairs` to his gap times `seat.scale` (`joints.joint_targets`; `seat.both` ways or one),
+    applied to `current` in place. Returns the seat's report."""
 
     def his(keys: tuple[str, ...]) -> trimesh.Trimesh:
         return trimesh.util.concatenate([male_bones[k] for k in keys])
 
-    targets = joint_targets({n: (his(a), his(b)) for n, (a, b) in seat.male_pairs.items()}, seat.scale)
+    male = joint_targets({n: (his(a), his(b)) for n, (a, b) in seat.male_pairs.items()}, seat.scale, seat.both)
+    floor = -np.inf if seat.depth_limit is None else -seat.depth_limit
+    targets = {n: max(t, floor) for n, t in male.items()}
     group = {k: _moved(bones[k], current[k]) for k in moved}
     fixed = {k: _moved(bones[k], current[k]) for _, k in seat.pairs.values()}
-    _, report = seat_joint(group, {n: (a, fixed[b]) for n, (a, b) in seat.pairs.items()}, targets)
+    _, report = seat_joint(group, {n: (a, fixed[b]) for n, (a, b) in seat.pairs.items()}, targets, both=seat.both)
     shift = np.eye(4)
     shift[:3, 3] = report["translation_mm"]
     for k in moved:
         current[k] = shift @ current[k]
-    return report
+    return {"male_targets_mm": male, **report}
 
 
 def repose(
@@ -350,7 +356,7 @@ def repose(
             current[k] = turn @ current[k]
         turns[seg.name] = {"joint": seg.joint, "centre_mm": np.round(centre, 2).tolist(), **report}
         if seg.seat is not None:
-            turns[seg.name]["seat"] = _seat(bones, male_bones, seg.seat, carried[seg.name], current)
+            turns[seg.name]["seat"] = _reseat(bones, male_bones, seg.seat, carried[seg.name], current)
     out = {k: _moved(m, current[k]) for k, m in bones.items()}
     if log is not None:
         after = _centres(out, chains.joints)
@@ -383,12 +389,17 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
       disc under it turned about that disc's centroid, to lay her T1-T12, sternum and manubrium on his.
     - The head (skull bones, teeth, hyoid) bent over her seven cervical levels (the atlas, which has no disc, about
       where it meets the axis), to lay her skull bones on his.
-    - Per side: the femur (with the patella, which rides on its trochlea) about the hip; the tibia with the fibula
-      about the knee, then seated again there (`Seat`: his tibia's gap to his femur; her own bones, unscaled; the foot
-      moves with them); the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it; the
-      humerus about the shoulder; the forearm and hand (one rigid copy of his, `arm_scale` his size) about the elbow,
-      its axes from the radius and ulna, then seated again at the elbow (`Seat`: his radius's and ulna's gaps to his
-      humerus, times `arm_scale`).
+    - Per side, from the trunk outwards:
+      - the femur (with the patella, which rides on its trochlea) about the hip, then seated again there (`Seat`, its
+        gaps both ways: her hip bone is a hollow cortical shell; his gap, but no deeper than SEAT_DEPTH_MM: his head
+        sits 1.2 mm into his hip bone), everything below it moving with it;
+      - the tibia with the fibula about the knee, then seated again there (`Seat`: his tibia's gap to his femur; her
+        own bones, unscaled), the foot moving with them;
+      - the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it;
+      - the humerus about the shoulder;
+      - the forearm and hand (one rigid copy of his, `arm_scale` his size) about the elbow, its axes from the radius
+        and ulna, then seated again at the elbow (`Seat`: his radius's and ulna's gaps to his humerus, times
+        `arm_scale`).
     - Joints: those, and (for the record) the wrist, each metacarpophalangeal and each interphalangeal joint.
     """
     by_name = {r.name: r for r in rows}
@@ -438,7 +449,19 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
             arm_scale,
         )
         segments += [
-            Segment(f"femur {side}", f"hip {side}", her([femur, f"{S} patella"]), her([femur]), his([femur])),
+            Segment(
+                f"femur {side}",
+                f"hip {side}",
+                her([femur, f"{S} patella"]),
+                her([femur]),
+                his([femur]),
+                seat=Seat(
+                    {"hip": (by_name[femur].file_id, by_name[f"{S} hip bone"].file_id)},
+                    {"hip": (his([femur]), his([f"{S} hip bone"]))},
+                    both=True,
+                    depth_limit=SEAT_DEPTH_MM,
+                ),
+            ),
             Segment(
                 f"leg {side}",
                 f"knee {side}",
@@ -462,7 +485,7 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
                 seat,
             ),
         ]
-    thoracic = [f"{o} thoracic vertebra" for o in ORDINALS]
+    thoracic = [f"{o} thoracic vertebra" for o in FIRST_WORDS]
     cage = [r.name for r in rows if r.region in ("Thoracic cage", "Pectoral girdle")]
     head = [r.name for r in rows if r.region in ("Skull", "Teeth", "Neck")]
     neck = [n for v in CERVICAL for n in (v, disc(v)) if n in by_name]

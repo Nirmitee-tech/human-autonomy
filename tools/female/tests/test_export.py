@@ -189,7 +189,9 @@ def test_decimate_keeps_small_meshes_and_shrinks_large_ones():
     out = export.decimate(large, max_triangles=2000)
     assert len(out.faces) <= 2000 and out.is_watertight
     assert np.abs(np.linalg.norm(out.vertices, axis=1) - 20.0).max() < 0.5
-    loose = trimesh.Trimesh(large.triangles.reshape(-1, 3), np.arange(3 * len(large.faces)).reshape(-1, 3), process=False)
+    loose = trimesh.Trimesh(
+        large.triangles.reshape(-1, 3), np.arange(3 * len(large.faces)).reshape(-1, 3), process=False
+    )
     out = export.decimate(loose, max_triangles=2000)  # every triangle its own corners (HuBMAP's discs): welded first
     assert len(out.faces) <= 2000 and out.is_watertight
 
@@ -247,3 +249,57 @@ def test_triangle_caps(rows):
     assert caps[rows["Coccyx"].file_id] == 2000
     assert caps[rows["Sesamoid bone of right foot"].file_id] == 2000  # 700 + 900, under the floor
     assert caps[rows["Right first rib"].file_id] == 2000 and caps[rows["Left femur"].file_id] == 3000
+
+
+def _hollow_hip(centre, radius=25.0, wall=1.24):
+    outer = trimesh.creation.icosphere(subdivisions=4, radius=radius)
+    inner = trimesh.creation.icosphere(subdivisions=4, radius=radius - wall)
+    inner.invert()
+    return trimesh.util.concatenate([outer, inner]).apply_translation(centre)
+
+
+def test_junction_gate_sees_a_femur_through_a_hollow_hip_bone(rows):
+    """Her hip bone is a hollow cortical shell: a femoral head 5 mm into it reads under 1 mm deep from the femur's
+    side (its deepest points are in the hollow), 5 mm from the hip bone's. At a joint the gate takes the deeper."""
+    femur, hip = rows["Left femur"], rows["Left hip bone"]
+    centre = np.array([100.0, -80, 900])
+    bones = {
+        hip.file_id: _hollow_hip(centre),
+        femur.file_id: trimesh.creation.icosphere(subdivisions=3, radius=10.0).apply_translation(centre + [30.0, 0, 0]),
+    }
+    gaps = export.junction_gaps(bones, export.junction_pairs([femur, hip]))
+    g = gaps["hip left"]
+    assert g["forward_depth_mm"] < 1.0 and abs(g["reverse_depth_mm"] - 5.0) < 0.3 and abs(g["depth_mm"] - 5.0) < 0.3
+    assert g["gap_mm"] == g["forward_gap_mm"]
+    gate = export.junction_gate(gaps, {})
+    assert not gate["hip left"]["passed"]
+    rib, cartilage = rows["Left first rib"], rows["Left first costal cartilage"]  # not a joint: one way
+    one = export.junction_gaps(
+        {rib.file_id: box([60, 10, 10], [60, 0, 1200]), cartilage.file_id: box([30, 8, 8], [14, 0, 1200])},
+        export.junction_pairs([rib, cartilage]),
+    )
+    assert set(one["rib-cartilage left 1"]) == {"gap_mm", "depth_mm"}
+
+
+def test_run_removes_a_stale_zip_first(tmp_path):
+    """A run that fails before it writes (here: no inputs) leaves no zip of an earlier run behind."""
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / export.ZIP_NAME).write_bytes(b"stale")
+    with pytest.raises(export.ExportError):
+        export.run(tmp_path / "derived", out_dir=out, qc_dir=tmp_path / "qc")
+    assert not (out / export.ZIP_NAME).exists()
+
+
+def test_obj_normals_are_never_zero(rows):
+    """A vertex whose faces' normals cancel (a fin of two opposite triangles) or that no face uses gets an adjacent
+    face's normal, or its nearest vertex's: never `vn 0 0 0`."""
+    ball = trimesh.creation.icosphere(subdivisions=2, radius=10.0)
+    n = len(ball.vertices)
+    fin = np.array([[n, n + 1, n + 2], [n, n + 2, n + 1]])
+    vertices = np.vstack([ball.vertices, [[20, 0, 0], [30, 0, 0], [20, 10, 0]], [[0, 0, 15.0]]])  # last: unused
+    mesh = trimesh.Trimesh(vertices, np.vstack([ball.faces, fin]), process=False)
+    assert (np.linalg.norm(mesh.vertex_normals, axis=1) < 0.5).sum() >= 3
+    text = export.obj_bytes(rows["Sacrum"], mesh).decode()
+    vn = np.array([[float(x) for x in s.split()[1:]] for s in text.splitlines() if s.startswith("vn ")])
+    assert len(vn) == len(vertices) and np.allclose(np.linalg.norm(vn, axis=1), 1.0, atol=1e-4)

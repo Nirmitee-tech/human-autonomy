@@ -171,6 +171,11 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    - The similarity taking his ends onto hers (scale: her ends' distance over his), turning his cartilage the least
      way; then the turn about the line between her ends (the one rigid motion that keeps both) that lays it closest
      to her piece (trimmed mean of her piece's distances to it).
+   - Two choices differ from the simplest reading:
+     - The sternal end follows his attachment direction (the ray), not the sternum point nearest her rib end. The
+       nearest point lands on the sternum's back corner, about 8 mm off in the synthetic test.
+     - The refinement is that one-degree-of-freedom turn, not a free rigid fit. A free fit slides the ends, and the
+       junction gate judges the ends.
    - Outputs (`.cache/derived/thorax/`): one `<BodyParts3D file ID>.ply` (RAS mm) per cartilage, `thorax.json` (each
      fit's ends, scale, turn, her piece's distances, its gaps to her rib and sternum) and `thorax-front.png`. They are
      gated by the export's junction gate.
@@ -201,8 +206,7 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
        sternum, manubrium, clavicles and scapulae, and the neck, the head and the arms.
      - The head: likewise, its skull bones fitted onto his, spread over her seven cervical levels. The atlas, which
        has no disc, turns about where it meets the axis. The head carries the skull bones, teeth and hyoid.
-     - A level turns at most 6 degrees. A larger share is capped, and the cap and what it leaves unturned are
-       recorded and printed.
+     - A level's share over 6 degrees is applied in full but recorded (`capped`) and printed as a warning.
      - Then, per side, from the trunk outwards, each segment is turned as one rigid body about its proximal joint:
        the femur (with the patella, which rides on its trochlea) about the hip; the tibia and fibula about the knee;
        the foot (all its bones, a scaled copy of his) about the ankle; the humerus about the shoulder; the forearm
@@ -212,6 +216,11 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
        meets her own humerus at a slightly different angle than at his elbow.
      - Likewise the tibia and fibula, with the foot, are seated again at the knee. The target is his tibia's gap to
        his femur (her own bones, so unscaled).
+     - The femur, with all below it, is seated again at the hip, first in the chain. Its gaps are measured both ways
+       (`joints.joint_gaps(both=True)`), because her (HuBMAP) hip bone is a hollow cortical shell about 1.2 mm thick:
+       a femoral head that has passed its wall is in the hollow, outside it, from the femur's side. The target is
+       his femur-to-hip-bone gap, but no deeper than 0.9 mm: his femoral head sits 1.2 mm into his hip bone, and the
+       gate allows hers 1 mm.
      - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
        other (the femoral and humeral heads, the humerus's condyles, the femur's condyles, the talus's dome).
      - A turn lays the segment's principal axis (of its surface's second moments; the forearm's of its radius and
@@ -230,13 +239,16 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
          the male template's own gap for that pair (measured on the BodyParts3D bones), times her scale for a scaled
          template (the arms' 0.953 at the elbow, the feet's 0.914 at the ankle; 1 otherwise), plus 2 mm, and never
          less than 3 mm.
-       - At the hips, shoulders, elbows, knees and ankles, no point may reach more than 1 mm inside the other bone.
+       - At the hips, shoulders, elbows, knees and ankles, no point may reach more than 1 mm inside the other bone,
+         measured both ways (the deeper counts).
    - **Zip**: one `<file_id>.obj` per row in BodyParts3D mm (`frames.RAS_TO_BP3D` after the re-pose), with the
      header lines the pipeline reads (`# File ID : VF0001`, `# Concept ID : <part_id>`, `# English name : <the male
      part's name>`, the two variants "Sixth lumbar vertebra" and "Intervertebral disk of sixth lumbar vertebra"),
-     the row's source, method, dataset and licence, then `v`, `vn` (a normal per vertex) and `f` lines; and
+     the row's source, method, dataset and licence, then `v`, `vn` (a unit normal per vertex: an adjacent face's
+     where its faces' normals cancel) and `f` lines; and
      `manifest.json`: `{file_id: {part_id, source, method, dataset, licence, triangles, sha256}}`. The entries are
      sorted and stamped 1980-01-01, so the same bones give the same bytes.
+   - A run first removes the zip of an earlier run, so a run that fails leaves none.
    - **Outputs** besides the zip (`.cache/derived/export/`), written whether or not the gates pass:
      - `export.json`: each input; its triangles in, its cap and out (and the totals, hers and his); each rib's seat;
        the root fit; each bend's angles; each segment's turn, axes and seat; each joint's centre in the CT, re-posed

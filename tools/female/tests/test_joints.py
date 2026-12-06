@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import trimesh
 
 from female import joints
@@ -63,3 +64,51 @@ def test_contact_centre_is_where_two_bones_meet():
     b = trimesh.creation.box(bounds=[[40.5, 5, 5], [60, 15, 15.0]]).subdivide_to_size(max_edge=3, max_iter=10)
     c = joints.contact_centre(a, b)
     assert abs(c[0] - 40.25) < 2.0 and np.allclose(c[1:], [10, 10], atol=1.0)
+
+
+def test_signed_distance_inside_a_plate():
+    """Points 1-1.5 mm under a 4 mm plate's surface are inside it, by their depth."""
+    plate = trimesh.creation.box([60, 60, 4.0]).subdivide_to_size(max_edge=3, max_iter=10)
+    sd = joints.SignedDistance(plate)
+    rng = np.random.default_rng(2)
+    depth = rng.uniform(1.0, 1.5, 200)
+    points = np.c_[rng.uniform(-20, 20, (200, 2)), 2.0 - depth]
+    d = sd(points)
+    assert (d < 0).all() and np.allclose(d, -depth, atol=0.3)  # the samples lie about 0.5 mm apart
+
+
+def _shell(radius=25.0, wall=1.24):
+    """A hollow ball (a closed cortical shell, like HuBMAP's hip bone): its outer surface facing out, its inner one
+    facing into the hollow."""
+    outer = trimesh.creation.icosphere(subdivisions=4, radius=radius)
+    inner = trimesh.creation.icosphere(subdivisions=4, radius=radius - wall)
+    inner.invert()
+    return trimesh.util.concatenate([outer, inner])
+
+
+def _head(depth):
+    """A femoral head (a solid ball of 10 mm) reaching `depth` mm into the shell, along +x."""
+    return trimesh.creation.icosphere(subdivisions=3, radius=10.0).apply_translation([25.0 + 10.0 - depth, 0, 0])
+
+
+def test_joint_gaps_both_ways_see_through_a_hollow_shell():
+    """A head 5 mm into a 1.24 mm shell: seen from the head, its deepest points are past the wall, in the hollow, and
+    read as outside; seen from the shell, its wall lies 5 mm inside the head. Both ways, the depth is the larger."""
+    one = joints.joint_gaps({"hip": (_head(5.0), _shell())})["hip"]
+    both = joints.joint_gaps({"hip": (_head(5.0), _shell())}, both=True)["hip"]
+    assert one["depth_mm"] < 1.0  # the one-way rule misses it
+    assert abs(both["depth_mm"] - 5.0) < 0.3 and abs(both["reverse_gap_mm"] + 5.0) < 0.3
+    assert abs(both["forward_gap_mm"] - one["gap_mm"]) < 1e-9 and both["gap_mm"] == both["reverse_gap_mm"]
+    apart = joints.joint_gaps({"hip": (_head(-2.0), _shell())}, both=True)["hip"]  # 2 mm clear: both ways agree
+    assert abs(apart["forward_gap_mm"] - 2.0) < 0.2 and abs(apart["reverse_gap_mm"] - 2.0) < 0.2
+
+
+@pytest.mark.slow
+def test_seat_joint_both_ways_seats_a_head_in_a_hollow_shell():
+    """Seated both ways, a head 5 mm into a hollow shell comes back out to its target gap (one way, it reads as
+    barely in)."""
+    _, report = joints.seat_joint({"head": _head(5.0)}, {"hip": ("head", _shell())}, {"hip": -0.5}, both=True)
+    before, after = report["before"]["hip"], report["after"]["hip"]
+    assert before["depth_mm"] > 4.5 and before["forward_gap_mm"] > -1.5
+    assert abs(after["gap_mm"] + 0.5) < 0.3 and after["depth_mm"] <= joints.DEPTH_MM and report["passed"]
+    assert 3.0 < report["moved_mm"] <= joints.SEAT_MAX_MM

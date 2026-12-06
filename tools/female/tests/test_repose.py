@@ -166,7 +166,7 @@ def test_rigid_group_stays_rigid():
 def test_skeleton_chains_cover_the_skeleton():
     """The female skeleton's chains: the root on the pelvis; the thorax bent over her six lumbar levels and the head
     over her seven cervical ones; five segments a side (the forearm with all 29 hand bones, seated again at the elbow;
-    the leg seated again at the knee; the foot with all 27 of its parts); every bone moved by one of them at most, all 270 accounted for; 20 joints a
+    the femur at the hip, both ways, and the leg at the knee; the foot with all 27 of its parts); every bone moved by one of them at most, all 270 accounted for; 20 joints a
     side."""
     from female import export
 
@@ -222,13 +222,18 @@ def test_skeleton_chains_cover_the_skeleton():
     assert len(every) == 270
     for s in chains.segments:
         assert all(by_id[k].side == s.name.split()[1] for k in s.bones), s.name
-        assert (s.seat is not None) == s.name.startswith(("forearm", "leg"))
+        assert s.seat is not None or s.name.startswith(("humerus", "foot"))
     forearm = next(s for s in chains.segments if s.name == "forearm left")
     assert forearm.seat.scale == 0.95 and set(forearm.seat.pairs) == {"radius", "ulna"}
     assert forearm.seat.male_pairs["ulna"] == (("FJ3286",), ("FJ3262",))
     leg = next(s for s in chains.segments if s.name == "leg left")  # her own tibia and femur: his gap, unscaled
     assert leg.seat.scale == 1.0 and leg.seat.pairs == {"tibia": (by_name["Left tibia"], by_name["Left femur"])}
     assert leg.seat.male_pairs == {"tibia": (("FJ3282",), ("FJ3259",))}
+    femur = next(s for s in chains.segments if s.name == "femur left")  # seated at the hip, gaps both ways
+    assert femur.seat.both and femur.seat.scale == 1.0 and femur.seat.depth_limit == repose.SEAT_DEPTH_MM
+    assert femur.seat.pairs == {"hip": (by_name["Left femur"], by_name["Left hip bone"])}
+    assert femur.seat.male_pairs == {"hip": (("FJ3259",), ("FJ3288",))}
+    assert not leg.seat.both and not forearm.seat.both
     assert len(chains.joints) == len(chains.male_joints) == 40
     elbow = chains.male_joints["elbow left"]
     assert elbow.ball == ("FJ3262",) and elbow.socket == ("FJ3277", "FJ3286")
@@ -328,18 +333,19 @@ def test_bends_spread_the_trunks_turn_over_its_levels():
     assert not thorax["capped"] and len(thorax["levels"]) == LUMBAR
 
 
-def test_a_bend_over_its_cap_is_capped_and_recorded():
+def test_a_bend_over_its_cap_is_applied_in_full_and_recorded():
+    """A bend over the cap (6 degrees a level) is not clipped: it is applied in full, every bone ends on his, and it is
+    recorded as over the cap."""
     male = _spine_male()
     her = _spine_female([9.0, 0, 0], [0, 0, 0])  # 9 degrees a level: over the 6 degree cap
     log = {}
     out = repose.repose(her, male, _spine_chains(), log)
     thorax = log["bends"]["thorax"]
-    assert thorax["capped"] and abs(thorax["required_per_level_deg"] - 9.0) < 0.05
-    assert abs(thorax["per_level_deg"] - repose.LEVEL_CAP_DEG) < 1e-9
-    T = kabsch(male["m_cage"].vertices, out["cage"].vertices)  # the turn the cap leaves undone
-    left = np.rad2deg(np.linalg.norm(Rotation.from_matrix(T[:3, :3]).as_rotvec()))
-    assert abs(left - LUMBAR * (9.0 - repose.LEVEL_CAP_DEG)) < 0.2
-    assert abs(thorax["unturned_deg"] - LUMBAR * (9.0 - repose.LEVEL_CAP_DEG)) < 0.1
+    assert thorax["capped"] and thorax["cap_deg"] == repose.LEVEL_CAP_DEG
+    assert abs(thorax["required_per_level_deg"] - 9.0) < 0.05 and abs(thorax["per_level_deg"] - 9.0) < 0.05
+    for k, m in out.items():
+        assert np.abs(m.vertices - male[f"m_{k}"].vertices).max() < 0.05, k
+    assert not log["bends"]["head"]["capped"]
 
 
 @pytest.mark.slow
@@ -405,3 +411,28 @@ def test_a_seat_carries_the_segments_below_it():
     for k in ("forearm", "carpal", "finger"):
         assert np.allclose(b[k].vertices - a[k].vertices, t, atol=1e-6), k
     assert np.allclose(b["humerus"].vertices, a["humerus"].vertices)
+
+
+@pytest.mark.slow
+def test_a_seat_with_a_depth_limit_aims_no_deeper():
+    """His bones may overlap where hers may not (his femoral head sits 1.2 mm into his hip bone; the gate allows 1
+    mm): a seat with a depth limit aims at his gap, but no deeper than the limit."""
+    male = _male()
+    male["m_peg"] = trimesh.creation.box([10, 10, 10])
+    male["m_hole"] = trimesh.creation.box([10, 10, 10]).apply_translation([0, 0, 8.0])  # 2 mm into the peg
+    her, _ = _female()
+    chains = _chains()
+    seat = repose.Seat(
+        {"forearm": ("forearm", "humerus")}, {"forearm": (("m_peg",), ("m_hole",))}, depth_limit=repose.SEAT_DEPTH_MM
+    )
+    log = {}
+    repose.repose(
+        her, male, replace(chains, segments=(chains.segments[0], replace(chains.segments[1], seat=seat))), log
+    )
+    report = log["segments"]["forearm"]["seat"]
+    assert abs(report["male_targets_mm"]["forearm"] + 2.0) < 0.3
+    assert report["gate"]["targets_mm"]["forearm"] == -repose.SEAT_DEPTH_MM
+    assert (
+        report["after"]["forearm"]["depth_mm"] <= 1.0
+        and abs(report["after"]["forearm"]["gap_mm"] + repose.SEAT_DEPTH_MM) < 0.5
+    )
