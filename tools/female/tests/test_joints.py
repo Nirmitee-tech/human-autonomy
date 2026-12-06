@@ -156,3 +156,30 @@ def test_seat_clear_keeps_a_bounded_junction():
     assert held["passed"] and held["after"]["wall"]["depth_mm"] <= 1.0 and held["after"]["post"]["gap_mm"] <= 2.7
     assert t[0] > -0.7 and t[1] < -2.0, t
     assert held["bounds_mm"]["post"] == [-1.0, 2.7] and held["aims_mm"]["post"] == [-0.8, 2.5]
+
+
+def _bar(tip_depth, top=-88.0):
+    """A bar hanging 100 mm from a pivot at the origin (its top), and a wall 40 mm thick in front of it (+y), up to
+    `top`, that its foot reaches `tip_depth` mm into."""
+    bar = trimesh.creation.box(bounds=[[-4, -4, -100.0], [4, 4, 0]]).subdivide_to_size(max_edge=4, max_iter=10)
+    wall = trimesh.creation.box(bounds=[[-10, 4 - tip_depth, -110], [10, 44 - tip_depth, top]])
+    return bar, wall.subdivide_to_size(max_edge=3, max_iter=10)
+
+
+@pytest.mark.slow
+def test_seat_clear_turns_a_group_off_a_bone_about_a_pivot_within_its_cap():
+    """About a pivot, the least turn that leaves the bar's foot at most 1 mm in the wall: about 1.3 degrees (2.2 mm at
+    100 mm), about x, every point's distance to the pivot kept. A bar 20 mm into a wall up to 40 mm below the pivot
+    would need about 11 degrees at its foot, and more above it: the turn stops at its cap (CLEAR_TURN_MAX_DEG) and the
+    clear fails."""
+    bar, wall = _bar(3.0)
+    pivot = np.zeros(3)
+    seated, report = joints.seat_clear({"bar": bar}, {"wall": ("bar", wall)}, {"wall": (-1.0, np.inf)}, pivot=pivot)
+    assert report["passed"] and report["after"]["wall"]["depth_mm"] <= 1.0
+    assert 1.0 < report["turned_deg"] < 2.0 and abs(report["rotation_deg"][0]) > 0.95 * report["turned_deg"]
+    assert report["limit_deg"] == joints.CLEAR_TURN_MAX_DEG and report["pivot_mm"] == [0.0, 0.0, 0.0]
+    assert np.allclose(np.linalg.norm(seated["bar"].vertices, axis=1), np.linalg.norm(bar.vertices, axis=1))
+    bar, wall = _bar(20.0, top=-40.0)
+    _, deep = joints.seat_clear({"bar": bar}, {"wall": ("bar", wall)}, {"wall": (-1.0, np.inf)}, pivot=pivot)
+    assert not deep["passed"] and deep["turned_deg"] <= joints.CLEAR_TURN_MAX_DEG + 1e-9
+    assert deep["turned_deg"] > 0.9 * joints.CLEAR_TURN_MAX_DEG

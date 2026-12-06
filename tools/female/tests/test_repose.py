@@ -234,6 +234,8 @@ def test_skeleton_chains_cover_the_skeleton():
     assert sorted(by_id[k].name for k in girdle.clear.fixed) == sorted(f"Left {o} rib" for o in ORDINALS)
     assert girdle.clear.keep == {"sternoclavicular": (by_name["Left clavicle"], by_name["Manubrium"])}
     assert girdle.clear.male_keep == {"sternoclavicular": (("FJ3237",), by_id[by_name["Manubrium"]].male_ids)}
+    assert girdle.clear.turn == {"acromioclavicular": (by_name["Left clavicle"], by_name["Left scapula"])}
+    assert girdle.clear.male_turn == {"acromioclavicular": (("FJ3237",), ("FJ3279",))}
     humerus = next(s for s in chains.segments if s.name == "humerus left")
     assert humerus.parent == "shoulder girdle left"
     sc = chains.joints["sternoclavicular left"]
@@ -439,16 +441,23 @@ SC = AC - CLAVICLE_MM * LATERAL  # his clavicle's medial ball's centre: the ster
 GIRDLE = ("clavicle", "scapula", "humerus", *FOREARM_GROUP)
 
 
-def _girdle_male(rib_depth=None):
+def _girdle_male(rib_depth=None, lateral=False):
     """His trunk and right arm (`_male`), with a manubrium and a clavicle: a long bone (`_long_bone`) from its medial
     ball, GAP_MM from the manubrium, out to its lateral ball, GAP_MM above the scapula, rising ELEVATION_DEG, its knob
-    (forward) setting its twist. Given `rib_depth`, a rib in front of his scapula, the scapula that deep in it."""
+    (forward) setting its twist. Given `rib_depth`, a rib in front of his scapula (or, `lateral`, a thick one beside
+    it, on its lateral side), the scapula that deep in it."""
     clavicle = _long_bone(np.zeros(3), CLAVICLE_MM, [0, 1, 0])  # along -z, turned about y onto LATERAL
     clavicle.apply_transform(pose(SC, [0, -(90.0 + ELEVATION_DEG), 0]))
     face = SC[0] - BALL_MM - GAP_MM  # the manubrium's lateral face
     manubrium = trimesh.creation.box(bounds=[[face - 30, -15, SC[2] - 35], [face, 15, SC[2] + 15]])
     bones = {**_male(), "m_clavicle": clavicle, "m_manubrium": manubrium.subdivide_to_size(max_edge=3, max_iter=10)}
-    if rib_depth is not None:
+    if rib_depth is not None and lateral:
+        inner = SCAPULA[0] + SCAPULA_MM - rib_depth  # the rib's medial face
+        rib = trimesh.creation.box(
+            bounds=[[inner, SCAPULA[1] - 30, SCAPULA[2] - 10], [inner + 30, SCAPULA[1] + 30, SCAPULA[2] + 10]]
+        )
+        bones["m_rib"] = rib.subdivide_to_size(max_edge=3, max_iter=10)
+    elif rib_depth is not None:
         back = SCAPULA[1] + SCAPULA_MM - rib_depth  # the rib's back face
         rib = trimesh.creation.box(
             bounds=[[SCAPULA[0] - 30, back, SCAPULA[2] - 10], [SCAPULA[0] + 30, back + 10, SCAPULA[2] + 10]]
@@ -457,11 +466,11 @@ def _girdle_male(rib_depth=None):
     return bones
 
 
-def _girdle_female(rib_depth=None, elevate_deg=16.0):
+def _girdle_female(rib_depth=None, elevate_deg=16.0, lateral=False):
     """Her bones: his, the girdle (clavicle, scapula and the arm) raised `elevate_deg` about the sternoclavicular
     joint, the arm abducted 30 degrees and the humerus turned 20 about its own axis, the forearm flexed 60, and her
-    whole body moved. A rib (`rib_depth`) is a trunk bone: it stays."""
-    her = {k[2:]: m.copy() for k, m in _girdle_male(rib_depth).items()}
+    whole body moved. A rib (`rib_depth`, `lateral`) is a trunk bone: it stays."""
+    her = {k[2:]: m.copy() for k, m in _girdle_male(rib_depth, lateral).items()}
     flex = _turn_about(ELBOW, [-60.0, 0, 0])
     arm = _turn_about(SHOULDER, [0, 30.0, 0]) @ _turn_about(SHOULDER, [0, 0, 20.0])
     up = _turn_about(SC, [0, -elevate_deg, 0])  # about -y: the lateral end rises
@@ -477,11 +486,14 @@ def _girdle_female(rib_depth=None, elevate_deg=16.0):
     return her
 
 
-def _girdle_chains(clear=False):
+def _girdle_chains(clear=False, turn=False):
     """`_chains`, with the shoulder girdle (clavicle and scapula) turned about the sternoclavicular joint, its axes
     from the clavicle, and the humerus hanging from it; with `clear`, the scapula kept off the rib, the
-    sternoclavicular junction kept."""
+    sternoclavicular junction kept; with `turn` too, by first turning the scapula (and the arm) about the
+    acromioclavicular joint."""
     base = _chains()
+    ac = {"acromioclavicular": ("clavicle", "scapula")} if turn else {}
+    male_ac = {"acromioclavicular": (("m_clavicle",), ("m_scapula",))} if turn else {}
     girdle = repose.Segment(
         "girdle",
         "sternoclavicular",
@@ -493,6 +505,8 @@ def _girdle_chains(clear=False):
             ("rib",),
             {"sternoclavicular": ("clavicle", "manubrium")},
             {"sternoclavicular": (("m_clavicle",), ("m_manubrium",))},
+            ac,
+            male_ac,
         )
         if clear
         else None,
@@ -561,6 +575,56 @@ def test_a_girdle_turned_into_a_rib_is_moved_off_it():
         assert np.abs(out[k].vertices - t - male[f"m_{k}"].vertices).max() < 0.5, k
     assert joints.depth_inside([out["scapula"]], [out["rib"]]) <= 1.0
     assert abs(_girdle_gaps(out)["shoulder"]["gap_mm"] - _girdle_gaps(her)["shoulder"]["gap_mm"]) < 0.5
+
+
+@pytest.mark.slow
+def test_a_scapula_turned_into_a_rib_is_turned_off_it_about_the_acromioclavicular_joint():
+    """His scapula reaches 3 mm into a rib in front of it; the girdle's turn takes hers there too. With the AC turn,
+    the scapula (and the arm hanging from it) is turned about the acromioclavicular joint (the clavicle's lateral
+    ball's centre), the least turn that leaves it at most 1 mm in the rib: about 4.5 degrees, about x, within the cap,
+    recorded. The AC gap is kept (a turn about the ball's centre), the girdle needs no move (its sternoclavicular
+    junction is in its gate), and the humerus follows: its shoulder gap is unchanged."""
+    male = _girdle_male(rib_depth=3.0)
+    her = _girdle_female(rib_depth=3.0)
+    log = {}
+    out = repose.repose(her, male, _girdle_chains(clear=True, turn=True), log)
+    clear = log["segments"]["girdle"]["clear"]
+    turn = clear["turn"]
+    assert clear["needed"] and clear["passed"] and clear["after"]["rib"]["depth_mm"] <= 1.0
+    assert turn["joint"] == "acromioclavicular" and turn["limit_deg"] == repose.CLEAR_TURN_MAX_DEG
+    assert (
+        3.0 < turn["turned_deg"] <= repose.CLEAR_TURN_MAX_DEG
+        and abs(turn["rotation_deg"][0]) > 0.9 * turn["turned_deg"]
+    )
+    pivot = np.array(turn["pivot_mm"])  # the AC joint's centre: the sphere fitted to the clavicle's lateral end
+    assert np.linalg.norm(pivot - AC) < 2.0
+    assert clear["moved_mm"] == 0.0
+    ac = clear["after"]["acromioclavicular"]
+    assert abs(ac["forward_gap_mm"] - GAP_MM) < 0.3 and ac["forward_gap_mm"] <= clear["limits_mm"]["acromioclavicular"]
+    R = Rotation.from_rotvec(np.deg2rad(turn["rotation_deg"])).as_matrix()
+    assert np.abs(out["scapula"].vertices - (pivot + (male["m_scapula"].vertices - pivot) @ R.T)).max() < 0.5
+    assert np.abs(out["clavicle"].vertices - male["m_clavicle"].vertices).max() < 0.5
+    assert abs(_girdle_gaps(out)["shoulder"]["gap_mm"] - _girdle_gaps(her)["shoulder"]["gap_mm"]) < 0.5
+    assert _angle(_axis(out["humerus"]), _axis(male["m_humerus"])) < 2.0
+
+
+@pytest.mark.slow
+def test_a_scapula_the_capped_turn_and_move_cannot_clear_fails_the_gate():
+    """His scapula reaches 10 mm into a thick rib on its lateral side. The AC turn is capped (CLEAR_TURN_MAX_DEG:
+    about 5 mm at the scapula's centre) and the move after it may not push the clavicle more than 1 mm into the
+    manubrium (about 2.8 mm medially), so the scapula stays in the rib: the clear is recorded as failed, its turn at
+    most the cap, the sternoclavicular junction still within its gate (it holds firm), and the scapula more than 1 mm
+    in the rib, as the export's gate would judge it."""
+    male = _girdle_male(rib_depth=10.0, lateral=True)
+    her = _girdle_female(rib_depth=10.0, lateral=True)
+    log = {}
+    out = repose.repose(her, male, _girdle_chains(clear=True, turn=True), log)
+    clear = log["segments"]["girdle"]["clear"]
+    assert clear["needed"] and not clear["passed"]
+    assert 0.0 < clear["turn"]["turned_deg"] <= repose.CLEAR_TURN_MAX_DEG + 1e-9
+    assert clear["moved_mm"] <= repose.CLEAR_MAX_MM
+    assert clear["after"]["sternoclavicular"]["depth_mm"] <= 1.0
+    assert joints.depth_inside([out["scapula"]], [out["rib"]]) > joints.DEPTH_MM
 
 
 @pytest.mark.slow

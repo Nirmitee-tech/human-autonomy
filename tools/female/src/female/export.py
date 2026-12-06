@@ -380,7 +380,8 @@ def shoulders(
 ) -> dict[str, dict]:
     """Per side, hers re-posed and his (`her`, `his`: file ID -> mesh in BodyParts3D's frame): the shoulders' numbers
     (`shoulder_numbers`) and the scapula's deepest reach inside a rib (`scapula_rib_gate`); her clavicle's elevation
-    and humeral head's height off his; and her shoulder girdle's turn and move (`segments`: `repose`'s log of them)."""
+    and humeral head's height off his; and her shoulder girdle's turn, its scapula's turn about the
+    acromioclavicular joint and its move (`segments`: `repose`'s log of them)."""
     numbers = {"female": shoulder_numbers(her, rows), "male": shoulder_numbers(his, rows)}
     ribs = {"female": scapula_rib_gate(her, rows), "male": scapula_rib_gate(his, rows)}
     out = {}
@@ -388,6 +389,7 @@ def shoulders(
         both = {w: numbers[w][side] | {"scapula_rib_depth_mm": ribs[w][side]["depth_mm"]} for w in numbers}
         girdle = segments.get(f"shoulder girdle {side}", {})
         clear = girdle.get("clear", {})
+        turn = clear.get("turn") or {}
         out[side] = {
             **both,
             "clavicle_elevation_off_male_deg": round(
@@ -399,9 +401,13 @@ def shoulders(
             "girdle": {
                 "turn_deg": girdle.get("turn_deg"),
                 "axis_off_deg": girdle.get("axis_off_deg"),
-                "moved_off_ribs": clear.get("needed"),
+                "cleared": clear.get("needed"),
+                "acromioclavicular_turn_deg": turn.get("turned_deg", 0.0),
+                "acromioclavicular_rotation_deg": turn.get("rotation_deg"),
+                "acromioclavicular_turn_limit_deg": turn.get("limit_deg"),
                 "translation_mm": clear.get("translation_mm"),
                 "moved_mm": clear.get("moved_mm"),
+                "passed": clear.get("passed"),
             },
         }
     return out

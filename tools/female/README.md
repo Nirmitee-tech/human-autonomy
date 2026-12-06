@@ -298,11 +298,19 @@ before it wrote under `.cache/derived/`.
       - The shoulder girdle: in the CT her shoulders are shrugged (the clavicles rise about 27 degrees, his about 11),
         and the thorax's bend alone keeps that. The girdle's axes are the clavicle's, so the turn lays her clavicle
         along his and the scapula and arm follow it. The turn lays the scapula over her ribcage where his lies over
-        his, so it may end inside a rib. If, after the turn, the scapula reaches more than 1 mm inside a rib of its
-        side, or the clavicle's junction with the manubrium is out of its gate (below), the girdle and the arm are
-        moved off (`repose.Clear`, `joints.seat_clear`): the shortest translation, at most 10 mm, that leaves the
-        scapula at most 1 mm inside every rib and that junction within its gap limit and 1 mm depth (each aimed
-        0.2 mm inside its limit: the search samples the surfaces more sparsely than the gate measures them).
+        his, so it may end inside a rib: lowering a rigid girdle about the sternoclavicular joint swings the scapula's
+        inferior angle toward the spine, into the ribs (her right one by up to 4 mm). So (`repose.Clear`,
+        `joints.seat_clear`):
+        - If the scapula reaches more than 1 mm inside a rib of its side, it is turned, with the arm hanging from it,
+          about the acromioclavicular joint (the centre of the sphere fitted to the clavicle's end there): the least
+          turn, at most 10 degrees (`joints.CLEAR_TURN_MAX_DEG`, about a third of that joint's range, 5 mm at the
+          scapula's centre), that leaves it at most 1 mm inside every rib, with the acromioclavicular junction within
+          its gate. The clavicle stays.
+        - Then, if the scapula is still in a rib, or the clavicle's junction with the manubrium is out of its gate
+          (below), the girdle and the arm are moved: the shortest translation, at most 10 mm, that brings each within.
+        - Each aims 0.2 mm inside its limit (the search samples the surfaces more sparsely than the gate measures
+          them). The two junctions hold firm: where the scapula cannot be taken out of a rib, they still hold, and
+          the scapula gate fails.
       - The forearm and hand are then seated again at the elbow (`joints.seat_joint`, at most 15 mm). The targets are
         his radius's and ulna's gaps to his humerus, times the arms' scale. Turned to his direction, the forearm
         meets her own humerus at a slightly different angle than at his elbow.
@@ -355,7 +363,7 @@ before it wrote under `.cache/derived/`.
         clavicle's elevation and backward sweep (its vertices' principal axis, laterally); the heights over the
         sternal notch (the manubrium's top) of the humeral head's centre (the mean of the humerus's vertices from its
         88th height percentile up) and of the scapula's top and bottom; the scapula's deepest reach into a rib; and
-        her girdle's turn and move.
+        her girdle's turn, its scapula's turn about the acromioclavicular joint, and its move.
       - Front, side and back pictures of her re-posed skeleton beside his (`export-<view>.png`).
 
 ## Bone table
