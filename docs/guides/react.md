@@ -242,7 +242,7 @@ string somewhere your users can find it, such as a footer or an About screen. Th
 |---|---|
 | Nothing shows and the page is blank | The parent element has no height. Give it one, for example `height: 600` or `100vh`. |
 | `onError` reports `model-load-failed` | The `.glb` file could not be downloaded. Check the network tab, your `assetBaseUrl`, and the CORS headers if the files are on another domain. |
-| `onError` reports `model-unavailable` | That sex and layer combination is not built yet. Only the male body ships today; `sex="female"` reports this. |
+| `onError` reports `model-unavailable` | That sex and layer combination is not built yet. The male body has six layers; the female body has only the skeleton so far, so `sex="female"` with any other layer reports this. |
 | npm reports a peer dependency conflict | Check the versions in [Requirements](#1-requirements). React 19.4 is not supported yet. |
 | TypeScript cannot find a type | Import types from the package root, for example `import type { BodyPart, SystemId, HumanBodyHandle } from '@nirmitee/human-body'`. |
 

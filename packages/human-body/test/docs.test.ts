@@ -81,6 +81,8 @@ describe('ATTRIBUTION.md', () => {
     for (const credit of [
       'BodyParts3D', 'The Database Center for Life Science', 'Uberon', 'NCI Thesaurus OBO Edition', 'CC BY 4.0', 'CC BY 3.0',
       'HuBMAP', '3D Reference Organ for Lung, Male v1.4', 'Kristen Browne', 'Heidi Schlehlein',
+      '3D Reference Organ Set "united female" v1.10', 'Visible Human Female CT', 'Courtesy of the U.S. National Library of Medicine',
+      'TotalSegmentator', 'Apache-2.0',
     ]) {
       expect(api.attribution).toContain(credit);
       expect(attributionFile).toContain(credit);

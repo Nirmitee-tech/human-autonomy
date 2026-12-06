@@ -22,8 +22,8 @@ with a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a name
 the anatomy hierarchy and a plain-language description. Use it in health, fitness, physiotherapy and
 medical-education apps, or as a pain or injury location picker.
 
-> **Status:** the adult male body is complete, with six layers and about 1,600 tappable parts. The female body and
-> age variation are under development. See [Status](#status) and [Roadmap](#roadmap).
+> **Status:** the adult male body is complete, with six layers and about 1,600 tappable parts. The female skeleton is
+> available too. The other female layers and age variation are under development. See [Status](#status) and [Roadmap](#roadmap).
 
 ---
 
@@ -32,25 +32,26 @@ medical-education apps, or as a pain or injury location picker.
 | | Skeleton | Skin | Muscles | Organs | Arteries | Veins | Nerves | Lymphatic |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **Male, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 📋 | 📋 |
-| **Female, adult** | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
+| **Female, adult** | ✅ | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
 | **Ages 1–100** | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
 
 ✅ available · 🚧 in development · 📋 planned
 
 The `sex` and `age` props already exist and are validated, so apps can be built against the final API today. Until
-the female models land, `sex="female"` reports `model-unavailable`. Until age variation lands, every age shows the
+the other female layers land, `sex="female"` reports `model-unavailable` for every layer but the skeleton. Until age variation lands, every age shows the
 adult body.
 
-### What ships today (version 0.2.0, male)
+### What ships today (version 0.2.0)
 
 | Layer | Parts | What it holds | Download |
 |---|--:|---|--:|
-| Skeleton | 275 | Bones, cartilages, intervertebral discs and teeth | 4.8 MB |
+| Skeleton | 277 | Bones, cartilages, intervertebral discs and teeth | 4.8 MB |
 | Skin | 22 | 19 body regions, hair, and a neutral groin by default | 1.4 MB |
 | Muscles | 403 | Skeletal muscles, their heads and tendons | 7.6 MB |
 | Organs | 257 | Heart, brain, liver, gut, kidneys, eyes, glands and airways, plus **real lung lobes from HuBMAP** | 7.3 MB |
 | Arteries | 424 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB |
 | Veins | 217 | Systemic, pulmonary and portal veins | 3.2 MB |
+| Female skeleton | 270 | Bones, cartilages, intervertebral discs and teeth, from a 59-year-old donor's scans | 4.9 MB |
 
 Each layer downloads only when it is switched on. All six together cost about 20 draw calls per frame, and nothing is
 redrawn while the view is still, which saves phone battery.
@@ -195,7 +196,7 @@ docs/guides           step-by-step guides for React and React Native
 
 ## Roadmap
 
-- **Female body.** A real female skeleton assembled from open scan data, then the other female layers.
+- **Female body.** The female skeleton is built from open scan data. The other female layers come next.
 - **Ages 1–100.** The `age` prop changes the body.
 - **Nervous and lymphatic systems.** Open sources for these are still being researched.
 - **Missing muscles.** BodyParts3D has no models for some muscles (face and jaw, latissimus dorsi, rectus

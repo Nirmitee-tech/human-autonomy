@@ -41,11 +41,11 @@ describe('catalog', () => {
     expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds).toHaveLength(3);
   });
   test('listParts filters by sex model', () => {
-    // The skeleton's 275 parts (268 with a mesh), the skin's 22 and the muscles' 403 and the organs' 257 (all with a
+    // The skeleton's 277 parts (268 with a male mesh, 270 with a female mesh), the skin's 22 and the muscles' 403 and the organs' 257 (all with a
     // mesh: 252 from BodyParts3D and HuBMAP's five lung lobes), the arteries' 424 and the veins' 217 (all with a mesh).
     expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217);
-    expect(listParts({ sex: 'female' })).toHaveLength(0);
-    expect(listParts()).toHaveLength(275 + 22 + 403 + 257 + 424 + 217);
+    expect(listParts({ sex: 'female' })).toHaveLength(270); // the female skeleton's modelled rows in report.json
+    expect(listParts()).toHaveLength(277 + 22 + 403 + 257 + 424 + 217);
     expect(listParts({ system: 'skin' })).toHaveLength(22);
     expect(listParts({ system: 'muscles' })).toHaveLength(403);
     expect(listParts({ system: 'organs' })).toHaveLength(257);
@@ -54,7 +54,9 @@ describe('catalog', () => {
     expect(listParts({ system: 'muscles', kind: 'tendon' })).toHaveLength(5);
     expect(listParts({ side: 'left', kind: 'bone' }).every((p) => p.side === 'left' && p.kind === 'bone')).toBe(true);
   });
-  test('coccyx is listed without a male model', () => expect(getPart('FMA20229')).toMatchObject({ models: {} }));
+  test('coccyx is listed with a female model only', () =>
+    expect(getPart('FMA20229')).toMatchObject({ models: { female: { dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh' } } }));
+  test('the coccyx has no male model', () => expect(getPart('FMA20229')!.models.male).toBeUndefined());
   test('the lungs are HuBMAP\'s five lobes, under the right and left lung (spec §9.4)', () => {
     const lobes = (group: string) => expandIds([group]).partIds.filter((id) => getPart(id)!.name.includes('lobe of'));
     expect(lobes(Groups.rightLung).sort()).toEqual(['FMA7333', 'FMA7337', 'FMA7383']);
@@ -66,9 +68,10 @@ describe('catalog', () => {
     expect((getPart('FMA7333') as BodyPart).models.male!.sourceIds).toContain('VH_M_right_apical_bronchopulmonary_segment');
     expect(listParts({ system: 'organs' }).filter((p) => p.models.male?.method === 'registered-mesh')).toHaveLength(5);
   });
-  test('getAvailableModels lists the male skeleton, skin, muscles, organs, arteries and veins', () =>
+  test('getAvailableModels lists the male skeleton, the female skeleton, skin, muscles, organs, arteries and veins', () =>
     expect(getAvailableModels()).toEqual([
       { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'male', system: 'organs', file: 'male/organs.glb', ages: [1, 100], representsAge: 30 },
@@ -76,10 +79,10 @@ describe('catalog', () => {
       { sex: 'male', system: 'veins', file: 'male/veins.glb', ages: [1, 100], representsAge: 30 },
     ]));
 
-  test('expandIds on the root skeleton group yields all 275 parts', () => {
+  test('expandIds on the root skeleton group yields all 277 parts', () => {
     const r = expandIds([Groups.skeleton]);
-    expect(r.partIds).toHaveLength(275);
-    expect(new Set(r.partIds).size).toBe(275);
+    expect(r.partIds).toHaveLength(277);
+    expect(new Set(r.partIds).size).toBe(277);
     expect(r.unknownIds).toEqual([]);
   });
   test('expandIds on a nested group (right hand) yields 8 + 5 + 14 = 27 parts', () => {
@@ -114,7 +117,7 @@ describe('catalog', () => {
     expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(6);
+    expect(getAvailableModels()).toHaveLength(7);
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

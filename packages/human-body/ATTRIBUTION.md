@@ -8,7 +8,10 @@ string somewhere in your app where users can find it (an About screen, a footer 
 import { attribution } from '@nirmitee/human-body';
 // "Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and, for the lungs,
 //  the HuBMAP Human Reference Atlas, 3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein,
-//  CC BY 4.0); definitions from Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0). Changes and licences:
+//  CC BY 4.0); the female skeleton from the HuBMAP Human Reference Atlas, 3D Reference Organ Set "united female" v1.10
+//  (CC BY 4.0), the Visible Human Female CT (Courtesy of the U.S. National Library of Medicine; the Library does not
+//  endorse this package) and, as a build tool only, TotalSegmentator (Apache-2.0); definitions from Uberon (CC BY 3.0)
+//  and NCI Thesaurus OBO Edition (CC BY 4.0). Changes and licences:
 //  https://cdn.jsdelivr.net/npm/@nirmitee/human-body@<version>/ATTRIBUTION.md"
 ```
 
@@ -115,6 +118,39 @@ BodyParts3D, changed as follows:
       claimed mesh, joined the part of that mirror's concept.
 
 The Database Center for Life Science does not endorse this package or any use of it.
+
+## The female skeleton: HuBMAP, the Visible Human Female CT and BodyParts3D templates
+
+- **What:** the meshes in `assets/female/skeleton.glb` (270 parts), and the `models.female` entries of the skeleton
+  catalog.
+- **Sources and licences:**
+  - **HuBMAP Human Reference Atlas, 3D Reference Organ Set "united female" v1.10.** CC BY 4.0,
+    https://creativecommons.org/licenses/by/4.0/. It gives the spine from C1 to L6 with its discs, the sacrum, the
+    coccyx, the hip bones, the sternum, the manubrium, the femurs, the tibias, the fibulas and the patellas.
+  - **Visible Human Female CT.** Courtesy of the U.S. National Library of Medicine. It gives the ribs, costal
+    cartilages 1 to 5, the clavicles, the scapulae and the humeri, and it is the body the template bones were fitted
+    to. The Library does not endorse this package or any use of it. Terms: the NLM Terms and Conditions for the
+    Visible Human Project data.
+  - **BodyParts3D 4.0** (credited above, CC BY 4.0). Its male bones are the templates for the bones the female data
+    lacks.
+  - **TotalSegmentator** (Apache-2.0, https://github.com/wasserth/TotalSegmentator). A build tool only: its `total`
+    task segmented the CT. No TotalSegmentator model or code ships in the package.
+- **Changes made to the data:**
+  1. **Registration.** HuBMAP's bones were moved onto the CT with rigid fits.
+  2. **CT segmentation.** The ribs, costal cartilages 1 to 5, clavicles, scapulae and humeri were segmented from the
+     CT.
+  3. **Template warps.** BodyParts3D's male skull, teeth and hyoid were warped to the CT. The forearms and hands are
+     one scaled rigid copy of the male template per side, and so are the feet. Costal cartilages 6 and 7 are
+     template warps too.
+  4. **Mirroring.** The right humerus, and the right forearm and hand, are mirror images of the left.
+  5. **Re-posing.** The bones were moved to the male standing pose so the body does not jump when the sex changes:
+     the trunk bend is spread over the spine, the limbs turn about their joints, and the joints are seated.
+  6. **Simplification.** The same simplification as the male layers, with an error of 0.0022, then the body's
+     placement offset and quantisation (`KHR_mesh_quantization`).
+- **What to know about the donor.** The Visible Human Female was 59 years old. She had no upper teeth and six lower
+  front teeth, so the teeth are the template's, not hers. The hands and feet are scaled male template shapes in the
+  standard pose, not her own bones. The sixth lumbar vertebra and its disc are real anatomical variants of this donor
+  and are marked `variant`. Their IDs start with `variant:` because the FMA has no concept for them.
 
 ## HuBMAP Human Reference Atlas: the lungs
 

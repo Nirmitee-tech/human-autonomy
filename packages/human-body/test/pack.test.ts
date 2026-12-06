@@ -1,5 +1,5 @@
 // What `npm pack` would publish (spec §7, §9.4): the web build, the TypeScript source Metro compiles, the
-// catalog, the model and the attribution; no tests or caches; under 36 MB unpacked. Builds first, so it checks the
+// catalog, the model and the attribution; no tests or caches; under 39 MB unpacked. Builds first, so it checks the
 // real build output.
 import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -26,8 +26,8 @@ beforeAll(async () => {
   await init;
 }, 120_000);
 
-/** Unpacked size of the whole package (the per-file limit stays 20 MB). */
-const UNPACKED_LIMIT = 36 * 1000 * 1000;
+/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 36.9 MB with the female skeleton; 2 MB of headroom. */
+const UNPACKED_LIMIT = 39 * 1000 * 1000;
 
 describe('npm package', () => {
   test('ships the web build, the TypeScript source, the catalog, the model and the attribution', () => {
@@ -57,6 +57,7 @@ describe('npm package', () => {
         'src/data/index.ts',
         // jsDelivr serves the models from the npm tarball (DEFAULT_ASSET_BASE).
         'assets/male/skeleton.glb',
+        'assets/female/skeleton.glb',
         'assets/male/skin.glb',
         'assets/male/muscles.glb',
         'assets/male/organs.glb',
@@ -69,7 +70,7 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 36 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 39 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);

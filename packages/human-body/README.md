@@ -60,11 +60,14 @@ export function Viewer() {
 
 ## What is in this version
 
-This version ships six layers of the **male** body, the skeleton, the skin, the muscles, the organs, the arteries and the veins:
+This version ships six layers of the **male** body, the skeleton, the skin, the muscles, the organs, the arteries and the veins, and the skeleton of the **female** body:
 
-- **Skeleton** (`'skeleton'`): 275 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups;
-  268 of them have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
-  model.
+- **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups.
+  - **Male:** 268 parts have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
+    model.
+  - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
+    no female mesh. The female donor had a sixth lumbar vertebra, so the catalog holds two extra parts for it, the
+    sixth lumbar vertebra and its disc. Their IDs start with `variant:` and they have `variant: true`.
 - **Skin** (`'skin'`): 22 parts in 7 groups, all with a mesh. **No ears:** BodyParts3D's skin surface has no
   auricles, so the skin layer has none; the ears ship as the organ External ear, in the organs layer.
   - 19 body regions, each an FMA "Skin of …" concept: head, neck, anterior chest, abdomen, back, pelvis and
@@ -144,8 +147,8 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
     marked `sensitive` and drawn only when `showGenitals` is true.
   - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
     stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
-- `sex="female"` renders nothing and reports a `model-unavailable` error through `onError`. It never shows
-  the male model instead.
+- `sex="female"` shows the female skeleton. Her other layers render nothing and report a `model-unavailable` error
+  through `onError`. It never shows the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
 - No other systems yet. `nervous` and `lymphatic` are valid names that
   report `model-unavailable`; the other layers still render beside them. `vascular` no longer exists: it is now
@@ -296,7 +299,7 @@ render does not reset anything.
 
 | Prop | Type | Default | What it does |
 |---|---|---|---|
-| `sex` | `'male' \| 'female'` | (required) | Which body. `'female'` reports `model-unavailable` in this version. |
+| `sex` | `'male' \| 'female'` | (required) | Which body. `'female'` has the skeleton only; her other layers report `model-unavailable` in this version. |
 | `age` | `number` | `30` | 1–100. Phase 1 renders the adult model for any value; outside 1–100 reports `age-out-of-range`. |
 | `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
 | `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
@@ -351,7 +354,7 @@ per-move hit test.
 
 **`onReady()`** fires once per distinct set of requested models, when loading is over. The ref is attached by
 then, so calling `focus` from it works. It also fires when there is nothing to load (for example
-`sex="female"`) and after a model failed to load, in both cases together with `onError`
+`sex="female"` with `systems={['skin']}`) and after a model failed to load, in both cases together with `onError`
 (`model-unavailable` or `model-load-failed`), so loading spinners can stop. `onReady` alone does not mean a
 model is on screen: check `onError` for what is missing.
 
@@ -363,7 +366,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists yet (female; any system but `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`). Nothing renders for that combination. | `{ sex, system }` |
+| `model-unavailable` | The sex and system are valid but no model exists yet (a female layer other than `skeleton`; any system but `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`). Nothing renders for that combination. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
@@ -560,7 +563,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.15 MB, about 95 KB gzipped).
+catalog module is always included (about 1.15 MB, about 96 KB gzipped).
 
 ## Contributing
 

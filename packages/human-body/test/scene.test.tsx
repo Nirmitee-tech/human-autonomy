@@ -310,15 +310,15 @@ describe('Scene state', () => {
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
   });
 
-  test('Scene: female reports model-unavailable and renders nothing', async () => {
+  test('Scene: female skin reports model-unavailable and renders nothing', async () => {
     const onError = vi.fn();
     const onReady = vi.fn();
-    const r = await mount(<Scene sex="female" onError={onError} onReady={onReady} />);
+    const r = await mount(<Scene sex="female" systems={['skin']} onError={onError} onReady={onReady} />);
     expect(meshes(r)).toHaveLength(0);
     expect(onReady).toHaveBeenCalledTimes(1); // nothing to load: loading is over
     expect(loader.requests).toEqual([]);
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-unavailable', details: { sex: 'female', system: 'skeleton' } });
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-unavailable', details: { sex: 'female', system: 'skin' } });
   });
 
   test('Scene: discards stale model loads', async () => {
