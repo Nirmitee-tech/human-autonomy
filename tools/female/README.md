@@ -4,49 +4,101 @@ Builds the female skeleton's source meshes in the same frame and naming as the m
 These are Python tools. The TypeScript pipeline in `tools/pipeline` then treats their output like any other
 source.
 
-All three sources come from one woman, the Visible Human Female (age 59):
+The skeleton is assembled from the Visible Human Female's own bones (age 59), from two sources, plus male template
+bones from BodyParts3D fitted to her CT where her own are missing or unusable:
 
 | Source | What we take | Licence |
 |---|---|---|
-| HuBMAP HRA, united female v1.10 | Vertebrae C1–L6, discs, sacrum, coccyx, hip bones, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
+| HuBMAP HRA, 3D Reference Organ Set for United, Female v1.10 (made from her data) | Vertebrae C1–L6, discs, sacrum, coccyx, hip bones, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
+| NLM Visible Human Female CT | Ribs, costal cartilages 1–5, clavicles, scapulae, humeri (the right one her left, mirrored: the scan cuts it off); and the body the templates are fitted to | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
+| BodyParts3D 4.0 (the male model's bones) | Templates fitted to her CT: skull bones, teeth, hyoid, forearms and hands, feet, costal cartilages 6–7 | CC BY 4.0 |
 | Denver (Andreassen et al. 2023) | Nothing yet: their files were not available, so loading their leg and foot bones (and, later, leg muscles) is a follow-up | CC BY 4.0 |
-| NLM Visible Human Female CT | Ribs, costal cartilage, clavicles, scapulae, humeri, skull, forearms, hands, feet (the last four, and costal cartilages 6-7, as male templates fitted to it) | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
 
 TotalSegmentator (Apache-2.0) is used as a build tool, with the free `total` task only.
 
+## The source zip is a build artefact
+
+The tools end in one file, `out/vhf-skeleton-v1.zip`: the bones the pipeline builds `assets/female/skeleton.glb` from.
+It is git-ignored and not committed. `tools/pipeline/sources.json` pins it by sha256 (`vhf-skeleton`, a `localPath`
+for now).
+
+- **Not byte-reproducible elsewhere.** The steps are deterministic on one machine, but another machine is not expected
+  to make the same bytes: TotalSegmentator's result depends on its device (`mps`, `gpu` or `cpu`) and on the library
+  versions (pinned in `requirements.txt`), and a small difference in the segmentation moves every fit after it. A zip
+  built elsewhere gets a new sha256; check its gates and pictures before pinning it.
+- **Hosting.** Once the zip is hosted, `sources.json` gets its `url` in place of the `localPath`, and every machine's
+  skeleton build uses that one file (`pnpm pipeline:fetch` downloads and checks it like any other source). Where to
+  host it is still to be decided.
+- **Until then** only a machine that has the zip can rebuild the skeleton. Without it, `pnpm pipeline:fetch` skips
+  it with a notice, `pnpm pipeline:build` stops and says how to make it, and the pipeline tests that run a full build
+  (the freshness check, the end-to-end build and the budget gates) are skipped; the tests of the committed models and
+  catalogs still run.
+
 ## Setup
 
-```bash
-cd tools/female
-uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt -e .
-```
+You need Python 3.12 with [uv](https://docs.astral.sh/uv/), `gzip` (it decompresses the CT's Unix-compress `.Z`
+files, on macOS and Linux alike), and the repository set up as `CONTRIBUTING.md` describes.
 
-Downloads and intermediate files live in `tools/female/.cache/` (git-ignored, about 2 GB):
+1. **BodyParts3D first.** The template steps read the male bones from `tools/pipeline/.cache/bp3d-isa-obj/`. At the
+   repository root, run `pnpm install` and then `pnpm pipeline:fetch`. On a fresh clone it downloads every source but
+   this zip, which it skips with a notice (`[vhf-skeleton] skipped: ... is not built yet`). That is expected: the
+   steps below make it.
+2. **The Python tools:**
+
+   ```bash
+   cd tools/female
+   uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt -e .
+   ```
+
+Downloads and intermediate files live in `tools/female/.cache/` (git-ignored, about 2 GB). Step 1 fills the first two:
 
 - `nlm-vhf-ct/`: the 1,734 CT slices (`normalCT/c_vf1001.fre.Z` … `c_vf2734.fre.Z`) and their text headers
-  (`headers/`), from `https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Female-Images/radiological/`.
-- `hubmap-vh-f/`: `3d-vh-f-united.glb` and `crosswalk.csv` from
-  `https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/assets/`.
+  (`headers/c_vf1001.txt` …), from `https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Female-Images/radiological/`
+  (its `normalCT/` and `normalCTHeaders/`).
+- `hubmap-vh-f/`: `3d-vh-f-united.glb` and the crosswalk (`crosswalk.csv` upstream, saved as `crosswalk-united.csv`,
+  the name the `hubmap` step opens) from
+  `https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/assets/`, both pinned by sha256 in
+  `fetch.py`.
 - `denver-vhf/` (not used yet; the follow-up): the Denver "Final 3D STL Models" and "Aligned CT DICOM" zips. The
   site is behind Cloudflare, so download these in a browser from https://digitalcommons.du.edu/visiblehuman/1/.
 
 ## Steps
 
-Run each script with `.venv/bin/python -I` (the flag ignores `PYTHONPATH`; the `female` package is installed
-editable). Tests: `.venv/bin/python -I -m pytest -q`.
+Run each step from `tools/female` with `.venv/bin/python -I` (the flag ignores `PYTHONPATH`; the `female` package is
+installed editable). Tests: `.venv/bin/python -I -m pytest -q`. The steps run in this order; each reads what the ones
+before it wrote under `.cache/derived/`.
 
-1. `.venv/bin/python -I -m female ct .cache/nlm-vhf-ct .cache/derived/ct` writes one NIfTI volume per CT series.
-2. `TotalSegmentator -i .cache/derived/ct/vhf-ct-370.nii.gz -o .cache/derived/totalseg-370.nii.gz --ml -ta total -d mps`
-3. `.venv/bin/python -I -m female hubmap .cache/hubmap-vh-f .cache/derived/totalseg-370.nii.gz .cache/derived/hubmap-placed`
+1. `.venv/bin/python -I -m female fetch .cache` downloads the CT slices and headers and HuBMAP's two files (above). A
+   file already there is skipped (a HuBMAP file only if its sha256 matches; one that does not is fetched again), so a
+   run that stops can simply be run again. A HuBMAP download that does not match its pin is not kept, and the command
+   fails, naming it.
+2. `.venv/bin/python -I -m female ct .cache/nlm-vhf-ct .cache/derived/ct` writes one NIfTI volume per CT series.
+3. Segment series 370 with TotalSegmentator's `total` task:
+
+   ```bash
+   .venv/bin/TotalSegmentator -i .cache/derived/ct/vhf-ct-370.nii.gz -o .cache/derived/totalseg-370.nii.gz --ml -ta total -d mps
+   ```
+
+   `-d` picks the device: `mps` on Apple silicon, `gpu` on an NVIDIA GPU, `cpu` otherwise (much slower). The shipped
+   zip was made with `mps`; another device may segment a little differently (see above). The first run downloads the
+   model weights into `TOTALSEG_HOME_DIR` (default `~/.totalsegmentator`); the `config.json` there has a
+   `send_usage_stats` setting, on by default.
+4. `.venv/bin/python -I -m female ctbones .cache/derived/totalseg-370.nii.gz .cache/derived/ctbones` meshes her CT
+   bones (`ctbones.py`): each rib's stray pieces go to the rib they touch (or are dropped); TotalSegmentator's one
+   costal-cartilage class is split by the nearest rib into cartilages 1–7 of each side; the clavicles, scapulae and
+   left humerus keep their largest piece; and the right humerus, cut off by the scan, is her left one mirrored and
+   fitted onto what the scan holds of it (`mirror_fit`). It writes one RAS-mm PLY per bone, named by its `bones.csv`
+   `source_key`, and `ctbones.json`. The `limbs` step reads its humeri, the `export` step all of them.
+5. `.venv/bin/python -I -m female hubmap .cache/hubmap-vh-f .cache/derived/totalseg-370.nii.gz .cache/derived/hubmap-placed`
    fits each region of HuBMAP's bones (pelvis + lumbar, thoracic, cervical, sternum, each femur) onto the CT, fails
    if a region's own-fit RMS exceeds its gate, and writes one RAS-mm PLY per bone plus `placement.json` (each
    region's RMS, gate and transform, and which region placed each bone). The tibiae, fibulae and patellae take
-   their femur's fit here; step 6 refits all eight leg bones on her stitched CT. HuBMAP's femur is open at the knee:
+   their femur's fit here; step 8 refits all eight leg bones on her stitched CT. HuBMAP's femur is open at the knee:
    its condyles' articular surfaces are patches of their own (each condyle's front, back and distal face), which
    `extract` merges into the femur, and it has a flat hole at each epicondyle (where the collateral ligaments attach),
    which `extract` caps (`cap_flat_holes`: a fan from the rim's middle). The seams between the patches and the femur
    stay open by a millimetre or two.
-4. `.venv/bin/python -I -m female skull .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/skull --ct .cache/derived/ct/vhf-ct-370.nii.gz`
+6. `.venv/bin/python -I -m female skull .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/skull --ct .cache/derived/ct/vhf-ct-370.nii.gz`
    warps the male BodyParts3D head bones (22 skull bones, 28 teeth, the hyoid) onto the CT's `skull` label: a
    similarity fit, then coherent point drift (two passes, beta 40 mm, lambda 3), with the jaw (mandible and lower
    teeth) fitted and warped on its own and then shut until the teeth meet. Only the 22 skull bones drive the fit;
@@ -57,7 +109,7 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    gate, the hyoid fit, the bite) and front and side QC pictures are always written; the RAS-mm PLYs, one per bone
    (`<BodyParts3D file ID>.ply`), only when every gate passes (old ones are removed first). `--ct` also draws the
    CT behind the QC pictures. The code: `warp.py` (generic registration, reused for the limbs) and `skull.py`.
-5. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs --ctbones .cache/derived/ctbones`
+7. `.venv/bin/python -I -m female limbs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/limbs --ctbones .cache/derived/ctbones`
    builds her forearms and hands from the male BodyParts3D ones (per side: radius, ulna, 8 carpals, 5 metacarpals
    and 14 phalanges). The code is `limbs.py` (the arms) and `chain.py` (the generic articulated fit).
    - **Shipped: one rigid copy per arm** (`fit_rigid_group`). The whole male group is kept in his own arrangement
@@ -103,11 +155,11 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      - Front and side pictures of each shipped arm over the CT of that arm's bone.
      - A PLY (`<BodyParts3D file ID>.ply`, RAS mm) for each bone of an arm that passes its gate or check. The
        command fails, after writing the rest, if an arm does not.
-6. `.venv/bin/python -I -m female legs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz .cache/derived/ct/vhf-ct-371.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/legs --hubmap .cache/derived/hubmap-placed`
+8. `.venv/bin/python -I -m female legs .cache/derived/ct/vhf-ct-370.nii.gz .cache/derived/totalseg-370.nii.gz .cache/derived/ct/vhf-ct-371.nii.gz ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/legs --hubmap .cache/derived/hubmap-placed`
    builds her legs and feet (`legs.py`; the stitch in `stitch.py`). The Denver meshes are not used (their files were
    not available); loading them is a follow-up.
    - **The stitch** (`stitch.stitch_371`) moves series 371 into the 370 frame. The series barely overlap (see below), so
-     her femur bridges them: HuBMAP's femur (as step 3 placed it) is fitted to her femur in both series at once
+     her femur bridges them: HuBMAP's femur (as step 5 placed it) is fitted to her femur in both series at once
      (her TotalSegmentator femur in 370, her leg's bone in 371), and her shaft must run on across the cut.
      - Her leg's bone in 371 (`leg_bone_mask`): HU > 200 on its side of the midline, kept by `limbs.joined_bone`
        (as the arm's), each axial slice's holes filled. Her left big toe crosses the midline by up to 10 mm, 3-6 mm
@@ -127,8 +179,8 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
        3 mm either way (1 mm is the next slice; negative, the series overlap). Along her shaft a femur fits about as
        well a few mm up or down; the series were scanned one after the other, so they meet, and a gap or an overlap
        gives such a slide away.
-   - **Leg bones**: HuBMAP's femur, patella, tibia and fibula (as step 3 placed them) are each refitted rigidly on
-     their own onto her bone in the stitched CT, the way step 3 fits (`hubmap._fit`). Gates, own-fit RMS: femur,
+   - **Leg bones**: HuBMAP's femur, patella, tibia and fibula (as step 5 placed them) are each refitted rigidly on
+     their own onto her bone in the stitched CT, the way step 5 fits (`hubmap._fit`). Gates, own-fit RMS: femur,
      tibia and fibula at most 2.0 mm, patella 2.5 mm.
    - **Feet: one rigid copy per foot** of the male BodyParts3D foot (7 tarsals, 5 metatarsals, 14 phalanges and
      the sesamoids: 27 parts, 28 meshes), in his arrangement, like the arms:
@@ -159,10 +211,10 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
      scale, each foot's fit, seat and gates); front and side pictures of each leg over the stitched CT of its bone
      (`legs-<side>-<view>.png`); one `<source_key>.ply` (RAS mm, 370 frame) per bone that ships. A foot part of two
      male meshes (the sesamoids, `FJ3372 FJ3376`) is one PLY of both, named by the whole key, as skull and limbs
-     would. These leg PLYs supersede step 3's for the eight leg bones. Everything an earlier run wrote is removed
+     would. These leg PLYs supersede step 5's for the eight leg bones. Everything an earlier run wrote is removed
      first, so a run that stops on an error leaves neither PLYs nor `legs.json`. The command fails, after writing
      the rest, if a bone does not ship.
-7. `.venv/bin/python -I -m female thorax` fits the male costal cartilages 6 and 7 of each side between her ribs and
+9. `.venv/bin/python -I -m female thorax` fits the male costal cartilages 6 and 7 of each side between her ribs and
    sternum (`thorax.py`). Her segmented cartilages 6 and 7 stop 17-70 mm short of her (HuBMAP) sternum, so those four
    rows of `bones.csv` are templates.
    - His ends: where his cartilage meets his rib, and where it meets his sternum. Hers: where her rib meets her own
@@ -179,90 +231,103 @@ editable). Tests: `.venv/bin/python -I -m pytest -q`.
    - Outputs (`.cache/derived/thorax/`): one `<BodyParts3D file ID>.ply` (RAS mm) per cartilage, `thorax.json` (each
      fit's ends, scale, turn, her piece's distances, its gaps to her rib and sternum) and `thorax-front.png`. They are
      gated by the export's junction gate.
-8. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
-   `out/vhf-skeleton-v1.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
-   `export.py`; the options (`--derived`, `--bp3d`, `--out`, `--qc`) default to the paths above.
-   - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): CT bones from `ctbones/`, every lower-limb
-     bone from `legs/` (superseding step 3's eight leg bones), HuBMAP's other bones from `hubmap-placed/`, the head's
-     templates from `skull/`, the arms' from `limbs/`, the four costal cartilages from `thorax/`. Every row must find
-     its file.
-   - **Triangles**: each bone is simplified (quadric decimation, `fast-simplification`, its coincident corners welded
-     first) to at most its male counterpart's triangle count, and no fewer than 2,000. Her sixth lumbar vertebra and
-     its disc take his fifth's; her coccyx, which he has not, 2,000. The pipeline simplifies by a ratio, so a bone
-     larger than his would weigh more in the GLB.
-   - **Ribs** (`thorax.seat_ribs`): each rib's gap to its thoracic vertebra is brought to his rib's.
-     - Ribs 1-10 are turned, at most 3 degrees, about where they meet their costal cartilage (ribs 1-7) or about
-       their far end (ribs 8-10, whose cartilage is not their own). This is `joints.seat_turn`, the rotating form of
-       the joint seat.
-     - The floating ribs 11 and 12 have no anterior attachment to keep, so they are moved instead, at most 15 mm
-       (`joints.seat_joint`). A turn about their far end moves the head across the rib, and their vertebra may lie
-       along it.
-   - **Re-pose** (`repose.repose`, in RAS mm, against the male BodyParts3D bones):
-     - The root: one rigid transform (no scale) for every bone, her hip bones and sacrum fitted onto his (centroids
-       paired, then ICP of their surfaces). Her coccyx rides with them.
-     - The thorax: the rotation of the rigid fit of her T1-T12, sternum and manubrium onto his, spread equally over
-       her six lumbar levels. Each lumbar vertebra and the disc under it, with everything above, is turned about that
-       disc's centroid by its share, bottom to top. The thorax carries T1-T12 and their discs, the ribs, cartilages,
-       sternum, manubrium, clavicles and scapulae, and the neck, the head and the arms.
-     - The head: likewise, its skull bones fitted onto his, spread over her seven cervical levels. The atlas, which
-       has no disc, turns about where it meets the axis. The head carries the skull bones, teeth and hyoid.
-     - A level's share over 6 degrees is applied in full but recorded (`capped`) and printed as a warning.
-     - Then, per side, from the trunk outwards, each segment is turned as one rigid body about its proximal joint:
-       the femur (with the patella, which rides on its trochlea) about the hip; the tibia and fibula about the knee;
-       the foot (all its bones, a scaled copy of his) about the ankle; the humerus about the shoulder; the forearm
-       and hand (a scaled copy of his) about the elbow. Its children carry its turn before getting their own.
-     - The forearm and hand are then seated again at the elbow (`joints.seat_joint`, at most 15 mm). The targets are
-       his radius's and ulna's gaps to his humerus, times the arms' scale. Turned to his direction, the forearm
-       meets her own humerus at a slightly different angle than at his elbow.
-     - Likewise the tibia and fibula, with the foot, are seated again at the knee. The target is his tibia's gap to
-       his femur (her own bones, so unscaled).
-     - The femur, with all below it, is seated again at the hip, first in the chain. Its gaps are measured both ways
-       (`joints.joint_gaps(both=True)`), because her (HuBMAP) hip bone is a hollow cortical shell about 1.2 mm thick:
-       a femoral head that has passed its wall is in the hollow, outside it, from the femur's side. The target is
-       his femur-to-hip-bone gap, but no deeper than 0.9 mm: his femoral head sits 1.2 mm into his hip bone, and the
-       gate allows hers 1 mm.
-     - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
-       other (the femoral and humeral heads, the humerus's condyles, the femur's condyles, the talus's dome).
-     - A turn lays the segment's principal axis (of its surface's second moments; the forearm's of its radius and
-       ulna, the foot's of the whole foot) along his, pointing away from the joint, then turns it about that axis so
-       that its secondary axis lies along his. The secondary axes' signs come from the surface's skew along the
-       second and third axes. A scaled copy of his group gets his axes exactly, so it ends in his arrangement.
-   - **Gates**, on the re-posed bones in BodyParts3D's frame; the zip is written only if both pass:
-     - Sides: every left bone's centroid at X > 0, every right one's at X < 0. A sided bone whose male counterpart's
-       centroid lies within 10 mm of the midline (a nasal bone, an incisor) may also cross it by up to 2 mm. (In the
-       CT pose her left big toe and sesamoids cross the midline.)
-     - Junctions (68 pairs): each rib with its thoracic vertebra and (1-7) its costal cartilage; each cartilage
-       (1-7) with the sternum or manubrium; the femur's head with the hip bone; the humerus's head with the scapula;
-       the radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia
-       and with the fibula.
-       - The gap (the least signed distance, `joints.joint_gaps`; negative where the bones overlap) must be at most
-         the male template's own gap for that pair (measured on the BodyParts3D bones), times her scale for a scaled
-         template (the arms' 0.953 at the elbow, the feet's 0.914 at the ankle; 1 otherwise), plus 2 mm, and never
-         less than 3 mm.
-       - At the hips, shoulders, elbows, knees and ankles, no point may reach more than 1 mm inside the other bone,
-         measured both ways (the deeper counts).
-   - **Zip**: one `<file_id>.obj` per row in BodyParts3D mm (`frames.RAS_TO_BP3D` after the re-pose), with the
-     header lines the pipeline reads (`# File ID : VF0001`, `# Concept ID : <part_id>`, `# English name : <the male
-     part's name>`, the two variants "Sixth lumbar vertebra" and "Intervertebral disk of sixth lumbar vertebra"),
-     the row's source, method, dataset and licence, then `v`, `vn` (a unit normal per vertex: an adjacent face's
-     where its faces' normals cancel) and `f` lines; and
-     `manifest.json`: `{file_id: {part_id, source, method, dataset, licence, triangles, sha256}}`. The entries are
-     sorted and stamped 1980-01-01, so the same bones give the same bytes.
-   - A run first removes the zip of an earlier run, so a run that fails leaves none.
-   - **Outputs** besides the zip (`.cache/derived/export/`), written whether or not the gates pass:
-     - `export.json`: each input; its triangles in, its cap and out (and the totals, hers and his); each rib's seat;
-       the root fit; each bend's angles; each segment's turn, axes and seat; each joint's centre in the CT, re-posed
-       and in the male; the male junction gaps; every gate's numbers; the zip's sha256.
-     - Front, side and back pictures of her re-posed skeleton beside his (`export-<view>.png`).
+10. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
+    `out/vhf-skeleton-v1.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
+    `export.py`; the options (`--derived`, `--bp3d`, `--out`, `--qc`) default to the paths above.
+    - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): CT bones from `ctbones/`, every lower-limb
+      bone from `legs/` (superseding step 5's eight leg bones), HuBMAP's other bones from `hubmap-placed/`, the head's
+      templates from `skull/`, the arms' from `limbs/`, the four costal cartilages from `thorax/`. Every row must find
+      its file.
+    - **Triangles**: each bone is simplified (quadric decimation, `fast-simplification`, its coincident corners welded
+      first) to at most its male counterpart's triangle count, and no fewer than 2,000. Her sixth lumbar vertebra and
+      its disc take his fifth's; her coccyx, which he has not, 2,000. The pipeline simplifies by a ratio, so a bone
+      larger than his would weigh more in the GLB.
+    - **Ribs** (`thorax.seat_ribs`): each rib's gap to its thoracic vertebra is brought to his rib's.
+      - Ribs 1-10 are turned, at most 3 degrees, about where they meet their costal cartilage (ribs 1-7) or about
+        their far end (ribs 8-10, whose cartilage is not their own). This is `joints.seat_turn`, the rotating form of
+        the joint seat.
+      - The floating ribs 11 and 12 have no anterior attachment to keep, so they are moved instead, at most 15 mm
+        (`joints.seat_joint`). A turn about their far end moves the head across the rib, and their vertebra may lie
+        along it.
+    - **Re-pose** (`repose.repose`, in RAS mm, against the male BodyParts3D bones):
+      - The root: one rigid transform (no scale) for every bone, her hip bones and sacrum fitted onto his (centroids
+        paired, then ICP of their surfaces). Her coccyx rides with them.
+      - The thorax: the rotation of the rigid fit of her T1-T12, sternum and manubrium onto his, spread equally over
+        her six lumbar levels. Each lumbar vertebra and the disc under it, with everything above, is turned about that
+        disc's centroid by its share, bottom to top. The thorax carries T1-T12 and their discs, the ribs, cartilages,
+        sternum, manubrium, clavicles and scapulae, and the neck, the head and the arms.
+      - The head: likewise, its skull bones fitted onto his, spread over her seven cervical levels. The atlas, which
+        has no disc, turns about where it meets the axis. The head carries the skull bones, teeth and hyoid.
+      - A level's share over 6 degrees is applied in full but recorded (`capped`) and printed as a warning.
+      - Then, per side, from the trunk outwards, each segment is turned as one rigid body about its proximal joint:
+        the femur (with the patella, which rides on its trochlea) about the hip; the tibia and fibula about the knee;
+        the foot (all its bones, a scaled copy of his) about the ankle; the humerus about the shoulder; the forearm
+        and hand (a scaled copy of his) about the elbow. Its children carry its turn before getting their own.
+      - The forearm and hand are then seated again at the elbow (`joints.seat_joint`, at most 15 mm). The targets are
+        his radius's and ulna's gaps to his humerus, times the arms' scale. Turned to his direction, the forearm
+        meets her own humerus at a slightly different angle than at his elbow.
+      - Likewise the tibia and fibula, with the foot, are seated again at the knee. The target is his tibia's gap to
+        his femur (her own bones, so unscaled).
+      - The femur, with all below it, is seated again at the hip, first in the chain. Its gaps are measured both ways
+        (`joints.joint_gaps(both=True)`), because her (HuBMAP) hip bone is a hollow cortical shell about 1.2 mm thick:
+        a femoral head that has passed its wall is in the hollow, outside it, from the femur's side. The target is
+        his femur-to-hip-bone gap, but no deeper than 0.9 mm: his femoral head sits 1.2 mm into his hip bone, and the
+        gate allows hers 1 mm.
+      - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
+        other (the femoral and humeral heads, the humerus's condyles, the femur's condyles, the talus's dome).
+      - A turn lays the segment's principal axis (of its surface's second moments; the forearm's of its radius and
+        ulna, the foot's of the whole foot) along his, pointing away from the joint, then turns it about that axis so
+        that its secondary axis lies along his. The secondary axes' signs come from the surface's skew along the
+        second and third axes. A scaled copy of his group gets his axes exactly, so it ends in his arrangement.
+    - **Gates**, on the re-posed bones in BodyParts3D's frame; the zip is written only if both pass:
+      - Sides: every left bone's centroid at X > 0, every right one's at X < 0. A sided bone whose male counterpart's
+        centroid lies within 10 mm of the midline (a nasal bone, an incisor) may also cross it by up to 2 mm. (In the
+        CT pose her left big toe and sesamoids cross the midline.)
+      - Junctions (68 pairs): each rib with its thoracic vertebra and (1-7) its costal cartilage; each cartilage
+        (1-7) with the sternum or manubrium; the femur's head with the hip bone; the humerus's head with the scapula;
+        the radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia
+        and with the fibula.
+        - The gap (the least signed distance, `joints.joint_gaps`; negative where the bones overlap) must be at most
+          the male template's own gap for that pair (measured on the BodyParts3D bones), times her scale for a scaled
+          template (the arms' 0.953 at the elbow, the feet's 0.914 at the ankle; 1 otherwise), plus 2 mm, and never
+          less than 3 mm.
+        - At the hips, shoulders, elbows, knees and ankles, no point may reach more than 1 mm inside the other bone,
+          measured both ways (the deeper counts).
+    - **Zip**: one `<file_id>.obj` per row in BodyParts3D mm (`frames.RAS_TO_BP3D` after the re-pose), with the
+      header lines the pipeline reads (`# File ID : VF0001`, `# Concept ID : <part_id>`, `# English name : <the male
+      part's name>`, the two variants "Sixth lumbar vertebra" and "Intervertebral disk of sixth lumbar vertebra"),
+      the row's source, source IDs, method, dataset and licence, then `v`, `vn` (a unit normal per vertex: an
+      adjacent face's where its faces' normals cancel) and `f` lines; and `manifest.json`:
+      `{file_id: {part_id, source, source_ids, method, dataset, licence, triangles, sha256}}`. The entries are sorted
+      and stamped 1980-01-01, so the same bones give the same bytes.
+    - A run first removes the zip of an earlier run, so a run that fails leaves none.
+    - **Outputs** besides the zip (`.cache/derived/export/`), written whether or not the gates pass:
+      - `export.json`: each input; its triangles in, its cap and out (and the totals, hers and his); each rib's seat;
+        the root fit; each bend's angles; each segment's turn, axes and seat; each joint's centre in the CT, re-posed
+        and in the male; the male junction gaps; every gate's numbers; the zip's sha256.
+      - Front, side and back pictures of her re-posed skeleton beside his (`export-<view>.png`).
 
 ## Bone table
 
 `bones.csv` lists every female bone the plan produces: a permanent `file_id` (`VF0001`..., never renumbered; new bones
 go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `ct`, `template`) with its
-`source_key` (HuBMAP node without `VH_F_`, TotalSegmentator class, or the BodyParts3D file IDs of the male part,
+`source_key` (HuBMAP node without `VH_F_`, the `ctbones` step's key, or the BodyParts3D file IDs of the male part,
 space separated), and the `method`, `dataset` and `licence` strings the package model uses. The rows planned for the
 Denver meshes (VF0045–VF0106) are now HuBMAP's leg bones and the male template's feet, at the same `file_id`s; the
 Denver follow-up would switch them back.
+
+A row's `dataset` and `licence` are those of the data its geometry comes from (ruling R43), and `export.source_ids`
+gives its IDs there (the manifest's `source_ids`, the package's `sourceIds`):
+
+| `source` | `method` | `dataset` / `licence` | Source IDs |
+|---|---|---|---|
+| `hubmap` | `registered-mesh` | `HuBMAP VH_F v1.10` / `CC BY 4.0` | the united GLB's node names: `VH_F_femur_L`, then a femur's six condyle patches merged into it |
+| `ct` | `ct-segmentation` | `VHF CT` / `NLM Terms and Conditions` | the TotalSegmentator `total` class: `TotalSegmentator:rib_left_1`; a costal cartilage, one piece of the single cartilage class, `TotalSegmentator:costal_cartilages#left_3` (the piece nearest her left third rib) |
+| `template` | `template-fit` | `BodyParts3D 4.0` / `CC BY 4.0` | the male part's BodyParts3D file IDs: `FJ3372`, `FJ3376` |
+
+The one exception is her right humerus (`VF0005`, source `ct`, method `template-fit`): it is her own CT-segmented left
+humerus, mirrored and fitted to what the scan holds of her right (`ctbones.mirror_fit`), so it stays `VHF CT` / `NLM
+Terms and Conditions` and its source ID is `TotalSegmentator:humerus_left`.
 
 ## What the CT holds (checked 2026-12-05)
 
@@ -271,7 +336,7 @@ Denver follow-up would switch them back.
   reset, so its S coordinates restart. Each series is kept in its own frame.
   - They barely overlap: they meet at mid-thigh, 371's first slice (S = −82 mm in its frame) on 370's last
     (S = −1022 mm). Her femurs are cut there, with about 16 cm of each in 370 (head to mid-shaft) and 26 cm in 371.
-  - The stitch (step 6) moves 371 by about (5.1, −1.5, −940.6) mm and turns it 1.4°; her legs kept their places
+  - The stitch (step 8) moves 371 by about (5.1, −1.5, −940.6) mm and turns it 1.4°; her legs kept their places
     relative to each other (one stitch fits both).
 - **Field of view.** It changes within each series: 250, 370, 440 and 480 mm. Every slice is resampled onto a
   480 mm, 0.9375 mm grid.

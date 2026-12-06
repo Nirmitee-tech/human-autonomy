@@ -53,6 +53,10 @@ adult body.
 | Veins | 217 | Systemic, pulmonary and portal veins | 3.2 MB |
 | Female skeleton | 270 | Bones, cartilages, intervertebral discs and teeth, from a 59-year-old donor's scans | 4.9 MB |
 
+The female skeleton is assembled from the Visible Human Female's own bones (spine, pelvis, ribcage, shoulders, upper
+arms and leg bones) plus BodyParts3D male template bones fitted to her CT (skull and teeth, forearms and hands, feet,
+and two pairs of costal cartilages), re-posed to the male standing pose.
+
 Each layer downloads only when it is switched on. All six together cost about 20 draw calls per frame, and nothing is
 redrawn while the view is still, which saves phone battery.
 
@@ -209,8 +213,10 @@ The anatomy comes from open data. All of it allows commercial use with credit:
 
 | Source | Used for | Licence |
 |---|---|---|
-| BodyParts3D 4.0 (Database Center for Life Science) | all body meshes except the lungs | CC BY 4.0 |
+| BodyParts3D 4.0 (Database Center for Life Science) | all male body meshes except the lungs; the female skeleton's template bones | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, Lung (Male) v1.4 | the lung surfaces | CC BY 4.0 |
+| HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, pelvis, sternum and leg bones | CC BY 4.0 |
+| Visible Human Female CT (U.S. National Library of Medicine) | the female ribs, costal cartilages, clavicles, scapulae and humeri | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
 | Uberon | definitions and synonyms | CC BY 3.0 |
 | NCI Thesaurus (OBO edition) | descriptions | CC BY 4.0 |
 | Foundational Model of Anatomy (FMA), University of Washington | part IDs, names and hierarchy | credit wording being finalised |

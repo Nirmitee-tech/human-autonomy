@@ -68,6 +68,12 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
   - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
     no female mesh. The female donor had a sixth lumbar vertebra, so the catalog holds two extra parts for it, the
     sixth lumbar vertebra and its disc. Their IDs start with `variant:` and they have `variant: true`.
+  - **How the female skeleton is made.** It is assembled from the Visible Human Female's own bones (spine, pelvis,
+    ribcage, shoulders, upper arms and leg bones) plus BodyParts3D male template bones fitted to her CT (skull and
+    teeth, forearms and hands, feet, and two pairs of costal cartilages), re-posed to the male standing pose. Each
+    part's `models.female` names where its geometry comes from: `'HuBMAP VH_F v1.10'` or `'VHF CT'` for her own
+    bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
+    lists them and their `sourceIds`.
 - **Skin** (`'skin'`): 22 parts in 7 groups, all with a mesh. **No ears:** BodyParts3D's skin surface has no
   auricles, so the skin layer has none; the ears ship as the organ External ear, in the organs layer.
   - 19 body regions, each an FMA "Skin of …" concept: head, neck, anterior chest, abdomen, back, pelvis and
@@ -381,7 +387,7 @@ const body = useRef<HumanBodyHandle>(null);
 
 | Method | What it does |
 |---|---|
-| `focus(id)` | Animates the camera to fit a part or group (for example `Groups.skull`). Unknown IDs call `onError` with `unknown-id`; IDs without a mesh (the coccyx) do nothing. |
+| `focus(id)` | Animates the camera to fit a part or group (for example `Groups.skull`). Unknown IDs call `onError` with `unknown-id`; IDs with no mesh in the body shown (the coccyx in the male, the xiphoid process in the female) do nothing. |
 | `setView(view)` | Animates the camera to frame the whole body from `'front'`, `'back'`, `'left'`, `'right'` or `'top'`. Any other value is ignored (with a console warning in development builds). |
 | `resetCamera()` | Animates back to the whole body from `initialView`. |
 
@@ -398,7 +404,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `male/skin.glb`, `male/muscles.glb`, `male/organs.glb`, `male/arteries.glb` and `male/veins.glb`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `female/skeleton.glb`, `male/skin.glb`, `male/muscles.glb`, `male/organs.glb`, `male/arteries.glb` and `male/veins.glb`. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
 | `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; and the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
@@ -412,6 +418,10 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
 | `HumanBody` | The component. |
 
+`getPart` and `searchParts` are not filtered by sex: they also find parts with no mesh in the body you show (the
+xiphoid process while the female body is shown; her sixth lumbar vertebra while the male is), and `focus` on such a
+part does nothing. Check `part.models[sex]`, or use `listParts({ sex })`.
+
 A part looks like this:
 
 ```ts
@@ -419,7 +429,10 @@ getPart('FMA24474');
 // {
 //   id: 'FMA24474', name: 'Right femur', system: 'skeleton', kind: 'bone', side: 'right',
 //   region: 'Lower limb', path: ['FMA23881', 'FMA71222', 'FMA24169', 'FMA24174'],
-//   models: { male: { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0', sourceIds: [...] } },
+//   models: {
+//     male: { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0', sourceIds: [...] },
+//     female: { dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh', licence: 'CC BY 4.0', sourceIds: ['VH_F_femur_R', ...] },
+//   },
 //   description: 'The upper leg bone positioned between the pelvis and the knee.',
 //   synonyms: ['thigh bone', 'femur'],
 // }
@@ -535,8 +548,10 @@ app binary without a network request.
 ## Attribution
 
 The anatomy comes from BodyParts3D (© The Database Center for Life Science, CC BY 4.0), the lungs from the HuBMAP
-Human Reference Atlas (3D Reference Organ for Lung, Male v1.4, by Kristen Browne and Heidi Schlehlein, CC BY 4.0)
-and the definitions from Uberon (CC BY 3.0) and the NCI Thesaurus OBO Edition (CC BY 4.0). These licences allow
+Human Reference Atlas (3D Reference Organ for Lung, Male v1.4, by Kristen Browne and Heidi Schlehlein, CC BY 4.0),
+the female skeleton also from the HuBMAP Human Reference Atlas (3D Reference Organ Set for United, Female v1.10, by
+Kristen Browne and Heidi Schlehlein, CC BY 4.0) and the Visible Human Female CT (Courtesy of the U.S. National Library
+of Medicine), and the definitions from Uberon (CC BY 3.0) and the NCI Thesaurus OBO Edition (CC BY 4.0). These licences allow
 commercial use **on the condition that you credit them**, and that duty passes to your app. Show the exported `attribution` string
 where your users can find it, for example in a footer or an About screen:
 
@@ -563,7 +578,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.15 MB, about 96 KB gzipped).
+catalog module is always included (about 1.15 MB, about 97 KB gzipped).
 
 ## Contributing
 
