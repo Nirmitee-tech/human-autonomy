@@ -2,10 +2,11 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
+import type { CatalogData, PartModel, Sex } from '../../../packages/human-body/src/core/types.js';
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
-import { bp3dObjDir } from './fetch.js';
+import { bp3dObjDir, pinnedSha256 } from './fetch.js';
+import { FEMALE_SOURCE_ID, loadFemaleSkeleton, MALE_HEEL_IDS, soleThickness, type FemaleSkeleton } from './female-source.js';
 import { loadFmaIndex } from './fma.js';
 import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
 import { generatedInput, readPartMeshes, splitContext, variantBase, type GenerationRecord, type LayerInput, type RegisteredMeshes } from './layer-input.js';
@@ -14,7 +15,7 @@ import { LUNG_GATES, type LungGates } from './lungs/checks.js';
 import { lobeMeshes, lungsReport, prepareLungs, type LungsReport } from './lungs/prepare.js';
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
-import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from './layer-glb.js';
+import { buildLayerGlb, inspectLayerGlb, type LayerGlbInfo, type LayerId, type LayerPart } from './layer-glb.js';
 import { removeSpecks, weldByPosition, type SpeckSettings } from './mesh-cleanup.js';
 import { readMeshHeaders } from './obj.js';
 import { LAYER_RULES } from './rules/index.js';
@@ -29,7 +30,7 @@ const PACKAGE_DIR = resolve(ROOT, '..', '..', 'packages', 'human-body');
 const DATA_DIR = join(PACKAGE_DIR, 'src', 'data');
 export const catalogPath = (layer: LayerId) => join(DATA_DIR, `${layer}.ts`);
 export const REPORT_PATH = join(ROOT, 'out', 'report.json');
-export const glbPath = (suffix: string, layer: LayerId = 'skeleton') => join(PACKAGE_DIR, 'assets', 'male', `${layer}${suffix}.glb`);
+export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 'male') => join(PACKAGE_DIR, 'assets', sex, `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
 export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'];
@@ -96,6 +97,14 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   // Veins: 3.17 MB of 5 MB in 2 chunks, for the same reason.
   veins: { ratio: 0.15, error: 0.002, lockBorder: false },
 };
+
+/**
+ * The female skeleton's simplification (plan Task 7, ruling R40): the male skeleton's, with a 0.22% error bound in
+ * place of his 0.2%. Her 39 CT-segmented bones are marching-cubes surfaces whose noise stops the simplifier at the
+ * error bound: at 0.2% they kept 2.7 times the triangles of his same bones, and her GLB came to 5,232,540 bytes, over
+ * the skeleton's 5 MB budget. At 0.22% it fits (0.21% did not). `--layer skeleton --ratio/--error` override it too.
+ */
+export const FEMALE_SKELETON_SETTINGS: LayerBuildSettings = { ...LAYER_BUILD_SETTINGS.skeleton, error: 0.0022 };
 
 // ---------------------------------------------------------------- arguments
 
@@ -170,9 +179,12 @@ function checkBuiltLayer(layer: string, built: LayerId[]): void {
 
 // ---------------------------------------------------------------- catalog
 
-/** Builds the skeleton's catalog from its curation; `textOf` supplies descriptions and synonyms per part. */
-export function assembleCatalog(c: Curation, textOf: (id: string) => PartText): CatalogData {
-  return assembleSystemCatalog('skeleton', c.parts, c.groups, textOf);
+/**
+ * Builds the skeleton's catalog from its curation; `textOf` supplies descriptions and synonyms per part. `female`, her
+ * model per part (plan Task 7), adds those and her model file.
+ */
+export function assembleCatalog(c: Curation, textOf: (id: string) => PartText, female?: ReadonlyMap<string, PartModel>): CatalogData {
+  return assembleSystemCatalog('skeleton', c.parts, c.groups, textOf, undefined, undefined, female);
 }
 
 const CATALOG_HEADER = [
@@ -253,6 +265,41 @@ export interface PlacementReport {
   floorMeshId: typeof SKIN_MESH_ID;
 }
 
+/**
+ * Her placement (plan Task 7), from her own bones: her box centred in x and z, and her lowest bone the male's sole
+ * thickness above y = 0, so she stands on the floor his skin's soles (`floorMeshId`) set.
+ */
+export interface FemalePlacementReport extends PlacementReport {
+  /** Her lowest bone (a foot bone). */
+  lowestPartId: string;
+  /** The male's sole thickness (metres): his skin's soles up to his calcanei. Her lowest bone stands this far above y = 0. */
+  soleM: number;
+}
+
+/** The female skeleton (plan Task 7): her GLB, built from tools/female's source with FEMALE_SKELETON_SETTINGS. */
+export interface FemaleSkeletonReport {
+  file: string;
+  source: { id: typeof FEMALE_SOURCE_ID; sha256: string };
+  /** Parts she has a model for: the GLB's table. */
+  parts: number;
+  /** Her source meshes (OBJ files). */
+  meshes: number;
+  /** Skeleton parts she has no mesh for, in curation order. */
+  missing: string[];
+  placement: FemalePlacementReport;
+  /** The GLB's size. */
+  bytes: number;
+  glbBudgetBytes: number;
+  chunks: number;
+  triangles: number;
+  vertices: number;
+  heightM: number;
+  bounds: GlbBounds;
+  /** Her parts per dataset, method and licence (the catalog's `models.female`). */
+  models: Record<string, number>;
+  simplification: SimplificationReport;
+}
+
 export interface LayerReport {
   parts: number;
   groups: number;
@@ -312,6 +359,8 @@ export interface BuildReport {
   catalog: CatalogReport;
   /** Every BodyParts3D mesh: assigned to a layer, excluded with a reason, or unassigned (spec §9.1). */
   assignment: AssignmentSummary;
+  /** The female models (plan Task 7): so far the skeleton's. Not under `layers`, which holds the male layers. */
+  female?: { skeleton: FemaleSkeletonReport };
 }
 
 const round = (v: number, digits = 4) => Number(v.toFixed(digits));
@@ -392,9 +441,50 @@ function cleanParts(parts: LayerPart[], settings: LayerBuildSettings, name: (id:
   return { parts: cleaned, removedSpecks };
 }
 
-function skeletonInput(curation: Curation, skeletonParts: LayerPart[], warnings: number): LayerInput {
-  return { rows: curation.parts, glbParts: skeletonParts, catalog: (textOf) => assembleCatalog(curation, textOf), curationWarnings: warnings };
+function skeletonInput(curation: Curation, skeletonParts: LayerPart[], warnings: number, female?: ReadonlyMap<string, PartModel>): LayerInput {
+  return { rows: curation.parts, glbParts: skeletonParts, catalog: (textOf) => assembleCatalog(curation, textOf, female), curationWarnings: warnings };
 }
+
+/** A layer's settings (`base`, default LAYER_BUILD_SETTINGS), with this run's --ratio and --error when they name the layer. */
+function layerSettings(layer: LayerId, args: BuildArgs, base: LayerBuildSettings = LAYER_BUILD_SETTINGS[layer]): LayerBuildSettings {
+  const run: Pick<BuildArgs, 'ratio' | 'error'> = args.layer === layer ? args : {};
+  return {
+    ...base,
+    ...(run.ratio !== undefined ? { ratio: run.ratio } : {}),
+    ...(run.error !== undefined ? { error: run.error } : {}),
+  };
+}
+
+/** What simplification kept of each part of a built GLB (`sourceTriangles` per part id) and overall. */
+function simplificationReport(
+  info: LayerGlbInfo,
+  settings: LayerBuildSettings,
+  sourceTriangles: ReadonlyMap<string, number>,
+  name: (id: string) => string,
+): SimplificationReport {
+  const perPart = info.parts.map((p) => ({
+    id: p.id,
+    name: name(p.id),
+    sourceTriangles: sourceTriangles.get(p.id)!,
+    triangles: p.triangles,
+  }));
+  const totalSource = perPart.reduce((n, p) => n + p.sourceTriangles, 0);
+  return {
+    ratio: settings.ratio,
+    error: settings.error,
+    lockBorder: settings.lockBorder,
+    sourceTriangles: totalSource,
+    triangles: info.triangles,
+    kept: round(info.triangles / totalSource),
+    partsAboveRatio: perPart.filter((p) => p.triangles > Math.floor(settings.ratio * p.sourceTriangles)).length,
+    largestParts: [...perPart].sort((a, b) => b.triangles - a.triangles || a.id.localeCompare(b.id)).slice(0, 10),
+    ...(settings.weld ? { weld: settings.weld } : {}),
+    ...(settings.specks ? { specks: settings.specks } : {}),
+  };
+}
+
+const trianglesOf = (parts: LayerPart[]) => new Map(parts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
+const boundsReport = (b: GlbBounds): GlbBounds => ({ min: b.min.map((v) => round(v)) as GlbBounds['min'], max: b.max.map((v) => round(v)) as GlbBounds['max'] });
 
 /** One layer: its GLB and report, and (for a full build) its catalog. Throws over the layer's budget, before anything is written. */
 async function buildLayer(
@@ -405,15 +495,10 @@ async function buildLayer(
   previous: LayerReport | undefined,
 ): Promise<{ report: LayerReport; glb: Uint8Array; catalog?: CatalogData }> {
   // --ratio and --error come with --layer, and override only that layer's settings.
-  const run: Pick<BuildArgs, 'ratio' | 'error'> = args.layer === layer ? args : {};
-  const settings: LayerBuildSettings = {
-    ...LAYER_BUILD_SETTINGS[layer],
-    ...(run.ratio !== undefined ? { ratio: run.ratio } : {}),
-    ...(run.error !== undefined ? { error: run.error } : {}),
-  };
+  const settings = layerSettings(layer, args);
   const modelled = input.rows.filter((p) => p.maleMeshIds.length > 0);
   const variants = input.glbParts.map((p) => p.id).filter((id) => variantBase(id) !== undefined);
-  const sourceTriangles = new Map(input.glbParts.map((p) => [p.id, p.meshes.reduce((n, m) => n + m.indices.length / 3, 0)]));
+  const sourceTriangles = trianglesOf(input.glbParts);
 
   const nameOf = new Map(input.rows.map((p) => [p.id, p.name]));
   const name = (id: string) => {
@@ -429,33 +514,12 @@ async function buildLayer(
     throw new Error('GLB part table does not match the modelled parts');
   }
 
-  const perPart = info.parts.map((p) => ({
-    id: p.id,
-    name: name(p.id),
-    sourceTriangles: sourceTriangles.get(p.id)!,
-    triangles: p.triangles,
-  }));
-  const totalSource = perPart.reduce((n, p) => n + p.sourceTriangles, 0);
-  const simplification: SimplificationReport = {
-    ratio: settings.ratio,
-    error: settings.error,
-    lockBorder: settings.lockBorder,
-    sourceTriangles: totalSource,
-    triangles: info.triangles,
-    kept: round(info.triangles / totalSource),
-    partsAboveRatio: perPart.filter((p) => p.triangles > Math.floor(settings.ratio * p.sourceTriangles)).length,
-    largestParts: [...perPart].sort((a, b) => b.triangles - a.triangles || a.id.localeCompare(b.id)).slice(0, 10),
-    ...(settings.weld ? { weld: settings.weld } : {}),
-    ...(settings.specks ? { specks: settings.specks } : {}),
-  };
+  const simplification = simplificationReport(info, settings, sourceTriangles, name);
   const heightM = round(info.bounds.max[1] - info.bounds.min[1]);
-  const bounds = {
-    min: info.bounds.min.map((v) => round(v)) as GlbBounds['min'],
-    max: info.bounds.max.map((v) => round(v)) as GlbBounds['max'],
-  };
+  const bounds = boundsReport(info.bounds);
 
   console.log(
-    `${layer}: ${info.triangles} triangles (${(simplification.kept * 100).toFixed(1)}% of ${totalSource}) in ${info.chunks.length} chunks, ` +
+    `${layer}: ${info.triangles} triangles (${(simplification.kept * 100).toFixed(1)}% of ${simplification.sourceTriangles}) in ${info.chunks.length} chunks, ` +
       `${glb.byteLength} bytes (budget ${budget}), height ${heightM} m`,
   );
 
@@ -503,6 +567,59 @@ async function buildLayer(
     ...(input.missing ? { missing: input.missing.map((m) => ({ ...m })) } : {}),
   };
   return { report, glb, catalog };
+}
+
+/**
+ * The female skeleton's GLB and report (plan Task 7): her parts, in curation order, cleaned and simplified with
+ * `settings` (FEMALE_SKELETON_SETTINGS) and placed at her own offset. Throws over `budget`, before anything is written.
+ */
+async function buildFemaleSkeleton(
+  female: FemaleSkeleton,
+  settings: LayerBuildSettings,
+  budget: number,
+  name: (id: string) => string,
+): Promise<{ report: FemaleSkeletonReport; glb: Uint8Array }> {
+  const cleaned = cleanParts(female.parts, settings, name);
+  const glb = await buildLayerGlb(cleaned.parts, { layer: 'skeleton', ratio: settings.ratio, error: settings.error, lockBorder: settings.lockBorder, offset: female.offset });
+  if (glb.byteLength > budget) throw new Error(`female skeleton GLB is ${glb.byteLength} bytes, over the ${budget}-byte budget`);
+  const info = await inspectLayerGlb(glb);
+  if (info.parts.map((p) => p.id).join() !== female.parts.map((p) => p.id).join()) {
+    throw new Error('female GLB part table does not match the female modelled parts');
+  }
+  const simplification = simplificationReport(info, settings, trianglesOf(female.parts), name);
+  const heightM = round(info.bounds.max[1] - info.bounds.min[1]);
+  const models: Record<string, number> = {};
+  for (const m of female.models.values()) {
+    const key = `${m.dataset} / ${m.method} / ${m.licence}`;
+    models[key] = (models[key] ?? 0) + 1;
+  }
+  console.log(
+    `female skeleton: ${info.triangles} triangles (${(simplification.kept * 100).toFixed(1)}% of ${simplification.sourceTriangles}) in ` +
+      `${info.chunks.length} chunks, ${glb.byteLength} bytes (budget ${budget}), height ${heightM} m`,
+  );
+  const report: FemaleSkeletonReport = {
+    file: 'female/skeleton.glb',
+    source: { id: FEMALE_SOURCE_ID, sha256: await pinnedSha256(FEMALE_SOURCE_ID) },
+    parts: info.parts.length,
+    meshes: female.meshes,
+    missing: [...female.missing],
+    placement: {
+      offset: female.offset.map((v) => round(v, 6)) as Vec3,
+      floorMeshId: SKIN_MESH_ID,
+      lowestPartId: female.lowestPartId,
+      soleM: round(female.soleM, 6),
+    },
+    bytes: glb.byteLength,
+    glbBudgetBytes: GLB_BUDGET_BYTES.skeleton,
+    chunks: info.chunks.length,
+    triangles: info.triangles,
+    vertices: info.vertices,
+    heightM,
+    bounds: boundsReport(info.bounds),
+    models,
+    simplification,
+  };
+  return { report, glb };
 }
 
 /**
@@ -653,12 +770,25 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     throw new Error(`the placement differs from the one in ${REPORT_PATH}: run the default build (all layers) again first`);
   }
 
+  // The female skeleton (plan Task 7) is built with the male's, whose catalog lists her models: never skipped. A
+  // missing source fails here, before the layers are built, naming tools/female. Variants (--out-suffix) are male only.
+  let female: FemaleSkeleton | undefined;
+  if (layers.includes('skeleton') && !variant) {
+    const heels = skeletonParts.filter((p) => MALE_HEEL_IDS.includes(p.id)).flatMap((p) => p.meshes);
+    if (heels.length === 0) throw new Error(`the male calcanei (${MALE_HEEL_IDS.join(', ')}) have no meshes: the female floor needs them`);
+    female = await loadFemaleSkeleton(curation, soleThickness(skin!, heels));
+    console.log(
+      `female skeleton: ${female.parts.length} parts on ${female.meshes} meshes, ${female.missing.length} without; offset ` +
+        `${female.offset.map((v) => v.toFixed(4)).join(', ')} m (her lowest bone ${female.lowestPartId}, ${(female.soleM * 1000).toFixed(2)} mm above the floor)`,
+    );
+  }
+
   // Build every layer and run every budget gate first: a failed gate writes nothing.
   const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
   for (const layer of layers) {
     let input: LayerInput;
     if (layer === 'skeleton') {
-      input = skeletonInput(curation, skeletonParts, check.warnings.length);
+      input = skeletonInput(curation, skeletonParts, check.warnings.length, female?.models);
     } else {
       const generated = generation.layers[layer];
       const lungs = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh))
@@ -668,6 +798,15 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     }
     built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
   }
+  const names = new Map(curation.parts.map((p) => [p.id, p.name]));
+  const femaleBuilt = female
+    ? await buildFemaleSkeleton(
+        female,
+        layerSettings('skeleton', args, FEMALE_SKELETON_SETTINGS),
+        args.budgetOverride?.skeleton ?? GLB_BUDGET_BYTES.skeleton,
+        (id) => names.get(id)!,
+      )
+    : undefined;
 
   await boundsGate(built, previous?.layers.skin?.bounds, builtLayers.includes('skin'));
 
@@ -695,8 +834,18 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     files.push({ path: glbPath(args.outSuffix, layer), data: b.glb });
     reportLayers[layer] = b.report;
   }
+  if (femaleBuilt) files.push({ path: glbPath('', 'skeleton', 'female'), data: femaleBuilt.glb });
   for (const [name, text] of pending) files.push({ path: join(DATA_DIR, name), data: text });
-  const report: BuildReport = { reportVersion: 2, placement: placed, layers: reportLayers, catalog: catalogReport, assignment };
+  // Her section is this build's when it built her, else (a variant, or another single layer) the last report's.
+  const femaleReport = femaleBuilt ? { skeleton: femaleBuilt.report } : variant || args.layer ? previous?.female : undefined;
+  const report: BuildReport = {
+    reportVersion: 2,
+    placement: placed,
+    layers: reportLayers,
+    catalog: catalogReport,
+    assignment,
+    ...(femaleReport ? { female: femaleReport } : {}),
+  };
   files.push({ path: REPORT_PATH, data: `${JSON.stringify(report, null, 2)}\n` });
   return { report, files };
 }

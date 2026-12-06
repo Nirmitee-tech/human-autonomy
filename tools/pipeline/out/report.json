@@ -10,7 +10,7 @@
   },
   "layers": {
     "skeleton": {
-      "parts": 275,
+      "parts": 277,
       "groups": 52,
       "partsWithMaleModel": 268,
       "maleMeshes": 270,
@@ -39,13 +39,24 @@
         "FMA74051",
         "FMA74053",
         "FMA74049",
-        "FMA20229"
+        "FMA20229",
+        "variant:intervertebral-disk-of-sixth-lumbar-vertebra",
+        "variant:sixth-lumbar-vertebra"
       ],
-      "withoutDescription": [],
+      "withoutDescription": [
+        {
+          "id": "variant:intervertebral-disk-of-sixth-lumbar-vertebra",
+          "name": "Intervertebral disk of sixth lumbar vertebra"
+        },
+        {
+          "id": "variant:sixth-lumbar-vertebra",
+          "name": "Sixth lumbar vertebra"
+        }
+      ],
       "descriptionSources": {
         "ncit": 270,
         "uberon": 5,
-        "none": 0
+        "none": 2
       },
       "curationWarnings": 32,
       "simplification": {
@@ -3594,8 +3605,8 @@
         "gzipBytes": 17657
       },
       "skeleton.ts": {
-        "bytes": 180321,
-        "gzipBytes": 13911
+        "bytes": 211858,
+        "gzipBytes": 15282
       },
       "skin.ts": {
         "bytes": 9877,
@@ -3606,7 +3617,7 @@
         "gzipBytes": 11448
       }
     },
-    "totalGzipBytes": 94952,
+    "totalGzipBytes": 96323,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -3647,5 +3658,129 @@
         "reason": "duplicate of FJ3201"
       }
     ]
+  },
+  "female": {
+    "skeleton": {
+      "file": "female/skeleton.glb",
+      "source": {
+        "id": "vhf-skeleton",
+        "sha256": "621157551cfe38cb53b97816ce6172d592ae0ab53b520c57acf673937967407c"
+      },
+      "parts": 270,
+      "meshes": 270,
+      "missing": [
+        "FMA74050",
+        "FMA74052",
+        "FMA74048",
+        "FMA74051",
+        "FMA74053",
+        "FMA74049",
+        "FMA7488"
+      ],
+      "placement": {
+        "offset": [
+          -0.005415,
+          0.007273,
+          -0.102046
+        ],
+        "floorMeshId": "FJ2810",
+        "lowestPartId": "FMA32656",
+        "soleM": 0.009621
+      },
+      "bytes": 4869072,
+      "glbBudgetBytes": 5000000,
+      "chunks": 3,
+      "triangles": 329607,
+      "vertices": 179615,
+      "heightM": 1.6464,
+      "bounds": {
+        "min": [
+          -0.3202,
+          0.0096,
+          -0.1438
+        ],
+        "max": [
+          0.3202,
+          1.6561,
+          0.1438
+        ]
+      },
+      "models": {
+        "VHF CT / template-fit / NLM Terms and Conditions": 168,
+        "HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0": 63,
+        "VHF CT / ct-segmentation / NLM Terms and Conditions": 39
+      },
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.0022,
+        "lockBorder": false,
+        "sourceTriangles": 653565,
+        "triangles": 329607,
+        "kept": 0.5043,
+        "partsAboveRatio": 269,
+        "largestParts": [
+          {
+            "id": "FMA13396",
+            "name": "Left scapula",
+            "sourceTriangles": 28106,
+            "triangles": 9654
+          },
+          {
+            "id": "FMA13395",
+            "name": "Right scapula",
+            "sourceTriangles": 26172,
+            "triangles": 8930
+          },
+          {
+            "id": "FMA52740",
+            "name": "Ethmoid",
+            "sourceTriangles": 22276,
+            "triangles": 7660
+          },
+          {
+            "id": "FMA16202",
+            "name": "Sacrum",
+            "sourceTriangles": 9922,
+            "triangles": 6242
+          },
+          {
+            "id": "FMA52734",
+            "name": "Frontal bone",
+            "sourceTriangles": 14510,
+            "triangles": 4298
+          },
+          {
+            "id": "FMA52735",
+            "name": "Occipital bone",
+            "sourceTriangles": 12450,
+            "triangles": 4122
+          },
+          {
+            "id": "FMA52736",
+            "name": "Sphenoid bone",
+            "sourceTriangles": 8154,
+            "triangles": 3828
+          },
+          {
+            "id": "FMA53649",
+            "name": "Right maxilla",
+            "sourceTriangles": 5324,
+            "triangles": 3498
+          },
+          {
+            "id": "FMA52789",
+            "name": "Left parietal bone",
+            "sourceTriangles": 13210,
+            "triangles": 3466
+          },
+          {
+            "id": "FMA53650",
+            "name": "Left maxilla",
+            "sourceTriangles": 5198,
+            "triangles": 3412
+          }
+        ]
+      }
+    }
   }
 }

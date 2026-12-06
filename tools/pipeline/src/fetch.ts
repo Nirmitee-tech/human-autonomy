@@ -6,13 +6,25 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import yauzl from 'yauzl';
 
-export type SourceId = 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo' | 'hubmap-lung-male';
+export type SourceId = 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo' | 'hubmap-lung-male' | 'vhf-skeleton';
 
-interface Source {
-  url: string;
+/** A source in sources.json: exactly one of `url` and `localPath`, pinned by sha256 either way. */
+export interface Source {
+  /** Downloaded into `.cache/<id>/`. */
+  url?: string;
+  /**
+   * Read in place: a file another tool in this repository builds and does not commit (the female skeleton's zip,
+   * from tools/female), relative to tools/pipeline. It is checked like a download but never deleted or changed.
+   */
+  localPath?: string;
   sha256: string;
   unzip: boolean;
 }
+
+/** How to make a local source that is missing. */
+const LOCAL_SOURCE_HINTS: Partial<Record<SourceId, string>> = {
+  'vhf-skeleton': 'build it with tools/female (`python -m female export`, see tools/female/README.md)',
+};
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE_DIR = join(ROOT, '.cache');
@@ -152,21 +164,54 @@ function unzip(zipPath: string, outDir: string): Promise<void> {
   });
 }
 
+/** A local source's file must be there and match its pinned sha256; a wrong file is reported and left alone. */
+async function verifyLocalFile(id: string, file: string, sha256: string): Promise<void> {
+  if ((await sizeOf(file)) === 0) {
+    const hint = LOCAL_SOURCE_HINTS[id as SourceId];
+    throw new Error(`[${id}] ${file} not found${hint ? `: ${hint}` : ''}`);
+  }
+  const actual = await sha256Of(file);
+  if (!sha256) throw new Error(`[${id}] sha256 not pinned. Computed: ${actual}\nPin it in tools/pipeline/sources.json and re-run.`);
+  if (actual !== sha256.toLowerCase()) {
+    throw new Error(
+      `[${id}] sha256 mismatch for ${file}\n  expected ${sha256}\n  actual   ${actual}\n` +
+        'It is not the file sources.json pins: rebuild it, or pin the new sha256 once the new file is checked. The file is left in place.',
+    );
+  }
+}
+
 /** Returns the cached file path, or the extracted directory for zip sources. */
 export async function fetchSource(id: SourceId): Promise<string> {
   const source = (await loadSources())[id];
   if (!source) throw new Error(`unknown source: ${id}`);
-  const dir = join(CACHE_DIR, id);
-  await mkdir(dir, { recursive: true });
-  const file = join(dir, basename(new URL(source.url).pathname));
+  return prepareSource(id, source);
+}
 
-  await ensureVerifiedFile(id, source.url, source.sha256, file);
+/**
+ * `fetchSource` for one sources.json entry: a `url` source is downloaded into `<cacheDir>/<id>/`, a `localPath` source
+ * (relative to `root`) is read in place; both are checked against the pinned sha256. A zip is extracted into
+ * `<cacheDir>/<id>/<name>/`, afresh whenever the sha256 it was extracted from differs.
+ */
+export async function prepareSource(id: string, source: Source, { root = ROOT, cacheDir = CACHE_DIR } = {}): Promise<string> {
+  if ((source.url === undefined) === (source.localPath === undefined)) throw new Error(`source ${id} needs exactly one of url and localPath`);
+  const dir = join(cacheDir, id);
+  await mkdir(dir, { recursive: true });
+  let file: string;
+  if (source.localPath !== undefined) {
+    file = resolve(root, source.localPath);
+    await verifyLocalFile(id, file, source.sha256);
+  } else {
+    file = join(dir, basename(new URL(source.url!).pathname));
+    await ensureVerifiedFile(id, source.url!, source.sha256, file);
+  }
 
   if (!source.unzip) return file;
-  const outDir = file.replace(/\.zip$/, '');
+  const outDir = join(dir, basename(file).replace(/\.zip$/, ''));
   const marker = join(outDir, '.extracted');
   if ((await sizeOf(marker)) === 0 || (await readFile(marker, 'utf8')) !== source.sha256) {
     console.log(`[${id}] extracting ${basename(file)}`);
+    // Afresh: a file the new zip no longer holds must not linger from the old one.
+    await rm(outDir, { recursive: true, force: true });
     await mkdir(outDir, { recursive: true });
     await unzip(file, outDir);
     await writeFile(marker, source.sha256);
@@ -179,7 +224,8 @@ export async function bp3dObjDir(): Promise<string> {
   return join(await fetchSource('bp3d-isa-obj'), 'isa_BP3D_4.0_obj_99');
 }
 
-const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male'];
+/** Every source, in fetch order: the downloads first, then the local female skeleton (built by tools/female). */
+const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male', 'vhf-skeleton'];
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   for (const id of SOURCE_IDS) {

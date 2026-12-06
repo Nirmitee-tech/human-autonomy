@@ -169,9 +169,14 @@ test('parseNcitDefinitions keeps only wanted Term stanzas and unescapes quotes',
   expect(defs['NCIT:C12717']).toBe('The upper leg bone positioned between the pelvis and the knee.');
 });
 
-test.skipIf(!hasCache)('real data: description coverage over the 275 curated parts', async () => {
+test.skipIf(!hasCache)('real data: description coverage over the 275 curated FMA parts; the two variants have no text', async () => {
   const real = await loadTextSources();
-  const ids = loadCuration(CURATION_DIR).parts.map((p) => p.id);
+  const parts = loadCuration(CURATION_DIR).parts;
+  // The female's sixth lumbar vertebra and its disc have no FMA concept, so no Uberon or NCIt text reaches them.
+  const variants = parts.filter((p) => p.variant).map((p) => p.id);
+  expect(variants).toHaveLength(2);
+  for (const id of variants) expect(resolveText(id, real)).toEqual({ synonyms: [], sources: [] });
+  const ids = parts.filter((p) => !p.variant).map((p) => p.id);
   expect(ids.length).toBe(275);
   const withDesc = ids.filter((id) => resolveText(id, real).description);
   const viaNcit = ids.filter((id) => resolveText(id, real).sources.includes('ncit'));

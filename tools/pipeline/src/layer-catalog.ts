@@ -1,7 +1,8 @@
 // The catalog data of a layer (spec §9.2, §9.3): parts and groups with their FMA lineage, text, and the layer's
-// one model entry. The skeleton's comes from its hand-curated CSVs (build.ts assembleCatalog), a generated
-// layer's from its proposal; both go through assembleSystemCatalog.
-import type { BodyGroup, BodyPart, CatalogData, PartModel } from '../../../packages/human-body/src/core/types.js';
+// model entries (the male's; the skeleton's also the female's, plan Task 7). The skeleton's comes from its
+// hand-curated CSVs (build.ts assembleCatalog), a generated layer's from its proposal; both go through
+// assembleSystemCatalog.
+import type { BodyGroup, BodyPart, CatalogData, ModelInfo, PartModel } from '../../../packages/human-body/src/core/types.js';
 import type { GroupRow } from './curation.js';
 import type { LayerId } from './layer-glb.js';
 import { isRegisteredMesh, NEUTRAL_SUFFIX, type GeneratedLayerId, type Proposal } from './layer-rules.js';
@@ -21,11 +22,17 @@ export interface CatalogPartRow {
   groupId: string;
   maleMeshIds: string[];
   sensitive?: boolean;
+  /** Present in a body but not in the standard 206 (the female's sixth lumbar vertebra and its disc). */
+  variant?: boolean;
 }
 
 const MALE_MODEL = { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0' } as const;
 /** A lobe's model (spec §9.4): HuBMAP's male lung, moved, rotated and scaled into our body. */
 export const HUBMAP_LUNG_MODEL = { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0' } as const;
+
+/** The female model's age (spec §9.8): the Visible Human Female donor was 59. The male's, BodyParts3D's, is 30. */
+const FEMALE_REPRESENTS_AGE = 59;
+const MALE_REPRESENTS_AGE = 30;
 
 /** Registered mesh id (`hubmap:<node>`) → the HuBMAP nodes merged into it: a lobe's `sourceIds`. */
 export type RegisteredSources = ReadonlyMap<string, readonly string[]>;
@@ -49,7 +56,8 @@ function maleModel(p: CatalogPartRow, registered: RegisteredSources): PartModel 
 /**
  * Builds a layer's catalog: each part's path is its group lineage, each group lists its child groups then its
  * parts, and parts with meshes get a male model (BodyParts3D's, or HuBMAP's lung for a part on registered meshes,
- * whose source nodes `registered` gives). `textOf` supplies descriptions and synonyms per part.
+ * whose source nodes `registered` gives). `textOf` supplies descriptions and synonyms per part. With `female` (her
+ * model per part, the skeleton only), the parts she has get a female model and the catalog lists her model file.
  */
 export function assembleSystemCatalog(
   system: LayerId,
@@ -58,7 +66,10 @@ export function assembleSystemCatalog(
   textOf: (id: string) => PartText,
   palette: Readonly<Record<string, string>> = {},
   registered: RegisteredSources = new Map(),
+  female?: ReadonlyMap<string, PartModel>,
 ): CatalogData {
+  const rowIds = new Set(rows.map((p) => p.id));
+  for (const id of female?.keys() ?? []) if (!rowIds.has(id)) throw new Error(`female model for ${id}, which is not a part of the ${system}`);
   const parentOf = new Map(groupRows.map((g) => [g.id, g.parentId]));
   /** Group IDs from the root down to `id`, inclusive. */
   const lineage = (id: string): string[] => {
@@ -88,7 +99,11 @@ export function assembleSystemCatalog(
       path,
       ...(defaultColor !== undefined ? { defaultColor } : {}),
       ...(p.sensitive ? { sensitive: true as const } : {}),
-      models: p.maleMeshIds.length > 0 ? { male: maleModel(p, registered) } : {},
+      models: {
+        ...(p.maleMeshIds.length > 0 ? { male: maleModel(p, registered) } : {}),
+        ...(female?.has(p.id) ? { female: female.get(p.id)! } : {}),
+      },
+      ...(p.variant ? { variant: true } : {}),
       ...(description ? { description } : {}),
       ...(synonyms.length > 0 ? { synonyms: [...synonyms] } : {}),
     };
@@ -104,12 +119,9 @@ export function assembleSystemCatalog(
     }),
   );
 
-  return {
-    version: 1,
-    parts,
-    groups,
-    models: [{ sex: 'male', system, file: `male/${system}.glb`, ages: [1, 100], representsAge: 30 }],
-  };
+  const models: ModelInfo[] = [{ sex: 'male', system, file: `male/${system}.glb`, ages: [1, 100], representsAge: MALE_REPRESENTS_AGE }];
+  if (female) models.push({ sex: 'female', system, file: `female/${system}.glb`, ages: [1, 100], representsAge: FEMALE_REPRESENTS_AGE });
+  return { version: 1, parts, groups, models };
 }
 
 /**

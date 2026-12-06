@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { formatCatalog, parseCatalogModule } from '../src/build.js';
-import { assembleLayerCatalog } from '../src/layer-catalog.js';
+import { assembleLayerCatalog, assembleSystemCatalog } from '../src/layer-catalog.js';
 import type { LayerPartRow, Proposal } from '../src/layer-rules.js';
 
 // Synthetic toy proposal (real FMA skin ids, made-up mesh ids): two roots, a nested group, a sensitive part and a part with no mesh.
@@ -108,4 +108,41 @@ test('assembleLayerCatalog: a part on registered meshes (hubmap:<node>) gets the
   expect(() => assembleLayerCatalog('organs', withLobe, text)).toThrow(/^FMA7333: no source nodes for hubmap:VH_M_lungs_R_upper_lobe$/);
   const mixed: Proposal = { ...proposal, parts: [{ ...lobe, maleMeshIds: ['FJ1', 'hubmap:VH_M_lungs_R_upper_lobe'] }] };
   expect(() => assembleLayerCatalog('organs', mixed, text, undefined, registered)).toThrow(/^FMA7333: mixes BodyParts3D meshes and registered meshes$/);
+});
+
+// Plan Task 7: the skeleton's catalog carries her models beside his. A part she has gets `models.female` from her
+// manifest; the catalog lists the female model file; a `variant:` part (no FMA concept) is marked `variant: true`.
+test('assembleSystemCatalog: female models per part, the female model entry, and the variant flag', () => {
+  const groups = [{ id: 'FMA13478', name: 'Vertebral column', parentId: null }];
+  const bone = (id: string, name: string, maleMeshIds: string[], variant?: true) => ({
+    id, name, kind: 'bone' as const, side: 'midline' as const, region: 'Vertebral column', groupId: 'FMA13478', maleMeshIds, ...(variant ? { variant } : {}),
+  });
+  const rows = [bone('FMA13076', 'Fifth lumbar vertebra', ['FJ3168']), bone('FMA20229', 'Coccyx', []), bone('variant:sixth-lumbar-vertebra', 'Sixth lumbar vertebra', [], true), bone('FMA74048', 'Right stapes', [])];
+  const ct = { dataset: 'VHF CT', method: 'ct-segmentation', licence: 'NLM Terms and Conditions' } as const;
+  const female = new Map([
+    ['FMA13076', { ...ct, sourceIds: ['VF0150'] }],
+    ['FMA20229', { ...ct, sourceIds: ['VF0151'] }],
+    ['variant:sixth-lumbar-vertebra', { ...ct, sourceIds: ['VF0161'] }],
+  ]);
+  const data = assembleSystemCatalog('skeleton', rows, groups, text, undefined, undefined, female);
+  expect(data.models).toEqual([
+    { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
+    { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
+  ]);
+  expect(data.parts.map((p) => [p.id, Object.keys(p.models), p.variant])).toEqual([
+    ['FMA13076', ['male', 'female'], undefined],
+    ['FMA20229', ['female'], undefined],
+    ['variant:sixth-lumbar-vertebra', ['female'], true],
+    ['FMA74048', [], undefined],
+  ]);
+  expect(data.parts[0]!.models.female).toEqual({ dataset: 'VHF CT', method: 'ct-segmentation', licence: 'NLM Terms and Conditions', sourceIds: ['VF0150'] });
+  expect(data.parts[0]).not.toHaveProperty('variant');
+  // The flag sits after the models, as BodyPart lists it; the module round-trips.
+  expect(Object.keys(data.parts[2]!)).toEqual(['id', 'name', 'system', 'kind', 'side', 'region', 'path', 'models', 'variant']);
+  expect(parseCatalogModule(formatCatalog(data))).toEqual(data);
+  // Without female models the catalog is the male one; a female model for a part not in the rows is an error.
+  expect(assembleSystemCatalog('skeleton', rows, groups, text).models).toEqual([data.models[0]]);
+  expect(() => assembleSystemCatalog('skeleton', rows, groups, text, undefined, undefined, new Map([['FMA1', { ...ct, sourceIds: ['VF0001'] }]]))).toThrow(
+    'female model for FMA1, which is not a part of the skeleton',
+  );
 });

@@ -23,5 +23,10 @@
     "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/lung-male/v1.4/assets/3d-vh-m-lung.glb",
     "sha256": "bba95516fa993ac45c3b1c53f32b58d97232ffd78ae56397e5a2589c6ce4903d",
     "unzip": false
+  },
+  "vhf-skeleton": {
+    "localPath": "../female/out/vhf-skeleton-v1.zip",
+    "sha256": "621157551cfe38cb53b97816ce6172d592ae0ab53b520c57acf673937967407c",
+    "unzip": true
   }
 }

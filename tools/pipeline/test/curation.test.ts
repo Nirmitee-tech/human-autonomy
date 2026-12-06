@@ -49,6 +49,34 @@ test('rejects concept mismatch unless an override reason is given', () => {
 });
 test('rejects IDs missing from FMA', () => expect(validate('not-in-fma').errors[0]).toMatch(/FMA999999 not in FMA/));
 
+// Global constraints: male and female share FMA IDs; the only other IDs are namespaced `variant:` IDs for anatomical
+// variants FMA has no concept for (the female's sixth lumbar vertebra and its disc), on rows marked variant.
+const L6 = 'variant:sixth-lumbar-vertebra,Sixth lumbar vertebra,bone,midline,Vertebral column,FMA9140,,,';
+const withRows = (...rows: string[]) => validateCuration(parseCuration(fixtureCsv('valid', 'parts') + rows.map((r) => `${r}\n`).join(''), fixtureCsv('valid', 'groups')), { meshHeaders, fma });
+
+test('a variant: id passes only on a row marked variant true', () => {
+  expect(withRows(`${L6},true`).errors).toEqual([]);
+  expect(withRows(`${L6},`).errors).toEqual(['not an FMA id: variant:sixth-lumbar-vertebra (part id; a variant: id needs variant true)']);
+  const parts = parseCuration(fixtureCsv('valid', 'parts') + `${L6},true\n`, fixtureCsv('valid', 'groups')).parts;
+  expect(parts.at(-1)).toMatchObject({ id: 'variant:sixth-lumbar-vertebra', variant: true, standardBoneId: null, maleMeshIds: [] });
+  expect(parts[0]).not.toHaveProperty('variant');
+  expect(withRows(`${L6},true`).counts).toMatchObject({ partRows: 3, bonesRows: 3, variantRows: 1 });
+});
+
+test('any other non-FMA id still fails, variant or not; a variant has no standard bone', () => {
+  expect(withRows('femur,Femur,bone,midline,Lower limb,FMA24174,,,,true').errors).toEqual(['not an FMA id: femur (part id)']);
+  expect(withRows('variant:Sixth_L,Sixth lumbar vertebra,bone,midline,Vertebral column,FMA9140,,,,true').errors).toEqual(['not an FMA id: variant:Sixth_L (part id)']);
+  // A variant id is never a group, group_id or standard bone.
+  expect(withRows('FMA24476,Bone,bone,midline,Lower limb,variant:sixth-lumbar-vertebra,,,,').errors[0]).toBe('not an FMA id: variant:sixth-lumbar-vertebra (group_id of FMA24476)');
+  expect(withRows('variant:sixth-lumbar-vertebra,Sixth lumbar vertebra,bone,midline,Vertebral column,FMA9140,FMA24474,,,true').errors).toEqual([
+    'variant:sixth-lumbar-vertebra: a variant has no standard bone (standard_bone_id FMA24474)',
+  ]);
+  // The column holds true or nothing.
+  expect(() => parseCuration(fixtureCsv('valid', 'parts') + `${L6},yes\n`, fixtureCsv('valid', 'groups'))).toThrow(
+    'skeleton-parts.csv: variant of variant:sixth-lumbar-vertebra must be "true" or empty, got "yes"',
+  );
+});
+
 test('reports FMA label mismatches as warnings, not errors', () => {
   const r = validate('valid');
   expect(r.warnings).toEqual([expect.stringMatching(/FMA23881 .*"Skeleton".*"Skeletal system"/)]);
@@ -76,15 +104,20 @@ test('CSV round-trips quoted fields and empty columns', () => {
 
 test('committed curation files parse', () => {
   const c = loadCuration(CURATION_DIR);
-  expect([c.parts.length, c.groups.length]).toEqual([275, 52]);
+  // 275 parts of the male curation and the female's two variants (the sixth lumbar vertebra and its disc).
+  expect([c.parts.length, c.groups.length]).toEqual([277, 52]);
+  expect(c.parts.filter((p) => p.variant).map((p) => [p.id, p.kind, p.region, p.groupId, p.maleMeshIds])).toEqual([
+    ['variant:intervertebral-disk-of-sixth-lumbar-vertebra', 'disc', 'Vertebral column', 'FMA16203', []],
+    ['variant:sixth-lumbar-vertebra', 'bone', 'Vertebral column', 'FMA16203', []],
+  ]);
 });
 
 test.skipIf(!hasCache)('real curation matches the verified counts', async () => {
   const r = await validateReal();
   expect(r.errors).toEqual([]);
   expect(r.counts).toMatchObject({
-    partRows: 275, groups: 52, maleMeshes: 270, standardBones: 206,
-    standardBonesWithMaleMesh: 199, bonesRows: 210, cartilageRows: 14, discRows: 23, toothRows: 28,
-    idOverrides: 1,
+    partRows: 277, groups: 52, maleMeshes: 270, standardBones: 206,
+    standardBonesWithMaleMesh: 199, bonesRows: 211, cartilageRows: 14, discRows: 24, toothRows: 28,
+    idOverrides: 1, variantRows: 2,
   });
 }, 300_000);

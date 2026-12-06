@@ -54,6 +54,11 @@ pnpm pipeline:build               # checks the lists, runs the gates, writes the
 
 The build fails if any source mesh is neither assigned to a layer nor excluded with a reason.
 
+The female skeleton is built from a zip that `tools/female` makes from the Visible Human Female and does not commit
+(`tools/female/out/vhf-skeleton-v1.zip`, pinned by sha256 in `tools/pipeline/sources.json`). Build it first, as
+`tools/female/README.md` describes (`python -m female export`). Without it, `pnpm pipeline:fetch` and
+`pnpm pipeline:build` stop and say how to make it, and the pipeline tests that build the skeleton are skipped.
+
 ## Phone check
 
 When the renderer changes, measure it on a real phone with the native demo (`pnpm native-demo` in Expo Go, then

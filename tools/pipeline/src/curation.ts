@@ -36,6 +36,11 @@ export interface PartRow {
   standardBoneId: string | null;
   maleMeshIds: string[];
   idOverrideReason: string | null;
+  /**
+   * Present in a body but not in the standard 206 (the female's sixth lumbar vertebra and its disc). Only a variant may
+   * carry a namespaced `variant:` id instead of an FMA id, for a variant FMA has no concept for.
+   */
+  variant?: true;
 }
 
 export interface GroupRow {
@@ -56,7 +61,7 @@ export interface CurationReport {
 }
 
 export const PART_COLUMNS = [
-  'id', 'name', 'kind', 'side', 'region', 'group_id', 'standard_bone_id', 'male_mesh_ids', 'id_override_reason',
+  'id', 'name', 'kind', 'side', 'region', 'group_id', 'standard_bone_id', 'male_mesh_ids', 'id_override_reason', 'variant',
 ] as const;
 export const GROUP_COLUMNS = ['id', 'name', 'parent_id'] as const;
 
@@ -67,6 +72,8 @@ export const GROUPS_FILE = 'skeleton-groups.csv';
 export const TEXT_SKIP_FILE = 'text-skip.csv';
 
 const FMA_ID = /^FMA\d+$/;
+/** A variant's id when FMA has no concept for it: `variant:` and a lower-case, hyphenated name. */
+const VARIANT_ID = /^variant:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** "Left …", "Right …", "… of left …", "… of right …"; anything else is midline. */
 export function sideFromName(name: string): Side {
@@ -139,8 +146,9 @@ export function toCsv(columns: readonly string[], rows: string[][]): string {
 }
 
 export function parseCuration(partsCsv: string, groupsCsv: string): Curation {
-  const parts = readTable(partsCsv, PART_COLUMNS, PARTS_FILE).map(
-    (r): PartRow => ({
+  const parts = readTable(partsCsv, PART_COLUMNS, PARTS_FILE).map((r): PartRow => {
+    if (r.variant !== '' && r.variant !== 'true') throw new Error(`${PARTS_FILE}: variant of ${r.id} must be "true" or empty, got "${r.variant}"`);
+    return {
       id: r.id,
       name: r.name,
       kind: r.kind as PartKind,
@@ -150,8 +158,9 @@ export function parseCuration(partsCsv: string, groupsCsv: string): Curation {
       standardBoneId: r.standard_bone_id || null,
       maleMeshIds: r.male_mesh_ids.split(/\s+/).filter(Boolean),
       idOverrideReason: r.id_override_reason || null,
-    }),
-  );
+      ...(r.variant === 'true' ? { variant: true as const } : {}),
+    };
+  });
   const groups = readTable(groupsCsv, GROUP_COLUMNS, GROUPS_FILE).map(
     (r): GroupRow => ({ id: r.id, name: r.name, parentId: r.parent_id || null }),
   );
@@ -164,7 +173,7 @@ export function formatCuration(c: Curation): { parts: string; groups: string } {
       PART_COLUMNS,
       c.parts.map((p) => [
         p.id, p.name, p.kind, p.side, p.region, p.groupId, p.standardBoneId ?? '',
-        p.maleMeshIds.join(' '), p.idOverrideReason ?? '',
+        p.maleMeshIds.join(' '), p.idOverrideReason ?? '', p.variant ? 'true' : '',
       ]),
     ),
     groups: toCsv(GROUP_COLUMNS, c.groups.map((g) => [g.id, g.name, g.parentId ?? ''])),
@@ -185,12 +194,13 @@ export function validateCuration(
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  // IDs are FMA IDs.
+  // IDs are FMA IDs; a variant FMA has no concept for has a `variant:` id instead.
   const checkId = (v: string, where: string) => {
     if (!FMA_ID.test(v)) errors.push(`not an FMA id: ${v} (${where})`);
   };
   for (const p of parts) {
-    checkId(p.id, 'part id');
+    if (!VARIANT_ID.test(p.id)) checkId(p.id, 'part id');
+    else if (!p.variant) errors.push(`not an FMA id: ${p.id} (part id; a variant: id needs variant true)`);
     checkId(p.groupId, `group_id of ${p.id}`);
     if (p.standardBoneId !== null) checkId(p.standardBoneId, `standard_bone_id of ${p.id}`);
   }
@@ -247,9 +257,10 @@ export function validateCuration(
     errors.push(`expected one root group, found ${roots.length}: ${roots.map((g) => g.id).join(' ')}`);
   }
 
-  // Standard bone references.
+  // Standard bone references; a variant is not one of the standard 206.
   for (const p of parts) {
     if (p.standardBoneId === null) continue;
+    if (p.variant) errors.push(`${p.id}: a variant has no standard bone (standard_bone_id ${p.standardBoneId})`);
     if (p.kind !== 'bone') errors.push(`${p.id}: standard_bone_id set on a ${p.kind}`);
     if (!allIds.has(p.standardBoneId)) errors.push(`${p.id}: standard bone ${p.standardBoneId} is not a part or group`);
   }
@@ -304,6 +315,7 @@ export function validateCuration(
     discRows: ofKind('disc'),
     toothRows: ofKind('tooth'),
     idOverrides: parts.filter((p) => p.idOverrideReason !== null).length,
+    variantRows: parts.filter((p) => p.variant).length,
   };
   return { errors, warnings, counts };
 }

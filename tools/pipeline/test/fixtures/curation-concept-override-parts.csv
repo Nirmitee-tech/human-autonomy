@@ -1,4 +1,4 @@
-id,name,kind,side,region,group_id,standard_bone_id,male_mesh_ids,id_override_reason
-FMA24474,Right femur,bone,right,Lower limb,FMA24174,FMA24474,FJ3365,
-FMA24475,Left femur,bone,left,Lower limb,FMA24175,FMA24475,FJ3259,
-FMA13509,Intervertebral disk of twelfth thoracic vertebra,disc,midline,Vertebral column,FMA9140,,FJ3211,"Source tags FJ3211 with the generic concept FMA10446; by position (z 1061-1079 mm, between the T11 and L1 discs) it is the T12-L1 disc"
+id,name,kind,side,region,group_id,standard_bone_id,male_mesh_ids,id_override_reason,variant
+FMA24474,Right femur,bone,right,Lower limb,FMA24174,FMA24474,FJ3365,,
+FMA24475,Left femur,bone,left,Lower limb,FMA24175,FMA24475,FJ3259,,
+FMA13509,Intervertebral disk of twelfth thoracic vertebra,disc,midline,Vertebral column,FMA9140,,FJ3211,"Source tags FJ3211 with the generic concept FMA10446; by position (z 1061-1079 mm, between the T11 and L1 discs) it is the T12-L1 disc",

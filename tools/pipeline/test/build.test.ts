@@ -13,6 +13,7 @@ import {
   build,
   catalogPath,
   duplicateIdError,
+  FEMALE_SKELETON_SETTINGS,
   LAYER_BUILD_SETTINGS,
   MUSCLE_SPECKS,
   prepareBuild,
@@ -29,6 +30,7 @@ import {
 } from '../src/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
 import { bp3dObjDir } from '../src/fetch.js';
+import { loadFemaleMeshRows } from '../src/female-source.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
 import { fakeRuleContext } from './fake-context.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
@@ -127,6 +129,7 @@ test('parseBuildArgs reads defaults and flags, and rejects bad values', () => {
   expect(() => parseBuildArgs(['--layer', 'skeleton', '--error', 'x'])).toThrow(/--error must be a number/);
   expect(() => parseBuildArgs(['--out-suffix', '/../x'])).toThrow(/out-suffix/);
   expect(glbPath('-mobile')).toMatch(/packages\/human-body\/assets\/male\/skeleton-mobile\.glb$/);
+  expect(glbPath('', 'skeleton', 'female')).toMatch(/packages\/human-body\/assets\/female\/skeleton\.glb$/);
 });
 
 test('CLI: --ratio and --error need --layer, whose settings they override for the run', async () => {
@@ -141,6 +144,8 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
 test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002, the skin locks its borders, only the muscles are welded and despeckled', () => {
   expect(Object.keys(LAYER_BUILD_SETTINGS)).toEqual([...ALL_LAYERS]);
   expect(LAYER_BUILD_SETTINGS.skeleton).toEqual({ ratio: 0.15, error: 0.002, lockBorder: false });
+  // Ruling R40: the female skeleton is his, with a 0.22% error bound; the male settings are not changed by it.
+  expect(FEMALE_SKELETON_SETTINGS).toEqual({ ratio: 0.15, error: 0.0022, lockBorder: false });
   expect(LAYER_BUILD_SETTINGS.skin.lockBorder).toBe(true);
   expect(LAYER_BUILD_SETTINGS.muscles).toMatchObject({ lockBorder: false, weld: true, specks: MUSCLE_SPECKS });
   expect(MUSCLE_SPECKS).toEqual({ maxTriangles: 50, minGapM: 0.008 });
@@ -168,15 +173,23 @@ test('committed report: counts and budgets', () => {
   expect(full.catalog.modules['skeleton.ts']!.gzipBytes).toBeGreaterThan(0);
   const r = readReport();
   expect(r.glbBudgetBytes).toBe(GLB_BUDGET_BYTES.skeleton);
-  expect(r.parts).toBe(275);
+  // The male curation's 275 parts and the female's two variants (plan Task 7).
+  expect(r.parts).toBe(277);
   expect(r.partsWithMaleModel).toBe(268);
   expect(r.heightM).toBeGreaterThan(1.5);
   expect(r.heightM).toBeLessThan(1.9);
   expect(r.glbBytes).toBeLessThan(5_000_000);
-  expect(r.missingMale.sort()).toEqual(['FMA20229', 'FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053']);
+  expect(r.missingMale.sort()).toEqual([
+    'FMA20229', 'FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053',
+    'variant:intervertebral-disk-of-sixth-lumbar-vertebra', 'variant:sixth-lumbar-vertebra',
+  ]);
   expect(r.curationWarnings).toBe(32);
-  expect(r.withoutDescription).toEqual([]);
-  expect(r.descriptionSources).toEqual({ ncit: 270, uberon: 5, none: 0 });
+  // FMA, Uberon and NCIt have no concept for the variants, so no text: they ship without a description.
+  expect(r.withoutDescription).toEqual([
+    { id: 'variant:intervertebral-disk-of-sixth-lumbar-vertebra', name: 'Intervertebral disk of sixth lumbar vertebra' },
+    { id: 'variant:sixth-lumbar-vertebra', name: 'Sixth lumbar vertebra' },
+  ]);
+  expect(r.descriptionSources).toEqual({ ncit: 270, uberon: 5, none: 2 });
   // The 0.2% error bound of Phase 1; the ratio target is what keeps the chunked layer inside the budget.
   expect(r.simplification).toMatchObject({ ratio: 0.15, error: 0.002, lockBorder: false });
 });
@@ -497,6 +510,113 @@ test('committed GLB: one skeleton layer node, modelled parts in curation order, 
   expect(info.bounds.min[1]).toBeCloseTo(r.bounds.min[1], 3);
 }, 60_000);
 
+// Plan Task 7: her skeleton, built from tools/female's source (sources.json vhf-skeleton), as committed. The GLB table
+// is the curation's parts she has a mesh for (curation/female-skeleton-meshes.csv), in curation order, built with
+// FEMALE_SKELETON_SETTINGS (ruling R40) within the skeleton budget; the catalog gives each its female model and lists
+// her file.
+test('committed female skeleton: the GLB table is the female modelled rows, within the skeleton budget; the catalog lists her models', async () => {
+  const f = readFullReport().female!.skeleton;
+  const data = readCatalog();
+  const mapped = new Map(loadFemaleMeshRows().map((r) => [r.partId, r.meshIds]));
+  const modelled = loadCuration(CURATION_DIR).parts.filter((p) => mapped.has(p.id)).map((p) => p.id);
+  expect(modelled).toHaveLength(270);
+  expect(mapped.size).toBe(270);
+
+  const bytes = readFileSync(glbPath('', 'skeleton', 'female'));
+  expect(bytes.byteLength).toBe(f.bytes);
+  expect(f.bytes).toBeLessThanOrEqual(5_000_000);
+  expect(f).toMatchObject({ file: 'female/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
+  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: '621157551cfe38cb53b97816ce6172d592ae0ab53b520c57acf673937967407c' });
+  // Ruling R40: her own error bound (0.22%, his 0.2%), within his 5 MB budget.
+  expect(f.simplification).toMatchObject(FEMALE_SKELETON_SETTINGS);
+  expect(f.glbBudgetBytes).toBe(5_000_000);
+  // She has no ear ossicles (too small for 1 mm CT, as in the male) and no xiphoid process; she has the coccyx he lacks.
+  expect([...f.missing].sort()).toEqual(['FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053', 'FMA7488']);
+
+  const info = await inspectLayerGlb(bytes);
+  expect(info.layer).toBe('skeleton');
+  expect(info.parts.map((p) => p.id)).toEqual(modelled);
+  expect([info.triangles, info.vertices]).toEqual([f.triangles, f.vertices]);
+  expect(info.chunks).toHaveLength(f.chunks);
+  for (const c of info.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
+
+  // The catalog: the male and female model files, and each of her parts' model from the manifest.
+  expect(data.models).toEqual([
+    { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
+    { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
+  ]);
+  const hers = data.parts.filter((p) => p.models.female);
+  expect(hers.map((p) => p.id)).toEqual(modelled);
+  for (const p of hers) expect(p.models.female!.sourceIds, p.id).toEqual(mapped.get(p.id));
+  expect(new Set(hers.map((p) => `${p.models.female!.dataset} / ${p.models.female!.method} / ${p.models.female!.licence}`))).toEqual(
+    new Set([
+      'VHF CT / ct-segmentation / NLM Terms and Conditions',
+      'VHF CT / template-fit / NLM Terms and Conditions',
+      'HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0',
+    ]),
+  );
+  expect(Object.keys(data.parts.find((p) => p.id === 'FMA20229')!.models)).toEqual(['female']);
+  // His parts and models are unchanged by hers: every male model is still BodyParts3D's.
+  expect(data.parts.filter((p) => p.models.male).length).toBe(268);
+}, 60_000);
+
+// Review focus 3: on the female body her feet are on the floor. Her offset is her own: centred on her box in x and z,
+// and in y her lowest bone (a foot bone) stands the male's sole thickness (his skin's soles to his calcanei) above
+// y = 0, as his skeleton stands on his skin's soles. So both bodies stand on the same floor.
+test('committed female placement: her box centred in x and z, her lowest bone the male sole thickness above the floor', async () => {
+  const full = readFullReport();
+  const { placement } = full.female!.skeleton;
+  expect(placement).toEqual({ offset: expect.any(Array), floorMeshId: 'FJ2810', lowestPartId: expect.any(String), soleM: expect.any(Number) });
+  expect(loadCuration(CURATION_DIR).parts.find((p) => p.id === placement.lowestPartId)!.region).toBe('Lower limb');
+  const her = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
+  // Her union box grown down by the sole: min y at 0, centred in x and z (within the simplification's shifts).
+  expect(her.bounds.min[1] - placement.soleM).toBeCloseTo(0, 3);
+  expect(Math.abs(her.bounds.min[0] + her.bounds.max[0])).toBeLessThanOrEqual(0.002);
+  expect(Math.abs(her.bounds.min[2] + her.bounds.max[2])).toBeLessThanOrEqual(0.002);
+  // The sole is his: his calcanei stand that far above his skin's soles, which are on y = 0.
+  const him = await inspectLayerGlb(readFileSync(glbPath('')));
+  const heel = Math.min(...him.parts.filter((p) => ['FMA24497', 'FMA24498'].includes(p.id)).map((p) => p.box.min[1]));
+  expect(heel).toBeCloseTo(placement.soleM, 3);
+  expect(placement.soleM).toBeGreaterThan(0.005);
+  expect(placement.soleM).toBeLessThan(0.015);
+  // Her own height, from the floor of her lowest bone to the top of her skull.
+  expect(full.female!.skeleton.heightM).toBeGreaterThan(1.5);
+  expect(full.female!.skeleton.heightM).toBeLessThan(1.75);
+}, 60_000);
+
+// Review focus 4: no left/right swap. Every sided bone of hers lies on its own side of her midline (+X is the patient's
+// left, as in BodyParts3D); her offset is taken off first, since centring her box moved her midline. Ruling R30 lets a
+// bone beside the midline (an incisor) reach 2 mm across it; a swapped bone would be centimetres across.
+test('committed female skeleton: each sided bone lies on its own side of her midline', async () => {
+  const { offset } = readFullReport().female!.skeleton.placement;
+  const side = new Map(loadCuration(CURATION_DIR).parts.map((p) => [p.id, p.side]));
+  const her = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
+  const sided = her.parts.filter((p) => side.get(p.id) !== 'midline');
+  expect(sided.length).toBeGreaterThan(200);
+  const across = sided.flatMap((p) => {
+    const x = (p.box.min[0] + p.box.max[0]) / 2 - offset[0];
+    return (side.get(p.id) === 'left' ? -x : x) > 0.002 ? [`${p.id} (${side.get(p.id)}): centre x ${(x * 1000).toFixed(1)} mm`] : [];
+  });
+  expect(across).toEqual([]);
+}, 60_000);
+
+// Global constraints: the female's sixth lumbar vertebra and its disc have no FMA concept, so they carry namespaced
+// `variant:` IDs and `variant: true`, as bone and disc of the lumbar vertebral column (review focus 2).
+test('committed variant parts: the sixth lumbar vertebra and its disc, female only, in the lumbar vertebral column', () => {
+  const data = readCatalog();
+  const variants = data.parts.filter((p) => p.variant);
+  expect(variants.map((p) => [p.id, p.name, p.kind, p.side, p.region, p.path, Object.keys(p.models), p.variant])).toEqual([
+    ['variant:intervertebral-disk-of-sixth-lumbar-vertebra', 'Intervertebral disk of sixth lumbar vertebra', 'disc', 'midline', 'Vertebral column', ['FMA23881', 'FMA71221', 'FMA13478', 'FMA16203'], ['female'], true],
+    ['variant:sixth-lumbar-vertebra', 'Sixth lumbar vertebra', 'bone', 'midline', 'Vertebral column', ['FMA23881', 'FMA71221', 'FMA13478', 'FMA16203'], ['female'], true],
+  ]);
+  expect(data.parts.filter((p) => p.id.startsWith('variant:'))).toEqual(variants);
+  expect(data.groups.find((g) => g.id === 'FMA16203')!.childIds).toEqual(expect.arrayContaining(variants.map((p) => p.id)));
+  for (const p of variants) {
+    expect(p).not.toHaveProperty('description');
+    expect(p).not.toHaveProperty('synonyms');
+  }
+});
+
 test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
   expect(GLB_BUDGET_BYTES).toEqual({
     skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000,
@@ -523,9 +643,20 @@ test('formatDataIndex writes a typed module that imports each layer', () => {
 const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl', '../.cache/uberon-basic', '../.cache/ncit-obo'].every((d) =>
   existsSync(new URL(d, import.meta.url)),
 );
+/**
+ * The female skeleton's source, sources.json's `vhf-skeleton`: a zip that tools/female builds (`python -m female
+ * export`) and does not commit. A build that writes the skeleton (every full build) needs it, and fails without it,
+ * naming tools/female. The tests that run such a build (the budget gates, the end-to-end build and the freshness check)
+ * are skipped without it, as every build test is without the downloads; the committed-file checks above always run.
+ */
+const femaleZip = new URL(
+  (JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8')) as Record<string, { localPath: string }>)['vhf-skeleton']!.localPath,
+  new URL('../', import.meta.url),
+);
+const hasSources = hasCache && existsSync(femaleZip);
 const dataDir = dirname(catalogPath('skeleton'));
 const outputs = () => ({
-  glbs: Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])),
+  glbs: { ...Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])), 'female/skeleton': readFileSync(glbPath('', 'skeleton', 'female')) } as Record<string, Buffer>,
   report: readFileSync(REPORT_PATH),
   data: Object.fromEntries(readdirSync(dataDir).sort().map((f) => [f, readFileSync(join(dataDir, f))])),
 });
@@ -534,7 +665,7 @@ const sameFiles = (a: Record<string, Buffer>, b: Record<string, Buffer>) =>
 const sameOutputs = (a: ReturnType<typeof outputs>, b: ReturnType<typeof outputs>) =>
   sameFiles(a.glbs, b.glbs) && a.report.equals(b.report) && sameFiles(a.data, b.data);
 
-test.skipIf(!hasCache)('a GLB over its layer budget fails the build and writes nothing', async () => {
+test.skipIf(!hasSources)('a GLB over its layer budget fails the build and writes nothing', async () => {
   const before = outputs();
   await expect(build({ outSuffix: '', budgetOverride: { skeleton: 1000 } })).rejects.toThrow(
     /over the 1000-byte budget/,
@@ -542,7 +673,7 @@ test.skipIf(!hasCache)('a GLB over its layer budget fails the build and writes n
   expect(sameOutputs(before, outputs())).toBe(true);
 }, 240_000);
 
-test.skipIf(!hasCache)('a catalog over its gzip budget fails the build, tells the user to decide, and writes nothing', async () => {
+test.skipIf(!hasSources)('a catalog over its gzip budget fails the build, tells the user to decide, and writes nothing', async () => {
   const before = outputs();
   const run = build({ outSuffix: '', catalogBudgetOverride: 1000 });
   await expect(run).rejects.toThrow(/over the 1000-byte budget.*user must decide/);
@@ -732,7 +863,7 @@ function toyCurationDir(rules: LayerRules): string {
   return dir;
 }
 
-test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a variant entry last, its catalog and report section', async () => {
+test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a variant entry last, its catalog and report section', async () => {
   const { rules, seen } = toySkin();
   const before = outputs();
   const { report, files } = await prepareBuild({
@@ -740,11 +871,14 @@ test.skipIf(!hasCache)('a generated layer builds end to end: split pieces, a var
   });
   const file = (path: string) => files.find((f) => f.path === path)?.data;
   expect(files.map((f) => f.path)).toEqual([
-    glbPath('', 'skeleton'), glbPath('', 'skin'), join(dataDir, 'skeleton.ts'), join(dataDir, 'skin.ts'), join(dataDir, 'index.ts'), REPORT_PATH,
+    glbPath('', 'skeleton'), glbPath('', 'skin'), glbPath('', 'skeleton', 'female'),
+    join(dataDir, 'skeleton.ts'), join(dataDir, 'skin.ts'), join(dataDir, 'index.ts'), REPORT_PATH,
   ]);
-  // prepareBuild writes nothing, and the skeleton comes out exactly as committed.
+  // prepareBuild writes nothing, and the skeleton, his and hers, comes out exactly as committed.
   expect(sameOutputs(before, outputs())).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glbs.skeleton!)).toBe(true);
+  expect(Buffer.from(file(glbPath('', 'skeleton', 'female')) as Uint8Array).equals(readFileSync(glbPath('', 'skeleton', 'female')))).toBe(true);
+  expect(report.female).toEqual(readFullReport().female);
   expect(file(join(dataDir, 'skeleton.ts'))).toBe(before.data['skeleton.ts']!.toString('utf8'));
   expect(file(join(dataDir, 'index.ts'))).toBe(formatDataIndex(['skeleton', 'skin']));
   expect(file(REPORT_PATH)).toBe(`${JSON.stringify(report, null, 2)}\n`);
@@ -844,7 +978,7 @@ test.skipIf(!hasCache)('a group id shared by two layers fails the build before a
 }, 240_000);
 
 // The committed catalog modules and report are what the pipeline writes now (the GLBs are checked by the size gates).
-test.skipIf(!hasCache)('freshness: the committed src/data modules and report.json equal what the build would write', async () => {
+test.skipIf(!hasSources)('freshness: the committed src/data modules and report.json equal what the build would write', async () => {
   const { files } = await prepareBuild({ outSuffix: '' });
   const checked = files.filter((f) => f.path.startsWith(dataDir) || f.path === REPORT_PATH);
   expect(checked.map((f) => f.path)).toContain(REPORT_PATH);
@@ -852,6 +986,9 @@ test.skipIf(!hasCache)('freshness: the committed src/data modules and report.jso
   for (const f of checked) {
     expect(readFileSync(f.path, 'utf8') === (f.data as string), `${f.path} is stale: run pnpm pipeline:build`).toBe(true);
   }
+  // Her GLB too: the male GLBs are checked by the end-to-end build above and the size gates.
+  const hers = files.find((f) => f.path === glbPath('', 'skeleton', 'female'))!;
+  expect(Buffer.from(hers.data as Uint8Array).equals(readFileSync(hers.path)), `${hers.path} is stale: run pnpm pipeline:build`).toBe(true);
   // No committed module is left over that the build no longer writes.
   expect(readdirSync(dataDir).filter((n) => n.endsWith('.ts')).sort()).toEqual(checked.filter((f) => f.path.startsWith(dataDir)).map((f) => f.path.slice(dataDir.length + 1)).sort());
 }, 600_000);
@@ -917,9 +1054,12 @@ function edgeUses(mesh: ObjMesh): Map<string, number> {
  * the regions round it the same way. Rebuilds the skin in memory, and checks that the rebuilt GLB is the committed one.
  */
 test.skipIf(!hasCache)('skin seams: after simplification the pieces of FJ2810, and the neutral patch, still meet edge to edge', async () => {
-  const { files } = await prepareBuild({ outSuffix: '', layer: 'skin' });
+  const { files, report } = await prepareBuild({ outSuffix: '', layer: 'skin' });
   const bytes = files.find((f) => f.path === glbPath('', 'skin'))!.data as Uint8Array;
   expect(Buffer.from(bytes).equals(readFileSync(glbPath('', 'skin')))).toBe(true);
+  // A build of one other layer leaves the female skeleton alone: no GLB of hers, and her report section as it was.
+  expect(files.some((f) => f.path === glbPath('', 'skeleton', 'female'))).toBe(false);
+  expect(report.female).toEqual(readFullReport().female);
 
   // Ruling R2's exclusions: FJ2810's own open edges. There are none: every edge has a triangle on each side.
   const [source] = await readPartMeshes(await bp3dObjDir(), ['FJ2810']);
