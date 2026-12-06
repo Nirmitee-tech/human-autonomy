@@ -5,12 +5,17 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, export, hubmap, legs, limbs, skull, thorax
+from female import ct, ctbones, export, fetch, hubmap, legs, limbs, skull, thorax
 
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="female")
     sub = ap.add_subparsers(dest="command", required=True)
+    p = sub.add_parser(
+        "fetch", help="download the NLM VHF CT slices and headers and HuBMAP's united female GLB and crosswalk"
+    )
+    p.add_argument("cache", type=Path, help="the cache dir (.cache): nlm-vhf-ct/ and hubmap-vh-f/ go under it")
+    p.add_argument("--workers", type=int, default=8, help="parallel downloads (default 8)")
     p = sub.add_parser("ct", help="convert the NLM Visible Human Female CT slices into NIfTI volumes")
     p.add_argument("cache", type=Path, help="nlm-vhf-ct cache dir (normalCT/ and headers/)")
     p.add_argument("out", type=Path)
@@ -64,7 +69,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", type=Path, default=export.OUT_DIR, help="where the zip goes (default: tools/female/out)")
     p.add_argument("--qc", type=Path, help="export.json and the pictures (default: <derived>/export)")
     args = ap.parse_args(argv)
-    if args.command == "ct":
+    if args.command == "fetch":
+        done = fetch.run(args.cache, workers=args.workers)
+        print(f"{len(done['fetched'])} file(s) downloaded, {len(done['skipped'])} already present -> {args.cache}")
+    elif args.command == "ct":
         ct.convert(args.cache, args.out, args.spacing)
     elif args.command == "ctbones":
         ctbones.run(args.seg, args.out)

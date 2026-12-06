@@ -15,7 +15,6 @@ Usage: python -I -m female ct <nlm-vhf-ct cache dir> <output dir> [--spacing MM]
 
 from __future__ import annotations
 
-import gzip
 import json
 import re
 import subprocess
@@ -65,9 +64,12 @@ def parse_header(path: Path) -> Slice:
 
 
 def read_pixels(path: Path) -> np.ndarray:
-    """HU values of one slice; accepts the .fre.Z file (Unix compress) or an uncompressed .fre."""
+    """HU values of one slice; accepts the .fre.Z file (Unix compress) or an uncompressed .fre.
+
+    A .Z file is decompressed with `gzip -dc`: gzip reads Unix compress (LZW) files on macOS and Linux alike, where
+    `uncompress` is often not installed (it gives the same bytes; checked on the real slices, 2026-12-06)."""
     if path.suffix == ".Z":
-        raw = subprocess.run(["uncompress", "-c", str(path)], check=True, capture_output=True).stdout
+        raw = subprocess.run(["gzip", "-dc", str(path)], check=True, capture_output=True).stdout
     else:
         raw = path.read_bytes()
     expected = HEADER_BYTES + MATRIX * MATRIX * 2

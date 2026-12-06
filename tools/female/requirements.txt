@@ -1,11 +1,14 @@
 # Female-track build tools (spec §9.8). Licences: all permit commercial use of outputs.
-numpy
-scipy
-nibabel
-SimpleITK
-scikit-image
-trimesh
-pillow     # QC pictures
-TotalSegmentator   # Apache-2.0; only the free `total` task is used
-pytest
-fast-simplification   # quadric decimation for trimesh (MIT)
+# Pinned to the versions the shipped source zip was built with (Python 3.12.11). Other versions, or another
+# TotalSegmentator device, may give slightly different bones, and so a zip with another sha256.
+numpy==2.5.5
+scipy==1.18.1
+nibabel==5.5.0
+SimpleITK==2.5.8
+scikit-image==0.26.0
+trimesh==5.2.2
+pillow==13.0.0     # QC pictures
+TotalSegmentator==2.18.0   # Apache-2.0; only the free `total` task is used
+torch==2.15.0      # TotalSegmentator's network
+pytest==9.2.0
+fast-simplification==0.2.0   # quadric decimation for trimesh (MIT)
