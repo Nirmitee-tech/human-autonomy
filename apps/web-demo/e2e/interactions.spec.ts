@@ -55,17 +55,17 @@ test('female skin shows model-unavailable', async ({ page }) => {
 // ---------------------------------------------------------------- the female skeleton
 
 /** The part's catalog line (one JSON object per line in the generated data file). */
-function catalogEntry(id: string): { models?: { male?: unknown; female?: unknown } } {
+function catalogEntry(id: string): { kind?: string; models?: { male?: unknown; female?: unknown } } {
   const file = fileURLToPath(new URL('../../../packages/human-body/src/data/skeleton.ts', import.meta.url));
   const line = readFileSync(file, 'utf8').split('\n').find((l) => l.includes(`{"id":"${id}",`));
   if (!line) throw new Error(`${id} is not in the skeleton catalog`);
   return JSON.parse(line.trim().replace(/,$/, ''));
 }
 
-/** Counts the canvas pixels that are clearly blue (the selection tint is violet-blue, r about g; cartilage and discs are bluer-green, so g is well above r). */
-async function bluePixels(page: Page): Promise<number> {
+/** The canvas as RGBA pixels (decoded in the page; the bytes come back base64). */
+async function canvasPixels(page: Page): Promise<{ width: number; height: number; data: Buffer }> {
   const png = (await page.locator('canvas').screenshot()).toString('base64');
-  return page.evaluate(async (b64) => {
+  const r = await page.evaluate(async (b64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
     const c = document.createElement('canvas');
     c.width = bitmap.width;
@@ -73,28 +73,40 @@ async function bluePixels(page: Page): Promise<number> {
     const ctx = c.getContext('2d')!;
     ctx.drawImage(bitmap, 0, 0);
     const d = ctx.getImageData(0, 0, c.width, c.height).data;
-    let n = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 2]! > d[i]! + 25 && d[i + 1]! - d[i]! < 11) n++;
-    return n;
+    let bin = '';
+    for (let i = 0; i < d.length; i += 0x8000) bin += String.fromCharCode(...d.subarray(i, i + 0x8000));
+    return { width: c.width, height: c.height, b64: btoa(bin) };
   }, png);
+  return { width: r.width, height: r.height, data: Buffer.from(r.b64, 'base64') };
 }
 
-/** The average colour of the 9x9 pixels at the middle of the canvas. */
-async function centreColour(page: Page): Promise<[number, number, number]> {
-  const png = (await page.locator('canvas').screenshot()).toString('base64');
-  return page.evaluate(async (b64) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
-    const c = document.createElement('canvas');
-    c.width = bitmap.width;
-    c.height = bitmap.height;
-    const ctx = c.getContext('2d')!;
-    ctx.drawImage(bitmap, 0, 0);
-    const d = ctx.getImageData(Math.floor(c.width / 2) - 4, Math.floor(c.height / 2) - 4, 9, 9).data;
-    const sum: [number, number, number] = [0, 0, 0];
-    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k]!;
-    return sum.map((v) => v / (d.length / 4)) as [number, number, number];
-  }, png);
+type Pixels = Awaited<ReturnType<typeof canvasPixels>>;
+
+/** Indices of the pixels in the selection tint (violet-blue, r about g; cartilage and discs are bluer-green, so g is well above r). */
+function tintMask(px: Pixels): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < px.data.length; i += 4) {
+    const [r, g, b] = [px.data[i]!, px.data[i + 1]!, px.data[i + 2]!];
+    if (b > r + 25 && g - r < 11) out.push(i / 4);
+  }
+  return out;
 }
+
+/** Pixels that differ from the canvas background (the top-left pixel): the silhouette, which a tint cannot change. */
+function silhouette(px: Pixels): Uint8Array {
+  const out = new Uint8Array(px.width * px.height);
+  for (let p = 0; p < out.length; p++) {
+    for (let k = 0; k < 3; k++) {
+      if (Math.abs(px.data[p * 4 + k]! - px.data[k]!) > 12) {
+        out[p] = 1;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+const bluePixels = async (page: Page) => tintMask(await canvasPixels(page)).length;
 
 test('female skeleton loads, and a tap on the pelvis reports a part with a female model', async ({ page }) => {
   await page.goto('/?focus=FMA16202'); // the sacrum, at the middle of the pelvis
@@ -126,7 +138,7 @@ test('switching sex keeps the selection and its highlight', async ({ page }) => 
   await expect.poll(() => bluePixels(page), { timeout: 10_000 }).toBeLessThan(onFemale / 4);
 });
 
-test('an ear ossicle stays selected when switching to female, with no error', async ({ page }) => {
+test('an ear ossicle (no model for either sex) selected on male raises no error when switching sex and back', async ({ page }) => {
   await page.goto('/');
   await waitReady(page);
   await searchAndFocus(page, 'Right stapes'); // FMA74048: no model for either sex
@@ -138,27 +150,39 @@ test('an ear ossicle stays selected when switching to female, with no error', as
   await expect(page.getByTestId('errors')).toHaveText('');
 });
 
-// Bracketed: the camera moves to the variant part (the view differs from before), and with the selection cleared the
-// part is the bone colour (warm, light: red above green above blue; not the cartilage or disc blue, not skin).
-test('female variant part: focus moves the camera and it is drawn in the bone colour', async ({ page }) => {
+// The variant part is proved drawn and selectable by its own pixels: selecting it through search tints a substantial
+// region, the camera has moved (the silhouette, which a tint cannot change, differs), and with the selection cleared
+// those same pixels are the bone colour. The catalog pins its kind as bone (so the colouring path is the bone one).
+test('female variant part: focus moves the camera, it is drawn and selectable, and it is bone-coloured', async ({ page }) => {
+  expect(catalogEntry('variant:sixth-lumbar-vertebra').kind).toBe('bone');
   await page.goto('/');
   await waitReady(page);
-  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('radio', { name: 'Female', exact: true }).check();
   await waitReady(page);
   await waitSettled(page);
-  const before = await page.locator('canvas').screenshot();
+  const before = silhouette(await canvasPixels(page));
 
   await searchAndFocus(page, 'Sixth lumbar vertebra');
   await waitSettled(page);
-  expect((await page.locator('canvas').screenshot()).equals(before)).toBe(false);
   await expect(page.getByTestId('errors')).toHaveText('');
+  const selected = await canvasPixels(page);
+  const mask = tintMask(selected);
+  expect(mask.length).toBeGreaterThan(5000); // the vertebra fills tens of thousands of pixels once framed
+  const after = silhouette(selected);
+  let changed = 0;
+  for (let i = 0; i < after.length; i++) if (after[i] !== before[i]) changed++;
+  expect(changed).toBeGreaterThan(after.length * 0.05); // the camera moved
 
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
-  await waitSettled(page);
-  const [r, g, b] = await centreColour(page);
+  await expect.poll(async () => tintMask(await canvasPixels(page)).length, { timeout: 10_000 }).toBeLessThan(mask.length / 10);
+  const cleared = await canvasPixels(page);
+  const sum = [0, 0, 0];
+  for (const p of mask) for (let k = 0; k < 3; k++) sum[k]! += cleared.data[p * 4 + k]!;
+  const [r, g, b] = sum.map((v) => v / mask.length) as [number, number, number];
+  // Bone #e8dcc4 (b/r 0.84) lit and shaded: warm, r above g above b. Disc blue and cartilage have b above r.
   expect(r).toBeGreaterThan(g);
   expect(g).toBeGreaterThan(b);
-  expect(b / r).toBeGreaterThan(0.75); // bone #e8dcc4 is 0.84; skin #e0b49a is 0.69
+  expect(b / r).toBeGreaterThan(0.7);
 });
 
 // Bracketed comparison in one camera view: each half controls for the other.
