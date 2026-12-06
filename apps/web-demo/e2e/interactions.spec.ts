@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 async function waitReady(page: Page) {
@@ -43,10 +45,120 @@ test('tapping the focused femur reports it', async ({ page }) => {
   await tapUntil(page, '"id": "FMA24474"');
 });
 
-test('female shows model-unavailable', async ({ page }) => {
+test('female skin shows model-unavailable', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
   await expect(page.getByTestId('errors')).toContainText('model-unavailable');
+});
+
+// ---------------------------------------------------------------- the female skeleton
+
+/** The part's catalog line (one JSON object per line in the generated data file). */
+function catalogEntry(id: string): { models?: { male?: unknown; female?: unknown } } {
+  const file = fileURLToPath(new URL('../../../packages/human-body/src/data/skeleton.ts', import.meta.url));
+  const line = readFileSync(file, 'utf8').split('\n').find((l) => l.includes(`{"id":"${id}",`));
+  if (!line) throw new Error(`${id} is not in the skeleton catalog`);
+  return JSON.parse(line.trim().replace(/,$/, ''));
+}
+
+/** Counts the canvas pixels that are clearly blue (the selection tint is violet-blue, r about g; cartilage and discs are bluer-green, so g is well above r). */
+async function bluePixels(page: Page): Promise<number> {
+  const png = (await page.locator('canvas').screenshot()).toString('base64');
+  return page.evaluate(async (b64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = document.createElement('canvas');
+    c.width = bitmap.width;
+    c.height = bitmap.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 2]! > d[i]! + 25 && d[i + 1]! - d[i]! < 11) n++;
+    return n;
+  }, png);
+}
+
+/** The average colour of the 9x9 pixels at the middle of the canvas. */
+async function centreColour(page: Page): Promise<[number, number, number]> {
+  const png = (await page.locator('canvas').screenshot()).toString('base64');
+  return page.evaluate(async (b64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = document.createElement('canvas');
+    c.width = bitmap.width;
+    c.height = bitmap.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    const d = ctx.getImageData(Math.floor(c.width / 2) - 4, Math.floor(c.height / 2) - 4, 9, 9).data;
+    const sum: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k]!;
+    return sum.map((v) => v / (d.length / 4)) as [number, number, number];
+  }, png);
+}
+
+test('female skeleton loads, and a tap on the pelvis reports a part with a female model', async ({ page }) => {
+  await page.goto('/?focus=FMA16202'); // the sacrum, at the middle of the pelvis
+  await waitReady(page);
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+  await tapUntil(page, '"id":');
+  const press = JSON.parse((await page.getByTestId('last-press').textContent()) ?? '{}') as { id: string; system: string };
+  expect(press.system).toBe('skeleton');
+  expect(catalogEntry(press.id).models?.female).toBeTruthy();
+});
+
+test('switching sex keeps the selection and its highlight', async ({ page }) => {
+  await page.goto('/');
+  await waitReady(page);
+  await searchAndFocus(page, 'Right humerus'); // FMA23130
+
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await waitReady(page);
+  await waitSettled(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+  // Same selection: the female humerus (placed to the male pose) is drawn in the selection tint.
+  const onFemale = await bluePixels(page);
+  expect(onFemale).toBeGreaterThan(5000); // the humerus fills tens of thousands of pixels
+
+  // Closing control: clearing the selection removes the tint, so it came from the selection.
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect.poll(() => bluePixels(page), { timeout: 10_000 }).toBeLessThan(onFemale / 4);
+});
+
+test('an ear ossicle stays selected when switching to female, with no error', async ({ page }) => {
+  await page.goto('/');
+  await waitReady(page);
+  await searchAndFocus(page, 'Right stapes'); // FMA74048: no model for either sex
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await waitReady(page);
+  await waitSettled(page);
+  await page.getByRole('radio', { name: 'Male', exact: true }).check();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+// Bracketed: the camera moves to the variant part (the view differs from before), and with the selection cleared the
+// part is the bone colour (warm, light: red above green above blue; not the cartilage or disc blue, not skin).
+test('female variant part: focus moves the camera and it is drawn in the bone colour', async ({ page }) => {
+  await page.goto('/');
+  await waitReady(page);
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await waitReady(page);
+  await waitSettled(page);
+  const before = await page.locator('canvas').screenshot();
+
+  await searchAndFocus(page, 'Sixth lumbar vertebra');
+  await waitSettled(page);
+  expect((await page.locator('canvas').screenshot()).equals(before)).toBe(false);
+  await expect(page.getByTestId('errors')).toHaveText('');
+
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await waitSettled(page);
+  const [r, g, b] = await centreColour(page);
+  expect(r).toBeGreaterThan(g);
+  expect(g).toBeGreaterThan(b);
+  expect(b / r).toBeGreaterThan(0.75); // bone #e8dcc4 is 0.84; skin #e0b49a is 0.69
 });
 
 // Bracketed comparison in one camera view: each half controls for the other.

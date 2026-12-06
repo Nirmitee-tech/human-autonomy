@@ -33,7 +33,7 @@ export async function loadLayerModels(
 /**
  * The requested systems to give `<HumanBody systems>`. A layer the demo bundles is held back until its file is ready:
  * still downloading, or failed, the viewer would otherwise fall back to the CDN for it (unpublished, fully non-local).
- * A layer the demo does not bundle (female, nervous, lymphatic) goes to the viewer, which reports `model-unavailable`.
+ * A layer the demo does not bundle (female's other layers, nervous, lymphatic) goes to the viewer, which reports `model-unavailable`.
  * The caller shows the held-back layers as loading or failed. `bundled` is the keys of the demo's bundled models.
  */
 export function readySystems<S extends string>(

@@ -42,6 +42,7 @@ const BUNDLED_MODELS = {
   'male/organs': require('@nirmitee/human-body/assets/male/organs.glb'),
   'male/arteries': require('@nirmitee/human-body/assets/male/arteries.glb'),
   'male/veins': require('@nirmitee/human-body/assets/male/veins.glb'),
+  'female/skeleton': require('@nirmitee/human-body/assets/female/skeleton.glb'),
 } satisfies Partial<Record<keyof ModelUrls, number>>;
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
@@ -162,7 +163,7 @@ export default function App() {
   const loading = Object.keys(BUNDLED_MODELS).filter((k) => !(k in model.urls) && !(k in model.errors));
   const failed = Object.entries(model.errors);
   // A bundled layer still downloading or failed is held back (it would load from the CDN); a layer the demo does not
-  // bundle (female, nervous, lymphatic) goes to the viewer, which reports `model-unavailable`.
+  // bundle (female's other layers, nervous, lymphatic; the female skeleton is bundled) goes to the viewer, which reports `model-unavailable`.
   const viewerSystems = useMemo(() => readySystems(systems, sex, model.urls, Object.keys(BUNDLED_MODELS)), [systems, sex, model.urls]);
   const waiting = systems.filter((s) => !viewerSystems.includes(s)).map((s) => `${sex}/${s}`);
 

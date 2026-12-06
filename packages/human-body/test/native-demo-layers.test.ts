@@ -43,7 +43,7 @@ test('each layer is reported as soon as its own file is ready, not when all are'
 
 type ReadySystems = (systems: string[], sex: string, urls: Record<string, string>, bundled: string[]) => string[];
 const readySystemsFn = async () => ((await import(/* @vite-ignore */ modulePath)) as { readySystems: ReadySystems }).readySystems;
-const BUNDLED = ['male/skeleton', 'male/skin', 'male/muscles', 'male/veins'];
+const BUNDLED = ['male/skeleton', 'male/skin', 'male/muscles', 'male/veins', 'female/skeleton'];
 
 test('a bundled layer that is still downloading or has failed is not passed to the viewer', async () => {
   const readySystems = await readySystemsFn();
@@ -55,7 +55,11 @@ test('a bundled layer that is still downloading or has failed is not passed to t
 test('a layer the demo does not bundle goes to the viewer, which reports model-unavailable (ruling C32)', async () => {
   const readySystems = await readySystemsFn();
   const urls = { 'male/skeleton': 'file:///s.glb' };
-  expect(readySystems(['skeleton'], 'female', urls, BUNDLED)).toEqual(['skeleton']); // female has no bundled files
+  // the female skeleton is bundled: held back until its file is ready, passed once it is
+  expect(readySystems(['skeleton'], 'female', urls, BUNDLED)).toEqual([]);
+  expect(readySystems(['skeleton'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton']);
+  // female's other layers are not bundled: they go to the viewer, which reports model-unavailable
+  expect(readySystems(['skeleton', 'skin'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton', 'skin']);
   expect(readySystems(['skeleton', 'nervous', 'lymphatic'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous', 'lymphatic']);
   expect(readySystems(['skeleton', 'muscles', 'nervous'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous']); // muscles held back
 });
