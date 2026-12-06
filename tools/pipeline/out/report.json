@@ -3605,8 +3605,8 @@
         "gzipBytes": 17657
       },
       "skeleton.ts": {
-        "bytes": 211858,
-        "gzipBytes": 15282
+        "bytes": 214004,
+        "gzipBytes": 15499
       },
       "skin.ts": {
         "bytes": 9877,
@@ -3617,7 +3617,7 @@
         "gzipBytes": 11448
       }
     },
-    "totalGzipBytes": 96323,
+    "totalGzipBytes": 96540,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -3664,7 +3664,7 @@
       "file": "female/skeleton.glb",
       "source": {
         "id": "vhf-skeleton",
-        "sha256": "621157551cfe38cb53b97816ce6172d592ae0ab53b520c57acf673937967407c"
+        "sha256": "1c41ab300d2a9836aaaa10fbeab6443f99962da83e7f5b94c60caae41ed5be96"
       },
       "parts": 270,
       "meshes": 270,
@@ -3706,9 +3706,10 @@
         ]
       },
       "models": {
-        "VHF CT / template-fit / NLM Terms and Conditions": 168,
+        "BodyParts3D 4.0 / template-fit / CC BY 4.0": 167,
         "HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0": 63,
-        "VHF CT / ct-segmentation / NLM Terms and Conditions": 39
+        "VHF CT / ct-segmentation / NLM Terms and Conditions": 39,
+        "VHF CT / template-fit / NLM Terms and Conditions": 1
       },
       "simplification": {
         "ratio": 0.15,

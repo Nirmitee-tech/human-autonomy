@@ -1,8 +1,9 @@
 // The female skeleton's source (spec §9.8, plan Task 7). tools/female exports one OBJ file per part in BodyParts3D's
 // own layout: mm with +X patient left, -Y anterior and +Z superior (so `toYUpMeters` applies unchanged), and the
 // `# File ID`, `# Concept ID` and `# English name` header lines. Its manifest.json gives each mesh's dataset, method and
-// licence. curation/female-skeleton-meshes.csv maps each part she has to its meshes, as skeleton-parts.csv's
-// male_mesh_ids do for him. Her placement is her own, on the male's floor.
+// licence, and the IDs of the source data its geometry comes from (ruling R43). curation/female-skeleton-meshes.csv maps
+// each part she has to its meshes, as skeleton-parts.csv's male_mesh_ids do for him. Her placement is her own, on the
+// male's floor.
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -19,10 +20,25 @@ export const FEMALE_MESHES_FILE = 'female-skeleton-meshes.csv';
 const MESH_COLUMNS = ['part_id', 'mesh_ids'] as const;
 const MANIFEST_FILE = 'manifest.json';
 
-/** The strings a female model may carry (global constraints): her sources, how each bone was made, and their licences. */
-const DATASETS: readonly string[] = ['HuBMAP VH_F v1.10', 'Denver VHF', 'VHF CT'];
+/** How a female bone may be made. */
 const METHODS: readonly PartModel['method'][] = ['ct-segmentation', 'template-fit', 'registered-mesh'];
-const LICENCES: readonly string[] = ['CC BY 4.0', 'NLM Terms and Conditions'];
+
+/**
+ * The datasets a female mesh's geometry may come from (ruling R43), each with its licence (these are the only
+ * dataset-licence pairs), the methods its meshes may be made by, and the form of its source IDs:
+ * - `VHF CT`: bones segmented from the Visible Human Female CT by TotalSegmentator's `total` task, named
+ *   `TotalSegmentator:<class>` (a costal cartilage, one piece of the single `costal_cartilages` class, `#<side>_<n>`
+ *   after its rib). One template fit is hers too: her right humerus, her CT-segmented left humerus mirrored
+ *   (`TotalSegmentator:humerus_left`).
+ * - `HuBMAP VH_F v1.10`: the united female GLB's node names (`VH_F_...`).
+ * - `BodyParts3D 4.0`: the male template bones fitted to her CT, by their BodyParts3D file IDs (`FJ...`).
+ * The Denver VHF meshes (CC BY 4.0), a follow-up, would join here.
+ */
+export const FEMALE_PROVENANCE: Readonly<Record<string, { licence: string; methods: readonly PartModel['method'][]; ids: RegExp }>> = {
+  'VHF CT': { licence: 'NLM Terms and Conditions', methods: ['ct-segmentation', 'template-fit'], ids: /^TotalSegmentator:\w+(#(left|right)_\d+)?$/ },
+  'HuBMAP VH_F v1.10': { licence: 'CC BY 4.0', methods: ['registered-mesh'], ids: /^VH_F_\w+$/ },
+  'BodyParts3D 4.0': { licence: 'CC BY 4.0', methods: ['template-fit'], ids: /^FJ\d+$/ },
+};
 
 /**
  * The male's calcanei (right, left). His skin's soles lie below them by the sole thickness, and her lowest bone stands
@@ -72,6 +88,8 @@ export function loadFemaleMeshRows(dir = CURATION_DIR): FemaleMeshRow[] {
 export interface FemaleManifestEntry {
   part_id: string;
   source: string;
+  /** The IDs of the source data its geometry comes from, in that dataset's own terms (FEMALE_PROVENANCE). */
+  source_ids: string[];
   method: string;
   dataset: string;
   licence: string;
@@ -105,23 +123,35 @@ export async function readFemaleMeshes(dir: string, partIds: string[]): Promise<
 }
 
 /**
- * A part's female model from the manifest: the dataset, method and licence its meshes share (each one the global
- * constraints allow), and their File IDs as `sourceIds`.
+ * A part's female model from the manifest: the dataset, method and licence its meshes share, each pair as
+ * FEMALE_PROVENANCE allows it, and as `sourceIds` their source IDs (in File ID order), in the dataset's own terms.
  */
 export function femaleModel(partId: string, manifest: FemaleManifest): PartModel {
   const ids = Object.keys(manifest).filter((f) => manifest[f]!.part_id === partId).sort();
   if (ids.length === 0) throw new Error(`${partId}: no female mesh in the manifest`);
   for (const f of ids) {
     const e = manifest[f]!;
-    if (!DATASETS.includes(e.dataset)) throw new Error(`${f}: unknown dataset "${e.dataset}"`);
+    const allowed = Object.hasOwn(FEMALE_PROVENANCE, e.dataset) ? FEMALE_PROVENANCE[e.dataset] : undefined;
+    if (!allowed) throw new Error(`${f}: unknown dataset "${e.dataset}"`);
     if (!(METHODS as readonly string[]).includes(e.method)) throw new Error(`${f}: unknown method "${e.method}"`);
-    if (!LICENCES.includes(e.licence)) throw new Error(`${f}: unknown licence "${e.licence}"`);
+    if (!(allowed.methods as readonly string[]).includes(e.method)) {
+      throw new Error(`${f}: method "${e.method}" is not one of ${e.dataset}'s (${allowed.methods.join(', ')})`);
+    }
+    if (e.licence !== allowed.licence) throw new Error(`${f}: licence "${e.licence}" is not ${e.dataset}'s (${allowed.licence})`);
+    if (!Array.isArray(e.source_ids) || e.source_ids.length === 0) throw new Error(`${f}: no source_ids`);
+    const bad = e.source_ids.find((id) => typeof id !== 'string' || !allowed.ids.test(id));
+    if (bad !== undefined) throw new Error(`${f}: source id "${bad}" is not a ${e.dataset} id`);
   }
   const [first, ...rest] = ids.map((f) => manifest[f]!);
   if (rest.some((e) => e.dataset !== first!.dataset || e.method !== first!.method || e.licence !== first!.licence)) {
     throw new Error(`${partId}: its female meshes differ in dataset, method or licence`);
   }
-  return { dataset: first!.dataset, method: first!.method as PartModel['method'], licence: first!.licence, sourceIds: ids };
+  return {
+    dataset: first!.dataset,
+    method: first!.method as PartModel['method'],
+    licence: first!.licence,
+    sourceIds: ids.flatMap((f) => manifest[f]!.source_ids),
+  };
 }
 
 // ---------------------------------------------------------------- placement

@@ -29,8 +29,8 @@ import {
   type LayerReport,
 } from '../src/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
-import { bp3dObjDir } from '../src/fetch.js';
-import { loadFemaleMeshRows } from '../src/female-source.js';
+import { bp3dObjDir, sourceAvailable, type Source } from '../src/fetch.js';
+import { FEMALE_PROVENANCE, loadFemaleMeshRows } from '../src/female-source.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
 import { fakeRuleContext } from './fake-context.js';
 import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
@@ -526,7 +526,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   expect(bytes.byteLength).toBe(f.bytes);
   expect(f.bytes).toBeLessThanOrEqual(5_000_000);
   expect(f).toMatchObject({ file: 'female/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
-  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: '621157551cfe38cb53b97816ce6172d592ae0ab53b520c57acf673937967407c' });
+  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: '1c41ab300d2a9836aaaa10fbeab6443f99962da83e7f5b94c60caae41ed5be96' });
   // Ruling R40: her own error bound (0.22%, his 0.2%), within his 5 MB budget.
   expect(f.simplification).toMatchObject(FEMALE_SKELETON_SETTINGS);
   expect(f.glbBudgetBytes).toBe(5_000_000);
@@ -547,14 +547,47 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   ]);
   const hers = data.parts.filter((p) => p.models.female);
   expect(hers.map((p) => p.id)).toEqual(modelled);
-  for (const p of hers) expect(p.models.female!.sourceIds, p.id).toEqual(mapped.get(p.id));
-  expect(new Set(hers.map((p) => `${p.models.female!.dataset} / ${p.models.female!.method} / ${p.models.female!.licence}`))).toEqual(
-    new Set([
-      'VHF CT / ct-segmentation / NLM Terms and Conditions',
-      'VHF CT / template-fit / NLM Terms and Conditions',
-      'HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0',
-    ]),
-  );
+  // Ruling R43: each model names the dataset its geometry comes from, with that dataset's licence: the male templates
+  // fitted to her CT are BodyParts3D's; her right humerus, her own left mirrored, is the one template fit of the CT.
+  const triples: Record<string, number> = {};
+  for (const p of hers) {
+    const m = p.models.female!;
+    const key = `${m.dataset} / ${m.method} / ${m.licence}`;
+    triples[key] = (triples[key] ?? 0) + 1;
+  }
+  expect(triples).toEqual({
+    'VHF CT / ct-segmentation / NLM Terms and Conditions': 39,
+    'VHF CT / template-fit / NLM Terms and Conditions': 1,
+    'HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0': 63,
+    'BodyParts3D 4.0 / template-fit / CC BY 4.0': 167,
+  });
+  expect(f.models).toEqual(triples);
+  // Her sourceIds are the source data's own IDs (FEMALE_PROVENANCE), not the export's File IDs: a template's are the
+  // male part's BodyParts3D meshes, a HuBMAP bone's the united GLB's nodes, a CT bone's its TotalSegmentator class.
+  const maleMeshes = new Map(loadCuration(CURATION_DIR).parts.map((p) => [p.id, p.maleMeshIds]));
+  for (const p of hers) {
+    const m = p.models.female!;
+    expect(m.sourceIds.length, p.id).toBeGreaterThan(0);
+    for (const id of m.sourceIds) expect(id, p.id).toMatch(FEMALE_PROVENANCE[m.dataset]!.ids);
+    expect(m.sourceIds.some((id) => mapped.get(p.id)!.includes(id)), p.id).toBe(false);
+    if (m.dataset === 'BodyParts3D 4.0') expect([...m.sourceIds].sort(), p.id).toEqual([...maleMeshes.get(p.id)!].sort());
+  }
+  const model = (id: string) => data.parts.find((p) => p.id === id)!.models.female!;
+  expect(model('FMA45097').sourceIds).toEqual(['FJ3372', 'FJ3376']); // sesamoid bones of the right foot: two male meshes
+  expect(model('FMA20229').sourceIds).toEqual(['VH_F_coccyx']);
+  expect(model('FMA24475').sourceIds).toEqual([
+    'VH_F_femur_L',
+    'VH_F_distal_most_point_of_medial_condyle_L',
+    'VH_F_lateral_condyle_of_femur_frontal_L',
+    'VH_F_lateral_condyle_of_femur_inf_L',
+    'VH_F_lateral_condyle_of_femur_sup_L',
+    'VH_F_medial_condyle_of_left_femur_inf',
+    'VH_F_medial_condyle_of_left_femur_sup',
+  ]); // her left femur, with the condyle patches merged into it
+  expect(model('FMA7857').sourceIds).toEqual(['TotalSegmentator:rib_right_1']);
+  expect(model('FMA7913').sourceIds).toEqual(['TotalSegmentator:costal_cartilages#right_3']); // a piece of the one class
+  // The exception: her right humerus is a template fit whose template is her own CT-segmented left humerus, mirrored.
+  expect(model('FMA23130')).toEqual({ dataset: 'VHF CT', method: 'template-fit', licence: 'NLM Terms and Conditions', sourceIds: ['TotalSegmentator:humerus_left'] });
   expect(Object.keys(data.parts.find((p) => p.id === 'FMA20229')!.models)).toEqual(['female']);
   // His parts and models are unchanged by hers: every male model is still BodyParts3D's.
   expect(data.parts.filter((p) => p.models.male).length).toBe(268);
@@ -645,15 +678,14 @@ const hasCache = ['../.cache/bp3d-isa-obj', '../.cache/fma-owl', '../.cache/uber
 );
 /**
  * The female skeleton's source, sources.json's `vhf-skeleton`: a zip that tools/female builds (`python -m female
- * export`) and does not commit. A build that writes the skeleton (every full build) needs it, and fails without it,
- * naming tools/female. The tests that run such a build (the budget gates, the end-to-end build and the freshness check)
- * are skipped without it, as every build test is without the downloads; the committed-file checks above always run.
+ * export`) and does not commit (`localPath`), or, once it is hosted, a download (`url`). A build that writes the
+ * skeleton (every full build) needs it, and fails without it, naming tools/female. The tests that run such a build (the
+ * budget gates, the end-to-end build and the freshness check) are skipped without it, as every build test is without
+ * the downloads; the committed-file checks above always run. Whether it is there is fetch.ts's own resolution (the local
+ * file, or the cached download), which throws on an entry with neither a url nor a localPath.
  */
-const femaleZip = new URL(
-  (JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8')) as Record<string, { localPath: string }>)['vhf-skeleton']!.localPath,
-  new URL('../', import.meta.url),
-);
-const hasSources = hasCache && existsSync(femaleZip);
+const sources = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8')) as Record<string, Source>;
+const hasSources = hasCache && sourceAvailable('vhf-skeleton', sources['vhf-skeleton']!);
 const dataDir = dirname(catalogPath('skeleton'));
 const outputs = () => ({
   glbs: { ...Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])), 'female/skeleton': readFileSync(glbPath('', 'skeleton', 'female')) } as Record<string, Buffer>,

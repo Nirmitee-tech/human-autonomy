@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream, statSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -180,6 +180,29 @@ async function verifyLocalFile(id: string, file: string, sha256: string): Promis
   }
 }
 
+/**
+ * Where a sources.json entry's file is: a `localPath` source's file (relative to `root`), or a `url` source's download in
+ * `<cacheDir>/<id>/`. Throws unless exactly one of `url` and `localPath` is set. `prepareSource` reads it there.
+ */
+export function sourceFile(id: string, source: Source, { root = ROOT, cacheDir = CACHE_DIR } = {}): string {
+  if ((source.url === undefined) === (source.localPath === undefined)) throw new Error(`source ${id} needs exactly one of url and localPath`);
+  if (source.localPath !== undefined) return resolve(root, source.localPath);
+  return join(cacheDir, id, basename(new URL(source.url!).pathname));
+}
+
+/**
+ * Whether a source's file is there already (`sourceFile`: the local file, or the cached download), without checking
+ * its sha256 or downloading anything. The build tests that need a source skip without it.
+ */
+export function sourceAvailable(id: string, source: Source, opts: { root?: string; cacheDir?: string } = {}): boolean {
+  try {
+    return statSync(sourceFile(id, source, opts)).size > 0;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw err;
+  }
+}
+
 /** Returns the cached file path, or the extracted directory for zip sources. */
 export async function fetchSource(id: SourceId): Promise<string> {
   const source = (await loadSources())[id];
@@ -193,17 +216,11 @@ export async function fetchSource(id: SourceId): Promise<string> {
  * `<cacheDir>/<id>/<name>/`, afresh whenever the sha256 it was extracted from differs.
  */
 export async function prepareSource(id: string, source: Source, { root = ROOT, cacheDir = CACHE_DIR } = {}): Promise<string> {
-  if ((source.url === undefined) === (source.localPath === undefined)) throw new Error(`source ${id} needs exactly one of url and localPath`);
+  const file = sourceFile(id, source, { root, cacheDir });
   const dir = join(cacheDir, id);
   await mkdir(dir, { recursive: true });
-  let file: string;
-  if (source.localPath !== undefined) {
-    file = resolve(root, source.localPath);
-    await verifyLocalFile(id, file, source.sha256);
-  } else {
-    file = join(dir, basename(new URL(source.url!).pathname));
-    await ensureVerifiedFile(id, source.url!, source.sha256, file);
-  }
+  if (source.localPath !== undefined) await verifyLocalFile(id, file, source.sha256);
+  else await ensureVerifiedFile(id, source.url!, source.sha256, file);
 
   if (!source.unzip) return file;
   const outDir = join(dir, basename(file).replace(/\.zip$/, ''));
@@ -227,8 +244,30 @@ export async function bp3dObjDir(): Promise<string> {
 /** Every source, in fetch order: the downloads first, then the local female skeleton (built by tools/female). */
 const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male', 'vhf-skeleton'];
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  for (const id of SOURCE_IDS) {
-    console.log(`[${id}] ready: ${await fetchSource(id)}`);
+/**
+ * `pnpm pipeline:fetch`: downloads and checks every source. A `localPath` source that is not built yet (the female
+ * skeleton's zip on a fresh clone) is skipped with a notice saying how to make it, so the downloads still finish; the
+ * build then stops on it. A local file that is there but is not the pinned one still fails.
+ */
+export async function fetchAll(
+  sources: Partial<Record<string, Source>>,
+  ids: readonly string[] = SOURCE_IDS,
+  opts: { root?: string; cacheDir?: string } = {},
+): Promise<Record<string, string | null>> {
+  const ready: Record<string, string | null> = {};
+  for (const id of ids) {
+    const source = sources[id];
+    if (!source) throw new Error(`unknown source: ${id}`);
+    if (source.localPath !== undefined && !sourceAvailable(id, source, opts)) {
+      const hint = LOCAL_SOURCE_HINTS[id as SourceId];
+      console.warn(`[${id}] skipped: ${sourceFile(id, source, opts)} is not built yet${hint ? `; ${hint}` : ''}. pnpm pipeline:build needs it.`);
+      ready[id] = null;
+      continue;
+    }
+    ready[id] = await prepareSource(id, source, opts);
+    console.log(`[${id}] ready: ${ready[id]}`);
   }
+  return ready;
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await fetchAll(await loadSources());
