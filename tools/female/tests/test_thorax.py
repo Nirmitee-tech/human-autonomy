@@ -116,6 +116,8 @@ def test_fit_cartilage_maps_his_cartilage_between_her_rib_and_sternum():
     gaps = joints.joint_gaps({"rib": (fitted, her_rib), "sternum": (fitted, her_sternum)})
     assert gaps["rib"]["gap_mm"] < 1.0 and gaps["sternum"]["gap_mm"] < 1.0
     assert report["piece_p95_mm"] < 2.0
+    # ruling S5: thorax.json records each fit's scale, turn and her piece's p50 and p95
+    assert {"scale", "roll_deg", "piece_p50_mm", "piece_p95_mm"} <= set(report)
 
 
 def test_fit_cartilage_turns_about_its_ends_to_her_piece():

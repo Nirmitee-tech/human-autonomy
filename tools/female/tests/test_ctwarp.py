@@ -5,7 +5,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 from shapes import ct_grid, sample, voxel_centres
 
-from female import ctwarp, export, warp
+from female import ctwarp, export, skull, warp
 from female.ctbones import surface
 
 
@@ -146,9 +146,9 @@ def test_roughness_is_the_angle_to_the_neighbours_mean_normal():
 
 def test_warp_bone_takes_the_least_stiff_setting_that_passes(monkeypatch):
     """SETTINGS run from the least stiff, and the first whose result passes every gate is kept: here the first two
-    fold or balloon (Jacobian out of range), the third passes. Each tried setting's numbers are recorded."""
+    crush or stretch too far (Jacobian out of range), the third passes. Each tried setting's numbers are recorded."""
     tried = []
-    jacobians = iter([(0.3, 1.2), (0.9, 2.4), (0.8, 1.6), (0.9, 1.1)])
+    jacobians = iter([(0.2, 1.2), (0.9, 2.7), (0.8, 1.6), (0.9, 1.1)])
 
     def fake(meshes, target, placed, beta, lam, passes, n_max):
         tried.append((beta, lam, passes))
@@ -160,33 +160,59 @@ def test_warp_bone_takes_the_least_stiff_setting_that_passes(monkeypatch):
     _, report = ctwarp.warp_bone(bone, bone.copy(), n_max=200)
     assert tried == list(ctwarp.SETTINGS[:3])
     assert report["setting"] == dict(zip(("beta_mm", "lambda", "passes"), ctwarp.SETTINGS[2]))
-    assert [t["jacobian"] for t in report["tried"]] == [[0.3, 1.2], [0.9, 2.4], [0.8, 1.6]]
+    assert [t["jacobian"] for t in report["tried"]] == [[0.2, 1.2], [0.9, 2.7], [0.8, 1.6]]
     assert [t["failed"] for t in report["tried"]] == [["Jacobian range"], ["Jacobian range"], []]
     assert report["jacobian"] == {"min": 0.8, "max": 1.6} and report["gate"]["passed"]
 
 
+def _report(p95=1.0, back=1.0, rough=2.0, jac=(0.8, 1.5)):
+    return {
+        "distance_mm": {"bone_to_her": {"p95": p95}, "her_to_bone": {"p95": back}},
+        "roughness_deg": {"median": rough},
+        "jacobian": {"min": jac[0], "max": jac[1]},
+    }
+
+
+def _gate(key, accepted=None, **kw):
+    return ctwarp.gate(_report(**kw), ctwarp.p95_limit(key), accepted)
+
+
 def test_gate_limits():
     """p95 both ways at most 2.5 mm (a scapula 3.0: its blade is thin), roughness median at most 5 degrees, the
-    Jacobian within [0.5, 2]."""
+    Jacobian within ctwarp's own range, [0.3, 2.5] (ruling S2); the skull keeps its [0.5, 2]."""
+    assert ctwarp.JACOBIAN_RANGE == (0.3, 2.5) and skull.JACOBIAN_RANGE == (0.5, 2.0)
+    assert _gate("rib_left_3")["passed"]
+    assert not _gate("rib_left_3", p95=2.6)["passed"]
+    assert _gate("scapula_right", p95=2.9, back=2.9)["passed"]
+    assert _gate("scapula_right", p95=3.1)["failed"] == ["bone to her p95"]
+    assert _gate("humerus_left", back=2.6)["failed"] == ["her to bone p95"]
+    assert _gate("clavicula_left", rough=5.1)["failed"] == ["roughness median"]
+    assert _gate("rib_right_10", jac=(0.35, 1.0))["passed"] and _gate("rib_right_1", jac=(0.9, 2.25))["passed"]
+    assert _gate("clavicula_left", jac=(0.29, 1.0))["failed"] == ["Jacobian range"]
+    assert _gate("clavicula_left", jac=(0.9, 2.51))["failed"] == ["Jacobian range"]
 
-    def report(p95=1.0, back=1.0, rough=2.0, jac=(0.8, 1.5)):
-        return {
-            "distance_mm": {"bone_to_her": {"p95": p95}, "her_to_bone": {"p95": back}},
-            "roughness_deg": {"median": rough},
-            "jacobian": {"min": jac[0], "max": jac[1]},
-        }
 
-    def gate(key, **kw):
-        return ctwarp.gate(report(**kw), ctwarp.p95_limit(key))
-
-    assert gate("rib_left_3")["passed"]
-    assert not gate("rib_left_3", p95=2.6)["passed"]
-    assert gate("scapula_right", p95=2.9, back=2.9)["passed"]
-    assert gate("scapula_right", p95=3.1)["failed"] == ["bone to her p95"]
-    assert gate("humerus_left", back=2.6)["failed"] == ["her to bone p95"]
-    assert gate("clavicula_left", rough=5.1)["failed"] == ["roughness median"]
-    assert gate("clavicula_left", jac=(0.4, 1.0))["failed"] == ["Jacobian range"]
-    assert gate("clavicula_left", jac=(0.9, 2.1))["failed"] == ["Jacobian range"]
+def test_p95_exceptions_are_named_per_bone(rows):
+    """Rulings S3 and S4: the left scapula (VF0004) at its measured 4.393 mm and the left first rib (VF0015) at 2.596 mm,
+    each a named exception with its value and reason. An exception excuses only its own bone, only up to its value,
+    and only the bone to her p95: an unlisted scapula at 4.4 mm still fails, and so does a listed one whose coverage
+    (her to bone) misses the common limit."""
+    by_id = {r.file_id: r for r in rows}
+    assert {fid: by_id[fid].name for fid in ctwarp.P95_EXCEPTIONS} == {
+        "VF0004": "Left scapula",
+        "VF0015": "Left first rib",
+    }
+    scapula, rib = ctwarp.P95_EXCEPTIONS["VF0004"], ctwarp.P95_EXCEPTIONS["VF0015"]
+    assert (scapula.p95_mm, scapula.measured_mm, rib.p95_mm, rib.measured_mm) == (4.4, 4.393, 2.6, 2.596)
+    assert all(a.measured_mm <= a.p95_mm and a.reason for a in ctwarp.P95_EXCEPTIONS.values())
+    assert _gate("scapula_right", p95=4.4)["failed"] == ["bone to her p95"]  # unlisted: the common scapula limit
+    assert _gate("scapula_left", p95=4.4)["failed"] == ["bone to her p95"]  # same bone, but no exception given
+    passed = _gate("scapula_left", scapula, p95=4.393, back=1.9)
+    assert passed["passed"] and passed["bone_to_her_limit_mm"] == 4.4 and passed["exception"]["measured_mm"] == 4.393
+    assert _gate("scapula_left", scapula, p95=4.45)["failed"] == ["bone to her p95"]
+    assert _gate("scapula_left", scapula, p95=4.393, back=3.1)["failed"] == ["her to bone p95"]
+    assert _gate("rib_left_1", rib, p95=2.596)["passed"] and not _gate("rib_left_1", p95=2.596)["passed"]
+    assert not _gate("rib_right_1", None, p95=2.596)["passed"]
 
 
 @pytest.fixture(scope="module")

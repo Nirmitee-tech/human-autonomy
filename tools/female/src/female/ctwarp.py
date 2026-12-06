@@ -13,10 +13,12 @@ first whose result passes every gate (`gate`) is kept, so each bone takes her sh
 
 - her surface, both ways: the warped bone's outer surface to her mesh (`warp.bone_distances`), and her outer surface
   to the warped bone (`warp.target_distances`: it must cover all of hers, her length and curvature, not lie on part of
-  it), p95 at most P95_MM (SCAPULA_P95_MM for a scapula, whose blade is thin);
+  it), p95 at most P95_MM (SCAPULA_P95_MM for a scapula, whose blade is thin). A bone named in P95_EXCEPTIONS may go
+  past the first (only that bone, only up to its accepted value); its coverage keeps the common limit;
 - roughness median at most ROUGHNESS_DEG;
-- the warp's Jacobian determinant over his vertices within the skull's JACOBIAN_RANGE: it neither folds nor
-  balloons the bone.
+- the warp's Jacobian determinant over his vertices within JACOBIAN_RANGE: it neither folds nor stretches a bone to
+  an extreme. The range is wider than the skull's (`skull.JACOBIAN_RANGE`): her lower ribs are shorter than his and
+  are shortened along their length (down to about 0.34), her first ribs broader (up to about 2.25).
 
 A bone that no setting passes is the closest of its fits (the least p95, the worse way), kept for inspection only.
 """
@@ -26,20 +28,52 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import trimesh
 
 from female import warp
 from female.limbs import ORDINALS
-from female.skull import JACOBIAN_RANGE
 from female.warp import FIT_SAMPLES, N_MAX, _describe, _sample, _stats, similarity_fit
 
 P95_MM = 2.5  # her surface to the warped bone and back, p95
 SCAPULA_P95_MM = 3.0  # a scapula's blade is thin: a little partial volume moves her traced surface off the bone
 ROUGHNESS_DEG = 5.0  # median angle between a vertex normal and its neighbours' mean
+# the warp's Jacobian determinant over the template's vertices (controller ruling S2): no fold, no extreme stretch.
+# Wider than the skull's [0.5, 2]: long thin ribs legitimately shorten or broaden more than a skull bends.
+JACOBIAN_RANGE = (0.3, 2.5)
+
+
+class Accepted(NamedTuple):
+    """A per-bone exception to the bone-to-her p95 limit: the value accepted (mm), the value measured when it was
+    accepted (mm) and why."""
+
+    p95_mm: float
+    measured_mm: float
+    reason: str
+
+
+# Per-bone exceptions (bones.csv file ID -> Accepted), each a controller ruling on measured data. Only the bone to her
+# p95 is excused, and only for that bone up to that value; its her-to-bone coverage keeps the common limit.
+P95_EXCEPTIONS = {
+    "VF0004": Accepted(
+        4.4,
+        4.393,
+        "ruling S3, left scapula: her TotalSegmentator label misses part of the thin supraspinous plate and the "
+        "superior angle (CT sections at z -288/-303/-312 mm show bone there, outside her label); 77% of the warped "
+        "surface over 3 mm from her mesh lies on CT bone (>= 250 HU within ~1 mm), against 86% of the surface on her "
+        "mesh. Her surface to the warped bone (coverage) passes: p95 1.9 mm",
+    ),
+    "VF0015": Accepted(
+        2.6,
+        2.596,
+        "ruling S4, left first rib: the male rib head reaches about 3 mm beyond her traced head, into soft tissue "
+        "(the far surface's CT, max within ~1 mm, median 89 HU); coverage passes: p95 1.6 mm",
+    ),
+}
 # (kernel width beta in mm, smoothness weight lambda, passes) for `warp.warp_group`, from the least stiff: a narrower
-# kernel, a lighter weight and more passes each let the bone bend more. The fourth is the skull's.
+# kernel, a lighter weight and more passes each let the bone bend more. The fifth is the skull's.
 SETTINGS = (
     (30.0, 0.5, 3),
     (30.0, 1.0, 3),
@@ -107,13 +141,15 @@ def measure(mesh: trimesh.Trimesh, target: trimesh.Trimesh) -> dict:
     }
 
 
-def gate(report: dict, limit_mm: float = P95_MM) -> dict:
-    """A warped bone's gates, from a report holding `measure`'s numbers and the warp's Jacobian range."""
+def gate(report: dict, limit_mm: float = P95_MM, accepted: Accepted | None = None) -> dict:
+    """A warped bone's gates, from a report holding `measure`'s numbers and the warp's Jacobian range. `accepted`, the
+    bone's entry in P95_EXCEPTIONS if it has one, replaces `limit_mm` for the bone to her p95 only."""
     dist, rough, jac = report["distance_mm"], report["roughness_deg"]["median"], report["jacobian"]
     there, back = dist["bone_to_her"]["p95"], dist["her_to_bone"]["p95"]
+    there_limit = limit_mm if accepted is None else accepted.p95_mm
     lo, hi = JACOBIAN_RANGE
     checks = {
-        "bone to her p95": there is not None and there <= limit_mm,
+        "bone to her p95": there is not None and there <= there_limit,
         "her to bone p95": back is not None and back <= limit_mm,
         "roughness median": rough <= ROUGHNESS_DEG,
         "Jacobian range": lo <= jac["min"] and jac["max"] <= hi,
@@ -121,6 +157,8 @@ def gate(report: dict, limit_mm: float = P95_MM) -> dict:
     failed = [k for k, ok in checks.items() if not ok]
     return {
         "p95_limit_mm": limit_mm,
+        "bone_to_her_limit_mm": there_limit,
+        "exception": None if accepted is None else accepted._asdict(),
         "roughness_limit_deg": ROUGHNESS_DEG,
         "jacobian_range": [lo, hi],
         "failed": failed,
@@ -134,9 +172,10 @@ def warp_bone(
     n_max: int = N_MAX,
     limit_mm: float = P95_MM,
     settings: Sequence[tuple[float, float, int]] = SETTINGS,
+    accepted: Accepted | None = None,
 ) -> tuple[trimesh.Trimesh, dict]:
     """The male bone warped onto her mesh `target` (both RAS mm): a two-way similarity fit, then `warp.warp_group`
-    with each of `settings` in turn until one passes `gate` (p95 limit `limit_mm`).
+    with each of `settings` in turn until one passes `gate` (p95 limit `limit_mm`; `accepted`, a P95_EXCEPTIONS entry).
 
     Returns the warped mesh (his faces and vertex order) and a report: the similarity, every setting tried (its
     Jacobian, distances, roughness and failed gates), and the kept one's setting, Jacobian, distances, roughness and
@@ -154,7 +193,7 @@ def warp_bone(
             "sigma_mm": rep["nonrigid"].get("sigma_mm"),
             **measure(mesh, target),
         }
-        result["gate"] = gate(result, limit_mm)
+        result["gate"] = gate(result, limit_mm, accepted)
         d = result["distance_mm"]
         tried.append(
             {
@@ -208,7 +247,7 @@ def run(rows: Sequence, ctbones_dir: Path, bp3d_dir: Path, out_dir: Path, n_max:
         key = target_key(r.name)
         male = trimesh.util.concatenate([males[i] for i in r.male_ids])
         hers = trimesh.load(Path(ctbones_dir) / f"{key}.ply", process=False)
-        mesh, rep = warp_bone(male, hers, n_max=n_max, limit_mm=p95_limit(key))
+        mesh, rep = warp_bone(male, hers, n_max=n_max, limit_mm=p95_limit(key), accepted=P95_EXCEPTIONS.get(r.file_id))
         cap = max(len(male.faces), MIN_TRIANGLES)
         shipped = decimate(hers, cap)
         rep["her_ct_mesh"] = {
@@ -224,7 +263,7 @@ def run(rows: Sequence, ctbones_dir: Path, bp3d_dir: Path, out_dir: Path, n_max:
             failed.append(r.file_id)
         before.append((hers, (0.85, 0.8, 0.7)))
         after.append((mesh, (0.93, 0.89, 0.78) if passed else (1.0, 0.2, 0.2)))
-        d, rough, limit = rep["distance_mm"], rep["roughness_deg"]["median"], rep["gate"]["p95_limit_mm"]
+        d, rough, limit = rep["distance_mm"], rep["roughness_deg"]["median"], rep["gate"]["bone_to_her_limit_mm"]
         print(
             f"{r.name}: p95 {d['bone_to_her']['p95']} / {d['her_to_bone']['p95']} mm (limit {limit}), "
             f"roughness {rep['her_ct_mesh']['roughness_deg']['median']} -> {rough} deg, Jacobian "

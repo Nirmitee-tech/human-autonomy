@@ -227,7 +227,15 @@ before it wrote under `.cache/derived/`.
      closely as the gates allow.
    - Gates: her surface to the warped bone's and back (it must cover all of hers, so it keeps her length and
      curvature), outer surfaces, p95 at most 2.5 mm (a scapula 3.0: its blade is thin); roughness median at most 5
-     degrees; the warp's Jacobian determinant in [0.5, 2], as for the skull.
+     degrees; the warp's Jacobian determinant in [0.3, 2.5] (`ctwarp.JACOBIAN_RANGE`, wider than the skull's [0.5, 2]:
+     her lower ribs are shorter than his and are shortened along their length, her first ribs are broader).
+   - Two named exceptions (`ctwarp.P95_EXCEPTIONS`, each with its accepted value, the value measured and the reason)
+     excuse the warped bone's p95 to her surface, for that bone only and up to that value; its coverage of her
+     surface keeps the common limit:
+     - the left scapula (`VF0004`), 4.4 mm (measured 4.393): her TotalSegmentator label misses part of the thin
+       supraspinous plate and the superior angle, which the CT shows as bone, so the template lies on bone that her
+       surface leaves out;
+     - the left first rib (`VF0015`), 2.6 mm (measured 2.596): the male rib head reaches about 3 mm beyond hers.
    - Outputs (`.cache/derived/ctwarp/`): one `<BodyParts3D file ID>.ply` (RAS mm) per bone that passes;
      `ctwarp.json` (per bone: the similarity, every setting tried with its numbers, the kept one's distances both
      ways, roughness, Jacobian and gate, and her CT mesh's roughness as it would have shipped); `ctwarp-front.png`
@@ -236,7 +244,10 @@ before it wrote under `.cache/derived/`.
      writing the rest.
 10. `.venv/bin/python -I -m female thorax` fits the male costal cartilages 1-7 of each side between her ribs (step 9's)
     and sternum (`thorax.py`). Her segmented cartilages are rough CT traces, and 6 and 7 stop 17-70 mm short of her
-    (HuBMAP) sternum, so all 14 rows of `bones.csv` are templates.
+    (HuBMAP) sternum, so all 14 rows of `bones.csv` are templates. The fit follows her own cartilages 1-5 loosely (her
+    piece's distance to the template: p50 about 1-4 mm, p95 up to 14 mm), and her first cartilages come out short (the
+    template at about 0.4 of his size): her rib-1 label runs almost to the manubrium, so little of her first
+    cartilage is left as cartilage. `thorax.json` records each fit's scale, turn and her piece's p50 and p95.
     - His ends: where his cartilage meets his rib, and where it meets his sternum. Hers: where her rib meets her own
       (segmented) cartilage piece; and the point where a ray leaves her sternum, from the middle of her sternum at the
       same share of its length as his end has along his, in the direction his end lies from the middle of his.
