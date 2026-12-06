@@ -112,3 +112,47 @@ def test_seat_joint_both_ways_seats_a_head_in_a_hollow_shell():
     assert before["depth_mm"] > 4.5 and before["forward_gap_mm"] > -1.5
     assert abs(after["gap_mm"] + 0.5) < 0.3 and after["depth_mm"] <= joints.DEPTH_MM and report["passed"]
     assert 3.0 < report["moved_mm"] <= joints.SEAT_MAX_MM
+
+
+def _wall(depth, normal):
+    """A wall (a plate 10 mm thick) facing a ball of 10 mm at the origin along `normal` (horizontal), the ball
+    reaching `depth` mm into it."""
+    n = np.asarray(normal, float) / np.linalg.norm(normal)
+    wall = trimesh.creation.box([10.0, 60, 60]).subdivide_to_size(max_edge=3, max_iter=10)
+    R = np.eye(4)
+    R[:3, :3] = np.c_[n, np.cross([0, 0, 1.0], n), [0, 0, 1.0]]
+    R[:3, 3] = n * (10.0 - depth + 5.0)
+    return wall.apply_transform(R)
+
+
+def test_seat_clear_moves_a_group_off_a_bone_the_shortest_way():
+    """A ball 3 mm into a wall is moved straight out of it, the least that leaves it at most 1 mm deep (aiming 0.8 mm,
+    CLEAR_MARGIN_MM inside)."""
+    ball = trimesh.creation.icosphere(subdivisions=4, radius=10.0)
+    seated, report = joints.seat_clear(
+        {"ball": ball}, {"wall": ("ball", _wall(3.0, [1, 0, 0]))}, {"wall": (-joints.DEPTH_MM, np.inf)}
+    )
+    assert abs(report["before"]["wall"]["depth_mm"] - 3.0) < 0.2
+    assert report["after"]["wall"]["depth_mm"] <= 1.0 and report["passed"] and report["within"] == {"wall": True}
+    assert report["bounds_mm"]["wall"] == [-1.0, None] and report["aims_mm"]["wall"] == [-0.8, None]
+    t = np.array(report["translation_mm"])
+    assert abs(t[0] + 2.2) < 0.3 and np.abs(t[1:]).max() < 0.3, t
+    assert np.allclose(seated["ball"].vertices, ball.vertices + t, atol=1e-3)
+
+
+@pytest.mark.slow
+def test_seat_clear_keeps_a_bounded_junction():
+    """A ball 3 mm into a wall that faces it obliquely (along x and y) would come out the shortest way along both; but
+    it is held to a post on its +x side, its gap there (2 mm) at most 2.7 mm (aiming 2.5). It comes out mostly along
+    -y, its gap to the post within the bound."""
+    ball = trimesh.creation.icosphere(subdivisions=4, radius=10.0)
+    post = trimesh.creation.box(bounds=[[12.0, -30, -30], [22, 30, 30]]).subdivide_to_size(max_edge=3, max_iter=10)
+    pairs = {"wall": ("ball", _wall(3.0, [1, 1, 0])), "post": ("ball", post)}
+    bounds = {"wall": (-1.0, np.inf), "post": (-1.0, 2.7)}
+    _, free = joints.seat_clear({"ball": ball}, {"wall": pairs["wall"]}, {"wall": bounds["wall"]})
+    assert free["translation_mm"][0] < -1.2  # unheld: out along the wall's normal, -x as much as -y
+    _, held = joints.seat_clear({"ball": ball}, pairs, bounds)
+    t = np.array(held["translation_mm"])
+    assert held["passed"] and held["after"]["wall"]["depth_mm"] <= 1.0 and held["after"]["post"]["gap_mm"] <= 2.7
+    assert t[0] > -0.7 and t[1] < -2.0, t
+    assert held["bounds_mm"]["post"] == [-1.0, 2.7] and held["aims_mm"]["post"] == [-0.8, 2.5]

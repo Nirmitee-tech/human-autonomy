@@ -292,8 +292,17 @@ before it wrote under `.cache/derived/`.
       - A level's share over 6 degrees is applied in full but recorded (`capped`) and printed as a warning.
       - Then, per side, from the trunk outwards, each segment is turned as one rigid body about its proximal joint:
         the femur (with the patella, which rides on its trochlea) about the hip; the tibia and fibula about the knee;
-        the foot (all its bones, a scaled copy of his) about the ankle; the humerus about the shoulder; the forearm
-        and hand (a scaled copy of his) about the elbow. Its children carry its turn before getting their own.
+        the foot (all its bones, a scaled copy of his) about the ankle; the shoulder girdle (the clavicle and scapula)
+        about the sternoclavicular joint; the humerus about the shoulder; the forearm and hand (a scaled copy of his)
+        about the elbow. Its children carry its turn before getting their own.
+      - The shoulder girdle: in the CT her shoulders are shrugged (the clavicles rise about 27 degrees, his about 11),
+        and the thorax's bend alone keeps that. The girdle's axes are the clavicle's, so the turn lays her clavicle
+        along his and the scapula and arm follow it. The turn lays the scapula over her ribcage where his lies over
+        his, so it may end inside a rib. If, after the turn, the scapula reaches more than 1 mm inside a rib of its
+        side, or the clavicle's junction with the manubrium is out of its gate (below), the girdle and the arm are
+        moved off (`repose.Clear`, `joints.seat_clear`): the shortest translation, at most 10 mm, that leaves the
+        scapula at most 1 mm inside every rib and that junction within its gap limit and 1 mm depth (each aimed
+        0.2 mm inside its limit: the search samples the surfaces more sparsely than the gate measures them).
       - The forearm and hand are then seated again at the elbow (`joints.seat_joint`, at most 15 mm). The targets are
         his radius's and ulna's gaps to his humerus, times the arms' scale. Turned to his direction, the forearm
         meets her own humerus at a slightly different angle than at his elbow.
@@ -305,25 +314,30 @@ before it wrote under `.cache/derived/`.
         his femur-to-hip-bone gap, but no deeper than 0.9 mm: his femoral head sits 1.2 mm into his hip bone, and the
         gate allows hers 1 mm.
       - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
-        other (the femoral and humeral heads, the humerus's condyles, the femur's condyles, the talus's dome).
+        other (the femoral and humeral heads, the clavicle's sternal end, the humerus's condyles, the femur's condyles,
+        the talus's dome).
       - A turn lays the segment's principal axis (of its surface's second moments; the forearm's of its radius and
         ulna, the foot's of the whole foot) along his, pointing away from the joint, then turns it about that axis so
         that its secondary axis lies along his. The secondary axes' signs come from the surface's skew along the
         second and third axes. A scaled copy of his group gets his axes exactly, so it ends in his arrangement.
-    - **Gates**, on the re-posed bones in BodyParts3D's frame; the zip is written only if both pass:
+    - **Gates**, on the re-posed bones in BodyParts3D's frame; the zip is written only if all three pass:
       - Sides: every left bone's centroid at X > 0, every right one's at X < 0. A sided bone whose male counterpart's
         centroid lies within 10 mm of the midline (a nasal bone, an incisor) may also cross it by up to 2 mm. (In the
         CT pose her left big toe and sesamoids cross the midline.)
-      - Junctions (68 pairs): each rib with its thoracic vertebra and (1-7) its costal cartilage; each cartilage
+      - Junctions (72 pairs): each rib with its thoracic vertebra and (1-7) its costal cartilage; each cartilage
         (1-7) with the sternum or manubrium; the femur's head with the hip bone; the humerus's head with the scapula;
-        the radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia
-        and with the fibula.
+        the clavicle with the manubrium (sternoclavicular) and with the scapula (acromioclavicular); the radius and
+        the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia and with the
+        fibula.
         - The gap (the least signed distance, `joints.joint_gaps`; negative where the bones overlap) must be at most
           the male template's own gap for that pair (measured on the BodyParts3D bones), times her scale for a scaled
           template (the arms' 0.953 at the elbow, the feet's 0.914 at the ankle; 1 otherwise), plus 2 mm, and never
           less than 3 mm.
-        - At the hips, shoulders, elbows, knees and ankles, no point may reach more than 1 mm inside the other bone,
-          measured both ways (the deeper counts).
+        - At the hips, shoulders, the clavicle's two joints, elbows, knees and ankles, no point may reach more than
+          1 mm inside the other bone, measured both ways (the deeper counts). His own clavicle sits about 3 mm into
+          his manubrium; hers may sit at most 1 mm into hers, as at the hip.
+      - Scapulae (`export.scapula_rib_gate`): no point of a scapula (its vertices and dense surface samples) more
+        than 1 mm inside any rib of its side.
     - **Zip**: one `<file_id>.obj` per row in BodyParts3D mm (`frames.RAS_TO_BP3D` after the re-pose), with the
       header lines the pipeline reads (`# File ID : VF0001`, `# Concept ID : <part_id>`, `# English name : <the male
       part's name>`, the two variants "Sixth lumbar vertebra" and "Intervertebral disk of sixth lumbar vertebra"),
@@ -334,8 +348,14 @@ before it wrote under `.cache/derived/`.
     - A run first removes the zip of an earlier run, so a run that fails leaves none.
     - **Outputs** besides the zip (`.cache/derived/export/`), written whether or not the gates pass:
       - `export.json`: each input; its triangles in, its cap and out (and the totals, hers and his); each rib's seat;
-        the root fit; each bend's angles; each segment's turn, axes and seat; each joint's centre in the CT, re-posed
-        and in the male; the male junction gaps; every gate's numbers; the zip's sha256.
+        the root fit; each bend's angles; each segment's turn, axes and seat, and the girdle's move off the ribs; each
+        joint's centre in the CT, re-posed and in the male; the male junction gaps; every gate's numbers; the zip's
+        sha256.
+      - Its `shoulders` section, per side, hers and his (`export.shoulder_numbers`, in BodyParts3D's frame): the
+        clavicle's elevation and backward sweep (its vertices' principal axis, laterally); the heights over the
+        sternal notch (the manubrium's top) of the humeral head's centre (the mean of the humerus's vertices from its
+        88th height percentile up) and of the scapula's top and bottom; the scapula's deepest reach into a rib; and
+        her girdle's turn and move.
       - Front, side and back pictures of her re-posed skeleton beside his (`export-<view>.png`).
 
 ## Bone table

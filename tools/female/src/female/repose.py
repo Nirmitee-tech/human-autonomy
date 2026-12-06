@@ -11,6 +11,10 @@ the skull) keep the root alone.
 
 A rigid group that is a scaled copy of his own group (`female.limbs`, `female.legs`) has his axes exactly, turned and
 scaled, so after its turn it lies in his arrangement and orientation.
+
+The shoulder girdle (a clavicle with its scapula) is such a segment too, turned about the sternoclavicular joint by its
+clavicle's axes; the arm hangs from it. The turn lays the scapula over her ribcage where his lies over his, so it may
+end inside a rib: the girdle is then moved off the ribs (`Clear`, `joints.seat_clear`).
 """
 
 from __future__ import annotations
@@ -23,7 +27,18 @@ import trimesh
 from scipy.spatial.transform import Rotation
 
 from female.frames import _apply, icp, kabsch
-from female.joints import DEPTH_MM, SignedDistance, _points, contact_centre, joint_targets, seat_joint
+from female.joints import (
+    CLEAR_MAX_MM,
+    DEPTH_MM,
+    SignedDistance,
+    _points,
+    contact_centre,
+    joint_gaps,
+    joint_targets,
+    junction_limit,
+    seat_clear,
+    seat_joint,
+)
 from female.limbs import ORDINALS, _role
 from female.warp import _describe, _sample
 
@@ -64,10 +79,26 @@ class Seat:
 
 
 @dataclass(frozen=True)
+class Clear:
+    """A turned segment kept off bones it must not enter (`joints.seat_clear`): its `bone` (her key: the scapula) may
+    reach at most DEPTH_MM inside any of `fixed` (her ribs), and each junction of `keep` (name -> (a bone of the
+    segment, the bone it meets), her keys; `male_keep`, the same in his bones) must stay within the junction gate: its
+    gap (forward) at most `joints.junction_limit` of his gap there, and no point more than DEPTH_MM inside the other,
+    both ways. If one is not, the segment (with its descendants) is moved, at most CLEAR_MAX_MM, the least that
+    brings every one within (aiming `joints.CLEAR_MARGIN_MM` inside each limit)."""
+
+    bone: str
+    fixed: tuple[str, ...]
+    keep: Mapping[str, tuple[str, str]]
+    male_keep: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]]
+
+
+@dataclass(frozen=True)
 class Segment:
     """A part of a limb turned as one rigid body about its proximal `joint`: her `bones` (its children's not
     included), the ones of them that set its axes (`axis`) and his counterparts of those (`male_axis`); `parent`, the
-    segment it hangs from (None: the trunk); `seat`, its joint seated again after the turn (None: not)."""
+    segment it hangs from (None: the trunk); `seat`, its joint seated again after the turn (None: not); `clear`, kept
+    off bones after the turn and seat (None: not)."""
 
     name: str
     joint: str
@@ -76,6 +107,7 @@ class Segment:
     male_axis: tuple[str, ...]
     parent: str | None = None
     seat: Seat | None = None
+    clear: Clear | None = None
 
 
 @dataclass(frozen=True)
@@ -323,6 +355,69 @@ def _reseat(
     return {"male_targets_mm": male, **report}
 
 
+def _clear(
+    bones: Mapping[str, trimesh.Trimesh],
+    male_bones: Mapping[str, trimesh.Trimesh],
+    clear: Clear,
+    moved: Collection[str],
+    current: dict[str, np.ndarray],
+) -> dict:
+    """Keep a turned segment off bones (`Clear`): measure its bone's depth in each fixed bone (one way) and each kept
+    junction's gaps (both ways), as they are; if one is past its limit (`needed`), translate `moved` (its bones and its
+    descendants') by `joints.seat_clear`, applied to `current` in place. Returns the report: the limits, the gaps
+    before and after, the translation (zero if not needed) and whether every limit holds after (`passed`)."""
+
+    def his(keys: tuple[str, ...]) -> trimesh.Trimesh:
+        return trimesh.util.concatenate([male_bones[k] for k in keys])
+
+    male = joint_gaps({n: (his(a), his(b)) for n, (a, b) in clear.male_keep.items()}, both=True)
+    limits = {n: junction_limit(g["forward_gap_mm"]) for n, g in male.items()}
+    mesh = {k: _moved(bones[k], current[k]) for k in {*moved, *clear.fixed, *(b for _, b in clear.keep.values())}}
+    fixed = {k: (clear.bone, mesh[k]) for k in clear.fixed}
+    keep = {n: (a, mesh[b]) for n, (a, b) in clear.keep.items()}
+
+    def measure(group: Mapping[str, trimesh.Trimesh]) -> dict[str, dict]:
+        one = joint_gaps({k: (group[a], f) for k, (a, f) in fixed.items()})
+        return one | joint_gaps({n: (group[a], f) for n, (a, f) in keep.items()}, both=True)
+
+    def holds(gaps: Mapping[str, dict]) -> bool:
+        return all(gaps[k]["depth_mm"] <= DEPTH_MM for k in gaps) and all(
+            gaps[n]["forward_gap_mm"] <= limits[n] for n in keep
+        )
+
+    group = {k: mesh[k] for k in moved}
+    before = measure(group)
+    report = {
+        "bone": clear.bone,
+        "male_gaps": male,
+        "limits_mm": limits,
+        "depth_limit_mm": DEPTH_MM,
+        "needed": not holds(before),
+        "before": before,
+    }
+    if not report["needed"]:
+        return report | {"translation_mm": [0.0, 0.0, 0.0], "moved_mm": 0.0, "after": before, "passed": True}
+    # the search keeps the bone out of the fixed bones as one (a fixed bone farther than the move can reach cannot be
+    # entered, and is left out); they are judged one by one after
+    near = [mesh[k] for k in clear.fixed if before[k]["gap_mm"] < CLEAR_MAX_MM]
+    pairs = {"fixed": (clear.bone, trimesh.util.concatenate(near))} if near else {}
+    bounds = {k: (-DEPTH_MM, np.inf) for k in pairs} | {n: (-DEPTH_MM, limits[n]) for n in keep}
+    _, seat = seat_clear(group, pairs | keep, bounds, both=tuple(keep))
+    shift = np.eye(4)
+    shift[:3, 3] = seat["translation_mm"]
+    for k in moved:
+        current[k] = shift @ current[k]
+    after = measure({k: _moved(bones[k], current[k]) for k in moved})
+    return report | {
+        "translation_mm": seat["translation_mm"],
+        "moved_mm": seat["moved_mm"],
+        "limit_mm": seat["limit_mm"],
+        "search": {"bounds_mm": seat["bounds_mm"], "within": seat["within"]},
+        "after": after,
+        "passed": holds(after),
+    }
+
+
 def repose(
     bones: Mapping[str, trimesh.Trimesh],
     male_bones: Mapping[str, trimesh.Trimesh],
@@ -357,6 +452,8 @@ def repose(
         turns[seg.name] = {"joint": seg.joint, "centre_mm": np.round(centre, 2).tolist(), **report}
         if seg.seat is not None:
             turns[seg.name]["seat"] = _reseat(bones, male_bones, seg.seat, carried[seg.name], current)
+        if seg.clear is not None:
+            turns[seg.name]["clear"] = _clear(bones, male_bones, seg.clear, carried[seg.name], current)
     out = {k: _moved(m, current[k]) for k, m in bones.items()}
     if log is not None:
         after = _centres(out, chains.joints)
@@ -396,11 +493,15 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
       - the tibia with the fibula about the knee, then seated again there (`Seat`: his tibia's gap to his femur; her
         own bones, unscaled), the foot moving with them;
       - the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it;
+      - the shoulder girdle (the clavicle and scapula) about the sternoclavicular joint, its axes from the clavicle,
+        then kept off that side's ribs (`Clear`: the scapula at most DEPTH_MM inside a rib, the clavicle's junction
+        with the manubrium within the junction gate), the arm moving with it;
       - the humerus about the shoulder;
       - the forearm and hand (one rigid copy of his, `arm_scale` his size) about the elbow, its axes from the radius
         and ulna, then seated again at the elbow (`Seat`: his radius's and ulna's gaps to his humerus, times
         `arm_scale`).
-    - Joints: those, and (for the record) the wrist, each metacarpophalangeal and each interphalangeal joint.
+    - Joints: those (the sternoclavicular: the clavicle on the manubrium), and (for the record) the wrist, each
+      metacarpophalangeal and each interphalangeal joint.
     """
     by_name = {r.name: r for r in rows}
 
@@ -427,7 +528,9 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
         joint(f"hip {side}", [femur], [f"{S} hip bone"])
         joint(f"knee {side}", [femur], [tibia])
         joint(f"ankle {side}", [f"{S} talus"], [tibia, fibula])
-        joint(f"shoulder {side}", [humerus], [f"{S} scapula"])
+        clavicle, scapula = f"{S} clavicle", f"{S} scapula"
+        joint(f"sternoclavicular {side}", [clavicle], ["Manubrium"])
+        joint(f"shoulder {side}", [humerus], [scapula])
         joint(f"elbow {side}", [humerus], [radius, ulna])
         arm = sorted(
             r.name
@@ -478,7 +581,27 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
                 ),
             ),
             Segment(f"foot {side}", f"ankle {side}", her(foot), her(foot), his(foot), f"leg {side}"),
-            Segment(f"humerus {side}", f"shoulder {side}", her([humerus]), her([humerus]), his([humerus])),
+            Segment(
+                f"shoulder girdle {side}",
+                f"sternoclavicular {side}",
+                her([clavicle, scapula]),
+                her([clavicle]),
+                his([clavicle]),
+                clear=Clear(
+                    by_name[scapula].file_id,
+                    her([f"{S} {o} rib" for o in ORDINALS]),
+                    {"sternoclavicular": (by_name[clavicle].file_id, by_name["Manubrium"].file_id)},
+                    {"sternoclavicular": (his([clavicle]), his(["Manubrium"]))},
+                ),
+            ),
+            Segment(
+                f"humerus {side}",
+                f"shoulder {side}",
+                her([humerus]),
+                her([humerus]),
+                his([humerus]),
+                f"shoulder girdle {side}",
+            ),
             Segment(
                 f"forearm {side}",
                 f"elbow {side}",

@@ -8,6 +8,7 @@ from shapes import pose
 
 from female import joints, repose
 from female.frames import _apply, kabsch
+from female.limbs import ORDINALS
 
 # A right arm hanging from a trunk (RAS mm). Each long bone runs along -z from its proximal ball's centre to its distal
 # ball's centre: a shaft with a ball at each end, the balls 2 mm apart at the elbow; a knob on each shaft sets its twist.
@@ -165,9 +166,10 @@ def test_rigid_group_stays_rigid():
 
 def test_skeleton_chains_cover_the_skeleton():
     """The female skeleton's chains: the root on the pelvis; the thorax bent over her six lumbar levels and the head
-    over her seven cervical ones; five segments a side (the forearm with all 29 hand bones, seated again at the elbow;
-    the femur at the hip, both ways, and the leg at the knee; the foot with all 27 of its parts); every bone moved by one of them at most, all 270 accounted for; 20 joints a
-    side."""
+    over her seven cervical ones; six segments a side (the shoulder girdle, clavicle and scapula, about the
+    sternoclavicular joint, kept off that side's ribs; the humerus hanging from it; the forearm with all 29 hand bones,
+    seated again at the elbow; the femur at the hip, both ways, and the leg at the knee; the foot with all 27 of its
+    parts); every bone moved by one of them at most, all 270 accounted for; 21 joints a side."""
     from female import export
 
     rows = export.load_bones()
@@ -212,17 +214,31 @@ def test_skeleton_chains_cover_the_skeleton():
     assert sizes == {
         f"{seg} {side}": n
         for side in ("left", "right")
-        for seg, n in (("femur", 2), ("leg", 2), ("foot", 27), ("humerus", 1), ("forearm", 29))
+        for seg, n in (("femur", 2), ("leg", 2), ("foot", 27), ("shoulder girdle", 2), ("humerus", 1), ("forearm", 29))
     }
     moved = [k for s in chains.segments for k in s.bones]
-    assert len(moved) == len(set(moved)) == 122
+    assert len(moved) == len(set(moved)) == 126
     lumbar = [k for lv in thorax.levels for k in lv.bones]
     assert len(lumbar) == 12 and not set(lumbar) & set(thorax.carried)
     every = set(chains.root) | {by_name["Coccyx"]} | set(lumbar) | set(thorax.carried) | set(moved)
     assert len(every) == 270
     for s in chains.segments:
-        assert all(by_id[k].side == s.name.split()[1] for k in s.bones), s.name
-        assert s.seat is not None or s.name.startswith(("humerus", "foot"))
+        assert all(by_id[k].side == s.name.split()[-1] for k in s.bones), s.name
+        assert s.seat is not None or s.name.startswith(("humerus", "foot", "shoulder girdle"))
+        assert (s.clear is not None) == s.name.startswith("shoulder girdle"), s.name
+    girdle = next(s for s in chains.segments if s.name == "shoulder girdle left")
+    assert girdle.joint == "sternoclavicular left" and girdle.parent is None
+    assert girdle.bones == (by_name["Left clavicle"], by_name["Left scapula"])
+    assert girdle.axis == (by_name["Left clavicle"],) and girdle.male_axis == ("FJ3237",)
+    assert girdle.clear.bone == by_name["Left scapula"]
+    assert sorted(by_id[k].name for k in girdle.clear.fixed) == sorted(f"Left {o} rib" for o in ORDINALS)
+    assert girdle.clear.keep == {"sternoclavicular": (by_name["Left clavicle"], by_name["Manubrium"])}
+    assert girdle.clear.male_keep == {"sternoclavicular": (("FJ3237",), by_id[by_name["Manubrium"]].male_ids)}
+    humerus = next(s for s in chains.segments if s.name == "humerus left")
+    assert humerus.parent == "shoulder girdle left"
+    sc = chains.joints["sternoclavicular left"]
+    assert sc.ball == (by_name["Left clavicle"],) and sc.socket == (by_name["Manubrium"],)
+    assert chains.male_joints["sternoclavicular left"].ball == ("FJ3237",)
     forearm = next(s for s in chains.segments if s.name == "forearm left")
     assert forearm.seat.scale == 0.95 and set(forearm.seat.pairs) == {"radius", "ulna"}
     assert forearm.seat.male_pairs["ulna"] == (("FJ3286",), ("FJ3262",))
@@ -234,7 +250,7 @@ def test_skeleton_chains_cover_the_skeleton():
     assert femur.seat.pairs == {"hip": (by_name["Left femur"], by_name["Left hip bone"])}
     assert femur.seat.male_pairs == {"hip": (("FJ3259",), ("FJ3288",))}
     assert not leg.seat.both and not forearm.seat.both
-    assert len(chains.joints) == len(chains.male_joints) == 40
+    assert len(chains.joints) == len(chains.male_joints) == 42
     elbow = chains.male_joints["elbow left"]
     assert elbow.ball == ("FJ3262",) and elbow.socket == ("FJ3277", "FJ3286")
 
@@ -411,6 +427,140 @@ def test_a_seat_carries_the_segments_below_it():
     for k in ("forearm", "carpal", "finger"):
         assert np.allclose(b[k].vertices - a[k].vertices, t, atol=1e-6), k
     assert np.allclose(b["humerus"].vertices, a["humerus"].vertices)
+
+
+# --- the shoulder girdle: the clavicle and scapula turned about the sternoclavicular joint ---------------------------
+
+CLAVICLE_MM, ELEVATION_DEG, SCAPULA_MM = 130.0, 11.0, 15.0
+SCAPULA = SHOULDER + (BALL_MM + SCAPULA_MM + GAP_MM) * np.array([-1.0, 0, 1.0]) / np.sqrt(2)  # his scapula's centre
+AC = SCAPULA + [0, 0, SCAPULA_MM + GAP_MM + BALL_MM]  # his clavicle's lateral ball's centre, GAP_MM above the scapula
+LATERAL = np.array([np.cos(np.deg2rad(ELEVATION_DEG)), 0, np.sin(np.deg2rad(ELEVATION_DEG))])  # out and up
+SC = AC - CLAVICLE_MM * LATERAL  # his clavicle's medial ball's centre: the sternoclavicular joint
+GIRDLE = ("clavicle", "scapula", "humerus", *FOREARM_GROUP)
+
+
+def _girdle_male(rib_depth=None):
+    """His trunk and right arm (`_male`), with a manubrium and a clavicle: a long bone (`_long_bone`) from its medial
+    ball, GAP_MM from the manubrium, out to its lateral ball, GAP_MM above the scapula, rising ELEVATION_DEG, its knob
+    (forward) setting its twist. Given `rib_depth`, a rib in front of his scapula, the scapula that deep in it."""
+    clavicle = _long_bone(np.zeros(3), CLAVICLE_MM, [0, 1, 0])  # along -z, turned about y onto LATERAL
+    clavicle.apply_transform(pose(SC, [0, -(90.0 + ELEVATION_DEG), 0]))
+    face = SC[0] - BALL_MM - GAP_MM  # the manubrium's lateral face
+    manubrium = trimesh.creation.box(bounds=[[face - 30, -15, SC[2] - 35], [face, 15, SC[2] + 15]])
+    bones = {**_male(), "m_clavicle": clavicle, "m_manubrium": manubrium.subdivide_to_size(max_edge=3, max_iter=10)}
+    if rib_depth is not None:
+        back = SCAPULA[1] + SCAPULA_MM - rib_depth  # the rib's back face
+        rib = trimesh.creation.box(
+            bounds=[[SCAPULA[0] - 30, back, SCAPULA[2] - 10], [SCAPULA[0] + 30, back + 10, SCAPULA[2] + 10]]
+        )
+        bones["m_rib"] = rib.subdivide_to_size(max_edge=3, max_iter=10)
+    return bones
+
+
+def _girdle_female(rib_depth=None, elevate_deg=16.0):
+    """Her bones: his, the girdle (clavicle, scapula and the arm) raised `elevate_deg` about the sternoclavicular
+    joint, the arm abducted 30 degrees and the humerus turned 20 about its own axis, the forearm flexed 60, and her
+    whole body moved. A rib (`rib_depth`) is a trunk bone: it stays."""
+    her = {k[2:]: m.copy() for k, m in _girdle_male(rib_depth).items()}
+    flex = _turn_about(ELBOW, [-60.0, 0, 0])
+    arm = _turn_about(SHOULDER, [0, 30.0, 0]) @ _turn_about(SHOULDER, [0, 0, 20.0])
+    up = _turn_about(SC, [0, -elevate_deg, 0])  # about -y: the lateral end rises
+    body = pose([30.0, -40.0, 500.0], [5.0, -8.0, 12.0])
+    for k in FOREARM_GROUP:
+        her[k].apply_transform(flex)
+    for k in ("humerus", *FOREARM_GROUP):
+        her[k].apply_transform(arm)
+    for k in GIRDLE:
+        her[k].apply_transform(up)
+    for m in her.values():
+        m.apply_transform(body)
+    return her
+
+
+def _girdle_chains(clear=False):
+    """`_chains`, with the shoulder girdle (clavicle and scapula) turned about the sternoclavicular joint, its axes
+    from the clavicle, and the humerus hanging from it; with `clear`, the scapula kept off the rib, the
+    sternoclavicular junction kept."""
+    base = _chains()
+    girdle = repose.Segment(
+        "girdle",
+        "sternoclavicular",
+        bones=("clavicle", "scapula"),
+        axis=("clavicle",),
+        male_axis=("m_clavicle",),
+        clear=repose.Clear(
+            "scapula",
+            ("rib",),
+            {"sternoclavicular": ("clavicle", "manubrium")},
+            {"sternoclavicular": (("m_clavicle",), ("m_manubrium",))},
+        )
+        if clear
+        else None,
+    )
+    return replace(
+        base,
+        joints={**base.joints, "sternoclavicular": repose.Joint(ball=("clavicle",), socket=("manubrium",))},
+        male_joints={
+            **base.male_joints,
+            "sternoclavicular": repose.Joint(ball=("m_clavicle",), socket=("m_manubrium",)),
+        },
+        segments=(girdle, replace(base.segments[0], parent="girdle"), base.segments[1]),
+    )
+
+
+def _girdle_gaps(bones, prefix=""):
+    p = lambda k: bones[f"{prefix}{k}"]  # noqa: E731
+    return joints.joint_gaps(
+        {
+            "shoulder": (p("humerus"), p("scapula")),
+            "sternoclavicular": (p("clavicle"), p("manubrium")),
+            "acromioclavicular": (p("clavicle"), p("scapula")),
+        }
+    )
+
+
+def test_the_shoulder_girdle_turns_about_the_sternoclavicular_joint():
+    """Her clavicle raised 16 degrees about the sternoclavicular joint, her scapula and arm with it (the arm then
+    abducted, twisted and flexed, her body moved): re-posed, the girdle turns back as one about that joint, so her
+    clavicle's axis lies within 1 degree of his, and the humerus, hanging from it, follows: the shoulder's gap (and the
+    sternoclavicular's and acromioclavicular's) is unchanged within 0.5 mm, and every bone lies on his."""
+    male = _girdle_male()
+    her = _girdle_female()
+    log = {}
+    out = repose.repose(her, male, _girdle_chains(), log)
+    assert _angle(_axis(out["clavicle"]), _axis(male["m_clavicle"])) < 1.0
+    assert abs(log["segments"]["girdle"]["turn_deg"] - 16.0) < 0.5
+    before, after = _girdle_gaps(her), _girdle_gaps(out)
+    for j in ("shoulder", "sternoclavicular", "acromioclavicular"):
+        assert abs(after[j]["gap_mm"] - before[j]["gap_mm"]) < 0.5, (j, before[j], after[j])
+    for k, m in out.items():
+        assert np.abs(m.vertices - male[f"m_{k}"].vertices).max() < 0.5, k
+    assert log["joints"]["sternoclavicular"]["to_male_mm"] < 0.5 and log["joints"]["shoulder"]["to_male_mm"] < 0.5
+    assert set(log["segments"]) == {"girdle", "humerus", "forearm"} and "clear" not in log["segments"]["girdle"]
+
+
+@pytest.mark.slow
+def test_a_girdle_turned_into_a_rib_is_moved_off_it():
+    """His scapula reaches 3 mm into a rib in front of it; hers, raised with her clavicle, is clear of it. Turned back
+    to his pose, her scapula is in the rib, so the girdle (with the arm) is moved off it, the least way that brings it
+    to 0.9 mm deep at most (about 2.1 mm backwards, recorded), and its sternoclavicular junction stays within its
+    limit (his gap plus 2 mm). The humerus follows: its shoulder gap is unchanged."""
+    male = _girdle_male(rib_depth=3.0)
+    her = _girdle_female(rib_depth=3.0)
+    log = {}
+    out = repose.repose(her, male, _girdle_chains(clear=True), log)
+    clear = log["segments"]["girdle"]["clear"]
+    assert clear["needed"] and abs(clear["before"]["rib"]["depth_mm"] - 3.0) < 0.3
+    assert clear["after"]["rib"]["depth_mm"] <= 1.0 and clear["passed"]
+    t = np.array(clear["translation_mm"])
+    assert 1.8 < clear["moved_mm"] <= repose.CLEAR_MAX_MM and t[1] < -1.8, t
+    sc = clear["after"]["sternoclavicular"]
+    assert sc["depth_mm"] <= 1.0 and sc["forward_gap_mm"] <= clear["limits_mm"]["sternoclavicular"]
+    assert abs(clear["limits_mm"]["sternoclavicular"] - (GAP_MM + 2.0)) < 0.3
+    for k in GIRDLE:  # each where his is, moved by the translation
+        assert np.abs(out[k].vertices - t - male[f"m_{k}"].vertices).max() < 0.5, k
+    assert joints.depth_inside([out["scapula"]], [out["rib"]]) <= 1.0
+    assert abs(_girdle_gaps(out)["shoulder"]["gap_mm"] - _girdle_gaps(her)["shoulder"]["gap_mm"]) < 0.5
 
 
 @pytest.mark.slow

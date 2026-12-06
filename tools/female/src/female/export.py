@@ -8,14 +8,19 @@ writes `out/vhf-skeleton-v1.zip` (`write_source`): one `<file_id>.obj` per bone,
 IDs, method, dataset, licence, triangles and sha256). The entries are sorted and stamped with a fixed time, so the same
 bones give the same bytes.
 
-Two gates guard the zip, and nothing is written unless both pass:
+Three gates guard the zip, and nothing is written unless all pass:
 
 - Sides: every sided bone's centroid on its own side (BodyParts3D: the patient's right is -X). Run on the re-posed
   bones: as she lay in the CT, her left big toe crossed the midline.
 - Junctions (`junction_pairs`): where bones from different sources or steps meet (rib and costal cartilage, cartilage
-  and sternum, rib and vertebra, the hips, shoulders, elbows, knees, patellae and ankles), the gap (`joints.joint_gaps`:
-  the least signed distance; negative where they overlap) at most the pair's limit: the male template's own gap there,
-  at her scale, plus JUNCTION_SLACK_MM, and never under JUNCTION_MIN_MM (`junction_limits`).
+  and sternum, rib and vertebra, the clavicle and the manubrium and scapula, the hips, shoulders, elbows, knees,
+  patellae and ankles), the gap (`joints.joint_gaps`: the least signed distance; negative where they overlap) at most
+  the pair's limit: the male template's own gap there, at her scale, plus joints.JUNCTION_SLACK_MM, and never under
+  joints.JUNCTION_MIN_MM (`junction_limits`, `joints.junction_limit`).
+- Scapulae (`scapula_rib_gate`): no scapula reaches more than joints.DEPTH_MM inside a rib. The re-pose turns each
+  shoulder girdle over her ribcage (`repose.Clear`).
+
+`export.json` also records the shoulders' numbers, hers and his (`shoulder_numbers`).
 """
 
 from __future__ import annotations
@@ -36,7 +41,14 @@ from scipy.spatial import cKDTree
 
 from female import ctbones, ctwarp, hubmap, repose
 from female.frames import RAS_TO_BP3D, _apply
-from female.joints import DEPTH_MM, joint_gaps
+from female.joints import (
+    DEPTH_MM,
+    JUNCTION_MIN_MM,
+    SignedDistance,
+    _points,
+    joint_gaps,
+    junction_limit,
+)
 from female.limbs import BONES_CSV, MALE_CSV, ORDINALS
 from female.skull import SKULL_REGIONS
 from female.warp import BP3D_DIR, TOOLS, load_bp3d
@@ -54,10 +66,11 @@ VARIANT_MALE = {
 }
 MIDLINE_MM = 10.0  # a sided bone whose male counterpart's centroid lies this near the midline...
 CROSS_MM = 2.0  # ...may cross it by this much (the side gate)
-# junctions at joints: a bone may reach at most joints.DEPTH_MM inside the other
-JOINT_KINDS = ("hip", "shoulder", "elbow-radius", "elbow-ulna", "knee", "ankle-tibia", "ankle-fibula")
-JUNCTION_MIN_MM = 3.0  # a junction's limit is never under this
-JUNCTION_SLACK_MM = 2.0  # over the male template's own gap there, at her scale
+# junctions at joints: a bone may reach at most joints.DEPTH_MM inside the other (the junctions' gap limits:
+# joints.JUNCTION_MIN_MM, joints.JUNCTION_SLACK_MM)
+JOINT_KINDS = ("hip", "shoulder", "sternoclavicular", "acromioclavicular", "elbow-radius", "elbow-ulna", "knee")
+JOINT_KINDS += ("ankle-tibia", "ankle-fibula")
+HEAD_PERCENTILE = 88.0  # the humeral head's centre: the mean of the humerus's vertices from this height percentile up
 VARIANT_NAMES = {
     "variant:sixth-lumbar-vertebra": "Sixth lumbar vertebra",
     "variant:intervertebral-disk-of-sixth-lumbar-vertebra": "Intervertebral disk of sixth lumbar vertebra",
@@ -232,8 +245,9 @@ def junction_pairs(rows: Collection[BoneRow]) -> dict[str, tuple[str, tuple[str,
 
     Per side: rib k with thoracic vertebra k (1-12) and, for k = 1-7, with costal cartilage k; costal cartilage k (1-7)
     with the sternum and manubrium (whichever is nearer); the femur's head with the hip bone; the humerus's head with
-    the scapula; the radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the
-    tibia and with the fibula."""
+    the scapula; the clavicle with the manubrium (sternoclavicular) and with the scapula (acromioclavicular); the
+    radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia and with
+    the fibula."""
     by_name = {r.name: r.file_id for r in rows}
     spec = {}
     for side in ("right", "left"):
@@ -245,6 +259,8 @@ def junction_pairs(rows: Collection[BoneRow]) -> dict[str, tuple[str, tuple[str,
                 spec[f"cartilage-sternum {side} {k}"] = (f"{S} {o} costal cartilage", ("Body of sternum", "Manubrium"))
         spec[f"hip {side}"] = (f"{S} femur", (f"{S} hip bone",))
         spec[f"shoulder {side}"] = (f"{S} humerus", (f"{S} scapula",))
+        spec[f"sternoclavicular {side}"] = (f"{S} clavicle", ("Manubrium",))
+        spec[f"acromioclavicular {side}"] = (f"{S} clavicle", (f"{S} scapula",))
         spec[f"elbow-radius {side}"] = (f"{S} radius", (f"{S} humerus",))
         spec[f"elbow-ulna {side}"] = (f"{S} ulna", (f"{S} humerus",))
         spec[f"knee {side}"] = (f"{S} tibia", (f"{S} femur",))
@@ -285,10 +301,7 @@ def junction_limits(male_gaps: Mapping[str, dict], scales: Mapping[str, float] |
     scale for the pair (`scales`; 1 if not given: her own bones, not a scaled template), plus JUNCTION_SLACK_MM, and at
     least JUNCTION_MIN_MM."""
     scales = scales or {}
-    return {
-        name: max(JUNCTION_MIN_MM, round(g["gap_mm"] * scales.get(name, 1.0) + JUNCTION_SLACK_MM, 3))
-        for name, g in male_gaps.items()
-    }
+    return {name: junction_limit(g["gap_mm"], scales.get(name, 1.0)) for name, g in male_gaps.items()}
 
 
 def junction_gate(gaps: Mapping[str, dict], limits: Mapping[str, float]) -> dict[str, dict]:
@@ -300,6 +313,97 @@ def junction_gate(gaps: Mapping[str, dict], limits: Mapping[str, float]) -> dict
         depth_limit = DEPTH_MM if name.split()[0] in JOINT_KINDS else None
         passed = g["gap_mm"] <= limit and (depth_limit is None or g["depth_mm"] <= depth_limit)
         out[name] = {**g, "limit_mm": limit, "depth_limit_mm": depth_limit, "passed": bool(passed)}
+    return out
+
+
+def scapula_rib_gate(bones: Mapping[str, trimesh.Trimesh], rows: Collection[BoneRow]) -> dict[str, dict]:
+    """Per side whose scapula and ribs are among `rows`: how deep the scapula's points (its vertices and dense surface
+    samples, as `joints.depth_inside`) reach inside each of that side's ribs (`joints.SignedDistance`, 0 if not at
+    all). It passes if the deepest is at most joints.DEPTH_MM. Returns, per side, the scapula, the deepest rib and its
+    depth, every rib it enters (file ID -> mm), the limit and the verdict."""
+    by_name = {r.name: r.file_id for r in rows}
+    out = {}
+    for side in ("right", "left"):
+        S = side.capitalize()
+        scapula = by_name.get(f"{S} scapula")
+        ribs = [by_name[n] for n in (f"{S} {o} rib" for o in ORDINALS) if n in by_name]
+        if scapula is None or not ribs:
+            continue
+        points = _points(bones[scapula])
+        depth = {k: round(max(0.0, -float(SignedDistance(bones[k])(points).min())), 3) for k in ribs}
+        deepest = max(depth, key=depth.get)
+        out[side] = {
+            "scapula": scapula,
+            "rib": deepest,
+            "depth_mm": depth[deepest],
+            "ribs_entered_mm": {k: d for k, d in depth.items() if d > 0},
+            "limit_mm": DEPTH_MM,
+            "passed": bool(depth[deepest] <= DEPTH_MM),
+        }
+    return out
+
+
+def shoulder_numbers(bones: Mapping[str, trimesh.Trimesh], rows: Collection[BoneRow]) -> dict[str, dict]:
+    """The shoulders' numbers, per side, in BodyParts3D's frame (mm; +X the patient's left, +Y posterior, +Z up):
+
+    - the clavicle's axis, the principal axis of its vertices pointing laterally: its elevation, atan2(z, hypot(x,
+      y)), and its sweep backwards, atan2(y, |x|) (degrees);
+    - heights over the sternal notch (the manubrium's highest vertex): the humeral head's centre (the mean of the
+      humerus's vertices from its HEAD_PERCENTILE height percentile up), and the scapula's top and bottom."""
+    by_name = {r.name: r.file_id for r in rows}
+    notch = float(bones[by_name["Manubrium"]].vertices[:, 2].max())
+    out = {}
+    for side, lateral in (("right", -1.0), ("left", 1.0)):
+        S = side.capitalize()
+        v = np.asarray(bones[by_name[f"{S} clavicle"]].vertices, float)
+        axis = np.linalg.svd(v - v.mean(0), full_matrices=False)[2][0]
+        axis = axis if axis[0] * lateral > 0 else -axis
+        humerus = np.asarray(bones[by_name[f"{S} humerus"]].vertices, float)
+        head = humerus[humerus[:, 2] >= np.percentile(humerus[:, 2], HEAD_PERCENTILE)].mean(0)
+        scapula = np.asarray(bones[by_name[f"{S} scapula"]].vertices, float)[:, 2]
+        out[side] = {
+            "clavicle_elevation_deg": round(float(np.rad2deg(np.arctan2(axis[2], np.hypot(axis[0], axis[1])))), 2),
+            "clavicle_sweep_deg": round(float(np.rad2deg(np.arctan2(axis[1], abs(axis[0])))), 2),
+            "humeral_head_above_notch_mm": round(float(head[2] - notch), 2),
+            "scapula_top_above_notch_mm": round(float(scapula.max() - notch), 2),
+            "scapula_bottom_above_notch_mm": round(float(scapula.min() - notch), 2),
+            "sternal_notch_z_mm": round(notch, 2),
+        }
+    return out
+
+
+def shoulders(
+    her: Mapping[str, trimesh.Trimesh],
+    his: Mapping[str, trimesh.Trimesh],
+    rows: Collection[BoneRow],
+    segments: Mapping[str, dict],
+) -> dict[str, dict]:
+    """Per side, hers re-posed and his (`her`, `his`: file ID -> mesh in BodyParts3D's frame): the shoulders' numbers
+    (`shoulder_numbers`) and the scapula's deepest reach inside a rib (`scapula_rib_gate`); her clavicle's elevation
+    and humeral head's height off his; and her shoulder girdle's turn and move (`segments`: `repose`'s log of them)."""
+    numbers = {"female": shoulder_numbers(her, rows), "male": shoulder_numbers(his, rows)}
+    ribs = {"female": scapula_rib_gate(her, rows), "male": scapula_rib_gate(his, rows)}
+    out = {}
+    for side in ("right", "left"):
+        both = {w: numbers[w][side] | {"scapula_rib_depth_mm": ribs[w][side]["depth_mm"]} for w in numbers}
+        girdle = segments.get(f"shoulder girdle {side}", {})
+        clear = girdle.get("clear", {})
+        out[side] = {
+            **both,
+            "clavicle_elevation_off_male_deg": round(
+                both["female"]["clavicle_elevation_deg"] - both["male"]["clavicle_elevation_deg"], 2
+            ),
+            "humeral_head_off_male_mm": round(
+                both["female"]["humeral_head_above_notch_mm"] - both["male"]["humeral_head_above_notch_mm"], 2
+            ),
+            "girdle": {
+                "turn_deg": girdle.get("turn_deg"),
+                "axis_off_deg": girdle.get("axis_off_deg"),
+                "moved_off_ribs": clear.get("needed"),
+                "translation_mm": clear.get("translation_mm"),
+                "moved_mm": clear.get("moved_mm"),
+            },
+        }
     return out
 
 
@@ -370,8 +474,8 @@ def write_source(
 ) -> Path:
     """Gate and write the source zip (`out_dir/ZIP_NAME`): one `<file_id>.obj` (`obj_bytes`) per row, from `bones`
     (file ID -> mesh in BodyParts3D's frame, one per row), and `manifest.json`. The gates (`side_gate`, then
-    `junction_gate` of `junction_pairs`, each pair's limit from `limits` or JUNCTION_MIN_MM) must pass first: both are
-    run, and every failure is named. `male_x` (file ID -> his centroid's X) lets near-midline bones cross by
+    `junction_gate` of `junction_pairs`, each pair's limit from `limits` or JUNCTION_MIN_MM, then `scapula_rib_gate`)
+    must pass first: all are run, and every failure is named. `male_x` (file ID -> his centroid's X) lets near-midline bones cross by
     CROSS_MM (`side_gate`). A zip of an earlier run is removed either way. Given a `report`, the gates'
     results go in it. Returns the zip's path."""
     rows = sorted(rows, key=lambda r: r.file_id)
@@ -382,9 +486,11 @@ def write_source(
     sides = side_gate(bones, rows, male_x)
     pairs = junction_pairs(rows)
     gate = junction_gate(junction_gaps(bones, pairs), limits or {})
+    scapulae = scapula_rib_gate(bones, rows)
     if report is not None:
         report["sides"] = sides
         report["junctions"] = {name: {**g, "bones": [pairs[name][0], *pairs[name][1]]} for name, g in gate.items()}
+        report["scapula_ribs"] = scapulae
     failed = [
         f"side gate: {k} ({s['side']}, centroid X {s['centroid_x_mm']} mm)" for k, s in sides.items() if not s["passed"]
     ]
@@ -393,6 +499,11 @@ def write_source(
         f"{g['depth_limit_mm']})"
         for n, g in gate.items()
         if not g["passed"]
+    ]
+    failed += [
+        f"scapula-rib gate: {side} ({s['scapula']} {s['depth_mm']} mm inside {s['rib']}, limit {s['limit_mm']})"
+        for side, s in scapulae.items()
+        if not s["passed"]
     ]
     if failed:
         raise ExportError(f"{len(failed)} gate failure(s): " + "; ".join(failed))
@@ -479,8 +590,8 @@ def run(
     - draw the QC pictures, then gate and write the zip in BodyParts3D's frame (`write_source`: each junction's limit
       from the male's own gap, `junction_limits`; near-midline bones judged against his centroids).
 
-    Writes `export.json` (the triangles, the rib seats, the re-pose, the gates, the zip's sha256) to `qc_dir` (default
-    `<derived>/export`), whether or not the gates pass. Returns that report."""
+    Writes `export.json` (the triangles, the rib seats, the re-pose, the shoulders' numbers, the gates, the zip's
+    sha256) to `qc_dir` (default `<derived>/export`), whether or not the gates pass. Returns that report."""
     from female import thorax
 
     (Path(out_dir) / ZIP_NAME).unlink(missing_ok=True)  # a run that fails, however early, leaves no stale zip
@@ -501,6 +612,7 @@ def run(
     male_gaps = junction_gaps(his_bones, pairs)
     limits = junction_limits(male_gaps, pair_scales(pairs, scales))
     male_x = {fid: float(_apply(m.centroid[None], RAS_TO_BP3D)[0, 0]) for fid, m in his_bones.items()}
+    posed_bp3d = to_bp3d(posed)
     capped = [name for name, b in log["bends"].items() if b["capped"]]
     report = {
         "inputs": {fid: str(p.relative_to(derived)) for fid, p in paths.items()},
@@ -520,11 +632,12 @@ def run(
         ],
         "male_junction_gaps": male_gaps,
         "scales": scales,
+        "shoulders": shoulders(posed_bp3d, to_bp3d(his_bones), rows, log["segments"]),
         "qc": [str(p) for p in render_qc(posed, his, rows, qc_dir)],
     }
     gates: dict = {}
     try:
-        zip_path = write_source(to_bp3d(posed), rows, out_dir, limits, gates, male_x)
+        zip_path = write_source(posed_bp3d, rows, out_dir, limits, gates, male_x)
         data = zip_path.read_bytes()
         report |= {"zip": str(zip_path), "zip_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
         report["passed"] = True

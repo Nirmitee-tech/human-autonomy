@@ -229,6 +229,8 @@ def test_junction_pairs_cover_bones_csv(rows):
         "cartilage-sternum": 14,
         "hip": 2,
         "shoulder": 2,
+        "sternoclavicular": 2,
+        "acromioclavicular": 2,
         "elbow-radius": 2,
         "elbow-ulna": 2,
         "knee": 2,
@@ -243,6 +245,8 @@ def test_junction_pairs_cover_bones_csv(rows):
         rows["Right twelfth rib"].file_id,
         (rows["Twelfth thoracic vertebra"].file_id,),
     )
+    assert pairs["sternoclavicular left"] == (rows["Left clavicle"].file_id, (rows["Manubrium"].file_id,))
+    assert pairs["acromioclavicular right"] == (rows["Right clavicle"].file_id, (rows["Right scapula"].file_id,))
 
 
 def test_decimate_keeps_small_meshes_and_shrinks_large_ones():
@@ -279,12 +283,14 @@ def test_side_gate_lets_a_near_midline_bone_cross_by_2_mm(rows):
 
 
 def test_junction_gate_limits_joint_penetration():
-    """At the hips, shoulders, elbows, knees and ankles a bone may reach at most 1 mm inside the other; elsewhere only
-    the gap is limited."""
+    """At the hips, shoulders (and the clavicle's two joints), elbows, knees and ankles a bone may reach at most 1 mm
+    inside the other; elsewhere only the gap is limited."""
     gaps = {
         "hip left": {"gap_mm": -2.0, "depth_mm": 2.0},
         "knee left": {"gap_mm": -0.8, "depth_mm": 0.8},
         "elbow-ulna right": {"gap_mm": -1.2, "depth_mm": 1.2},
+        "sternoclavicular left": {"gap_mm": -1.2, "depth_mm": 1.2},
+        "acromioclavicular right": {"gap_mm": 2.0, "depth_mm": 0.5},
         "rib-vertebra left 3": {"gap_mm": -2.0, "depth_mm": 2.0},
         "cartilage-sternum left 1": {"gap_mm": -5.0, "depth_mm": 5.0},
     }
@@ -293,6 +299,8 @@ def test_junction_gate_limits_joint_penetration():
         "hip left": False,
         "knee left": True,
         "elbow-ulna right": False,
+        "sternoclavicular left": False,
+        "acromioclavicular right": True,
         "rib-vertebra left 3": True,
         "cartilage-sternum left 1": True,
     }
@@ -366,3 +374,69 @@ def test_obj_normals_are_never_zero(rows):
     text = export.obj_bytes(rows["Sacrum"], mesh).decode()
     vn = np.array([[float(x) for x in s.split()[1:]] for s in text.splitlines() if s.startswith("vn ")])
     assert len(vn) == len(vertices) and np.allclose(np.linalg.norm(vn, axis=1), 1.0, atol=1e-4)
+
+
+def _scapula_on_rib(rows, depth):
+    """Her right scapula (a plate behind the rib, BodyParts3D frame: +Y is posterior) reaching `depth` mm into her
+    right third rib."""
+    scapula, rib = rows["Right scapula"], rows["Right third rib"]
+    bones = {
+        rib.file_id: box([60, 10, 10], [-80.0, 0, 1300]),
+        scapula.file_id: box([40, 6, 60], [-80.0, 8.0 - depth, 1300]),
+    }
+    return bones, [scapula, rib]
+
+
+def test_scapula_rib_gate(tmp_path, rows):
+    """No scapula may reach more than 1 mm inside a rib: pushed 3 mm into one, the zip is not written; 0.5 mm in, it
+    is. Each side's deepest rib is recorded."""
+    bones, chosen = _scapula_on_rib(rows, 3.0)
+    report = {}
+    with pytest.raises(export.ExportError, match="scapula-rib gate: right"):
+        export.write_source(bones, chosen, tmp_path / "in", report=report)
+    right = report["scapula_ribs"]["right"]
+    assert not right["passed"] and abs(right["depth_mm"] - 3.0) < 0.3 and right["limit_mm"] == 1.0
+    assert right["rib"] == rows["Right third rib"].file_id and right["scapula"] == rows["Right scapula"].file_id
+    assert not (tmp_path / "in" / export.ZIP_NAME).exists()
+    bones, chosen = _scapula_on_rib(rows, 0.5)
+    report = {}
+    export.write_source(bones, chosen, tmp_path / "on", report=report)
+    right = report["scapula_ribs"]["right"]
+    assert right["passed"] and abs(right["depth_mm"] - 0.5) < 0.3 and set(report["scapula_ribs"]) == {"right"}
+
+
+def _clavicle(side, elevation_deg, sweep_deg):
+    """A clavicle (a long thin box) from (+-30, 0, 1395) outwards, rising `elevation_deg` and swept back (+Y)
+    `sweep_deg`."""
+    s = 1.0 if side == "left" else -1.0
+    e, w = np.deg2rad(elevation_deg), np.deg2rad(sweep_deg)
+    d = np.array([s * np.cos(e) * np.cos(w), np.cos(e) * np.sin(w), np.sin(e)])
+    frame = np.c_[d, np.cross([0, 0, 1.0], d) / np.linalg.norm(np.cross([0, 0, 1.0], d))]
+    frame = np.c_[frame, np.cross(frame[:, 0], frame[:, 1])]
+    T = np.eye(4)
+    T[:3, :3], T[:3, 3] = frame, [s * 30.0, 0, 1395] + 60 * d
+    return box([120, 12, 8], [0, 0, 0]).apply_transform(T)
+
+
+def test_shoulder_numbers(rows):
+    """The shoulders' numbers in BodyParts3D's frame: each clavicle's elevation and backward sweep (of its principal
+    axis, laterally), and the heights over the sternal notch (the manubrium's top) of the humeral head's centre (the
+    mean of the humerus's vertices from its 88th height percentile up) and of the scapula's top and bottom."""
+    bones = {rows["Manubrium"].file_id: box([50, 20, 50], [0, -60, 1375])}  # its top, the notch: z = 1400
+    for side, s, elevation, sweep in (("left", 1, 20.0, 30.0), ("right", -1, 12.0, 35.0)):
+        S = side.capitalize()
+        bones[rows[f"{S} clavicle"].file_id] = _clavicle(side, elevation, sweep)
+        # an unsubdivided box: its four top corners are the vertices from the 88th percentile up
+        bones[rows[f"{S} humerus"].file_id] = trimesh.creation.box([20, 20, 300]).apply_translation(
+            [s * 170, 0, 1405 - 150]
+        )
+        bones[rows[f"{S} scapula"].file_id] = box([80, 10, 180], [s * 110, 60, 1430 - 90])
+    out = export.shoulder_numbers(bones, list(rows.values()))
+    assert set(out) == {"left", "right"}
+    for side, elevation, sweep in (("left", 20.0, 30.0), ("right", 12.0, 35.0)):
+        n = out[side]
+        assert abs(n["clavicle_elevation_deg"] - elevation) < 0.1 and abs(n["clavicle_sweep_deg"] - sweep) < 0.1, n
+        assert abs(n["humeral_head_above_notch_mm"] - 5.0) < 1e-6
+        assert abs(n["scapula_top_above_notch_mm"] - 30.0) < 1e-6
+        assert abs(n["scapula_bottom_above_notch_mm"] + 150.0) < 1e-6
+        assert n["sternal_notch_z_mm"] == 1400.0
