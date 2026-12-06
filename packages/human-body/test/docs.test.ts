@@ -81,7 +81,7 @@ describe('ATTRIBUTION.md', () => {
     for (const credit of [
       'BodyParts3D', 'The Database Center for Life Science', 'Uberon', 'NCI Thesaurus OBO Edition', 'CC BY 4.0', 'CC BY 3.0',
       'HuBMAP', '3D Reference Organ for Lung, Male v1.4', 'Kristen Browne', 'Heidi Schlehlein',
-      '3D Reference Organ Set "united female" v1.10', 'Visible Human Female CT', 'Courtesy of the U.S. National Library of Medicine',
+      '3D Reference Organ Set for United, Female v1.10', 'Visible Human Female CT', 'Courtesy of the U.S. National Library of Medicine',
       'TotalSegmentator', 'Apache-2.0',
     ]) {
       expect(api.attribution).toContain(credit);
@@ -98,6 +98,34 @@ describe('ATTRIBUTION.md', () => {
     expect(attributionFile).toContain(
       'segment surfaces merged into five lobes; moved, rotated and scaled into the BodyParts3D body by a rigid pose from the segmental airway landmarks, then per-axis scale factors, then a smooth warp',
     );
+  });
+  test('credits HuBMAP\'s united female as fully as its lung: creators, the HRA\'s citation, the file and its sha256, the dataset page', () => {
+    // The ATTRIBUTION.md comment quotes the string with its lines wrapped: the credit, as one line, must still be in it.
+    const flat = attributionFile.replace(/\n\/\/ {2}/g, ' ');
+    expect(flat).toContain('3D Reference Organ Set for United, Female v1.10 (Kristen Browne and Heidi Schlehlein, CC BY 4.0)');
+    expect(api.attribution).toContain('3D Reference Organ Set for United, Female v1.10 (Kristen Browne and Heidi Schlehlein, CC BY 4.0)');
+    const section = attributionFile.slice(attributionFile.indexOf('### HuBMAP Human Reference Atlas: 3D Reference Organ Set for United, Female v1.10'));
+    for (const text of [
+      '- **Creators:** Kristen Browne and Heidi Schlehlein.',
+      'Browne, Kristen, and Heidi Schlehlein. 2026. *3D Reference Organ Set for Female, v1.10*. https://doi.org/10.48539/HBM637.DWBM.744. Accessed on June 15, 2026.',
+      'https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/assets/3d-vh-f-united.glb',
+      '95f0c3d2f918582608692ca1139e8bdb18c147a16470e9ee9af8b276bd77c422',
+      '- **Dataset page:** https://lod.humanatlas.io/ref-organ/united-female/v1.10',
+      'HuBMAP and the HRA\'s creators do not endorse this package or any use of it.',
+    ]) {
+      expect(section).toContain(text);
+    }
+  });
+  test('gives each female part\'s provenance: BodyParts3D for the templates, the right humerus the one CT template fit, sourceIds in each dataset\'s terms (ruling R43)', () => {
+    for (const text of [
+      "| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 167 |",
+      "| `'VHF CT'` | `'NLM Terms and Conditions'` | `'template-fit'` | 1 (the right humerus) |",
+      '`TotalSegmentator:costal_cartilages#left_3`',
+      "`sourceIds` `['TotalSegmentator:humerus_left']`",
+      'https://www.nlm.nih.gov/databases/download/terms_and_conditions.html',
+    ]) {
+      expect(attributionFile).toContain(text);
+    }
   });
   test('records the vessel label fixes (FJ2041 and FJ2044 are renal) and never calls the lung fit a similarity fit', () => {
     expect(attributionFile).toMatch(/FJ2041 and FJ2044, which BodyParts3D labels Right anterior segmental artery/);

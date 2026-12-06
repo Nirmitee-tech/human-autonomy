@@ -8,7 +8,8 @@ test('attribution text says the models are adapted, names each source and licenc
   expect(attribution).toBe(
     'Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and, for the lungs, ' +
       'the HuBMAP Human Reference Atlas, 3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein, CC BY 4.0); ' +
-      'the female skeleton from the HuBMAP Human Reference Atlas, 3D Reference Organ Set "united female" v1.10 (CC BY 4.0), ' +
+      'the female skeleton from the HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 ' +
+      '(Kristen Browne and Heidi Schlehlein, CC BY 4.0), ' +
       'the Visible Human Female CT (Courtesy of the U.S. National Library of Medicine; the Library does not endorse this ' +
       'package) and, as a build tool only, TotalSegmentator (Apache-2.0); ' +
       'definitions from Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0). ' +
