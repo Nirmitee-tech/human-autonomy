@@ -5,13 +5,13 @@ These are Python tools. The TypeScript pipeline in `tools/pipeline` then treats 
 source.
 
 The skeleton is assembled from the Visible Human Female's own bones (age 59), from two sources, plus male template
-bones from BodyParts3D fitted to her CT where her own are missing or unusable:
+bones from BodyParts3D fitted to her CT where her own are missing, unusable or too rough to ship as traced:
 
 | Source | What we take | Licence |
 |---|---|---|
 | HuBMAP HRA, 3D Reference Organ Set for United, Female v1.10 (made from her data) | Vertebrae C1–L6, discs, sacrum, coccyx, hip bones, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
-| NLM Visible Human Female CT | Ribs, costal cartilages 1–5, clavicles, scapulae, humeri (the right one her left, mirrored: the scan cuts it off); and the body the templates are fitted to | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
-| BodyParts3D 4.0 (the male model's bones) | Templates fitted to her CT: skull bones, teeth, hyoid, forearms and hands, feet, costal cartilages 6–7 | CC BY 4.0 |
+| NLM Visible Human Female CT | The body the templates are fitted to: among it her segmented ribs, costal cartilages, clavicles, scapulae and humeri (the right humerus her left, mirrored: the scan cuts it off), onto which the male ones are warped | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
+| BodyParts3D 4.0 (the male model's bones) | Templates fitted to her CT: skull bones, teeth, hyoid, ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, feet | CC BY 4.0 |
 | Denver (Andreassen et al. 2023) | Nothing yet: their files were not available, so loading their leg and foot bones (and, later, leg muscles) is a follow-up | CC BY 4.0 |
 
 TotalSegmentator (Apache-2.0) is used as a build tool, with the free `total` task only.
@@ -88,7 +88,8 @@ before it wrote under `.cache/derived/`.
    costal-cartilage class is split by the nearest rib into cartilages 1–7 of each side; the clavicles, scapulae and
    left humerus keep their largest piece; and the right humerus, cut off by the scan, is her left one mirrored and
    fitted onto what the scan holds of it (`mirror_fit`). It writes one RAS-mm PLY per bone, named by its `bones.csv`
-   `source_key`, and `ctbones.json`. The `limbs` step reads its humeri, the `export` step all of them.
+   `source_key`, and `ctbones.json`. None of them ships as traced: step 9 warps the male bones onto them, step 10
+   reads the cartilage pieces, and the `limbs` step the humeri.
 5. `.venv/bin/python -I -m female hubmap .cache/hubmap-vh-f .cache/derived/totalseg-370.nii.gz .cache/derived/hubmap-placed`
    fits each region of HuBMAP's bones (pelvis + lumbar, thoracic, cervical, sternum, each femur) onto the CT, fails
    if a region's own-fit RMS exceeds its gate, and writes one RAS-mm PLY per bone plus `placement.json` (each
@@ -214,30 +215,49 @@ before it wrote under `.cache/derived/`.
      would. These leg PLYs supersede step 5's for the eight leg bones. Everything an earlier run wrote is removed
      first, so a run that stops on an error leaves neither PLYs nor `legs.json`. The command fails, after writing
      the rest, if a bone does not ship.
-9. `.venv/bin/python -I -m female thorax` fits the male costal cartilages 6 and 7 of each side between her ribs and
-   sternum (`thorax.py`). Her segmented cartilages 6 and 7 stop 17-70 mm short of her (HuBMAP) sternum, so those four
-   rows of `bones.csv` are templates.
-   - His ends: where his cartilage meets his rib, and where it meets his sternum. Hers: where her rib meets her own
-     (short) cartilage piece; and the point where a ray leaves her sternum, from the middle of her sternum at the same
-     share of its length as his end has along his, in the direction his end lies from the middle of his.
-   - The similarity taking his ends onto hers (scale: her ends' distance over his), turning his cartilage the least
-     way; then the turn about the line between her ends (the one rigid motion that keeps both) that lays it closest
-     to her piece (trimmed mean of her piece's distances to it).
-   - Two choices differ from the simplest reading:
-     - The sternal end follows his attachment direction (the ray), not the sternum point nearest her rib end. The
-       nearest point lands on the sternum's back corner, about 8 mm off in the synthetic test.
-     - The refinement is that one-degree-of-freedom turn, not a free rigid fit. A free fit slides the ends, and the
-       junction gate judges the ends.
-   - Outputs (`.cache/derived/thorax/`): one `<BodyParts3D file ID>.ply` (RAS mm) per cartilage, `thorax.json` (each
-     fit's ends, scale, turn, her piece's distances, its gaps to her rib and sternum) and `thorax-front.png`. They are
-     gated by the export's junction gate.
-10. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
+9. `.venv/bin/python -I -m female ctwarp .cache/derived/ctbones ../pipeline/.cache/bp3d-isa-obj/isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99 .cache/derived/ctwarp`
+   makes her ribs, clavicles, scapulae and humeri smooth (`ctwarp.py`). Step 4's meshes are her shape, but marching
+   cubes on 0.94 mm voxels leaves them rough: the median angle between a vertex's normal and the mean of its
+   neighbours' (`ctwarp.roughness`) is about 9 degrees as the export would ship them, against 1.5-4 for the male
+   bones. Each is replaced by the male BodyParts3D bone warped onto it, as step 6 warps the skull: a two-way
+   similarity fit, then coherent point drift (`warp.warp_group`). The bone keeps his mesh and takes her shape; the
+   right humerus is warped onto her left mirrored (step 4's `humerus_right.ply`).
+   - How stiff: `ctwarp.SETTINGS` (kernel width 30-60 mm, smoothness weight 0.5-10, two or three passes) are tried
+     from the least stiff, and the first whose result passes every gate is kept, so each bone follows her shape as
+     closely as the gates allow.
+   - Gates: her surface to the warped bone's and back (it must cover all of hers, so it keeps her length and
+     curvature), outer surfaces, p95 at most 2.5 mm (a scapula 3.0: its blade is thin); roughness median at most 5
+     degrees; the warp's Jacobian determinant in [0.5, 2], as for the skull.
+   - Outputs (`.cache/derived/ctwarp/`): one `<BodyParts3D file ID>.ply` (RAS mm) per bone that passes;
+     `ctwarp.json` (per bone: the similarity, every setting tried with its numbers, the kept one's distances both
+     ways, roughness, Jacobian and gate, and her CT mesh's roughness as it would have shipped); `ctwarp-front.png`
+     (front and back, her CT bones beside the warped ones, a failing bone red). A bone that no setting passes is
+     written to `failed/` (the closest fit, for inspection; the export does not read it) and the command fails after
+     writing the rest.
+10. `.venv/bin/python -I -m female thorax` fits the male costal cartilages 1-7 of each side between her ribs (step 9's)
+    and sternum (`thorax.py`). Her segmented cartilages are rough CT traces, and 6 and 7 stop 17-70 mm short of her
+    (HuBMAP) sternum, so all 14 rows of `bones.csv` are templates.
+    - His ends: where his cartilage meets his rib, and where it meets his sternum. Hers: where her rib meets her own
+      (segmented) cartilage piece; and the point where a ray leaves her sternum, from the middle of her sternum at the
+      same share of its length as his end has along his, in the direction his end lies from the middle of his.
+    - The similarity taking his ends onto hers (scale: her ends' distance over his), turning his cartilage the least
+      way; then the turn about the line between her ends (the one rigid motion that keeps both) that lays it closest
+      to her piece (trimmed mean of her piece's distances to it).
+    - Two choices differ from the simplest reading:
+      - The sternal end follows his attachment direction (the ray), not the sternum point nearest her rib end. The
+        nearest point lands on the sternum's back corner, about 8 mm off in the synthetic test.
+      - The refinement is that one-degree-of-freedom turn, not a free rigid fit. A free fit slides the ends, and the
+        junction gate judges the ends.
+    - Outputs (`.cache/derived/thorax/`): one `<BodyParts3D file ID>.ply` (RAS mm) per cartilage, `thorax.json` (each
+      fit's ends, scale, turn, her piece's distances, its gaps to her rib and sternum) and `thorax-front.png`. They are
+      gated by the export's junction gate.
+11. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
     `out/vhf-skeleton-v1.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
     `export.py`; the options (`--derived`, `--bp3d`, `--out`, `--qc`) default to the paths above.
-    - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): CT bones from `ctbones/`, every lower-limb
-      bone from `legs/` (superseding step 5's eight leg bones), HuBMAP's other bones from `hubmap-placed/`, the head's
-      templates from `skull/`, the arms' from `limbs/`, the four costal cartilages from `thorax/`. Every row must find
-      its file.
+    - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): the ribs, clavicles, scapulae and humeri
+      from `ctwarp/`, every lower-limb bone from `legs/` (superseding step 5's eight leg bones), HuBMAP's other bones
+      from `hubmap-placed/`, the head's templates from `skull/`, the forearms' and hands' from `limbs/`, the 14 costal
+      cartilages from `thorax/`. Every row must find its file.
     - **Triangles**: each bone is simplified (quadric decimation, `fast-simplification`, its coincident corners welded
       first) to at most its male counterpart's triangle count, and no fewer than 2,000. Her sixth lumbar vertebra and
       its disc take his fifth's; her coccyx, which he has not, 2,000. The pipeline simplifies by a ratio, so a bone
@@ -322,12 +342,11 @@ gives its IDs there (the manifest's `source_ids`, the package's `sourceIds`):
 | `source` | `method` | `dataset` / `licence` | Source IDs |
 |---|---|---|---|
 | `hubmap` | `registered-mesh` | `HuBMAP VH_F v1.10` / `CC BY 4.0` | the united GLB's node names: `VH_F_femur_L`, then a femur's six condyle patches merged into it |
-| `ct` | `ct-segmentation` | `VHF CT` / `NLM Terms and Conditions` | the TotalSegmentator `total` class: `TotalSegmentator:rib_left_1`; a costal cartilage, one piece of the single cartilage class, `TotalSegmentator:costal_cartilages#left_3` (the piece nearest her left third rib) |
+| `ct` | `ct-segmentation` | `VHF CT` / `NLM Terms and Conditions` | the TotalSegmentator `total` class: `TotalSegmentator:rib_left_1`; a costal cartilage, one piece of the single cartilage class, `TotalSegmentator:costal_cartilages#left_3` (the piece nearest her left third rib). No row has this source since the bones traced from her CT became templates warped onto them (step 9, step 10) |
 | `template` | `template-fit` | `BodyParts3D 4.0` / `CC BY 4.0` | the male part's BodyParts3D file IDs: `FJ3372`, `FJ3376` |
 
-The one exception is her right humerus (`VF0005`, source `ct`, method `template-fit`): it is her own CT-segmented left
-humerus, mirrored and fitted to what the scan holds of her right (`ctbones.mirror_fit`), so it stays `VHF CT` / `NLM
-Terms and Conditions` and its source ID is `TotalSegmentator:humerus_left`.
+There is no exception: her right humerus (`VF0005`), once her own left humerus mirrored (`VHF CT`), is now the male
+right humerus warped onto that mirrored bone, a template like the rest.
 
 ## What the CT holds (checked 2026-12-05)
 

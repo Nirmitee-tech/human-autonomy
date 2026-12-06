@@ -1,48 +1,48 @@
 file_id,part_id,source,source_key,method,dataset,licence
-VF0001,FMA13322,ct,clavicula_right,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0002,FMA13323,ct,clavicula_left,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0003,FMA13395,ct,scapula_right,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0004,FMA13396,ct,scapula_left,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0005,FMA23130,ct,humerus_right,template-fit,VHF CT,NLM Terms and Conditions
-VF0006,FMA23131,ct,humerus_left,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0007,FMA7857,ct,rib_right_1,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0008,FMA7875,ct,costal_cartilage_right_1,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0009,FMA7882,ct,rib_right_2,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0010,FMA7886,ct,costal_cartilage_right_2,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0011,FMA7909,ct,rib_right_3,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0012,FMA7913,ct,costal_cartilage_right_3,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0013,FMA7957,ct,rib_right_4,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0014,FMA7976,ct,costal_cartilage_right_4,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0015,FMA7987,ct,rib_left_1,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0016,FMA8005,ct,costal_cartilage_left_1,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0017,FMA8012,ct,rib_left_2,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0018,FMA8031,ct,costal_cartilage_left_2,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0019,FMA8039,ct,rib_left_3,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0020,FMA8058,ct,costal_cartilage_left_3,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0021,FMA8066,ct,rib_right_5,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0022,FMA8070,ct,costal_cartilage_right_5,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0023,FMA8093,ct,rib_left_5,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0024,FMA8112,ct,costal_cartilage_left_5,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0025,FMA8148,ct,rib_left_4,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0026,FMA8167,ct,costal_cartilage_left_4,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0027,FMA8175,ct,rib_right_6,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0001,FMA13322,template,FJ3362,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0002,FMA13323,template,FJ3237,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0003,FMA13395,template,FJ3384,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0004,FMA13396,template,FJ3279,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0005,FMA23130,template,FJ3368,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0006,FMA23131,template,FJ3262,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0007,FMA7857,template,FJ3334,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0008,FMA7875,template,FJ3333,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0009,FMA7882,template,FJ3336,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0010,FMA7886,template,FJ3335,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0011,FMA7909,template,FJ3338,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0012,FMA7913,template,FJ3337,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0013,FMA7957,template,FJ3340,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0014,FMA7976,template,FJ3339,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0015,FMA7987,template,FJ3228,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0016,FMA8005,template,FJ3239,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0017,FMA8012,template,FJ3229,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0018,FMA8031,template,FJ3242,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0019,FMA8039,template,FJ3230,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0020,FMA8058,template,FJ3245,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0021,FMA8066,template,FJ3342,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0022,FMA8070,template,FJ3341,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0023,FMA8093,template,FJ3232,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0024,FMA8112,template,FJ3251,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0025,FMA8148,template,FJ3231,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0026,FMA8167,template,FJ3248,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0027,FMA8175,template,FJ3344,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0028,FMA8194,template,FJ3343,template-fit,BodyParts3D 4.0,CC BY 4.0
-VF0029,FMA8202,ct,rib_left_6,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0029,FMA8202,template,FJ3233,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0030,FMA8221,template,FJ3254,template-fit,BodyParts3D 4.0,CC BY 4.0
-VF0031,FMA8229,ct,rib_right_7,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0031,FMA8229,template,FJ3346,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0032,FMA8248,template,FJ3345,template-fit,BodyParts3D 4.0,CC BY 4.0
-VF0033,FMA8256,ct,rib_left_7,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0033,FMA8256,template,FJ3234,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0034,FMA8275,template,FJ3255,template-fit,BodyParts3D 4.0,CC BY 4.0
-VF0035,FMA8283,ct,rib_right_8,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0036,FMA8310,ct,rib_left_8,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0037,FMA8364,ct,rib_right_9,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0038,FMA8391,ct,rib_left_9,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0039,FMA8445,ct,rib_right_10,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0040,FMA8472,ct,rib_left_10,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0041,FMA8531,ct,rib_right_11,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0042,FMA8532,ct,rib_left_11,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0043,FMA8533,ct,rib_right_12,ct-segmentation,VHF CT,NLM Terms and Conditions
-VF0044,FMA8534,ct,rib_left_12,ct-segmentation,VHF CT,NLM Terms and Conditions
+VF0035,FMA8283,template,FJ3347,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0036,FMA8310,template,FJ3235,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0037,FMA8364,template,FJ3348,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0038,FMA8391,template,FJ3236,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0039,FMA8445,template,FJ3330,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0040,FMA8472,template,FJ3225,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0041,FMA8531,template,FJ3331,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0042,FMA8532,template,FJ3226,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0043,FMA8533,template,FJ3332,template-fit,BodyParts3D 4.0,CC BY 4.0
+VF0044,FMA8534,template,FJ3227,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0045,FMA230986,template,FJ3305,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0046,FMA230988,template,FJ3298,template-fit,BodyParts3D 4.0,CC BY 4.0
 VF0047,FMA24474,hubmap,femur_R,registered-mesh,HuBMAP VH_F v1.10,CC BY 4.0

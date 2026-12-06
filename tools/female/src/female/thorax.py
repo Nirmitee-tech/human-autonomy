@@ -1,12 +1,14 @@
-"""The thorax's junctions: her lower costal cartilages from the male template, and her ribs seated on her vertebrae.
+"""The thorax's junctions: her costal cartilages from the male template, and her ribs seated on her vertebrae.
 
-Her ribs and costal cartilages come from the CT (`female.ctbones`); her vertebrae, sternum and manubrium are HuBMAP's,
-placed by region (`female.hubmap`). Where they meet, two things fall short:
+Her ribs are the male ribs warped onto her CT ones (`female.ctwarp`); her costal cartilages are traced from the CT
+(`female.ctbones`); her vertebrae, sternum and manubrium are HuBMAP's, placed by region (`female.hubmap`). Where they
+meet, two things fall short:
 
-- Her segmented costal cartilages 6 and 7 stop 17-70 mm short of her (HuBMAP) sternum. `fit_cartilage` replaces each
-  with the male BodyParts3D cartilage: his cartilage mapped by its two ends (where it meets his rib, onto her rib's
-  anterior end; where it meets his sternum, onto her sternum at the same level), then turned about the line between
-  them to lie on her own piece. `run` writes those four (`thorax/<BodyParts3D file ID>.ply`).
+- Her segmented costal cartilages are rough CT traces, and 6 and 7 stop 17-70 mm short of her (HuBMAP) sternum.
+  `fit_cartilage` replaces each (1-7 of each side) with the male BodyParts3D cartilage: his cartilage mapped by its
+  two ends (where it meets his rib, onto her rib's anterior end; where it meets his sternum, onto her sternum at the
+  same level), then turned about the line between them to lie on her own piece. `run` writes all 14
+  (`thorax/<BodyParts3D file ID>.ply`).
 - Some rib heads stop a few mm short of their vertebra. `seat_ribs` (in the export) turns each of ribs 1-10, at most
   RIB_TURN_DEG, about its junction with its cartilage (or its far end) until its gap to its vertebra is his
   (`joints.seat_turn`), and moves each floating rib (11, 12) there instead (`joints.seat_joint`).
@@ -39,7 +41,7 @@ PIECE_REACH_MM = 20.0  # her cartilage piece: its surface within this of the lin
 ROLL_STEPS_DEG = ((2.0, 180.0), (0.25, 2.0))  # the turn about that line: searched on grids (step, half width)
 ROLL_TRIM = 0.8  # the turn's cost: the mean of the nearest 80% of her piece's distances to the template
 SAMPLES = 4000  # surface points per mesh for the fits
-TEMPLATE_CARTILAGES = (6, 7)
+TEMPLATE_CARTILAGES = (1, 2, 3, 4, 5, 6, 7)  # every costal cartilage is fitted from the male's
 # her own segmented cartilage k of a side: the ctbones step's output, which no bones.csv row ships any more
 PIECE = "ctbones/costal_cartilage_{side}_{k}.ply"
 
@@ -213,19 +215,30 @@ def fit_cartilage(
     return fitted, report
 
 
+def cartilage_rows(rows: Sequence) -> list:
+    """The template rows of `rows` (`export.load_bones`) that are costal cartilages TEMPLATE_CARTILAGES, in order."""
+    return [
+        r
+        for r in rows
+        if r.source == "template"
+        and r.name.endswith(" costal cartilage")
+        and ORDINALS.index(r.name.split()[1]) + 1 in TEMPLATE_CARTILAGES
+    ]
+
+
 def run(rows: Sequence, derived: Path, bp3d_dir: Path, out_dir: Path) -> dict:
-    """Fit the male costal cartilages TEMPLATE_CARTILAGES of each side (`fit_cartilage`), the template rows of the
-    thoracic cage in `rows` (`export.load_bones`), and write each as `<out_dir>/<source_key>.ply` (RAS mm) with
+    """Fit the male costal cartilages TEMPLATE_CARTILAGES of each side (`fit_cartilage`; `cartilage_rows` of `rows`,
+    `export.load_bones`), and write each as `<out_dir>/<source_key>.ply` (RAS mm) with
     `thorax.json` (each fit's report) and a front picture (`thorax-front.png`: her ribs, sternum and own cartilage
     pieces grey, the fitted cartilages green). Her ribs, sternum and manubrium are read where their bones.csv rows
-    say (`export.source_path`, under `derived`); her own cartilage pieces from the ctbones step (PIECE). Earlier
-    outputs are removed first."""
+    say (`export.source_path`, under `derived`: the ribs from the ctwarp step, so run it first); her own cartilage
+    pieces from the ctbones step (PIECE). Earlier outputs are removed first."""
     from female import qc
     from female.export import source_path
     from female.warp import load_bp3d
 
     by_name = {r.name: r for r in rows}
-    chosen = [r for r in rows if r.source == "template" and r.region == "Thoracic cage"]
+    chosen = cartilage_rows(rows)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in [*out_dir.glob("*.ply"), out_dir / "thorax.json"]:
         old.unlink(missing_ok=True)

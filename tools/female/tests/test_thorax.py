@@ -136,10 +136,10 @@ def test_fit_cartilage_turns_about_its_ends_to_her_piece():
 
 
 def test_cartilage_rows_are_templates(rows):
-    """Costal cartilages 6 and 7 of both sides are male templates fitted between her rib and sternum: BodyParts3D's
-    geometry, so BodyParts3D 4.0 under CC BY 4.0 (ruling R43)."""
+    """Every costal cartilage (1-7 of both sides) is a male template fitted between her rib and sternum: BodyParts3D's
+    geometry, so BodyParts3D 4.0 under CC BY 4.0 (ruling R43), read from the thorax step's output."""
     for side in ("Right", "Left"):
-        for o in ("sixth", "seventh"):
+        for o in ("first", "second", "third", "fourth", "fifth", "sixth", "seventh"):
             r = rows[f"{side} {o} costal cartilage"]
             assert (r.source, r.method, r.dataset, r.licence) == (
                 "template",
@@ -149,7 +149,13 @@ def test_cartilage_rows_are_templates(rows):
             )
             assert r.source_key.split() == list(r.male_ids)
             assert export.source_path(r, export.DERIVED_DIR).parent.name == "thorax"
-    assert rows["Right fifth costal cartilage"].source == "ct"
+    assert thorax.TEMPLATE_CARTILAGES == (1, 2, 3, 4, 5, 6, 7)
+    chosen = thorax.cartilage_rows(rows.values())
+    assert sorted(r.name for r in chosen) == sorted(
+        f"{s} {o} costal cartilage"
+        for s in ("Right", "Left")
+        for o in ("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
+    )
 
 
 def test_cartilage_template_keeps_his_shape():

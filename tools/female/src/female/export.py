@@ -34,7 +34,7 @@ import numpy as np
 import trimesh
 from scipy.spatial import cKDTree
 
-from female import ctbones, hubmap, repose
+from female import ctbones, ctwarp, hubmap, repose
 from female.frames import RAS_TO_BP3D, _apply
 from female.joints import DEPTH_MM, joint_gaps
 from female.limbs import BONES_CSV, MALE_CSV, ORDINALS
@@ -117,11 +117,14 @@ def load_bones(path: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> list[BoneRo
 
 def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
     """Where the step that makes a row's bone leaves it: `<source_key>.ply` (RAS mm) in `ctbones/` (CT bones),
+    `ctwarp/` (the ribs, clavicles, scapulae and humeri: the male bones warped onto her CT ones, `female.ctwarp`),
     `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding the hubmap step's,
-    and the feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the arms') or
-    `thorax/` (the costal cartilages fitted from the male's, `female.thorax`)."""
+    and the feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the forearms'
+    and hands') or `thorax/` (the costal cartilages fitted from the male's, `female.thorax`)."""
     if row.source == "ct":
         sub = "ctbones"
+    elif row.source == "template" and ctwarp.target_key(row.name):
+        sub = "ctwarp"
     elif row.region == "Lower limb" and row.source in ("hubmap", "template"):
         sub = "legs"
     elif row.source == "hubmap":

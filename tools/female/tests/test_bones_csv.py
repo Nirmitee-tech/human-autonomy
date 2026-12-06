@@ -19,12 +19,14 @@ LICENCE_OF = {"VHF CT": "NLM Terms and Conditions", "HuBMAP VH_F v1.10": "CC BY 
 # file_id order: the ids were first numbered VF0001... with the rows sorted by source and then part_id; VF0045-VF0106
 # were the rows planned for the Denver meshes, which never came, and are now HuBMAP's leg bones and the male template's
 # feet, at the same ids. The ids never change once assigned: add new bones at the end, never renumber.
+# The first five were CT-segmented bones; since 2026-12-06 they are the male bones warped onto her CT ones (`ctwarp`):
+# their file and part IDs stay, their source and key change.
 PINNED = [
-    ("VF0001", "FMA13322", "ct", "clavicula_right"),
-    ("VF0002", "FMA13323", "ct", "clavicula_left"),
-    ("VF0003", "FMA13395", "ct", "scapula_right"),
-    ("VF0004", "FMA13396", "ct", "scapula_left"),
-    ("VF0005", "FMA23130", "ct", "humerus_right"),
+    ("VF0001", "FMA13322", "template", "FJ3362"),
+    ("VF0002", "FMA13323", "template", "FJ3237"),
+    ("VF0003", "FMA13395", "template", "FJ3384"),
+    ("VF0004", "FMA13396", "template", "FJ3279"),
+    ("VF0005", "FMA23130", "template", "FJ3368"),
 ]
 
 
@@ -70,9 +72,6 @@ TRIPLES = {
     "template": ("template-fit", "BodyParts3D 4.0", "CC BY 4.0"),
 }  # every source a row may have (no Denver rows: their files never came)
 RIGHT_HUMERUS = "FMA23130"
-# The one exception: her right humerus is a template fit, but its template is her own CT-segmented left humerus,
-# mirrored (`ctbones.mirror_fit`), not a BodyParts3D bone. It keeps the CT's dataset and licence.
-RIGHT_HUMERUS_TRIPLE = ("template-fit", "VHF CT", "NLM Terms and Conditions")
 NO_FEMALE_ROW = {
     "FMA74050", "FMA74052", "FMA74048", "FMA74051", "FMA74053", "FMA74049",  # ear ossicles
     "FMA7488",  # xiphoid process
@@ -86,29 +85,29 @@ def male():
 
 
 def test_source_determines_method_dataset_licence():
+    """No exception: the right humerus was one (her own left humerus mirrored, VHF CT), but since 2026-12-06 it is the
+    male right humerus warped onto that mirrored bone (`ctwarp`), so BodyParts3D's like every template."""
     for r in rows():
-        expected = TRIPLES[r["source"]]
-        if r["part_id"] == RIGHT_HUMERUS:
-            assert (r["file_id"], r["source"], r["source_key"]) == ("VF0005", "ct", "humerus_right")
-            expected = RIGHT_HUMERUS_TRIPLE
-        assert (r["method"], r["dataset"], r["licence"]) == expected, r
+        assert (r["method"], r["dataset"], r["licence"]) == TRIPLES[r["source"]], r
+    (right,) = [r for r in rows() if r["part_id"] == RIGHT_HUMERUS]
+    assert (right["file_id"], right["source"], right["source_key"]) == ("VF0005", "template", "FJ3368")
 
 
-def test_template_fits_are_bodyparts3d_but_the_right_humerus():
-    """The 168 template-fit rows: the 167 male BodyParts3D templates (skull bones, teeth, hyoid, forearms, hands, feet,
-    costal cartilages 6-7), BodyParts3D 4.0 / CC BY 4.0; and her right humerus, the mirrored copy of her own left
-    humerus, VHF CT / NLM Terms and Conditions."""
+def test_template_fits_are_all_bodyparts3d():
+    """The 207 template-fit rows, all male BodyParts3D bones fitted to her CT, BodyParts3D 4.0 / CC BY 4.0: the skull
+    bones, teeth, hyoid, forearms, hands and feet; and (`ctwarp`, `thorax`) the ribs, all 14 costal cartilages, the
+    clavicles, scapulae and humeri."""
     fits = [r for r in rows() if r["method"] == "template-fit"]
-    assert len(fits) == 168
-    bp3d = [r for r in fits if r["dataset"] == "BodyParts3D 4.0"]
-    assert len(bp3d) == 167 and all(r["source"] == "template" and r["licence"] == "CC BY 4.0" for r in bp3d)
-    (own,) = [r for r in fits if r["dataset"] != "BodyParts3D 4.0"]
-    assert (own["part_id"], own["source"], own["source_key"], own["dataset"], own["licence"]) == (
-        RIGHT_HUMERUS, "ct", "humerus_right", "VHF CT", "NLM Terms and Conditions",
+    assert len(fits) == 207
+    assert all(
+        (r["source"], r["dataset"], r["licence"]) == ("template", "BodyParts3D 4.0", "CC BY 4.0") for r in fits
     )
     m = male()
-    regions = Counter(m[r["part_id"]]["region"] for r in bp3d)
-    assert regions == {"Skull": 22, "Teeth": 28, "Neck": 1, "Upper limb": 58, "Lower limb": 54, "Thoracic cage": 4}
+    regions = Counter(m[r["part_id"]]["region"] for r in fits)
+    assert regions == {
+        "Skull": 22, "Teeth": 28, "Neck": 1, "Upper limb": 58 + 2, "Lower limb": 54, "Thoracic cage": 24 + 14,
+        "Pectoral girdle": 4,
+    }
 
 
 def test_template_source_key_is_male_mesh_ids():
@@ -159,9 +158,9 @@ def test_row_count_and_parts_without_female_row():
     counts = {}
     for r in rs:
         counts[r["source"]] = counts.get(r["source"], 0) + 1
-    # no Denver rows (the files never came); costal cartilages 6 and 7 of each side are male templates (R32): her
-    # segmented ones stop short of her sternum
-    assert counts == {"ct": 44 - 4, "hubmap": 55 + 8, "template": 109 + 54 + 4}
+    # no Denver rows (the files never came); no CT rows since 2026-12-06: the 44 bones traced from her CT (ribs,
+    # costal cartilages, clavicles, scapulae, humeri) are male templates fitted to them
+    assert counts == {"hubmap": 55 + 8, "template": 109 + 54 + 44}
     covered = {r["part_id"] for r in rs}
     assert set(male()) - covered == NO_FEMALE_ROW
 
@@ -173,49 +172,33 @@ def _name_number(name):
     return None
 
 
-KIND_WORDS = {  # source_key stem -> word that must appear in the catalog name
-    "rib": "rib", "costal_cartilage": "costal cartilage", "clavicula": "clavicle", "scapula": "scapula",
-    "humerus": "humerus", "femur": "femur", "patella": "patella", "tibia": "tibia", "fibula": "fibula",
-}
-
-
 def _leg_row(r):
     return r["source"] == "hubmap" and r["source_key"].rsplit("_", 1)[0] in LEG_BONES
 
 
-def test_ct_and_leg_keys_agree_with_catalog_name():
+def test_leg_keys_agree_with_catalog_name():
+    """A HuBMAP leg bone's key (`femur_L`) names the male part's bone and side."""
     m = male()
-    checked = 0
-    for r in rows():
-        if r["source"] != "ct" and not _leg_row(r):
-            continue
-        name, key = m[r["part_id"]]["name"].lower(), r["source_key"]
-        parsed = re.fullmatch(r"([a-z_]+?)(?:_(left|right))?(?:_(\d+))?(?:_([LR]))?", key)
-        stem, side_word, number, side_letter = parsed.groups()
-        side = side_word or {"L": "left", "R": "right"}[side_letter]
-        assert side in name, r
-        assert m[r["part_id"]]["side"] == side, r
-        assert KIND_WORDS[stem] in name, r
-        if number:
-            n = int(number)
-            expected = _name_number(name)
-            assert expected == n, r
-        checked += 1
-    assert checked == 40 + 8
+    legs = [r for r in rows() if _leg_row(r)]
+    for r in legs:
+        bone, letter = r["source_key"].rsplit("_", 1)
+        name, side = m[r["part_id"]]["name"].lower(), {"L": "left", "R": "right"}[letter]
+        assert bone in name and side in name and m[r["part_id"]]["side"] == side, r
+    assert len(legs) == 8
 
 
-def test_costal_cartilages_6_and_7_are_templates():
-    """Her segmented costal cartilages 6 and 7 stop 17-70 mm short of her sternum: those four rows are the male
-    cartilages fitted between her rib and sternum (`female.thorax`), at the same file_id and part_id."""
+def test_costal_cartilages_are_templates():
+    """Every costal cartilage (1-7 of each side) is the male cartilage fitted between her rib and sternum
+    (`female.thorax`), at the same file_id and part_id: 6 and 7 because hers stop 17-70 mm short of her sternum (R32),
+    1-5 (since 2026-12-06) because hers are rough CT traces."""
     m = male()
-    rs = {r["file_id"]: r for r in rows()}
-    for fid, part in (("VF0028", "FMA8194"), ("VF0030", "FMA8221"), ("VF0032", "FMA8248"), ("VF0034", "FMA8275")):
-        r = rs[fid]
-        assert r["part_id"] == part and r["source"] == "template", r
-        assert r["source_key"] == m[part]["male_mesh_ids"] and "costal cartilage" in m[part]["name"].lower()
-        assert _name_number(m[part]["name"].lower()) in (6, 7)
-    ct_cartilage = [r for r in rows() if r["source"] == "ct" and r["source_key"].startswith("costal_cartilage")]
-    assert sorted(int(r["source_key"].rsplit("_", 1)[1]) for r in ct_cartilage) == [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]
+    cartilages = [r for r in rows() if "costal cartilage" in m[r["part_id"]]["name"].lower()]
+    assert len(cartilages) == 14
+    for r in cartilages:
+        assert r["source"] == "template" and r["source_key"] == m[r["part_id"]]["male_mesh_ids"], r
+    assert sorted(_name_number(m[r["part_id"]]["name"].lower()) for r in cartilages) == sorted(2 * list(range(1, 8)))
+    fixed = {"VF0028": "FMA8194", "VF0030": "FMA8221", "VF0032": "FMA8248", "VF0034": "FMA8275"}  # 6 and 7, R32
+    assert {r["file_id"]: r["part_id"] for r in cartilages if r["file_id"] in fixed} == fixed
 
 
 def test_lower_limb_rows():

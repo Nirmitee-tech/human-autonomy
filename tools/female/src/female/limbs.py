@@ -555,10 +555,13 @@ def catalog_parts(
 
 
 def arm_parts(bones_csv: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> dict[str, dict]:
-    """The forearm and hand rows of bones.csv (template rows whose male part is in the Upper limb region):
-    {source_key: {ids, part_id, name, side, kind, role}}. `ids` are the BodyParts3D file IDs of the key."""
+    """The forearm and hand rows of bones.csv (template rows whose male part is in the Upper limb region, but the
+    humeri, which `female.ctwarp` makes): {source_key: {ids, part_id, name, side, kind, role}}. `ids` are the
+    BodyParts3D file IDs of the key."""
     parts = {}
     for key, p in catalog_parts("template", ["Upper limb"], bones_csv, male_csv).items():
+        if p["name"].lower().endswith(" humerus"):
+            continue
         kind, role = _role(p["name"])
         parts[key] = {k: p[k] for k in ("ids", "part_id", "name", "side")} | {"kind": kind, "role": role}
     return parts

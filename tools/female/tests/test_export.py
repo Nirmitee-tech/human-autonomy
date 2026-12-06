@@ -55,17 +55,20 @@ def test_every_row_resolves_to_one_input(tmp_path, rows):
     paths = export.source_paths(every, tmp_path)
     assert len(set(paths.values())) == 270 and all(p.is_file() for p in paths.values())
     assert Counter(p.parent.name for p in paths.values()) == {
-        "ctbones": 40,
+        "ctwarp": 30,  # the ribs, clavicles, scapulae and humeri: the male bones warped onto her CT ones
         "hubmap-placed": 55,
         "legs": 62,
         "skull": 51,
         "limbs": 58,
-        "thorax": 4,
+        "thorax": 14,  # every costal cartilage
     }
     assert paths[rows["Left femur"].file_id] == tmp_path / "legs" / "femur_L.ply"
     assert paths[rows["Sesamoid bone of left foot"].file_id] == tmp_path / "legs" / "FJ3266 FJ3270.ply"
+    assert paths[rows["Right first rib"].file_id] == tmp_path / "ctwarp" / "FJ3334.ply"
+    assert paths[rows["Right humerus"].file_id] == tmp_path / "ctwarp" / "FJ3368.ply"
+    assert paths[rows["Right first costal cartilage"].file_id] == tmp_path / "thorax" / "FJ3333.ply"
     paths[rows["Right first rib"].file_id].unlink()
-    with pytest.raises(export.ExportError, match="rib_right_1"):
+    with pytest.raises(export.ExportError, match="FJ3334"):
         export.source_paths(every, tmp_path)
 
 
@@ -133,12 +136,13 @@ def test_obj_header_carries_the_provenance(rows):
 def test_source_ids_name_each_bone_in_its_own_dataset(rows):
     """Ruling R43: `source_ids` are the IDs of the data a bone's geometry comes from, in that dataset's own terms (the
     package's `PartModel.sourceIds`): BodyParts3D file IDs for a template (one per male mesh), united-GLB node names
-    for HuBMAP (a femur's condyle patches after its own node), TotalSegmentator `total` classes for the CT."""
+    for HuBMAP (a femur's condyle patches after its own node). The bones once traced from her CT are male templates
+    warped onto it (`ctwarp`, `thorax`), so BodyParts3D's."""
     ids = lambda name: export.source_ids(rows[name])  # noqa: E731
     assert ids("Sesamoid bone of right foot") == ["FJ3372", "FJ3376"]
-    assert ids("Right first rib") == ["TotalSegmentator:rib_right_1"]
-    assert ids("Left clavicle") == ["TotalSegmentator:clavicula_left"]
-    assert ids("Right third costal cartilage") == ["TotalSegmentator:costal_cartilages#right_3"]
+    assert ids("Right first rib") == ["FJ3334"]
+    assert ids("Left clavicle") == ["FJ3237"]
+    assert ids("Right third costal cartilage") == ["FJ3337"]
     assert ids("Sacrum") == ["VH_F_sacrum"]
     assert ids("Sixth lumbar vertebra") == ["VH_F_lumbar_vertebra_6"]
     assert ids("Left femur") == [
@@ -151,12 +155,11 @@ def test_source_ids_name_each_bone_in_its_own_dataset(rows):
         "VH_F_medial_condyle_of_left_femur_sup",
     ]
     assert ids("Right tibia") == ["VH_F_tibia_R"]
-    # The exception: her right humerus is the mirrored copy of her own CT-segmented left humerus (a template fit whose
-    # template is hers, not BodyParts3D's), so it names that class and keeps the CT's dataset and licence.
+    # No exception any more: her right humerus is the male right humerus warped onto her left one mirrored.
     right = rows["Right humerus"]
-    assert ids("Right humerus") == ["TotalSegmentator:humerus_left"]
-    assert (right.method, right.dataset, right.licence) == ("template-fit", "VHF CT", "NLM Terms and Conditions")
-    assert ids("Left humerus") == ["TotalSegmentator:humerus_left"]
+    assert ids("Right humerus") == ["FJ3368"]
+    assert (right.method, right.dataset, right.licence) == ("template-fit", "BodyParts3D 4.0", "CC BY 4.0")
+    assert ids("Left humerus") == ["FJ3262"]
     # Every row: a template's are its male mesh IDs, a HuBMAP bone's start with its node, a CT bone's is one class.
     forms = {"template": r"FJ\d+", "hubmap": r"VH_F_\w+", "ct": r"TotalSegmentator:\w+(#(left|right)_\d+)?"}
     for row in rows.values():
@@ -169,7 +172,7 @@ def test_source_ids_name_each_bone_in_its_own_dataset(rows):
         else:
             assert len(got) == 1, row
     all_ids = [i for row in rows.values() for i in export.source_ids(row)]
-    assert len(all_ids) == len(set(all_ids)) + 1  # only humerus_left is named twice (the left, and the right's mirror)
+    assert len(all_ids) == len(set(all_ids))
 
 
 def test_export_zip_is_reproducible(tmp_path, rows):

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, export, fetch, hubmap, legs, limbs, skull, thorax
+from female import ct, ctbones, ctwarp, export, fetch, hubmap, legs, limbs, skull, thorax
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -22,6 +22,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--spacing", type=float, default=0.9375, help="in-plane mm (default: the torso's own)")
     p = sub.add_parser("ctbones", help="clean TotalSegmentator ribs, split costal cartilage, mesh the CT bones")
     p.add_argument("seg", type=Path, help="TotalSegmentator multilabel NIfTI (total task)")
+    p.add_argument("out", type=Path)
+    p = sub.add_parser(
+        "ctwarp", help="warp the male ribs, clavicles, scapulae and humeri onto her CT ones (smooth bones, her shape)"
+    )
+    p.add_argument("ctbones", type=Path, help="the ctbones step's output (her CT bones, RAS-mm PLYs)")
+    p.add_argument("bp3d_dir", type=Path, help="BodyParts3D OBJ dir (.../isa_BP3D_4.0_obj_99/isa_BP3D_4.0_obj_99)")
     p.add_argument("out", type=Path)
     p = sub.add_parser("hubmap", help="place HuBMAP's female bones in the CT frame, one fit per region")
     p.add_argument("glb_dir", type=Path, help="hubmap-vh-f cache dir (3d-vh-f-united.glb and crosswalk-united.csv)")
@@ -57,7 +63,7 @@ def main(argv: list[str] | None = None) -> None:
         "--hubmap", type=Path, help="hubmap output dir, for the placed leg bones (default: <out>/../hubmap-placed)"
     )
     p = sub.add_parser(
-        "thorax", help="fit the male costal cartilages 6 and 7 between her ribs and sternum (theirs stop short)"
+        "thorax", help="fit the male costal cartilages 1-7 between her (warped) ribs and sternum (run ctwarp first)"
     )
     p.add_argument("--derived", type=Path, default=export.DERIVED_DIR, help="the steps' outputs (.cache/derived)")
     p.add_argument("--bp3d", type=Path, default=export.BP3D_DIR, help="BodyParts3D OBJ dir (the male bones)")
@@ -76,6 +82,9 @@ def main(argv: list[str] | None = None) -> None:
         ct.convert(args.cache, args.out, args.spacing)
     elif args.command == "ctbones":
         ctbones.run(args.seg, args.out)
+    elif args.command == "ctwarp":
+        report = ctwarp.run(export.load_bones(), args.ctbones, args.bp3d_dir, args.out)
+        print(f"{len(report) - 1} bones -> {args.out}")
     elif args.command == "hubmap":
         hubmap.run(args.glb_dir, args.seg, args.out)
     elif args.command == "skull":

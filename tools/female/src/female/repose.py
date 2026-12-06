@@ -429,7 +429,11 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
         joint(f"ankle {side}", [f"{S} talus"], [tibia, fibula])
         joint(f"shoulder {side}", [humerus], [f"{S} scapula"])
         joint(f"elbow {side}", [humerus], [radius, ulna])
-        arm = sorted(r.name for r in rows if r.source == "template" and r.region == "Upper limb" and r.side == side)
+        arm = sorted(
+            r.name
+            for r in rows
+            if r.source == "template" and r.region == "Upper limb" and r.side == side and r.name != humerus
+        )
         arms += [humerus, *arm]
         role = {_role(n)[1]: n for n in arm}
         joint(f"wrist {side}", [role["scaphoid"], role["lunate"], role["triquetral"]], [radius])
