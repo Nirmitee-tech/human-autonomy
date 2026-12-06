@@ -378,8 +378,8 @@ before it wrote under `.cache/derived/`.
 ## Bone table
 
 `bones.csv` lists every female bone the plan produces: a permanent `file_id` (`VF0001`..., never renumbered; new bones
-go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `ct`, `template`) with its
-`source_key` (HuBMAP node without `VH_F_`, the `ctbones` step's key, or the BodyParts3D file IDs of the male part,
+go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `template`) with its
+`source_key` (HuBMAP node without `VH_F_`, or the BodyParts3D file IDs of the male part,
 space separated), and the `method`, `dataset` and `licence` strings the package model uses. The rows planned for the
 Denver meshes (VF0045–VF0106) are now HuBMAP's leg bones and the male template's feet, at the same `file_id`s; the
 Denver follow-up would switch them back.
@@ -390,10 +390,9 @@ gives its IDs there (the manifest's `source_ids`, the package's `sourceIds`):
 | `source` | `method` | `dataset` / `licence` | Source IDs |
 |---|---|---|---|
 | `hubmap` | `registered-mesh` | `HuBMAP VH_F v1.10` / `CC BY 4.0` | the united GLB's node names: `VH_F_femur_L`, then a femur's six condyle patches merged into it |
-| `ct` | `ct-segmentation` | `VHF CT` / `NLM Terms and Conditions` | the TotalSegmentator `total` class: `TotalSegmentator:rib_left_1`; a costal cartilage, one piece of the single cartilage class, `TotalSegmentator:costal_cartilages#left_3` (the piece nearest her left third rib). No row has this source since the bones traced from her CT became templates warped onto them (step 9, step 10) |
 | `template` | `template-fit` | `BodyParts3D 4.0` / `CC BY 4.0` | the male part's BodyParts3D file IDs: `FJ3372`, `FJ3376` |
 
-There is no exception: her right humerus (`VF0005`), once her own left humerus mirrored (`VHF CT`), is now the male
+There is no exception: her right humerus (`VF0005`) is the male
 right humerus warped onto that mirrored bone, a template like the rest.
 
 ## What the CT holds (checked 2026-12-05)

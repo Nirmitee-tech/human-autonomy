@@ -12,9 +12,9 @@ BONES = HERE / "bones.csv"
 MALE = HERE.parent / "pipeline" / "curation" / "skeleton-parts.csv"
 
 VARIANTS = {"variant:sixth-lumbar-vertebra", "variant:intervertebral-disk-of-sixth-lumbar-vertebra"}
-METHODS = {"ct-segmentation", "template-fit", "registered-mesh"}
+METHODS = {"template-fit", "registered-mesh"}
 # each dataset's licence (the pipeline's female-source.ts PROVENANCE): the only dataset/licence pairs a row may have
-LICENCE_OF = {"VHF CT": "NLM Terms and Conditions", "HuBMAP VH_F v1.10": "CC BY 4.0", "BodyParts3D 4.0": "CC BY 4.0"}
+LICENCE_OF = {"HuBMAP VH_F v1.10": "CC BY 4.0", "BodyParts3D 4.0": "CC BY 4.0"}
 
 # file_id order: the ids were first numbered VF0001... with the rows sorted by source and then part_id; VF0045-VF0106
 # were the rows planned for the Denver meshes, which never came, and are now HuBMAP's leg bones and the male template's
@@ -68,7 +68,6 @@ def test_both_variants_present():
 # BodyParts3D's male bone (method template-fit: fitted to her CT), so it is BodyParts3D 4.0 under CC BY 4.0.
 TRIPLES = {
     "hubmap": ("registered-mesh", "HuBMAP VH_F v1.10", "CC BY 4.0"),
-    "ct": ("ct-segmentation", "VHF CT", "NLM Terms and Conditions"),
     "template": ("template-fit", "BodyParts3D 4.0", "CC BY 4.0"),
 }  # every source a row may have (no Denver rows: their files never came)
 RIGHT_HUMERUS = "FMA23130"

@@ -51,11 +51,13 @@ adult body.
 | Organs | 257 | Heart, brain, liver, gut, kidneys, eyes, glands and airways, plus **real lung lobes from HuBMAP** | 7.3 MB |
 | Arteries | 424 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB |
 | Veins | 217 | Systemic, pulmonary and portal veins | 3.2 MB |
-| Female skeleton | 270 | Bones, cartilages, intervertebral discs and teeth, from a 59-year-old donor's scans | 4.9 MB |
+| Female skeleton | 270 | Bones, cartilages, intervertebral discs and teeth, from a 59-year-old donor's scans | 4.2 MB |
 
-The female skeleton is assembled from the Visible Human Female's own bones (spine, pelvis, ribcage, shoulders, upper
-arms and leg bones) plus BodyParts3D male template bones fitted to her CT (skull and teeth, forearms and hands, feet,
-and two pairs of costal cartilages), re-posed to the male standing pose.
+The female skeleton is assembled from the Visible Human Female's own spine, pelvis, sternum and leg bones (HuBMAP
+Reference Atlas meshes made from her data) plus BodyParts3D male template bones fitted to her CT: the skull and teeth,
+ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, and feet. The template bones are warped onto
+her segmented bones, so they have her size and shape and a smooth surface. All of it is re-posed to the male standing
+pose, with her shoulders lowered to the male's.
 
 Each layer downloads only when it is switched on. All six together cost about 20 draw calls per frame, and nothing is
 redrawn while the view is still, which saves phone battery.
@@ -216,7 +218,7 @@ The anatomy comes from open data. All of it allows commercial use with credit:
 | BodyParts3D 4.0 (Database Center for Life Science) | all male body meshes except the lungs; the female skeleton's template bones | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, Lung (Male) v1.4 | the lung surfaces | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, pelvis, sternum and leg bones | CC BY 4.0 |
-| Visible Human Female CT (U.S. National Library of Medicine) | the female ribs, costal cartilages, clavicles, scapulae and humeri | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
+| Visible Human Female CT (U.S. National Library of Medicine) | the body the female template bones are fitted to | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
 | Uberon | definitions and synonyms | CC BY 3.0 |
 | NCI Thesaurus (OBO edition) | descriptions | CC BY 4.0 |
 | Foundational Model of Anatomy (FMA), University of Washington | part IDs, names and hierarchy | credit wording being finalised |

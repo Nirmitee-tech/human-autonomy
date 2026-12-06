@@ -68,11 +68,13 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
   - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
     no female mesh. The female donor had a sixth lumbar vertebra, so the catalog holds two extra parts for it, the
     sixth lumbar vertebra and its disc. Their IDs start with `variant:` and they have `variant: true`.
-  - **How the female skeleton is made.** It is assembled from the Visible Human Female's own bones (spine, pelvis,
-    ribcage, shoulders, upper arms and leg bones) plus BodyParts3D male template bones fitted to her CT (skull and
-    teeth, forearms and hands, feet, and two pairs of costal cartilages), re-posed to the male standing pose. Each
-    part's `models.female` names where its geometry comes from: `'HuBMAP VH_F v1.10'` or `'VHF CT'` for her own
-    bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
+  - **How the female skeleton is made.** Her own geometry is the spine, discs, sacrum, coccyx, hip bones, sternum and
+    manubrium, and the leg bones (femurs, tibias, fibulas, patellas): HuBMAP meshes made from her data. Every other
+    bone is a BodyParts3D male bone warped onto her CT-segmented bones (skull and teeth, hyoid, ribs, costal
+    cartilages, clavicles, scapulae, humeri, forearms and hands, feet), so it has her size and shape and a smooth
+    surface. All of it is re-posed to the male standing pose, with her shoulders lowered to the male's. Each part's
+    `models.female` names where its geometry comes from: `'HuBMAP VH_F v1.10'` (method `'registered-mesh'`) for her
+    own bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the fitted templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
     lists them and their `sourceIds`.
 - **Skin** (`'skin'`): 22 parts in 7 groups, all with a mesh. **No ears:** BodyParts3D's skin surface has no
   auricles, so the skin layer has none; the ears ship as the organ External ear, in the organs layer.
@@ -578,7 +580,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.15 MB, about 97 KB gzipped).
+catalog module is always included (about 1.15 MB, about 96 KB gzipped).
 
 ## Contributing
 

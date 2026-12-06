@@ -116,12 +116,10 @@ describe('ATTRIBUTION.md', () => {
       expect(section).toContain(text);
     }
   });
-  test('gives each female part\'s provenance: BodyParts3D for the templates, the right humerus the one CT template fit, sourceIds in each dataset\'s terms (ruling R43)', () => {
+  test('gives each female part\'s provenance: BodyParts3D for the templates, the NLM CT credited though no part names it, sourceIds in each dataset\'s terms (ruling R43)', () => {
     for (const text of [
-      "| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 167 |",
-      "| `'VHF CT'` | `'NLM Terms and Conditions'` | `'template-fit'` | 1 (the right humerus) |",
-      '`TotalSegmentator:costal_cartilages#left_3`',
-      "`sourceIds` `['TotalSegmentator:humerus_left']`",
+      "| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 207 |",
+      'Courtesy of the U.S. National Library of Medicine',
       'https://www.nlm.nih.gov/databases/download/terms_and_conditions.html',
     ]) {
       expect(attributionFile).toContain(text);

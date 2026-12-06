@@ -160,8 +160,8 @@ def test_source_ids_name_each_bone_in_its_own_dataset(rows):
     assert ids("Right humerus") == ["FJ3368"]
     assert (right.method, right.dataset, right.licence) == ("template-fit", "BodyParts3D 4.0", "CC BY 4.0")
     assert ids("Left humerus") == ["FJ3262"]
-    # Every row: a template's are its male mesh IDs, a HuBMAP bone's start with its node, a CT bone's is one class.
-    forms = {"template": r"FJ\d+", "hubmap": r"VH_F_\w+", "ct": r"TotalSegmentator:\w+(#(left|right)_\d+)?"}
+    # Every row: a template's are its male mesh IDs, a HuBMAP bone's start with its node.
+    forms = {"template": r"FJ\d+", "hubmap": r"VH_F_\w+"}
     for row in rows.values():
         got = export.source_ids(row)
         assert got and all(re.fullmatch(forms[row.source], i) for i in got), row
@@ -169,8 +169,6 @@ def test_source_ids_name_each_bone_in_its_own_dataset(rows):
             assert tuple(got) == row.male_ids, row
         elif row.source == "hubmap":
             assert got[0] == f"VH_F_{row.source_key}", row
-        else:
-            assert len(got) == 1, row
     all_ids = [i for row in rows.values() for i in export.source_ids(row)]
     assert len(all_ids) == len(set(all_ids))
 

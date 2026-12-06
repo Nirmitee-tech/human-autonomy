@@ -13,7 +13,6 @@ import {
   build,
   catalogPath,
   duplicateIdError,
-  FEMALE_SKELETON_SETTINGS,
   LAYER_BUILD_SETTINGS,
   MUSCLE_SPECKS,
   prepareBuild,
@@ -144,8 +143,6 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
 test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002, the skin locks its borders, only the muscles are welded and despeckled', () => {
   expect(Object.keys(LAYER_BUILD_SETTINGS)).toEqual([...ALL_LAYERS]);
   expect(LAYER_BUILD_SETTINGS.skeleton).toEqual({ ratio: 0.15, error: 0.002, lockBorder: false });
-  // Ruling R40: the female skeleton is his, with a 0.22% error bound; the male settings are not changed by it.
-  expect(FEMALE_SKELETON_SETTINGS).toEqual({ ratio: 0.15, error: 0.0022, lockBorder: false });
   expect(LAYER_BUILD_SETTINGS.skin.lockBorder).toBe(true);
   expect(LAYER_BUILD_SETTINGS.muscles).toMatchObject({ lockBorder: false, weld: true, specks: MUSCLE_SPECKS });
   expect(MUSCLE_SPECKS).toEqual({ maxTriangles: 50, minGapM: 0.008 });
@@ -512,7 +509,7 @@ test('committed GLB: one skeleton layer node, modelled parts in curation order, 
 
 // Plan Task 7: her skeleton, built from tools/female's source (sources.json vhf-skeleton), as committed. The GLB table
 // is the curation's parts she has a mesh for (curation/female-skeleton-meshes.csv), in curation order, built with
-// FEMALE_SKELETON_SETTINGS (ruling R40) within the skeleton budget; the catalog gives each its female model and lists
+// the male skeleton's settings within the skeleton budget; the catalog gives each its female model and lists
 // her file.
 test('committed female skeleton: the GLB table is the female modelled rows, within the skeleton budget; the catalog lists her models', async () => {
   const f = readFullReport().female!.skeleton;
@@ -526,9 +523,9 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   expect(bytes.byteLength).toBe(f.bytes);
   expect(f.bytes).toBeLessThanOrEqual(5_000_000);
   expect(f).toMatchObject({ file: 'female/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
-  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: '1c41ab300d2a9836aaaa10fbeab6443f99962da83e7f5b94c60caae41ed5be96' });
-  // Ruling R40: her own error bound (0.22%, his 0.2%), within his 5 MB budget.
-  expect(f.simplification).toMatchObject(FEMALE_SKELETON_SETTINGS);
+  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: '9629dfd069f8962452ae8e394f7e44e3b51460a878eda924aee066f6e59ef9fc' });
+  // The same settings as his, within his 5 MB budget.
+  expect(f.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skeleton);
   expect(f.glbBudgetBytes).toBe(5_000_000);
   // She has no ear ossicles (too small for 1 mm CT, as in the male) and no xiphoid process; she has the coccyx he lacks.
   expect([...f.missing].sort()).toEqual(['FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053', 'FMA7488']);
@@ -556,14 +553,12 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
     triples[key] = (triples[key] ?? 0) + 1;
   }
   expect(triples).toEqual({
-    'VHF CT / ct-segmentation / NLM Terms and Conditions': 39,
-    'VHF CT / template-fit / NLM Terms and Conditions': 1,
     'HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0': 63,
-    'BodyParts3D 4.0 / template-fit / CC BY 4.0': 167,
+    'BodyParts3D 4.0 / template-fit / CC BY 4.0': 207,
   });
   expect(f.models).toEqual(triples);
   // Her sourceIds are the source data's own IDs (FEMALE_PROVENANCE), not the export's File IDs: a template's are the
-  // male part's BodyParts3D meshes, a HuBMAP bone's the united GLB's nodes, a CT bone's its TotalSegmentator class.
+  // male part's BodyParts3D meshes, a HuBMAP bone's the united GLB's nodes, no part's is a CT bone's.
   const maleMeshes = new Map(loadCuration(CURATION_DIR).parts.map((p) => [p.id, p.maleMeshIds]));
   for (const p of hers) {
     const m = p.models.female!;
@@ -584,10 +579,10 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
     'VH_F_medial_condyle_of_left_femur_inf',
     'VH_F_medial_condyle_of_left_femur_sup',
   ]); // her left femur, with the condyle patches merged into it
-  expect(model('FMA7857').sourceIds).toEqual(['TotalSegmentator:rib_right_1']);
-  expect(model('FMA7913').sourceIds).toEqual(['TotalSegmentator:costal_cartilages#right_3']); // a piece of the one class
-  // The exception: her right humerus is a template fit whose template is her own CT-segmented left humerus, mirrored.
-  expect(model('FMA23130')).toEqual({ dataset: 'VHF CT', method: 'template-fit', licence: 'NLM Terms and Conditions', sourceIds: ['TotalSegmentator:humerus_left'] });
+  // The ribs, costal cartilages, clavicles, scapulae and humeri are BodyParts3D template fits now (a right rib: FJ...).
+  expect(model('FMA7857')).toMatchObject({ dataset: 'BodyParts3D 4.0', method: 'template-fit', licence: 'CC BY 4.0' });
+  expect(model('FMA7913')).toMatchObject({ dataset: 'BodyParts3D 4.0', method: 'template-fit', licence: 'CC BY 4.0' });
+  expect(model('FMA23130')).toEqual({ dataset: 'BodyParts3D 4.0', method: 'template-fit', licence: 'CC BY 4.0', sourceIds: ['FJ3368'] });
   expect(Object.keys(data.parts.find((p) => p.id === 'FMA20229')!.models)).toEqual(['female']);
   // His parts and models are unchanged by hers: every male model is still BodyParts3D's.
   expect(data.parts.filter((p) => p.models.male).length).toBe(268);

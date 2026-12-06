@@ -23,9 +23,9 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
   `assets/male/arteries.glb` and `assets/male/veins.glb`
   (all but the five lung lobes, which are HuBMAP's: see below), and the part names and part-to-mesh mapping in the
   catalog (`src/data/skeleton.ts`, `src/data/skin.ts`, `src/data/muscles.ts`, `src/data/organs.ts`,
-  `src/data/arteries.ts` and `src/data/veins.ts`, built to `lib/module/data/`). Also the 167 male template bones
-  fitted to the female CT in `assets/female/skeleton.glb` (the skull bones, teeth, hyoid, forearms and hands, feet and
-  costal cartilages 6 and 7: see [the female skeleton](#the-female-skeleton-hubmap-the-visible-human-female-ct-and-bodyparts3d-templates)).
+  `src/data/arteries.ts` and `src/data/veins.ts`, built to `lib/module/data/`). Also the 207 male template bones
+  fitted to the female CT in `assets/female/skeleton.glb` (the skull bones, teeth, hyoid, ribs, costal cartilages,
+  clavicles, scapulae and humeri, forearms and hands, and feet: see [the female skeleton](#the-female-skeleton-hubmap-the-visible-human-female-ct-and-bodyparts3d-templates)).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -125,10 +125,14 @@ The Database Center for Life Science does not endorse this package or any use of
 
 - **What:** the meshes in `assets/female/skeleton.glb` (270 parts), and the `models.female` entries of the skeleton
   catalog (`src/data/skeleton.ts`).
-- **How it is assembled.** From the Visible Human Female's own bones (the spine, pelvis, ribcage, shoulders, upper arms
-  and leg bones), from two sources, HuBMAP's reference organs made from her data and her CT, plus BodyParts3D's male
-  template bones fitted to her CT (the skull and teeth, the forearms and hands, the feet, and two pairs of costal
-  cartilages), all re-posed to the male standing pose.
+- **How it is assembled.** Her own geometry is the spine, discs, sacrum, coccyx, hip bones, sternum and manubrium
+  (HuBMAP's reference organs, made from her data), and the femurs, tibias, fibulas and patellas (HuBMAP's, fitted to her
+  CT). Every other bone is a BodyParts3D male template bone fitted to her CT: the skull and teeth, the hyoid, the ribs,
+  all 14 costal cartilages, the clavicles, scapulae and humeri, the forearms and hands, and the feet. The ribs,
+  clavicles, scapulae and humeri were warped onto her CT-segmented bones, so they have her size and shape and the
+  template's smooth surface. All of it is re-posed to the male standing pose, including the shoulder girdle: her
+  collarbones are turned to the male's angle and her scapulae are seated on her ribs and on the clavicle at the
+  acromioclavicular joint.
 
 ### HuBMAP Human Reference Atlas: 3D Reference Organ Set for United, Female v1.10
 
@@ -152,9 +156,10 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 
 ### The Visible Human Female CT
 
-- **What:** 40 parts segmented from the CT: the ribs, costal cartilages 1 to 5, the clavicles, the scapulae and the
-  humeri. It is also the body the BodyParts3D templates were fitted to. Their `models.female` names this dataset
-  (`'VHF CT'`), with method `'ct-segmentation'`, except the right humerus (below).
+- **What:** the body every template bone was fitted to, and the source of her segmentation: TotalSegmentator's labels
+  of her ribs, costal cartilages, clavicles, scapulae, humeri and the rest of her skeleton are the targets the
+  BodyParts3D bones were warped onto. No shipped mesh is the CT's own surface; the parts' `models.female` name
+  BodyParts3D or HuBMAP, never the CT, but her scan is why the shapes are hers, so the credit below stays.
 - **Source:** the U.S. National Library of Medicine's Visible Human Project, the Female's normal CT,
   https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Female-Images/radiological/
 - **Credit:** Courtesy of the U.S. National Library of Medicine.
@@ -164,8 +169,9 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 
 ### BodyParts3D 4.0: the template bones
 
-- **What:** 167 parts whose geometry is BodyParts3D's male bones, fitted to her CT: the 22 skull bones, the 28 teeth,
-  the hyoid, the forearms and hands (58), the feet (54) and costal cartilages 6 and 7 of each side (4). Their
+- **What:** 207 parts whose geometry is BodyParts3D's male bones, fitted to her CT: the 22 skull bones, the 28 teeth,
+  the hyoid, the 24 ribs, the 14 costal cartilages, the clavicles, scapulae and humeri (6), the forearms and hands (58)
+  and the feet (54). Their
   `models.female` names this dataset (`'BodyParts3D 4.0'`), with method `'template-fit'` and licence `'CC BY 4.0'`.
   Credited, with its licence and publication, as in [BodyParts3D](#bodyparts3d-the-3d-model) above.
 
@@ -182,39 +188,38 @@ says how it was made. These are the only pairs:
 | `dataset` | `licence` | `method` | Parts |
 |---|---|---|--:|
 | `'HuBMAP VH_F v1.10'` | `'CC BY 4.0'` | `'registered-mesh'` | 63 |
-| `'VHF CT'` | `'NLM Terms and Conditions'` | `'ct-segmentation'` | 39 |
-| `'VHF CT'` | `'NLM Terms and Conditions'` | `'template-fit'` | 1 (the right humerus) |
-| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 167 |
+| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 207 |
 
 `sourceIds` are the part's IDs in that dataset's own terms:
 
 - **HuBMAP:** the node names in `3d-vh-f-united.glb`, such as `VH_F_sacrum`. A femur lists its own node,
   `VH_F_femur_L` or `VH_F_femur_R`, then the six condyle patches merged into it (such as
   `VH_F_lateral_condyle_of_femur_inf_L`).
-- **The CT:** the TotalSegmentator `total` class the bone was segmented as, written `TotalSegmentator:<class>`, such as
-  `TotalSegmentator:rib_left_1`. TotalSegmentator has one class for all the costal cartilage, split by the nearest
-  rib: costal cartilage 3 of the left side is `TotalSegmentator:costal_cartilages#left_3`.
 - **BodyParts3D:** the male part's BodyParts3D file IDs, as in his `models.male`, such as `FJ3372` and `FJ3376` (the
   sesamoid bones of the right foot).
 
-**The one exception: the right humerus** (`FMA23130`). The scan cuts her right humerus off along about 20 cm of its
-shaft, so the shipped one is her own CT-segmented left humerus, mirrored and fitted to what the scan holds of the
-right. Its template is hers, not BodyParts3D's, so it keeps `'VHF CT'` and the NLM terms, with method `'template-fit'`
-and `sourceIds` `['TotalSegmentator:humerus_left']`.
+**Her right humerus.** The scan cuts her right humerus off along about 20 cm of its shaft, so the male right humerus
+was warped onto her CT-segmented left humerus, mirrored, and fitted to what the scan holds of the right. It is a
+BodyParts3D template like the others, and `sourceIds` is its BodyParts3D file ID.
 
 ### Changes made to the data, and the donor
 
 - **Changes made to the data:**
   1. **Registration.** HuBMAP's bones were moved onto the CT with rigid fits.
-  2. **CT segmentation.** The ribs, costal cartilages 1 to 5, clavicles, scapulae and humeri were segmented from the
-     CT.
-  3. **Template fits.** BodyParts3D's male skull, teeth and hyoid were warped to the CT. The forearms and hands are
-     one scaled rigid copy of the male template per side, and so are the feet. Costal cartilages 6 and 7 were fitted
-     between her ribs and sternum.
-  4. **Mirroring.** The right humerus, and the right forearm and hand, are mirror images of the left.
+  2. **CT segmentation.** TotalSegmentator segmented her bones from the CT. The segmentation is not shipped; it is
+     the target of the next step.
+  3. **Template fits.** BodyParts3D's male skull, teeth and hyoid, ribs, clavicles, scapulae and humeri were warped
+     non-rigidly onto her segmented bones (to within about 2.5 mm of their surface, 3 mm for the scapulae), so they
+     keep her shape and the template's smooth surface. The 14 costal cartilages were fitted between her ribs and
+     sternum. The forearms and hands are one scaled rigid copy of the male template per side, and so are the feet.
+  4. **Mirroring.** The right humerus (as the target it is warped onto), and the right forearm and hand, are mirror
+     images of the left.
   5. **Re-posing.** The bones were moved to the male standing pose so the body does not jump when the sex changes:
-     the trunk bend is spread over the spine, the limbs turn about their joints, and the joints are seated.
-  6. **Simplification.** The same simplification as the male layers, with an error of 0.0022, then the body's
+     the trunk bend is spread over the spine, the limbs turn about their joints, and the joints are seated. The
+     shoulder girdle is lowered: each clavicle turns about the sternoclavicular joint to the male's angle (11.8 and
+     11.4 degrees of elevation against his 11.7 and 11.3), the scapula is seated on the ribs and closed on the
+     clavicle at the acromioclavicular joint, and the arm follows.
+  6. **Simplification.** The same simplification as the male skeleton (error 0.002), then the body's
      placement offset and quantisation (`KHR_mesh_quantization`).
 - **What to know about the donor.** The Visible Human Female was 59 years old. She had no upper teeth and six lower
   front teeth, so the teeth are the template's, not hers. The hands and feet are scaled male template shapes in the

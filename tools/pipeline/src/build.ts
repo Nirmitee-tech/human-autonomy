@@ -98,14 +98,6 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   veins: { ratio: 0.15, error: 0.002, lockBorder: false },
 };
 
-/**
- * The female skeleton's simplification (plan Task 7, ruling R40): the male skeleton's, with a 0.22% error bound in
- * place of his 0.2%. Her 39 CT-segmented bones are marching-cubes surfaces whose noise stops the simplifier at the
- * error bound: at 0.2% they kept 2.7 times the triangles of his same bones, and her GLB came to 5,232,540 bytes, over
- * the skeleton's 5 MB budget. At 0.22% it fits (0.21% did not). `--layer skeleton --ratio/--error` override it too.
- */
-export const FEMALE_SKELETON_SETTINGS: LayerBuildSettings = { ...LAYER_BUILD_SETTINGS.skeleton, error: 0.0022 };
-
 // ---------------------------------------------------------------- arguments
 
 export interface BuildArgs {
@@ -276,7 +268,7 @@ export interface FemalePlacementReport extends PlacementReport {
   soleM: number;
 }
 
-/** The female skeleton (plan Task 7): her GLB, built from tools/female's source with FEMALE_SKELETON_SETTINGS. */
+/** The female skeleton (plan Task 7): her GLB, built from tools/female's source with the male skeleton's settings (LAYER_BUILD_SETTINGS.skeleton). */
 export interface FemaleSkeletonReport {
   file: string;
   source: { id: typeof FEMALE_SOURCE_ID; sha256: string };
@@ -571,7 +563,7 @@ async function buildLayer(
 
 /**
  * The female skeleton's GLB and report (plan Task 7): her parts, in curation order, cleaned and simplified with
- * `settings` (FEMALE_SKELETON_SETTINGS) and placed at her own offset. Throws over `budget`, before anything is written.
+ * `settings` (the male skeleton's) and placed at her own offset. Throws over `budget`, before anything is written.
  */
 async function buildFemaleSkeleton(
   female: FemaleSkeleton,
@@ -802,7 +794,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   const femaleBuilt = female
     ? await buildFemaleSkeleton(
         female,
-        layerSettings('skeleton', args, FEMALE_SKELETON_SETTINGS),
+        layerSettings('skeleton', args),
         args.budgetOverride?.skeleton ?? GLB_BUDGET_BYTES.skeleton,
         (id) => names.get(id)!,
       )

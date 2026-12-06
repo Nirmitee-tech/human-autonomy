@@ -39,7 +39,7 @@ import numpy as np
 import trimesh
 from scipy.spatial import cKDTree
 
-from female import ctbones, ctwarp, hubmap, repose
+from female import ctwarp, hubmap, repose
 from female.frames import RAS_TO_BP3D, _apply
 from female.joints import (
     DEPTH_MM,
@@ -131,14 +131,12 @@ def load_bones(path: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> list[BoneRo
 
 
 def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
-    """Where the step that makes a row's bone leaves it: `<source_key>.ply` (RAS mm) in `ctbones/` (CT bones),
+    """Where the step that makes a row's bone leaves it: `<source_key>.ply` (RAS mm) in
     `ctwarp/` (the ribs, clavicles, scapulae and humeri: the male bones warped onto her CT ones, `female.ctwarp`),
     `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding the hubmap step's,
     and the feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the forearms'
     and hands') or `thorax/` (the costal cartilages fitted from the male's, `female.thorax`)."""
-    if row.source == "ct":
-        sub = "ctbones"
-    elif row.source == "template" and ctwarp.target_key(row.name):
+    if row.source == "template" and ctwarp.target_key(row.name):
         sub = "ctwarp"
     elif row.region == "Lower limb" and row.source in ("hubmap", "template"):
         sub = "legs"
@@ -158,15 +156,11 @@ def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
 def source_ids(row: BoneRow) -> list[str]:
     """A row's IDs in the dataset its geometry comes from (the package's `PartModel.sourceIds`, the manifest's
     `source_ids`): a template's BodyParts3D 4.0 file IDs (`FJ...`, one per male mesh); a HuBMAP bone's united-GLB node
-    names (`VH_F_...`: its own, then a femur's condyle patches, `hubmap.node_names`); a CT bone's TotalSegmentator
-    class (`TotalSegmentator:...`, `ctbones.source_id`: a costal cartilage's piece of the one cartilage class, and the
-    right humerus's mirrored left)."""
+    names (`VH_F_...`: its own, then a femur's condyle patches, `hubmap.node_names`)."""
     if row.source == "template":
         return row.source_key.split()
     if row.source == "hubmap":
         return hubmap.node_names(row.source_key)
-    if row.source == "ct":
-        return [ctbones.source_id(row.source_key)]
     raise ExportError(f"{row.file_id}: unknown source {row.source!r}")
 
 

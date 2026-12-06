@@ -27,9 +27,10 @@ const METHODS: readonly PartModel['method'][] = ['ct-segmentation', 'template-fi
  * The datasets a female mesh's geometry may come from (ruling R43), each with its licence (these are the only
  * dataset-licence pairs), the methods its meshes may be made by, and the form of its source IDs:
  * - `VHF CT`: bones segmented from the Visible Human Female CT by TotalSegmentator's `total` task, named
- *   `TotalSegmentator:<class>` (a costal cartilage, one piece of the single `costal_cartilages` class, `#<side>_<n>`
- *   after its rib). One template fit is hers too: her right humerus, her CT-segmented left humerus mirrored
- *   (`TotalSegmentator:humerus_left`).
+ *   `TotalSegmentator:<class>`. No part has this dataset since 2026-12-06 (every bone traced from the CT became a
+ *   BodyParts3D template warped onto it); it stays valid for a future CT-traced bone. The NLM credit does not depend on
+ *   it: the CT is the target every template was fitted to, so the `attribution` string and ATTRIBUTION.md credit it
+ *   whatever the parts name.
  * - `HuBMAP VH_F v1.10`: the united female GLB's node names (`VH_F_...`).
  * - `BodyParts3D 4.0`: the male template bones fitted to her CT, by their BodyParts3D file IDs (`FJ...`).
  * The Denver VHF meshes (CC BY 4.0), a follow-up, would join here.
