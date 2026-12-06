@@ -56,7 +56,11 @@ describe('catalog', () => {
   });
   test('coccyx is listed with a female model only', () =>
     expect(getPart('FMA20229')).toMatchObject({ models: { female: { dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh' } } }));
-  test('the coccyx has no male model', () => expect(getPart('FMA20229')!.models.male).toBeUndefined());
+  test('the coccyx has no male model', () => {
+    const coccyx = getPart('FMA20229');
+    expect(coccyx).toHaveProperty('models'); // a part, not a group
+    expect((coccyx as BodyPart).models.male).toBeUndefined();
+  });
   test('the lungs are HuBMAP\'s five lobes, under the right and left lung (spec §9.4)', () => {
     const lobes = (group: string) => expandIds([group]).partIds.filter((id) => getPart(id)!.name.includes('lobe of'));
     expect(lobes(Groups.rightLung).sort()).toEqual(['FMA7333', 'FMA7337', 'FMA7383']);
