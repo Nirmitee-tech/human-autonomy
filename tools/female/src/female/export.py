@@ -4,9 +4,9 @@ Each step before this one leaves her bones as RAS-mm PLYs in its own directory (
 simplifies any over MAX_TRIANGLES (`decimate`), re-poses them to the male BodyParts3D skeleton (`female.repose`), moves
 them into BodyParts3D's frame (`frames.RAS_TO_BP3D`: rigid, so its order against the re-pose does not matter) and
 writes `out/vhf-skeleton-v1.zip` (`write_source`): one `<file_id>.obj` per bone, with the header the pipeline reads
-(File ID, Concept ID, English name) and a normal per vertex, and `manifest.json` (each bone's part, source, method,
-dataset, licence, triangles and sha256). The entries are sorted and stamped with a fixed time, so the same bones give
-the same bytes.
+(File ID, Concept ID, English name) and a normal per vertex, and `manifest.json` (each bone's part, source, source
+IDs, method, dataset, licence, triangles and sha256). The entries are sorted and stamped with a fixed time, so the same
+bones give the same bytes.
 
 Two gates guard the zip, and nothing is written unless both pass:
 
@@ -34,7 +34,7 @@ import numpy as np
 import trimesh
 from scipy.spatial import cKDTree
 
-from female import repose
+from female import ctbones, hubmap, repose
 from female.frames import RAS_TO_BP3D, _apply
 from female.joints import DEPTH_MM, joint_gaps
 from female.limbs import BONES_CSV, MALE_CSV, ORDINALS
@@ -117,8 +117,8 @@ def load_bones(path: Path = BONES_CSV, male_csv: Path = MALE_CSV) -> list[BoneRo
 
 def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
     """Where the step that makes a row's bone leaves it: `<source_key>.ply` (RAS mm) in `ctbones/` (CT bones),
-    `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding step 3's, and the
-    feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the arms') or
+    `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding the hubmap step's,
+    and the feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the arms') or
     `thorax/` (the costal cartilages fitted from the male's, `female.thorax`)."""
     if row.source == "ct":
         sub = "ctbones"
@@ -135,6 +135,21 @@ def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
     else:
         raise ExportError(f"{row.file_id}: no step makes a {row.source} bone of the {row.region} region")
     return Path(derived) / sub / f"{row.source_key}.ply"
+
+
+def source_ids(row: BoneRow) -> list[str]:
+    """A row's IDs in the dataset its geometry comes from (the package's `PartModel.sourceIds`, the manifest's
+    `source_ids`): a template's BodyParts3D 4.0 file IDs (`FJ...`, one per male mesh); a HuBMAP bone's united-GLB node
+    names (`VH_F_...`: its own, then a femur's condyle patches, `hubmap.node_names`); a CT bone's TotalSegmentator
+    class (`TotalSegmentator:...`, `ctbones.source_id`: a costal cartilage's piece of the one cartilage class, and the
+    right humerus's mirrored left)."""
+    if row.source == "template":
+        return row.source_key.split()
+    if row.source == "hubmap":
+        return hubmap.node_names(row.source_key)
+    if row.source == "ct":
+        return [ctbones.source_id(row.source_key)]
+    raise ExportError(f"{row.file_id}: unknown source {row.source!r}")
 
 
 def source_paths(rows: Sequence[BoneRow], derived: Path = DERIVED_DIR) -> dict[str, Path]:
@@ -308,12 +323,13 @@ def vertex_normals(mesh: trimesh.Trimesh) -> np.ndarray:
 
 def obj_bytes(row: BoneRow, mesh: trimesh.Trimesh) -> bytes:
     """A bone as an OBJ in BodyParts3D's style: a `#` header (File ID, Concept ID, English name, and the row's
-    source, method, dataset and licence), then `v`, `vn` (one per vertex) and `f a//a b//b c//c` lines."""
+    source, source IDs, method, dataset and licence), then `v`, `vn` (one per vertex) and `f a//a b//b c//c` lines."""
     header = {
         "File ID": row.file_id,
         "Concept ID": row.part_id,
         "English name": row.name,
         "Source": f"{row.source} {row.source_key}",
+        "Source IDs": " ".join(source_ids(row)),
         "Method": row.method,
         "Dataset": row.dataset,
         "Licence": row.licence,
@@ -384,6 +400,7 @@ def write_source(
         manifest[r.file_id] = {
             "part_id": r.part_id,
             "source": r.source,
+            "source_ids": source_ids(r),
             "method": r.method,
             "dataset": r.dataset,
             "licence": r.licence,

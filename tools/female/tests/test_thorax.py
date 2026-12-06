@@ -136,15 +136,16 @@ def test_fit_cartilage_turns_about_its_ends_to_her_piece():
 
 
 def test_cartilage_rows_are_templates(rows):
-    """Costal cartilages 6 and 7 of both sides are male templates fitted between her rib and sternum."""
+    """Costal cartilages 6 and 7 of both sides are male templates fitted between her rib and sternum: BodyParts3D's
+    geometry, so BodyParts3D 4.0 under CC BY 4.0 (ruling R43)."""
     for side in ("Right", "Left"):
         for o in ("sixth", "seventh"):
             r = rows[f"{side} {o} costal cartilage"]
             assert (r.source, r.method, r.dataset, r.licence) == (
                 "template",
                 "template-fit",
-                "VHF CT",
-                "NLM Terms and Conditions",
+                "BodyParts3D 4.0",
+                "CC BY 4.0",
             )
             assert r.source_key.split() == list(r.male_ids)
             assert export.source_path(r, export.DERIVED_DIR).parent.name == "thorax"

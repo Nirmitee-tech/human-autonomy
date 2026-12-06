@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import nibabel as nib
@@ -16,6 +17,23 @@ from female.frames import icp
 
 FACE = ndimage.generate_binary_structure(3, 1)
 SPECK_VOXELS = 50  # cartilage pieces smaller than this are segmentation noise
+# A CT bone's source ID names the TotalSegmentator `total` class it was meshed from (`source_id`).
+TOTALSEG_PREFIX = "TotalSegmentator:"
+# Bones `run` makes by mirroring another (`mirror_fit`): key -> the class mirrored.
+MIRRORED = {"humerus_right": "humerus_left"}
+CARTILAGE_KEY = re.compile(r"costal_cartilage_(left|right)_(\d+)")
+
+
+def source_id(key: str) -> str:
+    """The source ID of the CT bone `run` writes as `<key>.ply` (bones.csv `source_key`): `TotalSegmentator:<class>`,
+    the TotalSegmentator `total` class it was meshed from. A costal cartilage is a piece of the one
+    `costal_cartilages` class (`split_costal_cartilage`), named after its rib: `costal_cartilage_left_3` is
+    `TotalSegmentator:costal_cartilages#left_3`. A mirrored bone names the class it mirrors (MIRRORED): the right
+    humerus is `TotalSegmentator:humerus_left`."""
+    m = CARTILAGE_KEY.fullmatch(key)
+    if m:
+        return f"{TOTALSEG_PREFIX}costal_cartilages#{m[1]}_{m[2]}"
+    return TOTALSEG_PREFIX + MIRRORED.get(key, key)
 
 
 def _rib_ids(names: dict[int, str]) -> dict[int, str]:
@@ -192,7 +210,7 @@ def run(seg_path: Path, out_dir: Path) -> dict:
 
     right = next(i for i, n in names.items() if n == "humerus_right")
     partial = surface(_largest(labels == right), img.affine)
-    fit = mirror_fit(meshes["humerus_left"], partial)
+    fit = mirror_fit(meshes[MIRRORED["humerus_right"]], partial)
     meshes["humerus_right"] = fit
     right_cc = float((labels == right).sum()) * voxel_cc
     report["humerus_right"] = {

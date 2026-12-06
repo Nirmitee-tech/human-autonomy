@@ -1,6 +1,11 @@
 import csv
+import json
 import re
+import struct
+from collections import Counter
 from pathlib import Path
+
+import pytest
 
 HERE = Path(__file__).parent.parent
 BONES = HERE / "bones.csv"
@@ -8,8 +13,8 @@ MALE = HERE.parent / "pipeline" / "curation" / "skeleton-parts.csv"
 
 VARIANTS = {"variant:sixth-lumbar-vertebra", "variant:intervertebral-disk-of-sixth-lumbar-vertebra"}
 METHODS = {"ct-segmentation", "template-fit", "registered-mesh"}
-DATASETS = {"HuBMAP VH_F v1.10", "Denver VHF", "VHF CT"}
-LICENCES = {"CC BY 4.0", "NLM Terms and Conditions"}
+# each dataset's licence (the pipeline's female-source.ts PROVENANCE): the only dataset/licence pairs a row may have
+LICENCE_OF = {"VHF CT": "NLM Terms and Conditions", "HuBMAP VH_F v1.10": "CC BY 4.0", "BodyParts3D 4.0": "CC BY 4.0"}
 
 # file_id order: the ids were first numbered VF0001... with the rows sorted by source and then part_id; VF0045-VF0106
 # were the rows planned for the Denver meshes, which never came, and are now HuBMAP's leg bones and the male template's
@@ -48,8 +53,8 @@ def test_file_ids_are_pinned():
 def test_constrained_strings():
     for r in rows():
         assert r["method"] in METHODS, r
-        assert r["dataset"] in DATASETS, r
-        assert r["licence"] in LICENCES, r
+        assert r["dataset"] in LICENCE_OF, r
+        assert r["licence"] == LICENCE_OF[r["dataset"]], r
         assert r["source_key"], r
 
 
@@ -57,12 +62,17 @@ def test_both_variants_present():
     assert VARIANTS <= {r["part_id"] for r in rows()}
 
 
+# Ruling R43: a row's dataset and licence are those of the data its geometry comes from. A template's geometry is
+# BodyParts3D's male bone (method template-fit: fitted to her CT), so it is BodyParts3D 4.0 under CC BY 4.0.
 TRIPLES = {
     "hubmap": ("registered-mesh", "HuBMAP VH_F v1.10", "CC BY 4.0"),
     "ct": ("ct-segmentation", "VHF CT", "NLM Terms and Conditions"),
-    "template": ("template-fit", "VHF CT", "NLM Terms and Conditions"),
+    "template": ("template-fit", "BodyParts3D 4.0", "CC BY 4.0"),
 }  # every source a row may have (no Denver rows: their files never came)
 RIGHT_HUMERUS = "FMA23130"
+# The one exception: her right humerus is a template fit, but its template is her own CT-segmented left humerus,
+# mirrored (`ctbones.mirror_fit`), not a BodyParts3D bone. It keeps the CT's dataset and licence.
+RIGHT_HUMERUS_TRIPLE = ("template-fit", "VHF CT", "NLM Terms and Conditions")
 NO_FEMALE_ROW = {
     "FMA74050", "FMA74052", "FMA74048", "FMA74051", "FMA74053", "FMA74049",  # ear ossicles
     "FMA7488",  # xiphoid process
@@ -79,9 +89,26 @@ def test_source_determines_method_dataset_licence():
     for r in rows():
         expected = TRIPLES[r["source"]]
         if r["part_id"] == RIGHT_HUMERUS:
-            assert r["source"] == "ct"
-            expected = ("template-fit", "VHF CT", "NLM Terms and Conditions")
+            assert (r["file_id"], r["source"], r["source_key"]) == ("VF0005", "ct", "humerus_right")
+            expected = RIGHT_HUMERUS_TRIPLE
         assert (r["method"], r["dataset"], r["licence"]) == expected, r
+
+
+def test_template_fits_are_bodyparts3d_but_the_right_humerus():
+    """The 168 template-fit rows: the 167 male BodyParts3D templates (skull bones, teeth, hyoid, forearms, hands, feet,
+    costal cartilages 6-7), BodyParts3D 4.0 / CC BY 4.0; and her right humerus, the mirrored copy of her own left
+    humerus, VHF CT / NLM Terms and Conditions."""
+    fits = [r for r in rows() if r["method"] == "template-fit"]
+    assert len(fits) == 168
+    bp3d = [r for r in fits if r["dataset"] == "BodyParts3D 4.0"]
+    assert len(bp3d) == 167 and all(r["source"] == "template" and r["licence"] == "CC BY 4.0" for r in bp3d)
+    (own,) = [r for r in fits if r["dataset"] != "BodyParts3D 4.0"]
+    assert (own["part_id"], own["source"], own["source_key"], own["dataset"], own["licence"]) == (
+        RIGHT_HUMERUS, "ct", "humerus_right", "VHF CT", "NLM Terms and Conditions",
+    )
+    m = male()
+    regions = Counter(m[r["part_id"]]["region"] for r in bp3d)
+    assert regions == {"Skull": 22, "Teeth": 28, "Neck": 1, "Upper limb": 58, "Lower limb": 54, "Thoracic cage": 4}
 
 
 def test_template_source_key_is_male_mesh_ids():
@@ -92,19 +119,38 @@ def test_template_source_key_is_male_mesh_ids():
         assert r["source_key"] == m[r["part_id"]]["male_mesh_ids"], r
 
 
-def test_hubmap_source_keys_exist_in_manifest():
-    import json
+def test_hubmap_source_keys_are_the_placed_bones():
+    """On the real data (skipped without it): the hubmap step's placement.json places exactly the HuBMAP rows' bones."""
+    placement = HERE / ".cache" / "derived" / "hubmap-placed" / "placement.json"
+    if not placement.exists():
+        pytest.skip(f"{placement} not present (git-ignored: `python -m female hubmap` writes it)")
+    placed = set(json.loads(placement.read_text())["bones"])
+    assert {r["source_key"] for r in rows() if r["source"] == "hubmap"} == placed
 
-    import pytest
 
-    manifest = HERE / ".cache" / "derived" / "hubmap-bones" / "manifest.json"
-    if not manifest.exists():
-        pytest.skip(f"{manifest} not present (local-only HuBMAP extract)")
-    data = json.loads(manifest.read_text())
-    nodes = {b["node"].removeprefix("VH_F_") for b in (data["bones"] if isinstance(data, dict) else data)}
-    for r in rows():
-        if r["source"] == "hubmap":
-            assert r["source_key"] in nodes, r
+def _glb_mesh_nodes(path):
+    """The names of a GLB's nodes that carry a mesh, from its JSON chunk alone."""
+    with open(path, "rb") as f:
+        f.read(12)
+        length, _ = struct.unpack("<II", f.read(8))
+        nodes = json.loads(f.read(length))["nodes"]
+    return {n["name"] for n in nodes if "mesh" in n and "name" in n}
+
+
+def test_hubmap_source_ids_are_united_glb_nodes():
+    """On the real data (skipped without it): every HuBMAP row's source IDs are mesh nodes of the united GLB, and the
+    femur patches the extract merges (CONDYLE_PATCH) are exactly FEMUR_PATCHES."""
+    from female import export, hubmap
+
+    glb = HERE / ".cache" / "hubmap-vh-f" / "3d-vh-f-united.glb"
+    if not glb.exists():
+        pytest.skip(f"{glb} not present (git-ignored: `python -m female fetch .cache` downloads it)")
+    nodes = _glb_mesh_nodes(glb)
+    for r in export.load_bones():
+        if r.source == "hubmap":
+            assert set(export.source_ids(r)) <= nodes, r
+    patches = {n for n in nodes if hubmap.CONDYLE_PATCH.match(n)}
+    assert patches == {p for ps in hubmap.FEMUR_PATCHES.values() for p in ps}
 
 
 def test_row_count_and_parts_without_female_row():

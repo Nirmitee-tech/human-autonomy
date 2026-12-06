@@ -52,6 +52,25 @@ CONDYLE_PATCH = re.compile(
     r"|distal_most_point_of_medial_condyle_(?P<dist>[LR]))$"
 )
 FLAT_HOLE = 0.2  # a hole is flat if its rim's thinnest extent is under this share of its widest
+# The GLB nodes CONDYLE_PATCH matches in united female v1.10, per femur: merged into it, so its source node IDs
+# (`node_names`) list them after the femur's own node.
+FEMUR_PATCHES = {
+    f"femur_{s}": (
+        f"VH_F_distal_most_point_of_medial_condyle_{s}",
+        f"VH_F_lateral_condyle_of_femur_frontal_{s}",
+        f"VH_F_lateral_condyle_of_femur_inf_{s}",
+        f"VH_F_lateral_condyle_of_femur_sup_{s}",
+        f"VH_F_medial_condyle_of_{side}_femur_inf",
+        f"VH_F_medial_condyle_of_{side}_femur_sup",
+    )
+    for s, side in (("L", "left"), ("R", "right"))
+}
+
+
+def node_names(key: str) -> list[str]:
+    """The united GLB's nodes a bone (bones.csv `source_key`, the node name without `VH_F_`) is made of: its own node,
+    then, for a femur, its condyle patches (FEMUR_PATCHES)."""
+    return [f"VH_F_{key}", *FEMUR_PATCHES.get(key, ())]
 
 _DISCS = {
     "cervical": ["intervertebral_disk_of_axis"]

@@ -43,14 +43,14 @@ def test_load_bones_names_every_row(rows):
 
 
 def test_every_row_resolves_to_one_input(tmp_path, rows):
-    """Each bones.csv row is found in exactly one place: its source's step's output. HuBMAP's own leg bones (step 3)
-    are superseded by the legs step's."""
+    """Each bones.csv row is found in exactly one place: its source's step's output. HuBMAP's own leg bones (the hubmap
+    step's) are superseded by the legs step's."""
     every = list(rows.values())
     for row in every:
         path = export.source_path(row, tmp_path)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
-    for key in ("femur_L", "tibia_R", "patella_L", "fibula_R"):  # step 3's fallbacks, still on disk
+    for key in ("femur_L", "tibia_R", "patella_L", "fibula_R"):  # the hubmap step's fallbacks, still on disk
         (tmp_path / "hubmap-placed" / f"{key}.ply").touch()
     paths = export.source_paths(every, tmp_path)
     assert len(set(paths.values())) == 270 and all(p.is_file() for p in paths.values())
@@ -104,12 +104,72 @@ def test_export_obj_roundtrip(tmp_path, rows):
             assert entry == {
                 "part_id": row.part_id,
                 "source": row.source,
+                "source_ids": export.source_ids(row),
                 "method": row.method,
                 "dataset": row.dataset,
                 "licence": row.licence,
                 "triangles": len(mesh.faces),
                 "sha256": hashlib.sha256(data).hexdigest(),
             }
+
+
+def test_obj_header_carries_the_provenance(rows):
+    """Below the three lines the pipeline reads, the header names the row's source, its source IDs, method, dataset
+    and licence: a template's are BodyParts3D's (ruling R43)."""
+    row = rows["Sesamoid bone of right foot"]
+    text = export.obj_bytes(row, box([5, 5, 5], [0, 0, 0])).decode()
+    assert text.splitlines()[:8] == [
+        f"# File ID : {row.file_id}",
+        f"# Concept ID : {row.part_id}",
+        "# English name : Sesamoid bone of right foot",
+        "# Source : template FJ3372 FJ3376",
+        "# Source IDs : FJ3372 FJ3376",
+        "# Method : template-fit",
+        "# Dataset : BodyParts3D 4.0",
+        "# Licence : CC BY 4.0",
+    ]
+
+
+def test_source_ids_name_each_bone_in_its_own_dataset(rows):
+    """Ruling R43: `source_ids` are the IDs of the data a bone's geometry comes from, in that dataset's own terms (the
+    package's `PartModel.sourceIds`): BodyParts3D file IDs for a template (one per male mesh), united-GLB node names
+    for HuBMAP (a femur's condyle patches after its own node), TotalSegmentator `total` classes for the CT."""
+    ids = lambda name: export.source_ids(rows[name])  # noqa: E731
+    assert ids("Sesamoid bone of right foot") == ["FJ3372", "FJ3376"]
+    assert ids("Right first rib") == ["TotalSegmentator:rib_right_1"]
+    assert ids("Left clavicle") == ["TotalSegmentator:clavicula_left"]
+    assert ids("Right third costal cartilage") == ["TotalSegmentator:costal_cartilages#right_3"]
+    assert ids("Sacrum") == ["VH_F_sacrum"]
+    assert ids("Sixth lumbar vertebra") == ["VH_F_lumbar_vertebra_6"]
+    assert ids("Left femur") == [
+        "VH_F_femur_L",
+        "VH_F_distal_most_point_of_medial_condyle_L",
+        "VH_F_lateral_condyle_of_femur_frontal_L",
+        "VH_F_lateral_condyle_of_femur_inf_L",
+        "VH_F_lateral_condyle_of_femur_sup_L",
+        "VH_F_medial_condyle_of_left_femur_inf",
+        "VH_F_medial_condyle_of_left_femur_sup",
+    ]
+    assert ids("Right tibia") == ["VH_F_tibia_R"]
+    # The exception: her right humerus is the mirrored copy of her own CT-segmented left humerus (a template fit whose
+    # template is hers, not BodyParts3D's), so it names that class and keeps the CT's dataset and licence.
+    right = rows["Right humerus"]
+    assert ids("Right humerus") == ["TotalSegmentator:humerus_left"]
+    assert (right.method, right.dataset, right.licence) == ("template-fit", "VHF CT", "NLM Terms and Conditions")
+    assert ids("Left humerus") == ["TotalSegmentator:humerus_left"]
+    # Every row: a template's are its male mesh IDs, a HuBMAP bone's start with its node, a CT bone's is one class.
+    forms = {"template": r"FJ\d+", "hubmap": r"VH_F_\w+", "ct": r"TotalSegmentator:\w+(#(left|right)_\d+)?"}
+    for row in rows.values():
+        got = export.source_ids(row)
+        assert got and all(re.fullmatch(forms[row.source], i) for i in got), row
+        if row.source == "template":
+            assert tuple(got) == row.male_ids, row
+        elif row.source == "hubmap":
+            assert got[0] == f"VH_F_{row.source_key}", row
+        else:
+            assert len(got) == 1, row
+    all_ids = [i for row in rows.values() for i in export.source_ids(row)]
+    assert len(all_ids) == len(set(all_ids)) + 1  # only humerus_left is named twice (the left, and the right's mirror)
 
 
 def test_export_zip_is_reproducible(tmp_path, rows):
