@@ -46,6 +46,7 @@ from female.joints import (
     JUNCTION_MIN_MM,
     SignedDistance,
     _points,
+    bone_end,
     joint_gaps,
     junction_limit,
 )
@@ -70,6 +71,7 @@ CROSS_MM = 2.0  # ...may cross it by this much (the side gate)
 # joints.JUNCTION_MIN_MM, joints.JUNCTION_SLACK_MM)
 JOINT_KINDS = ("hip", "shoulder", "sternoclavicular", "acromioclavicular", "elbow-radius", "elbow-ulna", "knee")
 JOINT_KINDS += ("ankle-tibia", "ankle-fibula")
+END_KINDS = ("acromioclavicular",)  # junctions measured from the bone's end (`joints.bone_end`), not its nearest point
 HEAD_PERCENTILE = 88.0  # the humeral head's centre: the mean of the humerus's vertices from this height percentile up
 VARIANT_NAMES = {
     "variant:sixth-lumbar-vertebra": "Sixth lumbar vertebra",
@@ -245,9 +247,9 @@ def junction_pairs(rows: Collection[BoneRow]) -> dict[str, tuple[str, tuple[str,
 
     Per side: rib k with thoracic vertebra k (1-12) and, for k = 1-7, with costal cartilage k; costal cartilage k (1-7)
     with the sternum and manubrium (whichever is nearer); the femur's head with the hip bone; the humerus's head with
-    the scapula; the clavicle with the manubrium (sternoclavicular) and with the scapula (acromioclavicular); the
-    radius and the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia and with
-    the fibula."""
+    the scapula; the clavicle with the manubrium (sternoclavicular) and, from its acromial end, with the scapula
+    (acromioclavicular: `junction_gaps`); the radius and the ulna with the humerus; the tibia and the patella with the
+    femur; the talus with the tibia and with the fibula."""
     by_name = {r.name: r.file_id for r in rows}
     spec = {}
     for side in ("right", "left"):
@@ -260,7 +262,7 @@ def junction_pairs(rows: Collection[BoneRow]) -> dict[str, tuple[str, tuple[str,
         spec[f"hip {side}"] = (f"{S} femur", (f"{S} hip bone",))
         spec[f"shoulder {side}"] = (f"{S} humerus", (f"{S} scapula",))
         spec[f"sternoclavicular {side}"] = (f"{S} clavicle", ("Manubrium",))
-        spec[f"acromioclavicular {side}"] = (f"{S} clavicle", (f"{S} scapula",))
+        spec[f"acromioclavicular {side}"] = (f"{S} clavicle", (f"{S} scapula",))  # from its acromial end
         spec[f"elbow-radius {side}"] = (f"{S} radius", (f"{S} humerus",))
         spec[f"elbow-ulna {side}"] = (f"{S} ulna", (f"{S} humerus",))
         spec[f"knee {side}"] = (f"{S} tibia", (f"{S} femur",))
@@ -279,12 +281,21 @@ def junction_gaps(
 ) -> dict[str, dict]:
     """Each pair's gap and depth (`joints.joint_gaps`: the bone to the union of the bones it meets). At a joint
     (JOINT_KINDS) the depth is measured both ways and the deeper taken: her hip bone is a hollow cortical shell, and a
-    femoral head that passes its wall reads as outside it, from the femur's side. The gap stays the first way's."""
+    femoral head that passes its wall reads as outside it, from the femur's side. The gap stays the first way's.
+
+    An END_KINDS pair is measured from the bone's end nearer the other (`joints.bone_end`): the acromioclavicular
+    joint from the clavicle's acromial end, its lateral 15 mm. The clavicle's nearest approach to the scapula may lie
+    elsewhere, at the coracoid, some 35 mm medial of the joint."""
     fixed = {meets: trimesh.util.concatenate([bones[k] for k in meets]) for _, meets in pairs.values()}
+
+    def moving(name: str) -> trimesh.Trimesh:
+        bone, meets = pairs[name]
+        return bone_end(bones[bone], fixed[meets]) if name.split()[0] in END_KINDS else bones[bone]
+
     joint = {n for n in pairs if n.split()[0] in JOINT_KINDS}
-    one = {n: (bones[b], fixed[m]) for n, (b, m) in pairs.items() if n not in joint}
+    one = {n: (moving(n), fixed[m]) for n, (b, m) in pairs.items() if n not in joint}
     out = joint_gaps(one)
-    for name, g in joint_gaps({n: (bones[pairs[n][0]], fixed[pairs[n][1]]) for n in joint}, both=True).items():
+    for name, g in joint_gaps({n: (moving(n), fixed[pairs[n][1]]) for n in joint}, both=True).items():
         out[name] = {
             "gap_mm": g["forward_gap_mm"],
             "depth_mm": g["depth_mm"],
@@ -319,8 +330,8 @@ def junction_gate(gaps: Mapping[str, dict], limits: Mapping[str, float]) -> dict
 def scapula_rib_gate(bones: Mapping[str, trimesh.Trimesh], rows: Collection[BoneRow]) -> dict[str, dict]:
     """Per side whose scapula and ribs are among `rows`: how deep the scapula's points (its vertices and dense surface
     samples, as `joints.depth_inside`) reach inside each of that side's ribs (`joints.SignedDistance`, 0 if not at
-    all). It passes if the deepest is at most joints.DEPTH_MM. Returns, per side, the scapula, the deepest rib and its
-    depth, every rib it enters (file ID -> mm), the limit and the verdict."""
+    all). It passes if the deepest is at most joints.DEPTH_MM. Returns, per side, the scapula, the deepest rib it
+    enters (None if none) and its depth, every rib it enters (file ID -> mm), the limit and the verdict."""
     by_name = {r.name: r.file_id for r in rows}
     out = {}
     for side in ("right", "left"):
@@ -334,7 +345,7 @@ def scapula_rib_gate(bones: Mapping[str, trimesh.Trimesh], rows: Collection[Bone
         deepest = max(depth, key=depth.get)
         out[side] = {
             "scapula": scapula,
-            "rib": deepest,
+            "rib": deepest if depth[deepest] > 0 else None,
             "depth_mm": depth[deepest],
             "ribs_entered_mm": {k: d for k, d in depth.items() if d > 0},
             "limit_mm": DEPTH_MM,
@@ -378,18 +389,34 @@ def shoulders(
     rows: Collection[BoneRow],
     segments: Mapping[str, dict],
 ) -> dict[str, dict]:
-    """Per side, hers re-posed and his (`her`, `his`: file ID -> mesh in BodyParts3D's frame): the shoulders' numbers
-    (`shoulder_numbers`) and the scapula's deepest reach inside a rib (`scapula_rib_gate`); her clavicle's elevation
-    and humeral head's height off his; and her shoulder girdle's turn, its scapula's turn about the
-    acromioclavicular joint and its move (`segments`: `repose`'s log of them)."""
+    """Per side, hers re-posed and his (`her`, `his`: file ID -> mesh in BodyParts3D's frame):
+
+    - the shoulders' numbers (`shoulder_numbers`), the scapula's deepest reach inside a rib (`scapula_rib_gate`) and
+      the acromioclavicular gap and depth, from the clavicle's acromial end (`joints.bone_end`), as the junction gate
+      measures them;
+    - her clavicle's elevation and humeral head's height off his;
+    - from `repose`'s log (`segments`): her shoulder girdle's turn; whether, after it, a limit was past; her scapula's
+      seat on the clavicle and turn about the acromioclavicular joint; the girdle's move; and her elbow's seat, how
+      far it moved the forearm and its limit."""
+    by_name = {r.name: r.file_id for r in rows}
     numbers = {"female": shoulder_numbers(her, rows), "male": shoulder_numbers(his, rows)}
     ribs = {"female": scapula_rib_gate(her, rows), "male": scapula_rib_gate(his, rows)}
     out = {}
     for side in ("right", "left"):
-        both = {w: numbers[w][side] | {"scapula_rib_depth_mm": ribs[w][side]["depth_mm"]} for w in numbers}
+        S = side.capitalize()
+        both = {}
+        for who, bones in (("female", her), ("male", his)):
+            clavicle, scapula = bones[by_name[f"{S} clavicle"]], bones[by_name[f"{S} scapula"]]
+            ac = joint_gaps({"ac": (bone_end(clavicle, scapula), scapula)}, both=True)["ac"]
+            both[who] = numbers[who][side] | {
+                "scapula_rib_depth_mm": ribs[who][side]["depth_mm"],
+                "acromioclavicular_gap_mm": ac["forward_gap_mm"],
+                "acromioclavicular_depth_mm": ac["depth_mm"],
+            }
         girdle = segments.get(f"shoulder girdle {side}", {})
         clear = girdle.get("clear", {})
-        turn = clear.get("turn") or {}
+        seat, turn = clear.get("seat") or {}, clear.get("turn") or {}
+        elbow = segments.get(f"forearm {side}", {}).get("seat", {})
         out[side] = {
             **both,
             "clavicle_elevation_off_male_deg": round(
@@ -401,7 +428,9 @@ def shoulders(
             "girdle": {
                 "turn_deg": girdle.get("turn_deg"),
                 "axis_off_deg": girdle.get("axis_off_deg"),
-                "cleared": clear.get("needed"),
+                "out_of_limits_after_turn": clear.get("needed"),
+                "acromioclavicular_seat_mm": seat.get("translation_mm"),
+                "acromioclavicular_seat_moved_mm": seat.get("moved_mm", 0.0),
                 "acromioclavicular_turn_deg": turn.get("turned_deg", 0.0),
                 "acromioclavicular_rotation_deg": turn.get("rotation_deg"),
                 "acromioclavicular_turn_limit_deg": turn.get("limit_deg"),
@@ -409,6 +438,7 @@ def shoulders(
                 "moved_mm": clear.get("moved_mm"),
                 "passed": clear.get("passed"),
             },
+            "elbow_seat": {"moved_mm": elbow.get("moved_mm"), "limit_mm": elbow.get("limit_mm")},
         }
     return out
 
@@ -481,8 +511,8 @@ def write_source(
     """Gate and write the source zip (`out_dir/ZIP_NAME`): one `<file_id>.obj` (`obj_bytes`) per row, from `bones`
     (file ID -> mesh in BodyParts3D's frame, one per row), and `manifest.json`. The gates (`side_gate`, then
     `junction_gate` of `junction_pairs`, each pair's limit from `limits` or JUNCTION_MIN_MM, then `scapula_rib_gate`)
-    must pass first: all are run, and every failure is named. `male_x` (file ID -> his centroid's X) lets near-midline bones cross by
-    CROSS_MM (`side_gate`). A zip of an earlier run is removed either way. Given a `report`, the gates'
+    must pass first: all are run, and every failure is named. `male_x` (file ID -> his centroid's X) lets near-midline
+    bones cross by CROSS_MM (`side_gate`). A zip of an earlier run is removed either way. Given a `report`, the gates'
     results go in it. Returns the zip's path."""
     rows = sorted(rows, key=lambda r: r.file_id)
     if set(bones) != {r.file_id for r in rows}:

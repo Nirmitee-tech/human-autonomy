@@ -299,18 +299,21 @@ before it wrote under `.cache/derived/`.
         and the thorax's bend alone keeps that. The girdle's axes are the clavicle's, so the turn lays her clavicle
         along his and the scapula and arm follow it. The turn lays the scapula over her ribcage where his lies over
         his, so it may end inside a rib: lowering a rigid girdle about the sternoclavicular joint swings the scapula's
-        inferior angle toward the spine, into the ribs (her right one by up to 4 mm). So (`repose.Clear`,
-        `joints.seat_clear`):
-        - If the scapula reaches more than 1 mm inside a rib of its side, it is turned, with the arm hanging from it,
-          about the acromioclavicular joint (the centre of the sphere fitted to the clavicle's end there): the least
-          turn, at most 10 degrees (`joints.CLEAR_TURN_MAX_DEG`, about a third of that joint's range, 5 mm at the
-          scapula's centre), that leaves it at most 1 mm inside every rib, with the acromioclavicular junction within
-          its gate. The clavicle stays.
-        - Then, if the scapula is still in a rib, or the clavicle's junction with the manubrium is out of its gate
-          (below), the girdle and the arm are moved: the shortest translation, at most 10 mm, that brings each within.
+        inferior angle toward the spine, into the ribs (her right one by up to 4 mm). And her left scapula sits
+        about 8 mm off her clavicle's acromial end (his 2.3 mm). So, in turn, each only if still needed
+        (`repose.Clear`, `joints.seat_clear`):
+        - The seat: if the acromioclavicular junction is out of its gate (below), the scapula, with the arm hanging
+          from it, is translated, at most 10 mm, toward his gap there, keeping it at most 1 mm inside every rib. The
+          clavicle stays.
+        - The turn: if the scapula reaches more than 1 mm inside a rib of its side, it is turned, with the arm, about
+          the acromioclavicular joint (where the clavicle's acromial end meets the scapula, `joints.contact_centre`):
+          the least turn, at most 10 degrees (`joints.CLEAR_TURN_MAX_DEG`, about a third of that joint's range), that
+          leaves it at most 1 mm inside every rib, with the acromioclavicular junction within its gate.
+        - The move: if the scapula is still in a rib, or the clavicle's junction with the manubrium is out of its gate,
+          the girdle and the arm are moved: the shortest translation, at most 10 mm, that brings each within.
         - Each aims 0.2 mm inside its limit (the search samples the surfaces more sparsely than the gate measures
-          them). The two junctions hold firm: where the scapula cannot be taken out of a rib, they still hold, and
-          the scapula gate fails.
+          them). Where not every limit can hold, the ribs hold in the seat and the junctions in the turn and the
+          move, and the gate of what is left out fails.
       - The forearm and hand are then seated again at the elbow (`joints.seat_joint`, at most 15 mm). The targets are
         his radius's and ulna's gaps to his humerus, times the arms' scale. Turned to his direction, the forearm
         meets her own humerus at a slightly different angle than at his elbow.
@@ -337,6 +340,10 @@ before it wrote under `.cache/derived/`.
         the clavicle with the manubrium (sternoclavicular) and with the scapula (acromioclavicular); the radius and
         the ulna with the humerus; the tibia and the patella with the femur; the talus with the tibia and with the
         fibula.
+        - The acromioclavicular gap is measured from the clavicle's acromial end: its lateral 15 mm along its own
+          principal axis, the end nearer the scapula (`joints.bone_end`). The clavicle's nearest approach to the
+          scapula is elsewhere, at the coracoid, some 35 mm medial of the joint; measured there, her left AC joint
+          would pass with 8 mm open. His gap, for the limit, is measured the same way.
         - The gap (the least signed distance, `joints.joint_gaps`; negative where the bones overlap) must be at most
           the male template's own gap for that pair (measured on the BodyParts3D bones), times her scale for a scaled
           template (the arms' 0.953 at the elbow, the feet's 0.914 at the ankle; 1 otherwise), plus 2 mm, and never
@@ -362,8 +369,10 @@ before it wrote under `.cache/derived/`.
       - Its `shoulders` section, per side, hers and his (`export.shoulder_numbers`, in BodyParts3D's frame): the
         clavicle's elevation and backward sweep (its vertices' principal axis, laterally); the heights over the
         sternal notch (the manubrium's top) of the humeral head's centre (the mean of the humerus's vertices from its
-        88th height percentile up) and of the scapula's top and bottom; the scapula's deepest reach into a rib; and
-        her girdle's turn, its scapula's turn about the acromioclavicular joint, and its move.
+        88th height percentile up) and of the scapula's top and bottom; the scapula's deepest reach into a rib; the
+        acromioclavicular gap and depth from the clavicle's acromial end; her girdle's turn, whether a limit was past
+        after it, her scapula's seat on the clavicle and turn about the acromioclavicular joint, the girdle's move; and
+        how far her elbow's seat moved the forearm, against its limit.
       - Front, side and back pictures of her re-posed skeleton beside his (`export-<view>.png`).
 
 ## Bone table

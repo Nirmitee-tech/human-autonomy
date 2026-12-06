@@ -9,7 +9,7 @@ import pytest
 import trimesh
 from shapes import box
 
-from female import export
+from female import export, joints
 
 # The pipeline's OBJ header rule (tools/pipeline/src/obj.ts readHeader): the leading '#' lines, each `# key : value`.
 HEADER_LINE = re.compile(r"^#\s*([^:]+?)\s*:\s*(.*?)\s*$")
@@ -403,6 +403,9 @@ def test_scapula_rib_gate(tmp_path, rows):
     export.write_source(bones, chosen, tmp_path / "on", report=report)
     right = report["scapula_ribs"]["right"]
     assert right["passed"] and abs(right["depth_mm"] - 0.5) < 0.3 and set(report["scapula_ribs"]) == {"right"}
+    bones, chosen = _scapula_on_rib(rows, -2.0)  # 2 mm clear of the rib: no rib is entered
+    clear = export.scapula_rib_gate(bones, chosen)["right"]
+    assert clear["passed"] and clear["depth_mm"] == 0.0 and clear["rib"] is None and clear["ribs_entered_mm"] == {}
 
 
 def _clavicle(side, elevation_deg, sweep_deg):
@@ -440,3 +443,33 @@ def test_shoulder_numbers(rows):
         assert abs(n["scapula_top_above_notch_mm"] - 30.0) < 1e-6
         assert abs(n["scapula_bottom_above_notch_mm"] + 150.0) < 1e-6
         assert n["sternal_notch_z_mm"] == 1400.0
+
+
+def _clavicle_and_scapula(rows, ac_gap):
+    """Her left clavicle (a bar from x = 20 to 160 mm, BodyParts3D frame) and her left scapula: its acromion `ac_gap`
+    mm beyond the clavicle's lateral end, and its coracoid 1 mm under the clavicle 50 mm medial of that end."""
+    clavicle, scapula = rows["Left clavicle"], rows["Left scapula"]
+    acromion = box([20, 20, 12], [160 + ac_gap + 10, 0, 1400])
+    coracoid = box([12, 12, 20], [110, 0, 1400 - 6 - 1 - 10])
+    blade = box([60, 6, 120], [150, 40, 1320])
+    bones = {
+        clavicle.file_id: box([140, 12, 12], [90, 0, 1400]),
+        scapula.file_id: trimesh.util.concatenate([acromion, coracoid, blade]),
+    }
+    return bones, [clavicle, scapula]
+
+
+def test_acromioclavicular_gap_is_measured_at_the_clavicles_acromial_end(tmp_path, rows):
+    """The AC junction is judged from the clavicle's acromial end (its lateral 15 mm), not from its nearest approach
+    to the scapula: a coracoid 1 mm under the clavicle's middle does not pass an acromion 8 mm off its end."""
+    bones, chosen = _clavicle_and_scapula(rows, 8.0)
+    gaps = export.junction_gaps(bones, export.junction_pairs(chosen))
+    assert abs(gaps["acromioclavicular left"]["gap_mm"] - 8.0) < 0.3
+    whole = joints.joint_gaps({"ac": (bones[chosen[0].file_id], bones[chosen[1].file_id])})["ac"]
+    assert abs(whole["gap_mm"] - 1.0) < 0.3  # the clavicle's nearest approach: the coracoid
+    with pytest.raises(export.ExportError, match="acromioclavicular left"):
+        export.write_source(bones, chosen, tmp_path / "open")
+    bones, chosen = _clavicle_and_scapula(rows, 2.0)
+    report = {}
+    export.write_source(bones, chosen, tmp_path / "closed", report=report)
+    assert abs(report["junctions"]["acromioclavicular left"]["gap_mm"] - 2.0) < 0.3

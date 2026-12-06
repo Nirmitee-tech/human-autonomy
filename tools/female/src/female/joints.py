@@ -40,8 +40,13 @@ CLEAR_MARGIN_MM = 0.2  # and aims this far inside each bound: its search samples
 CLEAR_TURN_MAX_DEG = 10.0  # clearing by a turn about a pivot turns the group at most this far (a scapula about its
 # acromioclavicular joint: about a third of that joint's range, and 5 mm at the scapula's centre)
 CLEAR_TURN_STEPS_DEG = ((2.0, 10.0), (0.5, 2.0), (0.125, 0.5), (0.03125, 0.125))  # its search grids: (step, half width)
+CLEAR_TURN_PULL = (
+    1e-4  # 1/deg^2: among clearing turns alike, the least wins; weak beside a miss (seat_turn's TURN_PULL,
+)
+# made for a rib's 3 degrees, would stop a 7-degree turn some 0.25 mm short of its aim)
 FIRM_WEIGHT = 100.0  # a firm bound's miss (a junction kept while clearing) weighs this much more than another's: where
 # not every bound can hold, the firm ones do
+END_MM = 15.0  # a long bone's end (`bone_end`): its surface within this of its extreme along its principal axis
 JUNCTION_MIN_MM = 3.0  # a junction's gap limit (`junction_limit`) is never under this
 JUNCTION_SLACK_MM = 2.0  # over the male template's own gap there, at her scale
 INSIDE_COS = 0.5  # a point is inside if its offset from the nearest surface sample is within 60 deg of inwards
@@ -177,9 +182,13 @@ def _seat_search(
     -x)` undoes it, |x| at most `limit`) that brings each pair's gap (`joint_gaps`: two ways for every pair if `both`
     is True, or for the pairs it names; else one) to its target, and each pair of `bounds` (name -> (lo, hi)) within
     its range, searched on the grids `steps` (step, half width), each about the last best, the cost the squared misses
-    (of a target, or out of a range, times its `weights` entry, 1 by default) plus `pull` |x|^2. `reach(points)` bounds how far a motion can move those points.
-    Returns the seated group, the motion, and the gaps before and after and, given targets, the gate
-    (`joint_gate`)."""
+    (of a target, or out of a range, times its `weights` entry, 1 by default) plus `pull` |x|^2.
+
+    A target is met by the lesser gap of a two-way pair (as `joint_gaps` reports it). A range holds both ways: its lo
+    (a depth bound, when negative) under the lesser gap, its hi (a gap limit) over the larger, so that a junction gate
+    that limits the gap one way, either way, and the depth both ways, passes what the search passes. `reach(points)`
+    bounds how far a motion can move those points. Returns the seated group, the motion, and the gaps before and
+    after and, given targets, the gate (`joint_gate`)."""
     two = set(pairs) if both is True else set(both or ())
     bounds, weights = bounds or {}, weights or {}
     sd = _distances([f for _, f in pairs.values()], SEAT_DENSITY)
@@ -198,19 +207,25 @@ def _seat_search(
             near = np.flatnonzero(r <= r.min() + 2 * reach(_points(group[key], SEAT_DENSITY)))
             back[name] = (mine, q[near[np.argsort(r[near])[:BACK_POINTS]]])
 
-    def gap(k: str, x: np.ndarray) -> float:
+    def ways(k: str, x: np.ndarray) -> tuple[float, float]:
+        """The pair's gap the forward way and (two-way pairs; else inf) the reverse way; inf where no point can reach
+        the other bone."""
         p = pts[k]
-        g = float(sd[id(pairs[k][1])](move(p, x)).min()) if len(p) else np.inf
+        forward = float(sd[id(pairs[k][1])](move(p, x)).min()) if len(p) else np.inf
+        reverse = np.inf
         if k in back:  # the moving bone moved by x is the fixed points moved back by x
             mine, q = back[k]
-            g = min(g, float(mine(move(q, -x)).min()) if len(q) else np.inf)
-        return g
+            reverse = float(mine(move(q, -x)).min()) if len(q) else np.inf
+        return forward, reverse
 
     def cost(x: np.ndarray) -> float:
-        miss = sum((gap(k, x) - targets[k]) ** 2 for k in targets)
+        miss = sum((min(ways(k, x)) - targets[k]) ** 2 for k in targets)
         for k, (lo, hi) in bounds.items():
-            g = gap(k, x)  # inf where no point can reach the fixed bone
-            miss += weights.get(k, 1.0) * ((lo - g) ** 2 if g < lo else (g - hi) ** 2 if g > hi else 0.0)
+            forward, reverse = ways(k, x)
+            deep, wide = min(forward, reverse), forward if k not in back else max(forward, reverse)
+            out = (lo - deep) ** 2 if deep < lo else 0.0
+            out += (wide - hi) ** 2 if wide > hi else 0.0  # inf > inf is false: a depth bound alone, no point near
+            miss += weights.get(k, 1.0) * out
         return miss + pull * float(x @ x)
 
     def gaps(meshes: Mapping[str, trimesh.Trimesh]) -> dict[str, dict]:
@@ -318,11 +333,13 @@ def seat_clear(
     limit: float | None = None,
     pivot: np.ndarray | None = None,
     firm: Collection[str] = (),
+    targets: Mapping[str, float] | None = None,
 ) -> tuple[dict[str, trimesh.Trimesh], dict]:
     """Move a placed group off bones it must not enter, keeping its junctions: the least motion of the whole group
     that brings each pair's gap (`pairs`: name -> (the group's bone, a fixed bone); `joint_gaps`, two ways for the
-    pairs `both` names, else one) within its `bounds` entry (lo, hi: lo, negative, a depth limit; hi a gap limit, on
-    the forward gap of a two-way pair, as the export's junction gate has it). The motion is a translation of at most
+    pairs `both` names, else one) within its `bounds` entry (lo, hi: lo, negative, a depth limit under the lesser gap;
+    hi a gap limit over the larger, `_seat_search`), and, given `targets`, each of those pairs' gap to its target (a
+    seat: the scapula toward the clavicle). The motion is a translation of at most
     `limit` (default CLEAR_MAX_MM), searched as `seat_joint` searches (SEAT_STEPS_MM); or, given a `pivot`, a turn
     about it of at most `limit` degrees (default CLEAR_TURN_MAX_DEG), searched as `seat_turn` searches
     (CLEAR_TURN_STEPS_DEG). A gap out of its range costs as a missed target does (FIRM_WEIGHT times as much for the
@@ -331,20 +348,22 @@ def seat_clear(
     Returns the moved group and a report: the translation (or the pivot and rotation), the bounds and aims, the gaps
     before and after, whether each is within its bounds after, and whether all are (`passed`)."""
     aims = {k: (lo + CLEAR_MARGIN_MM, hi - CLEAR_MARGIN_MM) for k, (lo, hi) in bounds.items()}
+    targets = dict(targets or {})
     if pivot is None:
         limit = CLEAR_MAX_MM if limit is None else limit
         move, reach, steps, pull = (lambda p, t: p + t), (lambda p: limit), SEAT_STEPS_MM, SEAT_PULL
     else:
         limit = CLEAR_TURN_MAX_DEG if limit is None else limit
         pivot = np.asarray(pivot, float)
-        (move, reach), steps, pull = _turning(pivot, limit), CLEAR_TURN_STEPS_DEG, TURN_PULL
+        (move, reach), steps, pull = _turning(pivot, limit), CLEAR_TURN_STEPS_DEG, CLEAR_TURN_PULL
     weights = {k: FIRM_WEIGHT for k in firm}
-    seated, x, out = _seat_search(group, pairs, {}, (), move, steps, limit, pull, reach, both, aims, weights)
+    seated, x, out = _seat_search(group, pairs, targets, (), move, steps, limit, pull, reach, both, aims, weights)
     after = out["after"]
-    within = {
-        k: bool(lo <= after[k]["gap_mm"] and after[k].get("forward_gap_mm", after[k]["gap_mm"]) <= hi)
-        for k, (lo, hi) in bounds.items()
+    out.pop("gate", None)  # a target here is an aim, not a joint gate: the report gives the gaps and the bounds
+    wide = {
+        k: max(g.get("forward_gap_mm", g["gap_mm"]), g.get("reverse_gap_mm", g["gap_mm"])) for k, g in after.items()
     }
+    within = {k: bool(lo <= after[k]["gap_mm"] and wide[k] <= hi) for k, (lo, hi) in bounds.items()}
 
     def ends(lo: float, hi: float) -> list[float | None]:  # an open end as None (JSON has no infinity)
         return [None if np.isinf(e) else round(float(e), 3) for e in (lo, hi)]
@@ -359,11 +378,27 @@ def seat_clear(
         **motion,
         "bounds_mm": {k: ends(*b) for k, b in bounds.items()},
         "aims_mm": {k: ends(*b) for k, b in aims.items()},
+        "targets_mm": targets,
         **out,
         "within": within,
         "passed": all(within.values()),
     }
     return seated, report
+
+
+def bone_end(mesh: trimesh.Trimesh, near: trimesh.Trimesh, length: float = END_MM) -> trimesh.Trimesh:
+    """A long bone's end nearer another bone: the faces of `mesh` whose corners all lie within `length` of the extreme
+    of its vertices along their principal axis, at whichever extreme lies nearer `near` (by their nearest vertices).
+    The clavicle's acromial end is its lateral END_MM: the end nearer the scapula, whose other near approach, at the
+    coracoid, lies some 35 mm medial of it. An open patch of the surface, its faces still facing out."""
+    v = np.asarray(mesh.vertices, float)
+    t = v @ np.linalg.svd(v - v.mean(0), full_matrices=False)[2][0]
+    ends = (t >= t.max() - length, t <= t.min() + length)
+    tree = cKDTree(np.asarray(near.vertices, float))
+    end = ends[int(np.argmin([tree.query(v[e])[0].min() for e in ends]))]
+    out = trimesh.Trimesh(v, np.asarray(mesh.faces)[end[mesh.faces].all(1)], process=False)
+    out.remove_unreferenced_vertices()
+    return out
 
 
 def contact_centre(a: trimesh.Trimesh, b: trimesh.Trimesh, band: float = CONTACT_BAND_MM) -> np.ndarray:

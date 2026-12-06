@@ -14,8 +14,9 @@ scaled, so after its turn it lies in his arrangement and orientation.
 
 The shoulder girdle (a clavicle with its scapula) is such a segment too, turned about the sternoclavicular joint by its
 clavicle's axes; the arm hangs from it. The turn lays the scapula over her ribcage where his lies over his, so it may
-end inside a rib: the scapula (with the arm) is then turned off the ribs about the acromioclavicular joint, and the
-girdle moved if its clavicle is out of its junction with the manubrium (`Clear`, `joints.seat_clear`).
+end inside a rib, and her scapula may sit off her clavicle's acromial end: the scapula (with the arm) is then seated on
+the clavicle's end and turned off the ribs about the acromioclavicular joint, and the girdle moved if its clavicle is
+out of its junction with the manubrium (`Clear`, `joints.seat_clear`).
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from female.joints import (
     DEPTH_MM,
     SignedDistance,
     _points,
+    bone_end,
     contact_centre,
     joint_gaps,
     joint_targets,
@@ -82,26 +84,27 @@ class Seat:
 
 @dataclass(frozen=True)
 class Clear:
-    """A turned segment kept off bones it must not enter (`joints.seat_clear`, `_clear`): its `bone` (her key: the
-    scapula) may reach at most DEPTH_MM inside any of `fixed` (her ribs). Each junction of `keep` (name -> (a bone of
-    the segment, the bone outside it that it meets), her keys; `male_keep`, the same in his bones) and the joint of
-    `turn` (at most one: name -> (the bone that stays, the bone turned with all below it), both of the segment;
-    `male_turn`, his) must stay within the junction gate: the gap (forward) at most `joints.junction_limit` of his gap
-    there, and no point more than DEPTH_MM inside the other, both ways. If one is not:
+    """A turned segment kept off bones it must not enter and at its joint (`joints.seat_clear`, `_clear`).
 
-    - if `bone` is in a fixed bone, it and all below it are first turned about `turn`'s joint (the scapula and the arm
-      about the acromioclavicular joint), at most CLEAR_TURN_MAX_DEG, the least turn that takes it out;
-    - then, if one is still past its limit, the segment and its descendants are moved, at most CLEAR_MAX_MM, the least
-      that brings every one within.
+    - `bone` (her key: the scapula) may reach at most DEPTH_MM inside any of `fixed` (her ribs).
+    - Each junction of `keep` (name -> (a bone of the segment, the bone outside it that it meets), her keys;
+      `male_keep`, the same in his bones) must stay within the junction gate: its gap (forward) at most
+      `joints.junction_limit` of his gap there, and no point more than DEPTH_MM inside the other, both ways.
+    - So must `joint` (at most one: name -> (the bone that stays, `bone`, which moves with all below it), both of the
+      segment; `male_joint`, his), its gap measured from the end of the bone that stays (`joints.bone_end`: the
+      clavicle's acromial end, its lateral END_MM).
 
-    Each motion aims `joints.CLEAR_MARGIN_MM` inside each limit."""
+    If one is not, in turn, each only if still needed: `bone` and all below it are seated on the joint (translated, at
+    most CLEAR_MAX_MM, toward his gap there); then turned about the joint, at most CLEAR_TURN_MAX_DEG, the least turn
+    that takes it out of the fixed bones; then the segment and its descendants are moved, at most CLEAR_MAX_MM, the
+    least that brings every one within. Each aims `joints.CLEAR_MARGIN_MM` inside each limit."""
 
     bone: str
     fixed: tuple[str, ...]
     keep: Mapping[str, tuple[str, str]]
     male_keep: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]]
-    turn: Mapping[str, tuple[str, str]] = field(default_factory=dict)
-    male_turn: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
+    joint: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    male_joint: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -373,27 +376,34 @@ def _clear(
     moved: Collection[str],
     current: dict[str, np.ndarray],
 ) -> dict:
-    """Keep a turned segment off bones (`Clear`), applied to `current` in place. Measure its bone's depth in each
-    fixed bone (one way), and each kept junction's and turn joint's gaps (both ways), as they are. If one is past its
-    limit (`needed`):
+    """Keep a turned segment off bones and at its joints (`Clear`), applied to `current` in place. Measure its bone's
+    depth in each fixed bone (one way), each kept junction's gaps and its joint's (both ways; the joint's from the end
+    of the bone that stays, `joints.bone_end`, as the export's junction gate measures it), as they are. If one is past
+    its limit (`needed`), in turn, each only if still needed:
 
-    - if the bone is in a fixed bone and `clear.turn` names a joint, the bone and all below it (`moved` but the bone it
-      turns on) are turned about that joint's centre (`joint_centre`), at most CLEAR_TURN_MAX_DEG, the least turn that
-      takes the bone out with the joint within its gate (`joints.seat_clear` about a pivot);
-    - then, if one is still past its limit, `moved` (the segment's bones and its descendants') is translated, at most
-      CLEAR_MAX_MM (`joints.seat_clear`).
+    - the seat: if the joint is out of its gate, the bone and all below it (`moved` but the bone that stays) are
+      translated, at most CLEAR_MAX_MM, toward his gap there, its depth in the fixed bones held at most DEPTH_MM;
+    - the turn: if the bone is in a fixed bone, it and all below it are turned about the joint (`joints.contact_centre`
+      of the end and the bone: the acromioclavicular joint itself), at most CLEAR_TURN_MAX_DEG, the least turn that
+      takes the bone out with the joint within its gate;
+    - the move: `moved` (the segment's bones and its descendants') is translated, at most CLEAR_MAX_MM, the least that
+      brings every one within.
 
-    The joint and the kept junctions are firm (`joints.FIRM_WEIGHT`): where the bone cannot be taken out, they still
-    hold, and the bone is left in (the export's scapula gate then fails).
-
-    Returns the report: the limits, the gaps before and after, the turn (None if not tried), the translation (zero if
-    not needed) and whether every limit holds after (`passed`)."""
+    The fixed bones are firm in the seat, the joint in the turn, the kept junctions in the move (`joints.FIRM_WEIGHT`):
+    where not every limit can hold, those do, and the rest are left out (the export's gates then fail). Each search is
+    `joints.seat_clear`. Returns the report: the limits, the gaps before and after, the seat and the turn (None if not
+    tried), the move (zero if not needed) and whether every limit holds after (`passed`)."""
 
     def his(keys: tuple[str, ...]) -> trimesh.Trimesh:
         return trimesh.util.concatenate([male_bones[k] for k in keys])
 
-    male_pairs = {**clear.male_keep, **clear.male_turn}
-    male = joint_gaps({n: (his(a), his(b)) for n, (a, b) in male_pairs.items()}, both=True)
+    def ends(meshes: Mapping[str, trimesh.Trimesh], pairs: Mapping) -> dict[str, tuple]:
+        """The joint's pairs: (the end of the bone that stays, the bone that moves)."""
+        return {n: (bone_end(meshes[a], meshes[b]), meshes[b]) for n, (a, b) in pairs.items()}
+
+    his_joint = {n: (his(a), his(b)) for n, (a, b) in clear.male_joint.items()}
+    male = joint_gaps({n: (his(a), his(b)) for n, (a, b) in clear.male_keep.items()}, both=True)
+    male |= joint_gaps({n: (bone_end(a, b), b) for n, (a, b) in his_joint.items()}, both=True)
     limits = {n: junction_limit(g["forward_gap_mm"]) for n, g in male.items()}
     fixed = {k: _moved(bones[k], current[k]) for k in clear.fixed}
     kept = {n: _moved(bones[b], current[b]) for n, (_, b) in clear.keep.items()}
@@ -404,11 +414,11 @@ def _clear(
     def measure(group: Mapping[str, trimesh.Trimesh]) -> dict[str, dict]:
         out = joint_gaps({k: (group[clear.bone], f) for k, f in fixed.items()})
         out |= joint_gaps({n: (group[a], kept[n]) for n, (a, _) in clear.keep.items()}, both=True)
-        return out | joint_gaps({n: (group[a], group[b]) for n, (a, b) in clear.turn.items()}, both=True)
+        return out | joint_gaps(ends(group, clear.joint), both=True)
 
-    def holds(gaps: Mapping[str, dict]) -> bool:
-        return all(g["depth_mm"] <= DEPTH_MM for g in gaps.values()) and all(
-            gaps[n]["forward_gap_mm"] <= limits[n] for n in limits
+    def holds(gaps: Mapping[str, dict], names: Collection[str]) -> bool:
+        return all(gaps[n]["depth_mm"] <= DEPTH_MM for n in names) and all(
+            gaps[n]["forward_gap_mm"] <= limits[n] for n in names if n in limits
         )
 
     def near(gaps: Mapping[str, dict], reach: float) -> dict[str, tuple[str, trimesh.Trimesh]]:
@@ -417,15 +427,19 @@ def _clear(
         meshes = [fixed[k] for k in clear.fixed if gaps[k]["gap_mm"] < reach]
         return {"fixed": (clear.bone, trimesh.util.concatenate(meshes))} if meshes else {}
 
+    def search(seat: dict) -> dict:
+        return {k: seat[k] for k in ("bounds_mm", "targets_mm", "within")}
+
     group = posed()
-    before = measure(group)
+    gaps = before = measure(group)
     report = {
         "bone": clear.bone,
         "male_gaps": male,
         "limits_mm": limits,
         "depth_limit_mm": DEPTH_MM,
-        "needed": not holds(before),
+        "needed": not holds(before, before),
         "before": before,
+        "seat": None,
         "turn": None,
         "translation_mm": [0.0, 0.0, 0.0],
         "moved_mm": 0.0,
@@ -433,14 +447,35 @@ def _clear(
     }
     if not report["needed"]:
         return report | {"after": before, "passed": True}
-    gaps = before
-    if clear.turn and any(gaps[k]["depth_mm"] > DEPTH_MM for k in clear.fixed):
-        ((name, (stays, turned)),) = clear.turn.items()
-        pivot = joint_centre([group[stays]], [group[turned]])[0]
-        reach = float(np.linalg.norm(group[clear.bone].vertices - pivot, axis=1).max()) * np.deg2rad(CLEAR_TURN_MAX_DEG)
-        pairs = near(gaps, reach) | {name: (turned, group[stays])}
-        bounds = {k: (-DEPTH_MM, np.inf) for k in pairs if k != name} | {name: (-DEPTH_MM, limits[name])}
+    joint = next(iter(clear.joint.items()), None)
+    if joint is not None and not holds(gaps, [joint[0]]):
+        name, (stays, bone) = joint
         keys = [k for k in moved if k != stays]
+        pairs = near(gaps, CLEAR_MAX_MM) | {name: (bone, bone_end(group[stays], group[bone]))}
+        bounds = {k: (-DEPTH_MM, np.inf) for k in pairs if k != name}
+        targets = {name: male[name]["forward_gap_mm"]}
+        _, seat = seat_clear(
+            {k: group[k] for k in keys}, pairs, bounds, (name,), CLEAR_MAX_MM, firm=tuple(bounds), targets=targets
+        )
+        shift = np.eye(4)
+        shift[:3, 3] = seat["translation_mm"]
+        for k in keys:
+            current[k] = shift @ current[k]
+        report["seat"] = {
+            "joint": name,
+            **{k: seat[k] for k in ("translation_mm", "moved_mm", "limit_mm")},
+            "search": search(seat),
+        }
+        group = posed()
+        gaps = report["after_seat"] = measure(group)
+    if joint is not None and any(gaps[k]["depth_mm"] > DEPTH_MM for k in clear.fixed):
+        name, (stays, bone) = joint
+        keys = [k for k in moved if k != stays]
+        end_mesh = bone_end(group[stays], group[bone])
+        pivot = contact_centre(end_mesh, group[bone])
+        reach = float(np.linalg.norm(group[bone].vertices - pivot, axis=1).max()) * np.deg2rad(CLEAR_TURN_MAX_DEG)
+        pairs = near(gaps, reach) | {name: (bone, end_mesh)}
+        bounds = {k: (-DEPTH_MM, np.inf) for k in pairs if k != name} | {name: (-DEPTH_MM, limits[name])}
         _, seat = seat_clear({k: group[k] for k in keys}, pairs, bounds, (name,), CLEAR_TURN_MAX_DEG, pivot, (name,))
         turn = _about(pivot, Rotation.from_rotvec(np.deg2rad(seat["rotation_deg"])).as_matrix())
         for k in keys:
@@ -448,11 +483,11 @@ def _clear(
         report["turn"] = {
             "joint": name,
             **{k: seat[k] for k in ("pivot_mm", "rotation_deg", "turned_deg", "limit_deg")},
-            "search": {"bounds_mm": seat["bounds_mm"], "within": seat["within"]},
+            "search": search(seat),
         }
         group = posed()
         gaps = report["after_turn"] = measure(group)
-    if not holds(gaps):
+    if not holds(gaps, gaps):
         keep = {n: (a, kept[n]) for n, (a, _) in clear.keep.items()}
         pairs = near(gaps, CLEAR_MAX_MM) | keep
         bounds = {k: (-DEPTH_MM, np.inf) for k in pairs if k not in keep} | {n: (-DEPTH_MM, limits[n]) for n in keep}
@@ -462,9 +497,9 @@ def _clear(
         for k in moved:
             current[k] = shift @ current[k]
         report |= {k: seat[k] for k in ("translation_mm", "moved_mm", "limit_mm")}
-        report["search"] = {"bounds_mm": seat["bounds_mm"], "within": seat["within"]}
+        report["search"] = search(seat)
         gaps = measure(posed())
-    return report | {"after": gaps, "passed": holds(gaps)}
+    return report | {"after": gaps, "passed": holds(gaps, gaps)}
 
 
 def repose(
@@ -543,9 +578,10 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
         own bones, unscaled), the foot moving with them;
       - the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it;
       - the shoulder girdle (the clavicle and scapula) about the sternoclavicular joint, its axes from the clavicle,
-        then kept off that side's ribs (`Clear`: the scapula at most DEPTH_MM inside a rib, turned off them about the
-        acromioclavicular joint if need be, and the girdle moved if the clavicle's junction with the manubrium is out
-        of the junction gate), the arm moving with it;
+        then kept off that side's ribs and at its joints (`Clear`: the scapula seated on the clavicle's acromial end if
+        the acromioclavicular junction is out of its gate, turned off the ribs about that joint if it is more than
+        DEPTH_MM inside one, and the girdle moved if the clavicle's junction with the manubrium is out of its gate), the
+        arm moving with it;
       - the humerus about the shoulder;
       - the forearm and hand (one rigid copy of his, `arm_scale` his size) about the elbow, its axes from the radius
         and ulna, then seated again at the elbow (`Seat`: his radius's and ulna's gaps to his humerus, times
@@ -642,8 +678,8 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
                     her([f"{S} {o} rib" for o in ORDINALS]),
                     {"sternoclavicular": (by_name[clavicle].file_id, by_name["Manubrium"].file_id)},
                     {"sternoclavicular": (his([clavicle]), his(["Manubrium"]))},
-                    {"acromioclavicular": (by_name[clavicle].file_id, by_name[scapula].file_id)},
-                    {"acromioclavicular": (his([clavicle]), his([scapula]))},
+                    joint={"acromioclavicular": (by_name[clavicle].file_id, by_name[scapula].file_id)},
+                    male_joint={"acromioclavicular": (his([clavicle]), his([scapula]))},
                 ),
             ),
             Segment(
