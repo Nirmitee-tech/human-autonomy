@@ -18,17 +18,17 @@ export const OVERRIDE_COLUMNS = ['target', 'field', 'value', 'reason'] as const;
  * checks both). `exclude_mesh` is `exclude` for a mesh no part holds (a near-copy of a mesh another part ships, or a
  * mesh without a concept no part wants): its `value` is the reason, and the generator refuses it for a held mesh.
  * `description`, with an empty value, drops the description a part's text sources give it, when that
- * text describes another structure; text is never written by hand.
+ * text describes another structure; text is never written by hand. `synonyms`, likewise empty, drops the synonyms.
  */
 export interface Override {
   target: string;
-  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh' | 'move_mesh' | 'exclude_mesh' | 'description';
+  field: 'name' | 'kind' | 'side' | 'region' | 'group_id' | 'sensitive' | 'exclude' | 'add_mesh' | 'move_mesh' | 'exclude_mesh' | 'description' | 'synonyms';
   value: string;
   reason: string;
 }
 
 const FIELDS: readonly Override['field'][] = [
-  'name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh', 'move_mesh', 'exclude_mesh', 'description',
+  'name', 'kind', 'side', 'region', 'group_id', 'sensitive', 'exclude', 'add_mesh', 'move_mesh', 'exclude_mesh', 'description', 'synonyms',
 ];
 /** Every BodyPart kind (a Record, so the compiler flags a kind added to the package type and missing here). */
 const KINDS: Record<BodyPart['kind'], true> = {
@@ -148,6 +148,10 @@ export function applyOverrides(p: Proposal, overrides: Override[]): { proposal: 
       case 'description':
         check(o, o.value === '', 'an empty value: an override drops a description, it never writes one');
         part.dropDescription = true;
+        break;
+      case 'synonyms':
+        check(o, o.value === '', 'an empty value: an override drops synonyms, it never writes them');
+        part.dropSynonyms = true;
         break;
     }
   }

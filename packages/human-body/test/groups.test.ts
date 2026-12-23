@@ -6,9 +6,9 @@ test('every Groups constant is a group in the catalog', () =>
   Object.values(Groups).forEach((id) => expect(getPart(id)).toHaveProperty('childIds')));
 test('attribution text says the models are adapted, names each source and licence, and links this version\'s ATTRIBUTION.md', () => {
   expect(attribution).toBe(
-    'Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and, for the lungs, ' +
+    'Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0; its male parts also fitted to the female body) and, for the male lungs, ' +
       'the HuBMAP Human Reference Atlas, 3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein, CC BY 4.0); ' +
-      'the female skeleton from the HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 ' +
+      'the female skeleton, skin, lungs, reproductive organs and mammary glands from the HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 ' +
       '(Kristen Browne and Heidi Schlehlein, CC BY 4.0), ' +
       'the Visible Human Female CT (also the source of the gluteal muscles, Courtesy of the U.S. National Library of Medicine; the Library does not endorse this ' +
       'package) and, as a build tool only, TotalSegmentator (Apache-2.0); ' +

@@ -95,6 +95,8 @@ interface VesselLayer {
   /** Checked in order; a part matching none goes under `otherwise`. */
   subtrees: readonly Subtree[];
   otherwise: string;
+  /** Hers alone (tools/female's own.py), in the pelvis; he has no mesh for them. */
+  hers: readonly string[];
 }
 
 const ARTERIES: VesselLayer = {
@@ -105,6 +107,7 @@ const ARTERIES: VesselLayer = {
   // behind the liver, so a lung vessel's centroid may lie nearer an arm segment or below the chest/abdomen level.
   subtrees: [{ root: 'FMA45842', classes: ['FMA66326', 'FMA8615'], region: 'Thorax' }],
   otherwise: 'FMA49894', // Systemic arterial tree
+  hers: ['FMA18830', 'FMA18831'], // Right and left uterine artery
 };
 
 const VEINS: VesselLayer = {
@@ -118,6 +121,7 @@ const VEINS: VesselLayer = {
     { root: 'FMA66645', classes: ['FMA66645', 'FMA14329', 'FMA50736'] },
   ],
   otherwise: 'FMA49895', // Systemic venous tree organ
+  hers: ['FMA18897', 'FMA18898'], // Right and left uterine vein
 };
 
 /** What the vessel rules see of FMA: whose layer a mesh is, and where a concept's group chain stops. */
@@ -191,6 +195,12 @@ function vesselRules(spec: VesselLayer): LayerRules {
         if (claim.whole) wholes.set(conceptId, claim.whole);
       }
 
+      // A small FMA index (a test's) may lack them; the build fails on a part of hers that is not in the catalog.
+      for (const id of spec.hers) {
+        const name = fma[id]?.label;
+        if (name) parts.set(id, { id, name, kind: spec.kind, side: sideFromName(name), sensitive: false, maleMeshIds: [], region: '', groupId: '' });
+      }
+
       const roots = [spec.root, ...spec.subtrees.map((t) => t.root), spec.otherwise];
       const groups = new Map<string, GroupRow>();
       const group = (id: string, parentId: string | null) => {
@@ -233,6 +243,10 @@ function vesselRules(spec: VesselLayer): LayerRules {
         } else {
           part.groupId = chainGroups(part.id, subtree, KEPT_CLASSES);
         }
+        if (part.maleMeshIds.length === 0) {
+          part.region = 'Pelvis';
+          continue;
+        }
         part.region = tree?.region ?? regionAt(partCentroid(part.maleMeshIds, ctx), ctx.landmarks);
         part.sensitive = isSensitive(part.name, part.maleMeshIds, ctx);
       }
@@ -245,6 +259,9 @@ function vesselRules(spec: VesselLayer): LayerRules {
       }
       return { parts: rows, groups: [...groups.values()], excluded: [] };
     },
+
+    // His genital vessels, which run into the scrotum and the penis.
+    notHers: (part) => part.sensitive,
   };
 }
 

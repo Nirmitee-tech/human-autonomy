@@ -183,3 +183,22 @@ def test_seat_clear_turns_a_group_off_a_bone_about_a_pivot_within_its_cap():
     _, deep = joints.seat_clear({"bar": bar}, {"wall": ("bar", wall)}, {"wall": (-1.0, np.inf)}, pivot=pivot)
     assert not deep["passed"] and deep["turned_deg"] <= joints.CLEAR_TURN_MAX_DEG + 1e-9
     assert deep["turned_deg"] > 0.9 * joints.CLEAR_TURN_MAX_DEG
+
+
+def test_least_finds_what_trying_every_motion_finds():
+    """The search that skips the hopeless motions gives the first of the least, whatever the order it tries them in."""
+    rng = np.random.default_rng(3)
+    for trial in range(20):
+        grid = rng.integers(-3, 4, (200, 3)).astype(float)  # many ties
+        aim = rng.uniform(-2, 2, 3) if trial % 2 else np.zeros(3)
+        tried = []
+
+        def cost(x, aim=aim):
+            tried.append(1)
+            return float(np.abs(x - aim).sum())
+
+        best = joints._least(grid, cost, lambda x, aim=aim: float(np.abs(x - aim)[:2].sum()))
+        used = len(tried)
+        want = min(grid, key=cost)
+        assert np.shares_memory(best, grid) and (best == want).all()
+        assert used < len(grid)

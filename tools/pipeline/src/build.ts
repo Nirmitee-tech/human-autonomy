@@ -6,7 +6,8 @@ import type { CatalogData, PartModel, Sex } from '../../../packages/human-body/s
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir, pinnedSha256 } from './fetch.js';
-import { buildFemaleMuscles } from './female-muscles.js';
+import { buildFemaleLayer, femaleModels, isFemaleLayer, readFemaleSources, type FemaleLayerId, type FemaleLayerReport, type FemaleSources } from './female-layers.js';
+import { buildFemaleSkin } from './female-skin.js';
 import { FEMALE_SOURCE_ID, loadFemaleSkeleton, MALE_HEEL_IDS, soleThickness, type FemaleSkeleton } from './female-source.js';
 import { loadFmaIndex } from './fma.js';
 import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
@@ -16,7 +17,7 @@ import { LUNG_GATES, type LungGates } from './lungs/checks.js';
 import { lobeMeshes, lungsReport, prepareLungs, type LungsReport } from './lungs/prepare.js';
 import { assignmentSummary, generateFromSources, generationErrors, type AssignmentSummary } from './generate.js';
 import type { GlbBounds, Vec3 } from './glb.js';
-import { buildLayerGlb, inspectLayerGlb, type LayerGlbInfo, type LayerId, type LayerPart } from './layer-glb.js';
+import { buildLayerGlb, inspectLayerGlb, packLayerGlb, simplifyLayerParts, type LayerGlbInfo, type LayerId, type LayerPart, type SimplifiedPart } from './layer-glb.js';
 import { removeSpecks, weldByPosition, type SpeckSettings } from './mesh-cleanup.js';
 import { readMeshHeaders } from './obj.js';
 import { LAYER_RULES } from './rules/index.js';
@@ -353,7 +354,10 @@ export interface BuildReport {
   /** Every BodyParts3D mesh: assigned to a layer, excluded with a reason, or unassigned (spec §9.1). */
   assignment: AssignmentSummary;
   /** Female assets have their own donor, placement and provenance. */
-  female?: { skeleton: FemaleSkeletonReport; muscles?: Awaited<ReturnType<typeof buildFemaleMuscles>>['report'] };
+  female?: {
+    skeleton: FemaleSkeletonReport;
+    skin?: Awaited<ReturnType<typeof buildFemaleSkin>>['report'];
+  } & Partial<Record<FemaleLayerId, FemaleLayerReport>>;
 }
 
 const round = (v: number, digits = 4) => Number(v.toFixed(digits));
@@ -486,7 +490,7 @@ async function buildLayer(
   args: BuildArgs,
   offset: Vec3,
   previous: LayerReport | undefined,
-): Promise<{ report: LayerReport; glb: Uint8Array; catalog?: CatalogData }> {
+): Promise<{ report: LayerReport; glb: Uint8Array; simplified: SimplifiedPart[]; catalog?: CatalogData }> {
   // --ratio and --error come with --layer, and override only that layer's settings.
   const settings = layerSettings(layer, args);
   const modelled = input.rows.filter((p) => p.maleMeshIds.length > 0);
@@ -499,7 +503,8 @@ async function buildLayer(
     return base === undefined ? nameOf.get(id)! : `${nameOf.get(base)!} (${NEUTRAL_SUFFIX.slice(1)})`;
   };
   const cleaned = cleanParts(input.glbParts, settings, name);
-  const glb = await buildLayerGlb(cleaned.parts, { layer, ratio: settings.ratio, error: settings.error, lockBorder: settings.lockBorder, offset });
+  const simplified = await simplifyLayerParts(cleaned.parts, { layer, ratio: settings.ratio, error: settings.error, lockBorder: settings.lockBorder, offset });
+  const glb = await packLayerGlb(simplified, layer);
   const budget = args.budgetOverride?.[layer] ?? GLB_BUDGET_BYTES[layer];
   if (glb.byteLength > budget) throw new Error(`${layer} GLB is ${glb.byteLength} bytes, over the ${budget}-byte budget`);
   const info = await inspectLayerGlb(glb);
@@ -527,7 +532,7 @@ async function buildLayer(
       heightM,
       simplification,
     };
-    return { report: { ...previous, variants: { ...previous.variants, [args.outSuffix]: variant } }, glb };
+    return { report: { ...previous, variants: { ...previous.variants, [args.outSuffix]: variant } }, glb, simplified };
   }
 
   const sources = await loadTextSources();
@@ -559,7 +564,7 @@ async function buildLayer(
     ...(input.lungs ? { lungs: input.lungs } : {}),
     ...(input.missing ? { missing: input.missing.map((m) => ({ ...m })) } : {}),
   };
-  return { report, glb, catalog };
+  return { report, glb, simplified, catalog };
 }
 
 /**
@@ -766,7 +771,9 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   // The female skeleton (plan Task 7) is built with the male's, whose catalog lists her models: never skipped. A
   // missing source fails here, before the layers are built, naming tools/female. Variants (--out-suffix) are male only.
   let female: FemaleSkeleton | undefined;
-  if (layers.includes('skeleton') && !variant) {
+  // Her skin is cut by the skin rules' own regions, so a test's stand-in rules build his alone.
+  const herSkin = layers.includes('skin') && !variant && rules.skin === LAYER_RULES.skin;
+  if ((layers.includes('skeleton') && !variant) || herSkin) {
     const heels = skeletonParts.filter((p) => MALE_HEEL_IDS.includes(p.id)).flatMap((p) => p.meshes);
     if (heels.length === 0) throw new Error(`the male calcanei (${MALE_HEEL_IDS.join(', ')}) have no meshes: the female floor needs them`);
     female = await loadFemaleSkeleton(curation, soleThickness(skin!, heels));
@@ -777,7 +784,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   }
 
   const names = new Map(curation.parts.map((p) => [p.id, p.name]));
-  const femaleBuilt = female
+  const femaleBuilt = female && layers.includes('skeleton')
     ? await buildFemaleSkeleton(
         female,
         layerSettings('skeleton', args),
@@ -786,17 +793,20 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
       )
     : undefined;
 
-  if (args.layer === 'skeleton' && femaleBuilt && previous?.female?.muscles &&
+  if (args.layer === 'skeleton' && femaleBuilt && previous?.female && Object.keys(previous.female).length > 1 &&
       previous.female.skeleton.source.sha256 !== femaleBuilt.report.source.sha256) {
-    throw new Error('the skeleton pose changed: rebuild all layers together to update the female muscles');
+    throw new Error('the skeleton pose changed: rebuild all layers together to update her other layers');
   }
   const skeleton = femaleBuilt?.report ?? previous?.female?.skeleton;
 
   // Build every layer and run every budget gate first: a failed gate writes nothing.
   const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
-  let femaleMuscles: Awaited<ReturnType<typeof buildFemaleMuscles>> | undefined;
+  const hers = new Map<FemaleLayerId, Awaited<ReturnType<typeof buildFemaleLayer>>>();
+  let femaleSources: FemaleSources | undefined;
+  let femaleSkin: Awaited<ReturnType<typeof buildFemaleSkin>> | undefined;
   for (const layer of layers) {
     let input: LayerInput;
+    let herModels: Map<string, PartModel> | undefined;
     if (layer === 'skeleton') {
       input = skeletonInput(curation, skeletonParts, check.warnings.length, female?.models);
     } else {
@@ -804,18 +814,35 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
       const lungs = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh))
         ? await registeredLungs(layer, generation, curation, objDir, args)
         : undefined;
-      if (layer === 'muscles' && !variant && generated) {
-        if (!skeleton) throw new Error('build the female skeleton first to place her muscles');
-        femaleMuscles = await buildFemaleMuscles(
-          generated.proposal.parts, skeleton.placement.offset, skeleton.source.sha256,
-          layerSettings(layer, args), args.budgetOverride?.muscles ?? GLB_BUDGET_BYTES.muscles,
-        );
+      // A test's stand-in rules build his layer alone, as for the skin.
+      const own = rules[layer];
+      if (isFemaleLayer(layer) && !variant && generated && own && own === LAYER_RULES[layer]) {
+        if (!skeleton) throw new Error(`build the female skeleton first to place her ${layer}`);
+        femaleSources ??= await readFemaleSources(skeleton.source.sha256);
+        herModels = femaleModels(layer, generated.proposal.parts, own, femaleSources);
       }
-      const models = layer === 'muscles' ? femaleMuscles?.models : undefined;
-      input = await generatedInput(layer, generated, rules[layer], objDir, ctx, lungs?.registered, models);
+      if (layer === 'skin' && herSkin && female && generated) {
+        if (!skeleton) throw new Error('build the female skeleton first to place her skin');
+        femaleSkin = await buildFemaleSkin(
+          generated.proposal.parts, curation, female, skeleton.source.sha256,
+          layerSettings(layer, args), args.budgetOverride?.skin ?? GLB_BUDGET_BYTES.skin,
+        );
+        console.log(`female skin: ${femaleSkin.report.parts} parts, ${femaleSkin.report.triangles} triangles, ${femaleSkin.report.bytes} bytes, height ${femaleSkin.report.heightM} m`);
+      }
+      input = await generatedInput(layer, generated, rules[layer], objDir, ctx, lungs?.registered, layer === 'skin' ? femaleSkin?.models : herModels);
       if (lungs) input.lungs = lungs.report;
     }
-    built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
+    const his = await buildLayer(layer, input, args, offset, previous?.layers[layer]);
+    built.set(layer, his);
+    if (herModels && isFemaleLayer(layer)) {
+      const mine = await buildFemaleLayer(
+        layer, generation.layers[layer]!.proposal.parts, herModels, his.simplified, femaleSources!, offset, skeleton!.placement.offset,
+        layerSettings(layer, args), args.budgetOverride?.[layer] ?? GLB_BUDGET_BYTES[layer],
+      );
+      hers.set(layer, mine);
+      const r = mine.report;
+      console.log(`female ${layer}: ${r.parts} parts (${r.own} her own, ${r.fitted} fitted), ${r.triangles} triangles, ${r.bytes} bytes; at most ${r.outsideSkin.mm} mm outside her skin (${r.outsideSkin.part})`);
+    }
   }
   await boundsGate(built, previous?.layers.skin?.bounds, builtLayers.includes('skin'));
 
@@ -844,13 +871,23 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     reportLayers[layer] = b.report;
   }
   if (femaleBuilt) files.push({ path: glbPath('', 'skeleton', 'female'), data: femaleBuilt.glb });
-  if (femaleMuscles) files.push({ path: glbPath('', 'muscles', 'female'), data: femaleMuscles.glb });
+  for (const [layer, b] of hers) files.push({ path: glbPath('', layer, 'female'), data: b.glb });
+  if (femaleSkin) files.push({ path: glbPath('', 'skin', 'female'), data: femaleSkin.glb });
   for (const [name, text] of pending) files.push({ path: join(DATA_DIR, name), data: text });
   // Her section is this build's when it built her, else (a variant, or another single layer) the last report's.
   const previousFemale = variant || args.layer ? previous?.female : undefined;
   const skeletonReport = femaleBuilt?.report ?? previousFemale?.skeleton;
-  const muscleReport = femaleMuscles?.report ?? previousFemale?.muscles;
-  const femaleReport = skeletonReport ? { skeleton: skeletonReport, ...(muscleReport && { muscles: muscleReport }) } : undefined;
+  const skinReport = femaleSkin?.report ?? previousFemale?.skin;
+  const femaleReport = skeletonReport
+    ? {
+        skeleton: skeletonReport,
+        ...(skinReport && { skin: skinReport }),
+        ...Object.fromEntries(ALL_LAYERS.filter(isFemaleLayer).flatMap((l) => {
+          const r = hers.get(l)?.report ?? previousFemale?.[l];
+          return r ? [[l, r]] : [];
+        })),
+      }
+    : undefined;
   const report: BuildReport = {
     reportVersion: 2,
     placement: placed,

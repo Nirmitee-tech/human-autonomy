@@ -220,16 +220,24 @@ async function loadIndexedTextSources(): Promise<TextSources> {
 }
 
 /**
- * A part's text: resolveText's, without the description when a `description` override drops it (the part's row has
- * `dropDescription`). Throws when there is no description to drop: the override is stale.
+ * A part's text: resolveText's, without the description or the synonyms when an override drops them (the part's row
+ * has `dropDescription` or `dropSynonyms`). Throws when there is nothing to drop: the override is stale.
  */
-export function partText(row: { id: string; dropDescription?: true }, ctx: TextSources): ResolvedText {
-  const text = resolveText(row.id, ctx);
-  if (!row.dropDescription) return text;
-  if (text.description === undefined) {
-    throw new Error(`${row.id}: its description override drops nothing (the part has no description): remove it`);
+export function partText(row: { id: string; dropDescription?: true; dropSynonyms?: true }, ctx: TextSources): ResolvedText {
+  let text = resolveText(row.id, ctx);
+  if (row.dropDescription) {
+    if (text.description === undefined) {
+      throw new Error(`${row.id}: its description override drops nothing (the part has no description): remove it`);
+    }
+    text = { synonyms: text.synonyms, sources: ['uberon'] };
   }
-  return { synonyms: text.synonyms, sources: ['uberon'] };
+  if (row.dropSynonyms) {
+    if (text.synonyms.length === 0) {
+      throw new Error(`${row.id}: its synonyms override drops nothing (the part has no synonyms): remove it`);
+    }
+    text = { ...text, synonyms: [] };
+  }
+  return text;
 }
 
 /** The Uberon matches of `fmaId` and its FMA is_a ancestors, level by level (breadth-first; level 0 is the part). */

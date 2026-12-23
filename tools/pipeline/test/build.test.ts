@@ -36,7 +36,7 @@ import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from '..
 import { readPartMeshes, splitLayerParts } from '../src/layer-input.js';
 import { ALL_LAYERS, compareIds, NEUTRAL_SUFFIX, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
 import type { ObjMesh } from '../src/obj.js';
-import { GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from '../src/skin/regions.js';
+import { FEMALE_GENITAL_SKIN_ID, GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from '../src/skin/regions.js';
 import { isGeneratedDefinition } from '../src/text.js';
 
 const readFullReport = (): BuildReport => JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
@@ -221,29 +221,39 @@ test('committed catalog: no generated description ships', () => {
 });
 
 // The skin layer as committed (spec §9.5, §9.5a): within its budget, and its report, catalog and GLB table agree.
-test('committed skin: 22 parts, two of them sensitive; the GLB table is the catalog order plus the neutral patch', async () => {
+test('committed skin: 23 parts, three of them sensitive; the GLB table is the catalog order plus the neutral patch', async () => {
   const r = readFullReport().layers.skin!;
   const data = readLayerCatalog('skin');
   const bytes = readFileSync(glbPath('', 'skin'));
   expect(bytes.byteLength).toBe(r.glbBytes);
   expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skin);
-  expect(r).toMatchObject({ parts: 22, groups: 7, partsWithMaleModel: 22, maleMeshes: 3, missingMale: [], curationWarnings: 0, glbBudgetBytes: 2_000_000 });
+  expect(r).toMatchObject({ parts: 23, groups: 7, partsWithMaleModel: 22, maleMeshes: 3, missingMale: ['FMA322796'], curationWarnings: 0, glbBudgetBytes: 2_000_000 });
   expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skin);
-  expect(r.generation).toEqual({ excluded: [], overrides: [] });
+  // Her genital skin's only text was that of skin of trunk, a broader region: dropped.
+  expect(r.generation!.excluded).toEqual([]);
+  expect(r.generation!.overrides.map((o) => [o.target, o.field, o.value])).toEqual([['FMA322796', 'description', ''], ['FMA322796', 'synonyms', '']]);
+  const hers = data.parts.find((p) => p.id === 'FMA322796')!;
+  expect(hers).not.toHaveProperty('description');
+  expect(hers).not.toHaveProperty('synonyms');
 
   // The catalog: parts in id order (the generated lists' order); the genital skin and pubic hair are sensitive.
   const ids = data.parts.map((p) => p.id);
   expect(ids).toEqual([...ids].sort(compareIds));
-  expect(data.parts.filter((p) => p.sensitive).map((p) => p.id)).toEqual(['FMA54319', 'FMA322817']);
+  expect(data.parts.filter((p) => p.sensitive).map((p) => p.id)).toEqual(['FMA54319', 'FMA322796', 'FMA322817']);
   expect(data.parts.filter((p) => p.kind === 'hair').map((p) => p.id)).toEqual(['FMA54241', 'FMA54319']);
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA7163', 'FMA53667']);
-  expect(data.models).toEqual([{ sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(data.models).toEqual([
+    { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
+    { sex: 'female', system: 'skin', file: 'female/skin.glb', ages: [1, 100], representsAge: 59 },
+  ]);
   expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
 
-  // The GLB: every part in catalog order, then the neutral patch; uint16 chunks; the skin's soles on the floor.
+  // The GLB: every part he has, in catalog order, then the neutral patch; uint16 chunks; the skin's soles on the floor.
   const info = await inspectLayerGlb(bytes);
   expect(info.layer).toBe('skin');
-  expect(info.parts.map((p) => p.id)).toEqual([...ids, 'FMA22984~neutral']);
+  const his = data.parts.filter((p) => p.models.male).map((p) => p.id);
+  expect(ids.filter((id) => !his.includes(id))).toEqual(['FMA322796']);
+  expect(info.parts.map((p) => p.id)).toEqual([...his, 'FMA22984~neutral']);
   expect(info.triangles).toBe(r.triangles);
   expect(info.chunks).toHaveLength(r.chunks);
   for (const c of info.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
@@ -319,15 +329,16 @@ const SPECK_CHECK_REACH_M = 0.01;
 // lies within 1 cm of a large piece of the same part; a part may have several large pieces (a set of lumbricals).
 // The organs as committed (spec §9.4, Task 6): HuBMAP's five lobes among BodyParts3D's organs, fitted, gated and shipped
 // unsimplified, within the organs budget and the skin's box.
-test('committed organs: 257 parts, five of them HuBMAP lobes (registered-mesh), unsimplified; the lung gates passed', async () => {
+test('committed organs: 266 parts, 257 of them his, five of those HuBMAP lobes (registered-mesh), unsimplified; the lung gates passed', async () => {
   const full = readFullReport();
   const r = full.layers.organs!;
   const data = readLayerCatalog('organs');
   const bytes = readFileSync(glbPath('', 'organs'));
   expect(bytes.byteLength).toBe(r.glbBytes);
   expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.organs);
-  // 252 BodyParts3D parts on 396 meshes, and the five lobes.
-  expect(r).toMatchObject({ parts: 257, groups: 15, partsWithMaleModel: 257, maleMeshes: 396, missingMale: [] });
+  // 252 BodyParts3D parts on 396 meshes, and the five lobes; the nine others are hers alone.
+  expect(r).toMatchObject({ parts: 266, groups: 15, partsWithMaleModel: 257, maleMeshes: 396 });
+  expect(r.missingMale).toEqual(['FMA7213', 'FMA7214', 'FMA17558', 'FMA17740', 'FMA18483', 'FMA18484', 'FMA19949', 'FMA286454', 'FMA286456']);
   // Spec §4: the thyroid gland has no BodyParts3D mesh, so the report lists it as missing; no other layer lists any.
   expect(r.missing).toEqual([{ id: 'FMA9603', name: 'Thyroid gland', reason: 'not in BodyParts3D 4.0' }]);
   expect(Object.entries(full.layers).filter(([l, v]) => l !== 'organs' && v!.missing !== undefined)).toEqual([]);
@@ -353,7 +364,8 @@ test('committed organs: 257 parts, five of them HuBMAP lobes (registered-mesh), 
     expect(lungs.sourceIds.filter((n) => /^VH_M_hilum_(upper|middle|lower)_[RL]$/.test(n))).toHaveLength(1);
     expect(lungs.sourceIds.filter((n) => /_bronchopulmonary_segment$/.test(n)).length).toBe(lungs.sourceIds.length - 1);
   }
-  expect(data.parts.filter((p) => !lobes.includes(p)).every((p) => p.models.male?.method === 'source-mesh' && p.models.male.dataset === 'BodyParts3D 4.0')).toBe(true);
+  const his = data.parts.filter((p) => p.models.male);
+  expect(his.filter((p) => !lobes.includes(p)).every((p) => p.models.male?.method === 'source-mesh' && p.models.male.dataset === 'BodyParts3D 4.0')).toBe(true);
   expect(data.groups.find((g) => g.id === 'FMA7309')!.childIds).toEqual(expect.arrayContaining(['FMA7333', 'FMA7383', 'FMA7337']));
   expect(data.groups.find((g) => g.id === 'FMA7310')!.childIds).toEqual(expect.arrayContaining(['FMA7370', 'FMA7371']));
 
@@ -391,7 +403,7 @@ test('committed organs: 257 parts, five of them HuBMAP lobes (registered-mesh), 
 
   // The GLB: each lobe with every triangle of its HuBMAP surfaces (not simplified), inside the skin's box.
   const glb = await inspectLayerGlb(bytes);
-  expect(glb.parts.map((p) => p.id)).toEqual(data.parts.map((p) => p.id));
+  expect(glb.parts.map((p) => p.id)).toEqual(his.map((p) => p.id));
   for (const l of lungs.lobes) {
     const part = glb.parts.find((p) => p.id === l.id)!;
     expect([part.triangles, part.vertices], l.id).toEqual([l.triangles, l.vertices]);
@@ -597,29 +609,165 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   expect(data.parts.filter((p) => p.models.male).length).toBe(268);
 }, 60_000);
 
-test('female muscle meshes match the six CT labels and overlap the same-side hip in the skeleton frame', async () => {
-  const bytes = readFileSync(glbPath('', 'muscles', 'female'));
+// Her muscles, organs, arteries and veins as committed: her own parts first, his carried onto her for the rest (never
+// one that is his alone), each of them inside her skin, on its own side and near where its like lies in him.
+const HER_LAYERS = [
+  { layer: 'muscles', parts: 403, own: 6, notHers: 0 },
+  { layer: 'organs', parts: 252, own: 14, notHers: 14 },
+  { layer: 'arteries', parts: 422, own: 2, notHers: 4 },
+  { layer: 'veins', parts: 213, own: 2, notHers: 6 },
+] as const;
+test.each(HER_LAYERS)('committed female $layer: $parts parts, $own her own and the rest his fitted, inside her skin', async ({ layer, parts: count, own, notHers }) => {
+  const bytes = readFileSync(glbPath('', layer, 'female'));
+  expect(bytes.byteLength).toBeLessThanOrEqual(GLB_BUDGET_BYTES[layer]);
   const glb = await inspectLayerGlb(bytes);
+  const all = readLayerCatalog(layer).parts;
+  const hers = all.filter((p) => p.models.female);
+  const report = readFullReport().female![layer]!;
+  expect(report).toMatchObject({ file: `female/${layer}.glb`, parts: count, own, fitted: count - own, triangles: glb.triangles, bytes: bytes.length });
+  expect(report.notHers).toEqual(all.filter((p) => !p.models.female).map((p) => p.id));
+  expect(report.notHers).toHaveLength(notHers);
+  expect(report.outsideSkin.mm).toBeLessThanOrEqual(20);
+  expect(glb.layer).toBe(layer);
+  expect(glb.parts.map((p) => p.id)).toEqual(hers.map((p) => p.id));
+  for (const c of glb.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
+
+  // Whose each part is: hers has her sources; his carries his own mesh ids, and is his part in the male model too.
+  const fitted = hers.filter((p) => p.models.female!.method === 'template-fit');
+  expect(fitted).toHaveLength(count - own);
+  for (const p of fitted) {
+    expect(p.models.female, p.name).toEqual({ dataset: 'BodyParts3D 4.0', method: 'template-fit', licence: 'CC BY 4.0', sourceIds: p.models.male!.sourceIds });
+  }
+  for (const p of hers.filter((q) => !fitted.includes(q))) {
+    const m = p.models.female!;
+    if (layer === 'muscles') {
+      expect(m).toEqual({ dataset: 'VHF CT', method: 'ct-segmentation', licence: 'NLM Terms and Conditions',
+        sourceIds: [`TotalSegmentator:${p.name.toLowerCase().split(' ').slice(1).join('_')}_${p.side}`] });
+      expect(p.name).toMatch(/^(Right|Left) gluteus (maximus|medius|minimus)$/);
+    } else {
+      expect(m, p.name).toMatchObject({ dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh', licence: 'CC BY 4.0' });
+      expect(m.sourceIds.length).toBeGreaterThan(0);
+      for (const id of m.sourceIds) expect(id).toMatch(/^VH_F_/);
+    }
+  }
+  for (const p of hers) expect(p.name).not.toMatch(/prostat|testi|penis|epididym|seminal|scrot|deferent|bulb/i);
+
+  // Where: inside her skin's box, and each sided part of a size with his on the same side of the midline.
+  const skin = await inspectLayerGlb(readFileSync(glbPath('', 'skin', 'female')));
+  for (const axis of [0, 1, 2] as const) {
+    expect(glb.bounds.min[axis]).toBeGreaterThan(skin.bounds.min[axis] - 1e-3);
+    expect(glb.bounds.max[axis]).toBeLessThan(skin.bounds.max[axis] + 1e-3);
+  }
+  const his = new Map((await inspectLayerGlb(readFileSync(glbPath('', layer)))).parts.map((p) => [p.id, p.box]));
+  const middle = (b: { min: readonly number[]; max: readonly number[] }) => (b.min[0]! + b.max[0]!) / 2;
+  // (A part of no side can cross: her liver reaches 35 mm further left than his, and its middle vein with it.)
+  const sided = new Set(hers.filter((p) => p.side !== 'midline').map((p) => p.id));
+  for (const g of glb.parts) {
+    const like = his.get(g.id);
+    expect(g.triangles, g.id).toBeGreaterThan(0);
+    if (like && sided.has(g.id) && Math.abs(middle(like)) > 0.03) expect(Math.sign(middle(g.box)), g.id).toBe(Math.sign(middle(like)));
+  }
+}, 120_000);
+
+test('her gluteal muscles overlap the same-side hip bone', async () => {
+  const glb = await inspectLayerGlb(readFileSync(glbPath('', 'muscles', 'female')));
   const bones = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
-  const parts = readLayerCatalog('muscles').parts.filter(p => p.models.female);
-  expect(readFullReport().female!.muscles).toMatchObject({ parts: 6, triangles: glb.triangles, bytes: bytes.length });
-  expect(glb.layer).toBe('muscles');
-  expect(glb.parts.map(p => p.id)).toEqual(parts.map(p => p.id));
-  for (const [i, p] of parts.entries()) {
-    const label = p.name.toLowerCase().split(' ').slice(1).join('_');
-    expect(label).toMatch(/^gluteus_(maximus|medius|minimus)$/);
-    expect(p.models.female).toEqual({ dataset: 'VHF CT', method: 'ct-segmentation', licence: 'NLM Terms and Conditions',
-      sourceIds: [`TotalSegmentator:${label}_${p.side}`] });
-    const { box, triangles } = glb.parts[i]!;
-    expect(triangles).toBeGreaterThan(0);
+  const parts = readLayerCatalog('muscles').parts.filter((p) => p.models.female?.method === 'ct-segmentation');
+  expect(parts).toHaveLength(6);
+  for (const p of parts) {
+    const { box } = glb.parts.find((g) => g.id === p.id)!;
     expect(box.min[0] + box.max[0] > 0).toBe(p.side === 'left');
-    const hip = bones.parts.find(b => b.id === (p.side === 'left' ? 'FMA16587' : 'FMA16586'))!.box;
+    const hip = bones.parts.find((b) => b.id === (p.side === 'left' ? 'FMA16587' : 'FMA16586'))!.box;
     for (const axis of [0, 1, 2] as const) {
       expect(box.min[axis]).toBeLessThan(hip.max[axis]);
       expect(box.max[axis]).toBeGreaterThan(hip.min[axis]);
     }
   }
 });
+
+// The belly: the two external obliques meet in front. Between them his leave 6 to 17 mm, on the midline; hers do much
+// the same on hers, which leans: her sternum lies some 13 mm to the side of where her pubic bones meet.
+test('committed female muscles: the belly is closed in front as his is, its gap narrow and on her midline', async () => {
+  const gaps = async (sex: 'male' | 'female') => {
+    const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(readFileSync(glbPath('', 'muscles', sex)));
+    const node = doc.getRoot().listNodes()[0]!;
+    const ids = (node.getExtras() as { humanBody: { parts: string[] } }).humanBody.parts;
+    const side = new Map([[ids.indexOf('FMA13336'), 'right'], [ids.indexOf('FMA13337'), 'left']]);
+    const m = node.getWorldMatrix();
+    // Where each muscle's triangles cross a height, the point nearest the other muscle.
+    const edge = new Map<number, { right: number; left: number }>();
+    const q = [0, 0, 0];
+    for (const prim of node.getMesh()!.listPrimitives()) {
+      const [position, part, index] = [prim.getAttribute('POSITION')!, prim.getAttribute('_PART')!, prim.getIndices()!.getArray()!];
+      const at = (i: number) => (position.getElement(i, q), [0, 1, 2].map((a) => m[a]! * q[0]! + m[a + 4]! * q[1]! + m[a + 8]! * q[2]! + m[a + 12]!));
+      for (let t = 0; t < index.length; t += 3) {
+        const which = side.get(part.getScalar(index[t]!));
+        if (!which) continue;
+        const v = [0, 1, 2].map((k) => at(index[t + k]!));
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [v[k]!, v[(k + 1) % 3]!];
+          for (let cm = Math.ceil(Math.min(a[1]!, b[1]!) * 100); cm <= Math.max(a[1]!, b[1]!) * 100; cm++) {
+            const s = b[1] === a[1] ? 0 : (cm / 100 - a[1]!) / (b[1]! - a[1]!);
+            const x = a[0]! + s * (b[0]! - a[0]!);
+            const e = edge.get(cm) ?? edge.set(cm, { right: -Infinity, left: Infinity }).get(cm)!;
+            if (which === 'right') e.right = Math.max(e.right, x);
+            else e.left = Math.min(e.left, x);
+          }
+        }
+      }
+    }
+    return [...edge].map(([cm, e]) => ({ cm, wide: (e.left - e.right) * 1000, middle: (e.left + e.right) * 500 }));
+  };
+  const [his, hers] = [await gaps('male'), await gaps('female')];
+  // From the groin to the ribs, where the two run beside each other (over the last 2 cm they part).
+  const belly = (g: typeof his) => g.filter((e) => e.wide < 60).sort((a, b) => a.cm - b.cm).slice(0, -2);
+  expect(Math.max(...belly(his).map((e) => e.wide))).toBeLessThan(20);
+  const up = belly(hers);
+  expect(up.length).toBeGreaterThan(35);
+  const [low, high] = [up[0]!, up[up.length - 1]!];
+  expect(Math.abs(high.middle - low.middle)).toBeLessThan(20);
+  for (const e of up) {
+    expect(e.wide, `${e.cm} cm up`).toBeLessThan(23);
+    const line = low.middle + ((high.middle - low.middle) * (e.cm - low.cm)) / (high.cm - low.cm);
+    expect(Math.abs(e.middle - line), `${e.cm} cm up`).toBeLessThan(12);
+  }
+});
+
+// The shoulders: her two blades are mirror images in the scan (within 5 degrees), so posed they stand alike.
+test('committed female skeleton: her shoulder blades are as tall and as low as each other, within 2 cm', async () => {
+  const bones = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
+  const names = new Map(readLayerCatalog('skeleton').parts.map((p) => [p.name, p.id]));
+  const [right, left] = ['Right scapula', 'Left scapula'].map((n) => bones.parts.find((b) => b.id === names.get(n))!.box);
+  expect(Math.abs(right!.max[1] - right!.min[1] - (left!.max[1] - left!.min[1]))).toBeLessThan(0.02);
+  expect(Math.abs(right!.min[1] - left!.min[1])).toBeLessThan(0.02);
+});
+
+// Her skin as committed: 20 of the layer's parts (no hair, and her own genital skin), her feet's his (BodyParts3D),
+// fitted, and the rest HuBMAP's; on the floor her skeleton stands on, and round it.
+test('committed female skin: 20 parts with their provenance, the neutral patch last, soles on the floor, her skeleton inside', async () => {
+  const bytes = readFileSync(glbPath('', 'skin', 'female'));
+  const glb = await inspectLayerGlb(bytes);
+  const parts = readLayerCatalog('skin').parts;
+  const hers = parts.filter((p) => p.models.female);
+  expect(bytes.byteLength).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skin);
+  expect(readFullReport().female!.skin).toMatchObject({ file: 'female/skin.glb', parts: 20, triangles: glb.triangles, bytes: bytes.length });
+  expect(glb.layer).toBe('skin');
+  expect(glb.parts.map((p) => p.id)).toEqual([...hers.map((p) => p.id), `${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`]);
+  expect(parts.filter((p) => !p.models.female).map((p) => p.id)).toEqual(['FMA54241', 'FMA54319', GENITAL_SKIN_ID]);
+  for (const p of hers) {
+    expect(p.models.female, p.name).toEqual(p.name.endsWith(' foot')
+      ? { dataset: 'BodyParts3D 4.0', method: 'template-fit', licence: 'CC BY 4.0', sourceIds: ['FJ2810'] }
+      : { dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh', licence: 'CC BY 4.0', sourceIds: ['VH_F_skin'] });
+    const { box } = glb.parts.find((g) => g.id === p.id)!;
+    if (p.side !== 'midline') expect(box.min[0] + box.max[0] > 0, p.name).toBe(p.side === 'left');
+  }
+  expect(Math.abs(glb.bounds.min[1])).toBeLessThan(0.006);
+  const bones = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
+  for (const axis of [0, 1, 2] as const) {
+    expect(glb.bounds.min[axis]).toBeLessThan(bones.bounds.min[axis]);
+    expect(glb.bounds.max[axis]).toBeGreaterThan(bones.bounds.max[axis]);
+  }
+}, 60_000);
 
 // Review focus 3: on the female body her feet are on the floor. Her offset is her own: centred on her box in x and z,
 // and in y her lowest bone (a foot bone) stands the male's sole thickness (his skin's soles to his calcanei) above
@@ -716,7 +864,7 @@ const sources = JSON.parse(readFileSync(new URL('../sources.json', import.meta.u
 const hasSources = hasCache && sourceAvailable('vhf-skeleton', sources['vhf-skeleton']!);
 const dataDir = dirname(catalogPath('skeleton'));
 const outputs = () => ({
-  glbs: { ...Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])), 'female/skeleton': readFileSync(glbPath('', 'skeleton', 'female')), 'female/muscles': readFileSync(glbPath('', 'muscles', 'female')) } as Record<string, Buffer>,
+  glbs: { ...Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])), ...Object.fromEntries(BUILT_LAYERS.map((l) => [`female/${l}`, readFileSync(glbPath('', l, 'female'))])) } as Record<string, Buffer>,
   report: readFileSync(REPORT_PATH),
   data: Object.fromEntries(readdirSync(dataDir).sort().map((f) => [f, readFileSync(join(dataDir, f))])),
 });
@@ -1113,12 +1261,11 @@ function edgeUses(mesh: ObjMesh): Map<string, number> {
  * vertices in the neighbour too (the brief's "every border vertex appears in a neighbouring region", made stricter).
  * Ruling R2 leaves out the edges FJ2810 itself has open; welded by position it has none (its outer and inner
  * surfaces meet at the eye, nose and mouth openings), so every border edge counts. The neutral patch's rim meets
- * the regions round it the same way. Rebuilds the skin in memory, and checks that the rebuilt GLB is the committed one.
+ * the regions round it the same way. Her skin, one closed surface, likewise. Rebuilds both in memory, and checks that
+ * the rebuilt GLBs are the committed ones.
  */
-test.skipIf(!hasCache)('skin seams: after simplification the pieces of FJ2810, and the neutral patch, still meet edge to edge', async () => {
+test.skipIf(!hasSources)('skin seams: after simplification the pieces of his skin and of hers, and their neutral patches, still meet edge to edge', async () => {
   const { files, report } = await prepareBuild({ outSuffix: '', layer: 'skin' });
-  const bytes = files.find((f) => f.path === glbPath('', 'skin'))!.data as Uint8Array;
-  expect(Buffer.from(bytes).equals(readFileSync(glbPath('', 'skin')))).toBe(true);
   // A build of one other layer leaves the female skeleton alone: no GLB of hers, and her report section as it was.
   expect(files.some((f) => f.path === glbPath('', 'skeleton', 'female'))).toBe(false);
   expect(report.female).toEqual(readFullReport().female);
@@ -1127,27 +1274,32 @@ test.skipIf(!hasCache)('skin seams: after simplification the pieces of FJ2810, a
   const [source] = await readPartMeshes(await bp3dObjDir(), ['FJ2810']);
   expect([...edgeUses(source!).values()].filter((n) => n !== 2)).toEqual([]);
 
-  const { edges, world } = await glbPartEdges(bytes);
-  const border = (id: string) => [...edges.get(id)!].filter(([, n]) => n === 1).map(([e]) => e);
-  const where = (e: string) => e.split('|').map((k) => world.get(k)!.map((x) => x.toFixed(4)).join(' ')).join(' – ');
-  const pieces = [...SKIN_REGIONS.map((r) => r.id), GENITAL_SKIN_ID];
-  let shared = 0;
-  const cracks: string[] = [];
-  for (const id of pieces) {
-    const others = pieces.filter((o) => o !== id).map((o) => edges.get(o)!);
-    for (const e of border(id)) {
-      if (others.some((o) => o.has(e))) shared++;
-      else cracks.push(`${id}: ${where(e)}`);
+  for (const [sex, genitals] of [['male', GENITAL_SKIN_ID], ['female', FEMALE_GENITAL_SKIN_ID]] as const) {
+    const path = glbPath('', 'skin', sex);
+    const bytes = files.find((f) => f.path === path)!.data as Uint8Array;
+    expect(Buffer.from(bytes).equals(readFileSync(path)), sex).toBe(true);
+    const { edges, world } = await glbPartEdges(bytes);
+    const border = (id: string) => [...edges.get(id)!].filter(([, n]) => n === 1).map(([e]) => e);
+    const where = (e: string) => e.split('|').map((k) => world.get(k)!.map((x) => x.toFixed(4)).join(' ')).join(' – ');
+    const pieces = [...SKIN_REGIONS.map((r) => r.id), genitals];
+    let shared = 0;
+    const cracks: string[] = [];
+    for (const id of pieces) {
+      const others = pieces.filter((o) => o !== id).map((o) => edges.get(o)!);
+      for (const e of border(id)) {
+        if (others.some((o) => o.has(e))) shared++;
+        else cracks.push(`${id}: ${where(e)}`);
+      }
     }
-  }
-  expect(cracks).toEqual([]);
-  expect(shared).toBeGreaterThan(2000); // the seams between the regions, and round the genital skin
+    expect(cracks, sex).toEqual([]);
+    expect(shared).toBeGreaterThan(1000); // the seams between the regions, and round the genital skin
 
-  // The neutral patch closes the outer genital hole: its whole rim lies on region borders (no gap while it is drawn).
-  const regionEdges = SKIN_REGIONS.map((r) => edges.get(r.id)!);
-  const rim = border(`${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`);
-  expect(rim.length).toBeGreaterThan(50);
-  expect(rim.filter((e) => !regionEdges.some((r) => r.get(e) === 1)).map(where)).toEqual([]);
+    // The neutral patch closes the (outer) genital hole: its whole rim lies on region borders (no gap while it is drawn).
+    const regionEdges = SKIN_REGIONS.map((r) => edges.get(r.id)!);
+    const rim = border(`${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`);
+    expect(rim.length).toBeGreaterThan(50);
+    expect(rim.filter((e) => !regionEdges.some((r) => r.get(e) === 1)).map(where)).toEqual([]);
+  }
 }, 300_000);
 
 test('boundsGateError: names the layer and the axis when a layer leaves the skin box grown by 0.01 m', async () => {

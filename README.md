@@ -22,8 +22,9 @@ with a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a name
 the anatomy hierarchy and a plain-language description. Use it in health, fitness, physiotherapy and
 medical-education apps, or as a pain or injury location picker.
 
-> **Status:** the adult male body is complete, with six layers and about 1,600 tappable parts. The female model
-> includes the skeleton and six gluteal muscles. Additional female layers and age variation are in development. See [Status](#status) and [Roadmap](#roadmap).
+> **Status:** the adult male and female bodies are complete, each with six layers and about 1,600 tappable parts. Much
+> of the female body is the male's anatomy fitted to hers, and every part says so (`models.female.method`). Age
+> variation is in development. See [Status](#status) and [Roadmap](#roadmap).
 
 ---
 
@@ -32,31 +33,37 @@ medical-education apps, or as a pain or injury location picker.
 | | Skeleton | Skin | Muscles | Organs | Arteries | Veins | Nerves | Lymphatic |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **Male, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 📋 | 📋 |
-| **Female, adult** | ✅ | 🚧 | 6 gluteal muscles | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
+| **Female, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 📋 | 📋 |
 | **Ages 1–100** | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
 
 ✅ available · 🚧 in development · 📋 planned
 
-Set `sex="female"` and `systems={['skeleton', 'muscles']}` to show both female layers. All supported ages currently display the adult model.
+Set `sex="female"` to show the female body. Its bones, skin, lungs, reproductive organs, mammary glands, uterine vessels
+and gluteal muscles come from female data. Its other muscles, organs and vessels are the male's, fitted to her skeleton,
+skin and CT organs (`method: 'template-fit'`). She has no urethra, ovarian vessels or thyroid gland yet. All supported
+ages currently display the adult model.
 
 ### What ships today
 
-| Layer | Parts | What it holds | Download |
-|---|--:|---|--:|
-| Skeleton | 277 | Bones, cartilages, intervertebral discs and teeth | 4.8 MB |
-| Skin | 22 | 19 body regions, hair, and a neutral groin by default | 1.4 MB |
-| Muscles | 403 | Skeletal muscles, their heads and tendons | 7.6 MB |
-| Organs | 257 | Heart, brain, liver, gut, kidneys, eyes, glands and airways, plus **real lung lobes from HuBMAP** | 7.3 MB |
-| Arteries | 424 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB |
-| Veins | 217 | Systemic, pulmonary and portal veins | 3.2 MB |
-| Female muscles | 6 | Left and right gluteus maximus, medius and minimus from CT | 0.16 MB |
-| Female skeleton | 270 | Bones, cartilages, intervertebral discs and teeth, from a 59-year-old donor's scans | 4.2 MB |
+| Layer | Male parts | Female parts | What it holds | Download (male, female) |
+|---|--:|--:|---|--:|
+| Skeleton | 268 | 270 | Bones, cartilages, intervertebral discs and teeth | 4.8 MB, 4.2 MB |
+| Skin | 22 | 20 | 19 body regions, his hair, and a neutral groin by default | 1.4 MB, 0.5 MB |
+| Muscles | 403 | 403 | Skeletal muscles, their heads and tendons | 7.6 MB, 7.7 MB |
+| Organs | 257 | 252 | Heart, brain, liver, gut, kidneys, eyes, glands, reproductive organs and airways, plus **real lung lobes from HuBMAP** | 7.3 MB, 7.8 MB |
+| Arteries | 424 | 422 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB, 4.3 MB |
+| Veins | 217 | 213 | Systemic, pulmonary and portal veins | 3.2 MB, 3.2 MB |
 
 The female hip bones come from the Visible Human Female CT. The spine, sacrum, coccyx, sternum and leg bones come
 from HuBMAP Reference Atlas meshes made from the same donor. The skeleton also includes BodyParts3D male template bones fitted to her CT: the skull and teeth,
 ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, and feet. The template bones are warped onto
 her segmented bones, so they have her size and shape and a smooth surface. All of it is re-posed to the male standing
 pose, with her shoulders lowered to the male's.
+
+Her lungs, uterus, ovaries, uterine tubes, mammary glands and uterine vessels are HuBMAP's too, and her gluteal muscles
+come from the CT. No open source has the rest of her muscles, organs and vessels as parts that fit together, so those
+are the male's, carried onto her body: they follow her bones, skin, muscle wall and CT organ outlines, but their fine
+detail is his.
 
 Each layer downloads only when it is switched on. All six together cost about 20 draw calls per frame, and nothing is
 redrawn while the view is still, which saves phone battery.
@@ -201,7 +208,8 @@ docs/guides           step-by-step guides for React and React Native
 
 ## Roadmap
 
-- **Female body.** The female skeleton and six gluteal muscles are available. Additional muscles and layers are in development.
+- **Female body.** All six layers are available. Next: her own urethra, ovarian vessels and thyroid gland, and her own
+  muscles and vessels in place of fitted ones as open sources appear.
 - **Ages 1–100.** The `age` prop changes the body.
 - **Nervous and lymphatic systems.** Open sources for these are still being researched.
 - **Missing muscles.** BodyParts3D has no models for some muscles (face and jaw, latissimus dorsi, rectus
@@ -214,10 +222,10 @@ The anatomy comes from open data. All of it allows commercial use with credit:
 
 | Source | Used for | Licence |
 |---|---|---|
-| BodyParts3D 4.0 (Database Center for Life Science) | all male body meshes except the lungs; the female skeleton's template bones | CC BY 4.0 |
+| BodyParts3D 4.0 (Database Center for Life Science) | all male body meshes except the lungs; fitted to the female body: template bones, the skin of her feet, and most muscles, organs and vessels | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, Lung (Male) v1.4 | the lung surfaces | CC BY 4.0 |
-| HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, sacrum, coccyx, sternum and leg bones | CC BY 4.0 |
-| Visible Human Female CT (U.S. National Library of Medicine) | the female hip bones, gluteal muscles and the scan used to fit template bones | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
+| HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, sacrum, coccyx, sternum and leg bones, her skin, lungs, reproductive organs, mammary glands and uterine vessels | CC BY 4.0 |
+| Visible Human Female CT (U.S. National Library of Medicine) | the female hip bones and gluteal muscles, and the scan used to fit template bones and organs | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
 | Uberon | definitions and synonyms | CC BY 3.0 |
 | NCI Thesaurus (OBO edition) | descriptions | CC BY 4.0 |
 | Foundational Model of Anatomy (FMA), University of Washington | part IDs, names and hierarchy | credit wording being finalised |

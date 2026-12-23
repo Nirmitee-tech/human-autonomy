@@ -2,9 +2,9 @@
 import type { SplitContext } from '../layer-rules.js';
 import { NEUTRAL_SUFFIX } from '../neutral-suffix.js';
 import type { ObjMesh } from '../obj.js';
-import { fillHole, vertexNormals } from './fill.js';
+import { fillHole, smoothPatch, vertexNormals, type Triangle } from './fill.js';
 import { skinLandmarks, type SkinLandmarks } from './landmarks.js';
-import { classifySkin, GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from './regions.js';
+import { classifySkin, FEMALE_GENITAL_SKIN_ID, GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from './regions.js';
 import { FlowGraph, skinDistance, smoothLabels, surfaces, weld, type Surfaces } from './surface.js';
 import { add, centroid, dist, dot, faceNormal, scale, sub, vertexAt, type Vec3 } from './vec.js';
 
@@ -16,6 +16,15 @@ const SEED_OFFSET: Vec3 = [0, -0.06, 0.05];
 const ZONE_RADIUS = 0.12;
 /** ... and this far either side of the symphysis. */
 const ZONE_HALF_WIDTH = 0.06;
+
+/**
+ * Hers is sought nearest this offset from the pubic symphysis (down and back), and is the skin within this distance of
+ * it across the skin: from below the mons to the perineum.
+ */
+const FEMALE_SEED_OFFSET: Vec3 = [0, -0.03, -0.025];
+const FEMALE_ZONE_RADIUS = 0.048;
+/** It stays this far either side of the symphysis: off the inner thighs, whose skin turns down there. */
+const FEMALE_ZONE_HALF_WIDTH = 0.02;
 
 // ---------------------------------------------------------------- the cut around the genitals
 
@@ -90,6 +99,30 @@ export function genitalZone(mesh: ObjMesh, lm: SkinLandmarks): Uint8Array {
     closeRim(cut, near, area.map((t) => [0, 1, 2].map((k) => welded[mesh.indices[t * 3 + k]!]!)));
     cut.forEach((c, i) => c && (zone[area[i]!] = 1));
   }
+  return zone;
+}
+
+/**
+ * Her genital zone (1 per triangle in it): the skin within FEMALE_ZONE_RADIUS, across the skin, of the triangle nearest
+ * the seed point, as one piece with one rim loop. Her skin is one surface.
+ */
+export function femaleGenitalZone(mesh: ObjMesh, lm: SkinLandmarks): Uint8Array {
+  const seed = add(lm.pubicSymphysis, FEMALE_SEED_OFFSET);
+  const { neighbours } = surfaces(mesh);
+  const welded = weld(mesh.positions);
+  const centres = Array.from({ length: mesh.indices.length / 3 }, (_, t) => centroid(mesh.positions, mesh.indices, t));
+  const nearest = centres.reduce((best, c, t) => (dist(c, seed) < dist(centres[best]!, seed) ? t : best), 0);
+  const d = skinDistance((t) => t === nearest, neighbours, centres, FEMALE_ZONE_RADIUS * 1.5);
+  const beside = (t: number) => Math.abs(centres[t]![0] - lm.pubicSymphysis[0]);
+  const zone = Uint8Array.from(d, (v, t) => (v <= FEMALE_ZONE_RADIUS && beside(t) <= FEMALE_ZONE_HALF_WIDTH ? 1 : 0));
+  smoothLabels(zone, neighbours, RIM_ROUNDS);
+  // The rim is closed within the skin around the zone, whose edge stands for the rest of the body.
+  const area = [...d.keys()].filter((t) => Number.isFinite(d[t]!));
+  const local = new Map(area.map((t, i) => [t, i]));
+  const near = Int32Array.from({ length: area.length * 3 }, (_, k) => local.get(neighbours[area[Math.floor(k / 3)]! * 3 + (k % 3)]!) ?? -1);
+  const part = Uint8Array.from(area, (t) => zone[t]!);
+  closeRim(part, near, area.map((t) => [0, 1, 2].map((k) => welded[mesh.indices[t * 3 + k]!]!)));
+  part.forEach((z, i) => (zone[area[i]!] = z));
   return zone;
 }
 
@@ -192,16 +225,18 @@ function closeRim(zone: Uint8Array, near: Int32Array, corners: number[][]): void
 /**
  * The surface that fills the zone (spec §9.5a): one patch per connected piece of the zone, spanning that piece's rim
  * loop (`fillHole`). The patch's rim vertices are exactly the rim's, positions and normals, so it closes the hole
- * left in the surrounding skin without cracks; its triangles face the same way as the skin around them.
+ * left in the surrounding skin without cracks; its triangles face the same way as the skin around them. With
+ * `inPlace`, the zone's own skin is smoothed instead (`smoothPatch`).
  */
-export function neutralPatch(mesh: ObjMesh, zone: Uint8Array): ObjMesh {
+export function neutralPatch(mesh: ObjMesh, zone: Uint8Array, inPlace = false): ObjMesh {
   const surface = surfaces(mesh);
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
   for (const piece of zonePieces(zone, surface.neighbours)) {
     const loop = rimLoop(mesh, piece, zone, surface.neighbours);
-    const patch = fillHole(loop.map((v) => vertexAt(mesh.positions, v)), outerFans(mesh, loop, surface.of[piece[0]!]!, zone, surface));
+    const outside = outerFans(mesh, loop, surface.of[piece[0]!]!, zone, surface);
+    const patch = inPlace ? smoothed(mesh, piece, loop, outside) : fillHole(loop.map((v) => vertexAt(mesh.positions, v)), outside);
     const base = positions.length / 3;
     const faceNormals = vertexNormals(patch.positions, patch.triangles);
     patch.positions.forEach((p, i) => {
@@ -218,6 +253,24 @@ export function neutralPatch(mesh: ObjMesh, zone: Uint8Array): ObjMesh {
     normals: new Float32Array(normals),
     indices: new Uint32Array(indices),
   };
+}
+
+/** The zone piece's own triangles, smoothed: vertex i < loop.length is the rim's. */
+function smoothed(mesh: ObjMesh, piece: number[], loop: number[], outside: Vec3[][]): { positions: Vec3[]; triangles: Triangle[] } {
+  const key = (v: number) => vertexAt(mesh.positions, v).join();
+  const slot = new Map(loop.map((v, i) => [key(v), i]));
+  const positions = loop.map((v) => vertexAt(mesh.positions, v));
+  const triangles = piece.map((t) => [0, 1, 2].map((k) => {
+    const v = mesh.indices[t * 3 + k]!;
+    let at = slot.get(key(v));
+    if (at === undefined) {
+      slot.set(key(v), (at = positions.length));
+      positions.push(vertexAt(mesh.positions, v));
+    }
+    return at;
+  }) as Triangle);
+  smoothPatch(positions, triangles, loop.length, outside);
+  return { positions, triangles };
 }
 
 /** Edge-connected pieces of the zone. */
@@ -311,21 +364,41 @@ export function subMesh(mesh: ObjMesh, keep: (t: number) => boolean, id: string,
   return { fileId: mesh.fileId, conceptId: id, name, positions, normals, indices: new Uint32Array(idx) };
 }
 
+/** The fold under her breasts, below her breastbone's tip: her chest's skin ends there, so that it holds the breasts. */
+const BREAST_FOLD = 0.062;
+/** Her legs' skin ends this far above the ankle joint, where tools/female joins his feet to it (ANKLE_CUT). */
+const FOOT_TOP = 0.022;
+
+/** Her landmarks: as his, with the chest down to the fold under the breasts and the whole heel in the foot. */
+export function femaleLandmarks(lm: SkinLandmarks): SkinLandmarks {
+  const cuts = { ...lm.cuts };
+  for (const leg of ['rightLeg', 'leftLeg']) cuts[leg] = [{ point: add(lm.segments[leg]!.b, [0, FOOT_TOP, 0]), normal: [0, 1, 0] }];
+  return { ...lm, cuts, chestAbdomenY: lm.chestAbdomenY - BREAST_FOLD };
+}
+
+/** What differs between his skin's split and hers: the landmarks, and the genital skin's part and how it is found. */
+const SPLITS = {
+  male: { id: GENITAL_SKIN_ID, name: 'Skin of male external genitalia', zone: genitalZone, landmarks: (lm: SkinLandmarks) => lm, inPlace: false },
+  female: { id: FEMALE_GENITAL_SKIN_ID, name: 'Skin of female external genitalia', zone: femaleGenitalZone, landmarks: femaleLandmarks, inPlace: true },
+} as const;
+
 /**
- * The skin's split (spec §9.5, §9.5a), keyed by part id: the 19 regions, the genital skin (`GENITAL_SKIN_ID`), and the
- * neutral patch (`FMA22984~neutral`). Every source triangle is in exactly one region or the genital skin.
+ * The skin's split (spec §9.5, §9.5a), keyed by part id: the 19 regions, the genital skin (`GENITAL_SKIN_ID`, hers
+ * `FEMALE_GENITAL_SKIN_ID`), and the neutral patch (`FMA22984~neutral`). Every source triangle is in exactly one
+ * region or the genital skin.
  */
-export function splitSkin(mesh: ObjMesh, ctx: SplitContext): Map<string, ObjMesh> {
-  const lm = skinLandmarks(ctx);
+export function splitSkin(mesh: ObjMesh, ctx: SplitContext, sex: keyof typeof SPLITS = 'male'): Map<string, ObjMesh> {
+  const genitals = SPLITS[sex];
+  const lm = genitals.landmarks(skinLandmarks(ctx));
   const labels = classifySkin(mesh, lm);
-  const zone = genitalZone(mesh, lm);
+  const zone = genitals.zone(mesh, lm);
   const pieces = new Map<string, ObjMesh>();
   SKIN_REGIONS.forEach((r, i) => pieces.set(r.id, subMesh(mesh, (t) => !zone[t] && labels[t] === i, r.id, r.name)));
-  pieces.set(GENITAL_SKIN_ID, subMesh(mesh, (t) => zone[t] === 1, GENITAL_SKIN_ID, 'Skin of male external genitalia'));
+  pieces.set(genitals.id, subMesh(mesh, (t) => zone[t] === 1, genitals.id, genitals.name));
   // Only the outer surface's hole is filled: the inner one lies 2 mm behind the patch, where it is never seen, and a
   // second patch that close behind the first could show through it.
   const { of, outward } = surfaces(mesh);
-  const patch = neutralPatch(mesh, Uint8Array.from(zone, (z, t) => (z && outward[of[t]!] === 1 ? 1 : 0)));
+  const patch = neutralPatch(mesh, Uint8Array.from(zone, (z, t) => (z && outward[of[t]!] === 1 ? 1 : 0)), genitals.inPlace);
   pieces.set(`${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`, { ...patch, conceptId: NEUTRAL_REGION_ID, name: 'Skin of pelvis' });
   return pieces;
 }

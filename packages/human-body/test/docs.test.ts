@@ -118,7 +118,7 @@ describe('ATTRIBUTION.md', () => {
   });
   test('gives each female part\'s provenance: BodyParts3D for the templates, the NLM CT credited for the segmented parts, sourceIds in each dataset\'s terms (ruling R43)', () => {
     for (const text of [
-      "| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 207 |",
+      "| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 1,475 (207 of the skeleton, 2 of the skin, 397 muscles, 238 organs, 420 arteries and 211 veins) |",
       'Courtesy of the U.S. National Library of Medicine',
       'https://www.nlm.nih.gov/databases/download/terms_and_conditions.html',
     ]) {

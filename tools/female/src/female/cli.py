@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
-from female import ct, ctbones, ctwarp, export, fetch, hubmap, legs, limbs, muscles, skull, thorax
+from female import body, ct, ctbones, ctwarp, export, fetch, hubmap, legs, limbs, muscles, skin, skull, thorax
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -78,6 +79,19 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--derived", type=Path, default=export.DERIVED_DIR)
     p.add_argument("--report", type=Path, help="skeleton export.json (default: <derived>/export/export.json)")
     p.add_argument("--out", type=Path, default=export.OUT_DIR / "vhf-gluteals-v1.zip")
+    p = sub.add_parser("skin", help="carry HuBMAP's female skin onto the exported skeleton (his feet below the ankles)")
+    p.add_argument("--derived", type=Path, default=export.DERIVED_DIR)
+    p.add_argument("--hubmap", type=Path, help="HuBMAP's united GLB (default: <derived>/../hubmap-vh-f/)")
+    p.add_argument("--bp3d", type=Path, default=export.BP3D_DIR, help="BodyParts3D OBJ dir (his skin and foot bones)")
+    p.add_argument("--report", type=Path, help="skeleton export.json (default: <derived>/export/export.json)")
+    p.add_argument("--out", type=Path, default=export.OUT_DIR / "vhf-skin-v1.zip")
+    p = sub.add_parser(
+        "body", help="map his body onto hers for the parts she lacks, and pose HuBMAP's parts only she has (run skin first)"
+    )
+    p.add_argument("--derived", type=Path, default=export.DERIVED_DIR)
+    p.add_argument("--hubmap", type=Path, help="HuBMAP's united GLB (default: <derived>/../hubmap-vh-f/)")
+    p.add_argument("--bp3d", type=Path, default=export.BP3D_DIR, help="BodyParts3D OBJ dir (his body)")
+    p.add_argument("--out", type=Path, default=export.OUT_DIR, help="where the two zips go (default: tools/female/out)")
     args = ap.parse_args(argv)
     if args.command == "fetch":
         done = fetch.run(args.cache, workers=args.workers)
@@ -106,6 +120,14 @@ def main(argv: list[str] | None = None) -> None:
         for warning in report["warnings"]:
             print(f"warning: {warning}")
         print(f"{report['zip']}\nsha256 {report['sha256']}  ({report['zip_bytes']} bytes)")
+    elif args.command == "skin":
+        glb = args.hubmap or args.derived.parent / "hubmap-vh-f" / "3d-vh-f-united.glb"
+        report = args.report or args.derived / "export" / "export.json"
+        result = skin.run(args.derived, glb, args.bp3d, report, args.out)
+        print(f"{args.out}\n{json.dumps(result, indent=2)}")
+    elif args.command == "body":
+        glb = args.hubmap or args.derived.parent / "hubmap-vh-f" / "3d-vh-f-united.glb"
+        print(json.dumps(body.run(args.derived, args.bp3d, glb, args.out), indent=2))
     elif args.command == "thorax":
         rows = export.load_bones()
         d = args.derived

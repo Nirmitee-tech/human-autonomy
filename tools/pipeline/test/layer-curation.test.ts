@@ -110,6 +110,17 @@ test('applyOverrides: description drops a part\'s description (it never writes o
   expect(parseOverrides(csv, 'o.csv')).toEqual([ov('FMA50737', 'description', '', 'its text describes a broader concept')]);
 });
 
+test('applyOverrides: synonyms drops a part\'s synonyms, and never writes them', () => {
+  const { proposal: out, unused } = applyOverrides(proposal(), [ov('FMA50737', 'synonyms', '')]);
+  expect(unused).toEqual([]);
+  expect(partOf(out, 'FMA50737')!.dropSynonyms).toBe(true);
+  expect(partOf(out, 'FMA50737')).not.toHaveProperty('dropDescription');
+  expect(formatLayerCsvs('arteries', out)).toEqual(formatLayerCsvs('arteries', proposal()));
+  expect(() => applyOverrides(proposal(), [ov('FMA50737', 'synonyms', 'short artery')])).toThrow(
+    /synonyms on FMA50737: invalid value "short artery" \(expected an empty value/,
+  );
+});
+
 test('applyOverrides returns overrides whose target is not in the proposal as unused', () => {
   const stale = [
     ov('FMA99999', 'name', 'Gone'),

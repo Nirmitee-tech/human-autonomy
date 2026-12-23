@@ -30,6 +30,7 @@ FMA14764,Common iliac artery,FMA49894
 FMA14837,Branch of hepatic artery proper,FMA70433
 FMA18805,External iliac artery,FMA49894
 FMA18808,Internal iliac artery,FMA49894
+FMA18829,Uterine artery,FMA69803
 FMA20686,Inferior epigastric artery,FMA69458
 FMA20734,Superficial epigastric artery,FMA70251
 FMA21520,Branch of inferior branch of ileocolic artery,FMA70478
@@ -118,7 +119,8 @@ FMA69458,Branch of external iliac artery,FMA49894
 FMA69459,Subdivision of deep femoral artery,FMA70251
 FMA69476,Subdivision of anterior tibial artery,FMA69458
 FMA69513,Deep plantar artery,FMA43942
-FMA69805,Subdivision of internal pudendal artery,FMA49894
+FMA69803,Branch of anterior division of internal iliac artery,FMA49894
+FMA69805,Subdivision of internal pudendal artery,FMA69803
 FMA70248,Femoral artery,FMA69458
 FMA70251,Branch of femoral artery,FMA69458
 FMA70345,Branch of subclavian artery,FMA49894

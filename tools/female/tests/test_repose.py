@@ -692,3 +692,25 @@ def test_a_seat_with_a_depth_limit_aims_no_deeper():
         report["after"]["forearm"]["depth_mm"] <= 1.0
         and abs(report["after"]["forearm"]["gap_mm"] + repose.SEAT_DEPTH_MM) < 0.5
     )
+
+
+# --- a segment's roll ------------------------------------------------------------------------------------------------
+
+
+def test_a_round_clavicles_roll_is_set_by_the_scapula():
+    """Her clavicle is a plain rod: its cross-section says nothing of its roll. A flat plate rides on it, as a scapula
+    does. Raised, and rolled 25 degrees about its own length, the girdle's turn lays the plate as his lies when it sets
+    the roll, and the report says how far that was from where the cross-section would have put it."""
+    rod = trimesh.creation.cylinder(radius=6, height=130, sections=48).subdivide_to_size(6, max_iter=10)
+    rod.apply_transform(pose([65.0, 0, 0], [0, 90.0, 0]))
+    plate = trimesh.creation.box((60, 12, 110)).subdivide_to_size(6, max_iter=10)
+    plate.apply_transform(pose([110.0, 0, -60.0], [0, 0, 20.0]))
+    raise_and_roll = pose([4.0, -3.0, 9.0], [0, -16.0, 0]) @ pose([0, 0, 0], [25.0, 0, 0])
+    her = [m.copy().apply_transform(raise_and_roll) for m in (rod, plate)]
+    joint = raise_and_roll[:3, 3]
+    R, report = repose.segment_turn([her[0]], joint, [rod], np.zeros(3), ([her[1]], [plate]))
+    assert _angle(R @ raise_and_roll[:3, 0], np.array([1.0, 0, 0])) < 0.5
+    left = np.rad2deg(np.arccos((np.trace(R @ raise_and_roll[:3, :3]) - 1) / 2))
+    assert left < 3.0  # of 25: a plate's plain faces slide a little on each other in the fit
+    _, without = repose.segment_turn([her[0]], joint, [rod], np.zeros(3))
+    assert "rolled_deg" in report and "rolled_deg" not in without

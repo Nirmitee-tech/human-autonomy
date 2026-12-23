@@ -3,7 +3,7 @@
 Each step before this one leaves her bones as RAS-mm PLYs in its own directory (`source_path`). `run` loads all 270,
 simplifies any over MAX_TRIANGLES (`decimate`), re-poses them to the male BodyParts3D skeleton (`female.repose`), moves
 them into BodyParts3D's frame (`frames.RAS_TO_BP3D`: rigid, so its order against the re-pose does not matter) and
-writes `out/vhf-skeleton-v2.zip` (`write_source`): one `<file_id>.obj` per bone, with the header the pipeline reads
+writes `out/vhf-skeleton-v3.zip` (`write_source`): one `<file_id>.obj` per bone, with the header the pipeline reads
 (File ID, Concept ID, English name) and a normal per vertex, and `manifest.json` (each bone's part, source, source
 IDs, method, dataset, licence, triangles and sha256). The entries are sorted and stamped with a fixed time, so the same
 bones give the same bytes.
@@ -56,7 +56,7 @@ from female.warp import BP3D_DIR, TOOLS, load_bp3d
 
 DERIVED_DIR = TOOLS / "female" / ".cache" / "derived"
 OUT_DIR = TOOLS / "female" / "out"
-ZIP_NAME = "vhf-skeleton-v2.zip"
+ZIP_NAME = "vhf-skeleton-v3.zip"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # every entry's timestamp: the zip's bytes depend on the bones alone
 MIN_TRIANGLES = 2_000  # a bone is simplified (quadric decimation) to its male counterpart's triangles, at least
 # this many (`triangle_caps`)

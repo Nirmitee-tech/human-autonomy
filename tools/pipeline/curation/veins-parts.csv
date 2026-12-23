@@ -99,6 +99,8 @@ FMA18885,Right external iliac vein,vein,right,Pelvis,FMA18883,FJ3568,false
 FMA18886,Left external iliac vein,vein,left,Pelvis,FMA18883,FJ3484 FJ3522 FJ3523 FJ3524,false
 FMA18887,Right internal iliac vein,vein,right,Pelvis,FMA18884,FJ3570 FJ3571 FJ3572 FJ3607 FJ3608 FJ3609,false
 FMA18888,Left internal iliac vein,vein,left,Pelvis,FMA18884,FJ3469 FJ3470 FJ3471,false
+FMA18897,Right uterine vein,vein,right,Pelvis,FMA18896,,false
+FMA18898,Left uterine vein,vein,left,Pelvis,FMA18896,,false
 FMA18903,Right iliolumbar vein,vein,right,Pelvis,FMA18902,FJ3603,false
 FMA18904,Left iliolumbar vein,vein,left,Pelvis,FMA18902,FJ3510,false
 FMA18906,Right lateral sacral vein,vein,right,Pelvis,FMA18905,FJ3611,false

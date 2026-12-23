@@ -121,8 +121,8 @@ export interface GenerationRecord {
 
 /** What the build needs of one layer, whether hand-curated (the skeleton) or generated from rules. */
 export interface LayerInput {
-  /** Every part of the layer, in catalog order; `dropDescription` from a generated layer's `description` override. */
-  rows: { id: string; name: string; maleMeshIds: string[]; dropDescription?: true }[];
+  /** Every part of the layer, in catalog order; `dropDescription` and `dropSynonyms` from a generated layer's overrides. */
+  rows: { id: string; name: string; maleMeshIds: string[]; dropDescription?: true; dropSynonyms?: true }[];
   /** The GLB part table: the parts with meshes, in `rows` order, then any variant entries. */
   glbParts: LayerPart[];
   catalog(textOf: (id: string) => PartText): CatalogData;

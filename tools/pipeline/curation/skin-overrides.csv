@@ -1,0 +1,4 @@
+# Hand-made fixes to the skin rules (tools/pipeline/src/rules/skin.ts); pnpm pipeline:generate skin applies them.
+target,field,value,reason
+FMA322796,description,,"its only description is that of skin of trunk (an is-a ancestor), ""The skin or integument surrounding the trunk of the body"": a broader region. His (FMA322817) has none either"
+FMA322796,synonyms,,"they are skin of trunk's (""trunk skin"", ""skin of trunk""): a search for the trunk's skin would find this part"

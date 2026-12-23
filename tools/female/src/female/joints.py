@@ -58,6 +58,10 @@ TIE_K = 16
 Pair = tuple[trimesh.Trimesh, trimesh.Trimesh]
 
 
+FEW_POINTS = 60  # of a pair's points, the deepest and as many of the rest, for a search's first look
+WORKERS = 6  # threads for the nearest-point searches, nearly all of the export's time: the answers are the same
+
+
 class SignedDistance:
     """Signed distance (mm) to a closed mesh with outward faces: the distance to the nearest of dense samples on its
     surface, negative where the point lies behind that sample's face (inside the mesh). The sign is the face's normal
@@ -76,11 +80,11 @@ class SignedDistance:
         self.tree = cKDTree(self.points)
 
     def __call__(self, points: np.ndarray) -> np.ndarray:
-        d, i = self.tree.query(points)
+        d, i = self.tree.query(points, workers=WORKERS)
         inside = ((points - self.points[i]) * self.normals[i]).sum(1) < -INSIDE_COS * d
         if inside.any():
             p = points[inside]
-            dk, ik = self.tree.query(p, k=min(TIE_K, len(self.points)))
+            dk, ik = self.tree.query(p, k=min(TIE_K, len(self.points)), workers=WORKERS)
             behind = ((p[:, None, :] - self.points[ik]) * self.normals[ik]).sum(-1) < -INSIDE_COS * dk
             tie = d[inside, None] + np.minimum(TIE_SHARE * d[inside, None], TIE_MM)
             inside[inside] = (behind | (dk > tie)).all(1)
@@ -164,6 +168,20 @@ def joint_gate(gaps: Mapping[str, dict], targets: Mapping[str, float], depth_mm:
     return out
 
 
+def _least(grid: np.ndarray, cost: Callable[[np.ndarray], float], floor: Callable[[np.ndarray], float]) -> np.ndarray:
+    """The first of `grid` with the least `cost`, as `min(grid, key=cost)` finds it, without working out the cost of
+    those whose `floor` (never over the cost, and quick) is already over the least found."""
+    low = np.array([floor(x) for x in grid])
+    top, best = np.inf, 0
+    for i in np.argsort(low, kind="stable"):
+        if low[i] > top:
+            break
+        c = cost(grid[i])
+        if c < top or (c == top and i < best):
+            top, best = c, i
+    return grid[best]
+
+
 def _seat_search(
     group: Mapping[str, trimesh.Trimesh],
     pairs: Mapping[str, tuple[str, trimesh.Trimesh]],
@@ -192,7 +210,7 @@ def _seat_search(
     two = set(pairs) if both is True else set(both or ())
     bounds, weights = bounds or {}, weights or {}
     sd = _distances([f for _, f in pairs.values()], SEAT_DENSITY)
-    pts, back = {}, {}
+    pts, few, back = {}, {}, {}
     for name, (key, fixed) in pairs.items():
         p = _points(group[key], SEAT_DENSITY)
         s = sd[id(fixed)](p)
@@ -200,6 +218,8 @@ def _seat_search(
         if name not in targets and name in bounds and np.isinf(bounds[name][1]):
             near &= s <= bounds[name][0] + reach(p)  # a depth bound alone: only points a motion can take past it
         pts[name] = p[near]
+        order = np.argsort(s[near])  # the deepest, and some of the rest
+        few[name] = p[near][np.r_[order[:FEW_POINTS], order[FEW_POINTS :: max(len(order) // FEW_POINTS, 1)]]]
         if name in two:  # the fixed bone's points nearest the moving one, and the moving one's signed distance
             mine = SignedDistance(group[key], SEAT_DENSITY)
             q = _points(fixed, SEAT_DENSITY)
@@ -228,6 +248,14 @@ def _seat_search(
             miss += weights.get(k, 1.0) * out
         return miss + pull * float(x @ x)
 
+    def floor(x: np.ndarray) -> float:
+        """At most `cost(x)`: how deep a few of the points go is at most how deep they all do."""
+        miss = 0.0
+        for k, (lo, _) in bounds.items():
+            deep = float(sd[id(pairs[k][1])](move(few[k], x)).min()) if len(few[k]) else np.inf
+            miss += weights.get(k, 1.0) * (lo - deep) ** 2 if deep < lo else 0.0
+        return (miss + pull * float(x @ x)) * (1 - 1e-12)  # (rounding)
+
     def gaps(meshes: Mapping[str, trimesh.Trimesh]) -> dict[str, dict]:
         one = joint_gaps({k: (meshes[key], f) for k, (key, f) in pairs.items() if k not in two})
         out = one | joint_gaps({k: (meshes[key], f) for k, (key, f) in pairs.items() if k in two}, both=True)
@@ -238,7 +266,7 @@ def _seat_search(
         axis = np.arange(-half, half + step / 2, step)
         grid = best + np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
         grid = grid[np.linalg.norm(grid, axis=1) <= limit]
-        best = min(grid, key=cost)
+        best = _least(grid, cost, floor)
     seated = {k: trimesh.Trimesh(move(m.vertices, best), m.faces.copy(), process=False) for k, m in group.items()}
     out = {"before": gaps(group), "after": gaps(seated)}
     if targets:

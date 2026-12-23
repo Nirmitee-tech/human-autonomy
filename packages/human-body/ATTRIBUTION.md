@@ -6,12 +6,14 @@ string somewhere in your app where users can find it (an About screen, a footer 
 
 ```ts
 import { attribution } from '@nirmitee/human-body';
-// "Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and, for the lungs,
-//  the HuBMAP Human Reference Atlas, 3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein,
-//  CC BY 4.0); the female skeleton from the HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female
-//  v1.10 (Kristen Browne and Heidi Schlehlein, CC BY 4.0), the Visible Human Female CT (also the source of the gluteal muscles, Courtesy of the U.S. National
-//  Library of Medicine; the Library does not endorse this package) and, as a build tool only, TotalSegmentator
-//  (Apache-2.0); definitions from Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0). Changes and licences:
+// "Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0; its male parts also
+//  fitted to the female body) and, for the male lungs, the HuBMAP Human Reference Atlas, 3D Reference Organ for
+//  Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein, CC BY 4.0); the female skeleton, skin, lungs, reproductive
+//  organs and mammary glands from the HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10
+//  (Kristen Browne and Heidi Schlehlein, CC BY 4.0), the Visible Human Female CT (also the source of the gluteal
+//  muscles, Courtesy of the U.S. National Library of Medicine; the Library does not endorse this package) and, as a
+//  build tool only, TotalSegmentator (Apache-2.0); definitions from Uberon (CC BY 3.0) and NCI Thesaurus OBO
+//  Edition (CC BY 4.0). Changes and licences:
 //  https://cdn.jsdelivr.net/npm/@nirmitee/human-body@<version>/ATTRIBUTION.md"
 ```
 
@@ -25,7 +27,9 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
   catalog (`src/data/skeleton.ts`, `src/data/skin.ts`, `src/data/muscles.ts`, `src/data/organs.ts`,
   `src/data/arteries.ts` and `src/data/veins.ts`, built to `lib/module/data/`). Also the 207 male template bones
   fitted to the female CT in `assets/female/skeleton.glb` (the skull bones, teeth, hyoid, ribs, costal cartilages,
-  clavicles, scapulae and humeri, forearms and hands, and feet: see [the female skeleton](#the-female-skeleton-hubmap-the-visible-human-female-ct-and-bodyparts3d-templates)).
+  clavicles, scapulae and humeri, forearms and hands, and feet), the skin of the feet in `assets/female/skin.glb`, and
+  the 1,266 male parts carried onto her body in `assets/female/muscles.glb`, `organs.glb`, `arteries.glb` and `veins.glb`
+  (see [the female skeleton](#the-female-skeleton-hubmap-the-visible-human-female-ct-and-bodyparts3d-templates)).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
 - **Credit, in the form the licensor asks for:** "BodyParts3D, © The Database Center for Life Science licensed
   under CC Attribution 4.0 International".
@@ -99,8 +103,8 @@ BodyParts3D, changed as follows:
       and were moved to the other side's part.
     - Uberon text that reached an organ part through is-a hops and named a broader structure was dropped: "organ
       part", "organ subunit", "respiratory tube" and "anatomical structure".
-14. **Arteries and veins selected and grouped.** The arteries layer holds 424 parts in 164 groups, the veins layer 217
-    parts in 76 groups, each under a root FMA concept ("Arterial tree organ" and "Venous tree organ"); the arteries
+14. **Arteries and veins selected and grouped.** The arteries layer holds 426 parts in 166 groups, the veins layer 219
+    parts in 77 groups (the uterine arteries and veins are the female body's alone), each under a root FMA concept ("Arterial tree organ" and "Venous tree organ"); the arteries
     split into the systemic and pulmonary arterial trees, the veins into the systemic and pulmonary venous trees and
     the portal vein. The meshes were chosen by their FMA classes (arteries and veins and their branches, tributaries,
     trunks and sets), with a few more by their labels, and grouped under the FMA classes of the vessel's branch, at
@@ -136,7 +140,9 @@ The Database Center for Life Science does not endorse this package or any use of
 
 ### HuBMAP Human Reference Atlas: 3D Reference Organ Set for United, Female v1.10
 
-- **What:** 61 parts: the spine from C1 to L6 with its discs, the sacrum, the coccyx, the sternum, the
+- **What:** 97 parts. In the organs, 14: the five lobes of her lungs, the uterus, its cervix, the ovaries, the uterine
+  tubes, the vagina and the mammary glands; the uterine arteries (2) and veins (2). In the skin, 18: every region but the feet, and the skin of the female external genitalia. In
+  the skeleton, 61: the spine from C1 to L6 with its discs, the sacrum, the coccyx, the sternum, the
   manubrium, the femurs, the tibias, the fibulas and the patellas. Their `models.female` names this dataset
   (`'HuBMAP VH_F v1.10'`), with method `'registered-mesh'`.
 - **Source:** the Human Reference Atlas (HRA) 3D Reference Organ Set for United, Female, v1.10, published by HuBMAP:
@@ -167,9 +173,11 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
   https://www.nlm.nih.gov/databases/download/terms_and_conditions.html. The Library does not endorse this package or
   any use of it.
 
-### BodyParts3D 4.0: the template bones
+### BodyParts3D 4.0: the template bones, the skin of the feet, and the parts carried onto her
 
-- **What:** 207 parts whose geometry is BodyParts3D's male bones, fitted to her CT: the 22 skull bones, the 28 teeth,
+- **What:** 1,475 parts. 1,266 are his muscles (397), organs (238), arteries (420) and veins (211), carried onto her
+  body: **they are his anatomy in her shape, not hers** (see the changes below). Two are the skin of her right and left foot: his skin (FJ2810) below the ankle, scaled with her
+  foot bones. The other 207 are BodyParts3D's male bones, fitted to her CT: the 22 skull bones, the 28 teeth,
   the hyoid, the 24 ribs, the 14 costal cartilages, the clavicles, scapulae and humeri (6), the forearms and hands (58)
   and the feet (54). Their
   `models.female` names this dataset (`'BodyParts3D 4.0'`), with method `'template-fit'` and licence `'CC BY 4.0'`.
@@ -187,14 +195,14 @@ says how it was made. These are the only pairs:
 
 | `dataset` | `licence` | `method` | Parts |
 |---|---|---|--:|
-| `'HuBMAP VH_F v1.10'` | `'CC BY 4.0'` | `'registered-mesh'` | 61 |
+| `'HuBMAP VH_F v1.10'` | `'CC BY 4.0'` | `'registered-mesh'` | 97 (61 of the skeleton, 18 of the skin, 14 organs, 2 arteries and 2 veins) |
 | `'VHF CT'` | `'NLM Terms and Conditions'` | `'ct-segmentation'` | 8 (2 hip bones and 6 gluteal muscles) |
-| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 207 |
+| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 1,475 (207 of the skeleton, 2 of the skin, 397 muscles, 238 organs, 420 arteries and 211 veins) |
 
 `sourceIds` are the part's IDs in that dataset's own terms:
 
 - **Visible Human Female CT.** Each segmented part lists its TotalSegmentator class, such as `TotalSegmentator:hip_left` or `TotalSegmentator:gluteus_maximus_right`.
-- **HuBMAP:** the node names in `3d-vh-f-united.glb`, such as `VH_F_sacrum`. A femur lists its own node,
+- **HuBMAP:** the node names in `3d-vh-f-united.glb`, such as `VH_F_sacrum` (`VH_F_skin` for all of her skin). A femur lists its own node,
   `VH_F_femur_L` or `VH_F_femur_R`, then the six condyle patches merged into it (such as
   `VH_F_lateral_condyle_of_femur_inf_L`).
 - **BodyParts3D:** the male part's BodyParts3D file IDs, as in his `models.male`, such as `FJ3372` and `FJ3376` (the
@@ -218,11 +226,30 @@ BodyParts3D template like the others, and `sourceIds` is its BodyParts3D file ID
      images of the left.
   5. **Re-posing.** The bones were moved to the male standing pose so the body does not jump when the sex changes:
      the trunk bend is spread over the spine, the limbs turn about their joints, and the joints are seated. The
-     shoulder girdle is lowered: each clavicle turns about the sternoclavicular joint to the male's angle (11.8 and
-     11.4 degrees of elevation against his 11.7 and 11.3), the scapula is seated on the ribs and closed on the
+     shoulder girdle is lowered: each clavicle turns about the sternoclavicular joint to the male's angle (12.3 and
+     11.3 degrees of elevation against his 11.7 and 11.3), rolled to where the scapula lies most as his does, the scapula is seated on the ribs and closed on the
      clavicle at the acromioclavicular joint, and the arm follows.
   6. **Simplification.** The same simplification as the male skeleton (error 0.002), then the body's
      placement offset and quantisation (`KHR_mesh_quantization`).
+  7. **Skin.** HuBMAP's skin was moved to the standing pose of her skeleton: each patch follows the bone nearest to it,
+     blended along the surface, and the head was fitted to the skin of her head in the CT. It was then moved outwards
+     where a bone came within 2.5 mm of it (at most 1 cm), and the thighs pressed in beside the hands. Below the ankles
+     it was replaced by the male's skin, because HuBMAP's has no separate toes. It was simplified to 120,000 triangles,
+     cut into the same 19 regions as his by the same rules on her own bones (her chest goes down to the fold under the
+     breasts), and simplified again as his is. The skin of the external genitalia is a part of its own; a smoothed copy of that
+     patch, which the viewer draws unless the app sets `showGenitals`, stands in for it.
+  8. **His parts carried onto her.** His muscles, organs, arteries and veins were simplified as in his own layers, then
+     carried onto her body by one smooth map. The map takes his bones to hers and his skin to hers, the outside of his
+     belly and chest muscles to her muscle wall in the CT, his heart, liver, stomach, spleen, kidneys, bowel, bladder and
+     other organs to TotalSegmentator's outlines of hers, his rectum to HuBMAP's, and the lobes of his lungs to hers.
+     His bowel and bladder were moved clear of her uterus, cervix and vagina. What came within 8 mm of her skin or
+     outside it was drawn in under it. Not carried: his genital organs and their vessels, his urethra, and his outer
+     ears (her skin has hers). **Her branching vessels, muscle borders and organ details are therefore his, not
+     observed in her.**
+  9. **Her own organs.** HuBMAP's lobes of the lungs, uterus, cervix, ovaries, uterine tubes, vagina, mammary glands and
+     uterine vessels were moved to the standing pose with the bones beside them. Each lobe's segments were merged, with
+     the walls between them dropped, and the larger parts simplified.
+- **What she does not have:** a urethra, ovarian vessels and a thyroid gland. No source used here has one that fits.
 - **What to know about the donor.** The Visible Human Female was 59 years old. She had no upper teeth and six lower
   front teeth, so the teeth are the template's, not hers. The hands and feet are scaled male template shapes in the
   standard pose, not her own bones. The sixth lumbar vertebra and its disc are real anatomical variants of this donor

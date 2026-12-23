@@ -17,11 +17,11 @@ describe('validateProps', () => {
     expect(r.issues).toEqual([]);
     expect(r.toLoad.map((m) => m.file)).toEqual(['female/skeleton.glb']);
   });
-  test('female skin has no model yet', () => {
-    const r = validateProps({ sex: 'female', systems: ['skin'] }, catalog);
+  test('the female nervous system has no model yet', () => {
+    const r = validateProps({ sex: 'female', systems: ['nervous'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
-    expect(r.issues[0]!.details).toEqual({ sex: 'female', system: 'skin' });
-    expect(r.issues[0]!.message).toBe('No female skin model is available yet.');
+    expect(r.issues[0]!.details).toEqual({ sex: 'female', system: 'nervous' });
+    expect(r.issues[0]!.message).toBe('No female nervous model is available yet.');
     expect(r.issues[0]!).toBeInstanceOf(HumanBodyError);
     expect(r.issues[0]!.name).toBe('HumanBodyError');
     expect(r.toLoad).toEqual([]);

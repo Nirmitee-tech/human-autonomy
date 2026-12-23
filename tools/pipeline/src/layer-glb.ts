@@ -149,6 +149,19 @@ function packChunks(parts: Omit<Piece, 'part'>[]): Piece[][] {
  * part; each must be the variant of a real part in the table.
  */
 export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): Promise<Uint8Array> {
+  return packLayerGlb(await simplifyLayerParts(input, opts), opts.layer);
+}
+
+/** One part as it goes into the GLB: simplified, at the layer's offset. */
+export interface SimplifiedPart {
+  id: string;
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: ArrayLike<number>;
+}
+
+/** `buildLayerGlb`'s first half: each part merged, placed, welded and simplified, in the GLB's order. */
+export async function simplifyLayerParts(input: LayerPart[], opts: LayerGlbOptions): Promise<SimplifiedPart[]> {
   if (input.length > MAX_PARTS) throw new Error(`too many parts: ${input.length} (max ${MAX_PARTS})`);
   const seen = new Set<string>();
   for (const part of input) {
@@ -187,22 +200,27 @@ export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): 
   );
 
   // Pass 2: read each part's simplified arrays back (or take it as merged), and its world box.
-  const simplified = parts.map((part, p) => {
+  return parts.map((part, p) => {
     const node = nodes[p];
     if (!node) {
       if (merged[p]!.indices.length === 0) throw new Error(`${part.id}: no triangles`);
-      return merged[p]!;
+      return { id: part.id, ...merged[p]! };
     }
     const prims = node.getMesh()?.listPrimitives() ?? [];
     if (prims.length !== 1 || !prims[0]!.getIndices()?.getCount()) {
       throw new Error(`${part.id}: simplification left no triangles`);
     }
     return {
+      id: part.id,
       positions: prims[0]!.getAttribute('POSITION')!.getArray() as Float32Array,
       normals: prims[0]!.getAttribute('NORMAL')!.getArray() as Float32Array,
       indices: prims[0]!.getIndices()!.getArray()!,
     };
   });
+}
+
+/** `buildLayerGlb`'s second half: the parts, in order, as one GLB. */
+export async function packLayerGlb(simplified: SimplifiedPart[], layer: LayerId): Promise<Uint8Array> {
   const boxes: LayerExtras['boxes'] = simplified.map((s) => {
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (let i = 0; i < s.positions.length; i += 3) {
@@ -220,7 +238,7 @@ export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): 
   const buffer = doc.createBuffer();
   const scene = doc.createScene();
   doc.getRoot().setDefaultScene(scene);
-  const mesh = doc.createMesh(opts.layer);
+  const mesh = doc.createMesh(layer);
   for (const pieces of packChunks(simplified)) {
     const vertexCount = pieces.reduce((n, p) => n + p.positions.length / 3, 0);
     const indexCount = pieces.reduce((n, p) => n + p.indices.length, 0);
@@ -248,8 +266,8 @@ export async function buildLayerGlb(input: LayerPart[], opts: LayerGlbOptions): 
         .setIndices(doc.createAccessor().setType('SCALAR').setArray(indices).setBuffer(buffer)),
     );
   }
-  const extras: LayerExtras = { formatVersion: 1, layer: opts.layer, parts: parts.map((p) => p.id), boxes };
-  scene.addChild(doc.createNode(opts.layer).setMesh(mesh).setExtras({ [LAYER_EXTRAS_KEY]: extras }));
+  const extras: LayerExtras = { formatVersion: 1, layer, parts: simplified.map((p) => p.id), boxes };
+  scene.addChild(doc.createNode(layer).setMesh(mesh).setExtras({ [LAYER_EXTRAS_KEY]: extras }));
   // One quantisation volume for the whole mesh: every chunk shares the node's dequantisation transform.
   await doc.transform(quantize({ pattern: /^(POSITION|NORMAL)$/, quantizePosition: 16, quantizeNormal: 8, quantizationVolume: 'mesh' }));
   return io().writeBinary(doc);

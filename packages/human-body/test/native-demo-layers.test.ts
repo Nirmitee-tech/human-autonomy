@@ -43,7 +43,7 @@ test('each layer is reported as soon as its own file is ready, not when all are'
 
 type ReadySystems = (systems: string[], sex: string, urls: Record<string, string>, bundled: string[]) => string[];
 const readySystemsFn = async () => ((await import(/* @vite-ignore */ modulePath)) as { readySystems: ReadySystems }).readySystems;
-const BUNDLED = ['male/skeleton', 'male/skin', 'male/muscles', 'male/veins', 'female/skeleton', 'female/muscles'];
+const BUNDLED = ['male/skeleton', 'male/skin', 'male/muscles', 'male/veins', 'female/skeleton', 'female/muscles', 'female/skin', 'female/organs'];
 
 test('a bundled layer that is still downloading or has failed is not passed to the viewer', async () => {
   const readySystems = await readySystemsFn();
@@ -60,8 +60,10 @@ test('a layer the demo does not bundle goes to the viewer, which reports model-u
   expect(readySystems(['skeleton'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton']);
   expect(readySystems(['muscles'], 'female', urls, BUNDLED)).toEqual([]);
   expect(readySystems(['muscles'], 'female', { 'female/muscles': 'file:///fm.glb' }, BUNDLED)).toEqual(['muscles']);
-  // female's other layers are not bundled: they go to the viewer, which reports model-unavailable
-  expect(readySystems(['skeleton', 'skin'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton', 'skin']);
+  expect(readySystems(['skeleton', 'organs'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton']); // organs held back
+  // the layers no body has yet are not bundled: they go to the viewer, which reports model-unavailable
+  expect(readySystems(['skeleton', 'nervous'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton', 'nervous']);
+  expect(readySystems(['skeleton', 'skin'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton']); // skin held back
   expect(readySystems(['skeleton', 'nervous', 'lymphatic'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous', 'lymphatic']);
   expect(readySystems(['skeleton', 'muscles', 'nervous'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous']); // muscles held back
 });

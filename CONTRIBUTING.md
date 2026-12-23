@@ -55,7 +55,7 @@ pnpm pipeline:build               # checks the lists, runs the gates, writes the
 The build fails if any source mesh is neither assigned to a layer nor excluded with a reason.
 
 The female skeleton is built from a zip that `tools/female` makes from the Visible Human Female
-(`tools/female/out/vhf-skeleton-v2.zip`, pinned by sha256 in `tools/pipeline/sources.json`):
+(`tools/female/out/vhf-skeleton-v3.zip`, pinned by sha256 in `tools/pipeline/sources.json`):
 
 - **It is a git-ignored build artefact**, not committed. `tools/female/README.md` describes how to make it, from the
   downloads to its last step, `python -m female export`.
@@ -64,14 +64,18 @@ The female skeleton is built from a zip that `tools/female` makes from the Visib
   zip made elsewhere must be checked (its gates and pictures) before its sha256 is pinned.
 - **Hosting is still to be decided.** Once the zip is hosted, `sources.json` gets its `url` in place of the
   `localPath`, and every machine's skeleton build uses that one file, downloaded and checked like the other sources.
+- **Until then only a machine that has the zip can rebuild the female body** (her other layers are placed by her bones).
+  Without it, `pnpm pipeline:fetch` skips it with a notice (the other downloads still finish), `pnpm pipeline:build`
+  stops and says how to make it, and the
+  pipeline tests that run a full build (the freshness check, the end-to-end build and the budget gates) are skipped.
+  The tests of the committed models and catalogs still run.
 
 The female gluteal muscles are built from `tools/female/sources/vhf-gluteals-v1.zip`, a 1.4 MB archive that is
 committed. It records the sha256 of the skeleton zip it was posed with, and the build stops if the two do not match: after
-a new skeleton export, run `python -m female muscles` again and pin both zips.
-- **Until then only a machine that has the zip can rebuild the skeleton.** Without it, `pnpm pipeline:fetch` skips it
-  with a notice (the other downloads still finish), `pnpm pipeline:build` stops and says how to make it, and the
-  pipeline tests that run a full build (the freshness check, the end-to-end build and the budget gates) are skipped.
-  The tests of the committed models and catalogs still run.
+a new skeleton export, run `python -m female muscles` again and pin both zips. Her skin works the same way:
+`python -m female skin` writes `tools/female/sources/vhf-skin-v1.zip` (2.5 MB, committed). So do her other layers:
+after the skin, `python -m female body` writes `out/vhf-body-map-v1.zip` (the map that carries his parts onto her, 2.4 MB)
+and `out/vhf-parts-v1.zip` (the parts only she has, 1.3 MB); copy both to `tools/female/sources/` (committed) and pin them.
 
 ## Phone check
 
@@ -117,9 +121,9 @@ must be published to the public registry.
    npm pack --dry-run
    ```
 
-   Expect `lib/`, `src/`, `assets/` (eight `.glb` models covering six male layers and the female skeleton and muscles), `README.md`,
-   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 21.5 MB packed and 36.4 MB unpacked (measured with the
-   female skeleton and muscles: 21,511,264 and 36,411,343 bytes).
+   Expect `lib/`, `src/`, `assets/` (twelve `.glb` models: six layers of each body), `README.md`,
+   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 36.6 MB packed and 60.3 MB unpacked (measured with
+   all six layers of both bodies: 36,584,759 and 60,270,178 bytes).
 
 5. **Publish:**
 

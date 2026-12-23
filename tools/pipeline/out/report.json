@@ -133,7 +133,7 @@
       "variants": {}
     },
     "skin": {
-      "parts": 22,
+      "parts": 23,
       "groups": 7,
       "partsWithMaleModel": 22,
       "maleMeshes": 3,
@@ -155,7 +155,9 @@
           0.146
         ]
       },
-      "missingMale": [],
+      "missingMale": [
+        "FMA322796"
+      ],
       "withoutDescription": [
         {
           "id": "FMA10462",
@@ -190,6 +192,10 @@
           "name": "Skin of buttock"
         },
         {
+          "id": "FMA322796",
+          "name": "Skin of female external genitalia"
+        },
+        {
           "id": "FMA322817",
           "name": "Skin of male external genitalia"
         }
@@ -197,7 +203,7 @@
       "descriptionSources": {
         "ncit": 12,
         "uberon": 1,
-        "none": 9
+        "none": 10
       },
       "curationWarnings": 0,
       "simplification": {
@@ -274,7 +280,20 @@
       "variants": {},
       "generation": {
         "excluded": [],
-        "overrides": []
+        "overrides": [
+          {
+            "target": "FMA322796",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is that of skin of trunk (an is-a ancestor), \"The skin or integument surrounding the trunk of the body\": a broader region. His (FMA322817) has none either"
+          },
+          {
+            "target": "FMA322796",
+            "field": "synonyms",
+            "value": "",
+            "reason": "they are skin of trunk's (\"trunk skin\", \"skin of trunk\"): a search for the trunk's skin would find this part"
+          }
+        ]
       }
     },
     "muscles": {
@@ -1395,7 +1414,7 @@
       ]
     },
     "organs": {
-      "parts": 257,
+      "parts": 266,
       "groups": 15,
       "partsWithMaleModel": 257,
       "maleMeshes": 396,
@@ -1417,7 +1436,17 @@
           0.1077
         ]
       },
-      "missingMale": [],
+      "missingMale": [
+        "FMA7213",
+        "FMA7214",
+        "FMA17558",
+        "FMA17740",
+        "FMA18483",
+        "FMA18484",
+        "FMA19949",
+        "FMA286454",
+        "FMA286456"
+      ],
       "withoutDescription": [
         {
           "id": "FMA7260",
@@ -1661,7 +1690,7 @@
         }
       ],
       "descriptionSources": {
-        "ncit": 154,
+        "ncit": 163,
         "uberon": 43,
         "none": 60
       },
@@ -2294,8 +2323,8 @@
       ]
     },
     "arteries": {
-      "parts": 424,
-      "groups": 164,
+      "parts": 426,
+      "groups": 166,
       "partsWithMaleModel": 424,
       "maleMeshes": 636,
       "chunks": 3,
@@ -2316,7 +2345,10 @@
           0.1344
         ]
       },
-      "missingMale": [],
+      "missingMale": [
+        "FMA18830",
+        "FMA18831"
+      ],
       "withoutDescription": [
         {
           "id": "FMA3802",
@@ -2953,7 +2985,7 @@
       ],
       "descriptionSources": {
         "ncit": 179,
-        "uberon": 87,
+        "uberon": 89,
         "none": 158
       },
       "curationWarnings": 0,
@@ -3102,8 +3134,8 @@
       }
     },
     "veins": {
-      "parts": 217,
-      "groups": 76,
+      "parts": 219,
+      "groups": 77,
       "partsWithMaleModel": 217,
       "maleMeshes": 395,
       "chunks": 2,
@@ -3124,7 +3156,10 @@
           0.1374
         ]
       },
-      "missingMale": [],
+      "missingMale": [
+        "FMA18897",
+        "FMA18898"
+      ],
       "withoutDescription": [
         {
           "id": "FMA4712",
@@ -3449,7 +3484,7 @@
       ],
       "descriptionSources": {
         "ncit": 66,
-        "uberon": 71,
+        "uberon": 73,
         "none": 80
       },
       "curationWarnings": 0,
@@ -3589,35 +3624,35 @@
   "catalog": {
     "modules": {
       "arteries.ts": {
-        "bytes": 227906,
-        "gzipBytes": 21441
+        "bytes": 276606,
+        "gzipBytes": 23617
       },
       "index.ts": {
         "bytes": 407,
         "gzipBytes": 221
       },
       "muscles.ts": {
-        "bytes": 293697,
-        "gzipBytes": 28865
+        "bytes": 336923,
+        "gzipBytes": 30684
       },
       "organs.ts": {
-        "bytes": 141252,
-        "gzipBytes": 17657
+        "bytes": 174554,
+        "gzipBytes": 19742
       },
       "skeleton.ts": {
         "bytes": 212635,
         "gzipBytes": 15475
       },
       "skin.ts": {
-        "bytes": 9877,
-        "gzipBytes": 1528
+        "bytes": 12469,
+        "gzipBytes": 1640
       },
       "veins.ts": {
-        "bytes": 109718,
-        "gzipBytes": 11448
+        "bytes": 135210,
+        "gzipBytes": 12668
       }
     },
-    "totalGzipBytes": 96635,
+    "totalGzipBytes": 104047,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -3664,7 +3699,7 @@
       "file": "female/skeleton.glb",
       "source": {
         "id": "vhf-skeleton",
-        "sha256": "3ac647306c7cb32cf5b4c3335e5818d02fb8edc533df0c852ef3c3259a84ae5a"
+        "sha256": "8871af71d29b62ccd302947c9ba967692b9a759f3d41c8a3b2be77823cf3dbcf"
       },
       "parts": 270,
       "meshes": 270,
@@ -3679,30 +3714,30 @@
       ],
       "placement": {
         "offset": [
-          0.005782,
+          0.005996,
           0.003378,
-          -0.094604
+          -0.098868
         ],
         "floorMeshId": "FJ2810",
         "lowestPartId": "FMA32656",
         "soleM": 0.009621
       },
-      "bytes": 4165424,
+      "bytes": 4164944,
       "glbBudgetBytes": 5000000,
       "chunks": 3,
-      "triangles": 277713,
-      "vertices": 155099,
+      "triangles": 277677,
+      "vertices": 155084,
       "heightM": 1.6476,
       "bounds": {
         "min": [
-          -0.3112,
+          -0.3099,
           0.0096,
-          -0.1364
+          -0.1322
         ],
         "max": [
-          0.3112,
+          0.3099,
           1.6572,
-          0.1365
+          0.1322
         ]
       },
       "models": {
@@ -3715,33 +3750,33 @@
         "error": 0.002,
         "lockBorder": false,
         "sourceTriangles": 639313,
-        "triangles": 277713,
-        "kept": 0.4344,
-        "partsAboveRatio": 250,
+        "triangles": 277677,
+        "kept": 0.4343,
+        "partsAboveRatio": 249,
         "largestParts": [
           {
             "id": "FMA52740",
             "name": "Ethmoid",
             "sourceTriangles": 22276,
-            "triangles": 8662
+            "triangles": 8668
           },
           {
             "id": "FMA16202",
             "name": "Sacrum",
             "sourceTriangles": 9922,
-            "triangles": 6898
+            "triangles": 6902
           },
           {
             "id": "FMA52734",
             "name": "Frontal bone",
             "sourceTriangles": 14510,
-            "triangles": 4932
+            "triangles": 4936
           },
           {
             "id": "FMA52735",
             "name": "Occipital bone",
             "sourceTriangles": 12450,
-            "triangles": 4680
+            "triangles": 4674
           },
           {
             "id": "FMA13396",
@@ -3759,38 +3794,150 @@
             "id": "FMA13395",
             "name": "Right scapula",
             "sourceTriangles": 26172,
-            "triangles": 3924
-          },
-          {
-            "id": "FMA52789",
-            "name": "Left parietal bone",
-            "sourceTriangles": 13210,
-            "triangles": 3828
+            "triangles": 3922
           },
           {
             "id": "FMA52788",
             "name": "Right parietal bone",
             "sourceTriangles": 13002,
-            "triangles": 3798
+            "triangles": 3826
+          },
+          {
+            "id": "FMA52789",
+            "name": "Left parietal bone",
+            "sourceTriangles": 13210,
+            "triangles": 3816
           },
           {
             "id": "FMA53649",
             "name": "Right maxilla",
             "sourceTriangles": 5324,
-            "triangles": 3734
+            "triangles": 3736
           }
+        ]
+      }
+    },
+    "skin": {
+      "file": "female/skin.glb",
+      "source": {
+        "id": "vhf-skin",
+        "sha256": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491"
+      },
+      "parts": 20,
+      "triangles": 35383,
+      "bytes": 534688,
+      "heightM": 1.6617,
+      "bounds": {
+        "min": [
+          -0.31404419952378115,
+          0.002585102804005146,
+          -0.17635826693425016
+        ],
+        "max": [
+          0.31494497471794924,
+          1.6642869710922241,
+          0.15864959286103086
         ]
       }
     },
     "muscles": {
       "file": "female/muscles.glb",
-      "source": {
-        "id": "vhf-gluteals",
-        "sha256": "5a54a213d0467f77f2247361b9fd72f8d05a119c12da2c27dd0447491e16bafd"
+      "sources": {
+        "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+        "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+        "vhf-gluteals": "9d8e14956a1f3b22ce42c4f989673032ca88adfe831ecfb3b2570e4308264958"
       },
-      "parts": 6,
-      "triangles": 11296,
-      "bytes": 159900
+      "parts": 403,
+      "own": 6,
+      "fitted": 397,
+      "notHers": [],
+      "triangles": 455688,
+      "bytes": 7718288,
+      "outsideSkin": {
+        "mm": 12.6,
+        "part": "Medial head of right gastrocnemius"
+      }
+    },
+    "organs": {
+      "file": "female/organs.glb",
+      "sources": {
+        "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+        "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+        "vhf-parts": "2b6665fef2df1d46646779a38c3556433436a7fd6f952d9395c52bd0b9682e41"
+      },
+      "parts": 252,
+      "own": 14,
+      "fitted": 238,
+      "notHers": [
+        "FMA7211",
+        "FMA7212",
+        "FMA9600",
+        "FMA18247",
+        "FMA18256",
+        "FMA18257",
+        "FMA19235",
+        "FMA19236",
+        "FMA19387",
+        "FMA19388",
+        "FMA19617",
+        "FMA19618",
+        "FMA19667",
+        "FMA52781"
+      ],
+      "triangles": 466369,
+      "bytes": 7756424,
+      "outsideSkin": {
+        "mm": 5.5,
+        "part": "Right major alar cartilage"
+      }
+    },
+    "arteries": {
+      "file": "female/arteries.glb",
+      "sources": {
+        "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+        "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+        "vhf-parts": "2b6665fef2df1d46646779a38c3556433436a7fd6f952d9395c52bd0b9682e41"
+      },
+      "parts": 422,
+      "own": 2,
+      "fitted": 420,
+      "notHers": [
+        "FMA14759",
+        "FMA14760",
+        "FMA20818",
+        "FMA20819"
+      ],
+      "triangles": 260698,
+      "bytes": 4316852,
+      "outsideSkin": {
+        "mm": 0,
+        "part": ""
+      }
+    },
+    "veins": {
+      "file": "female/veins.glb",
+      "sources": {
+        "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+        "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+        "vhf-parts": "2b6665fef2df1d46646779a38c3556433436a7fd6f952d9395c52bd0b9682e41"
+      },
+      "parts": 213,
+      "own": 2,
+      "fitted": 211,
+      "notHers": [
+        "FMA14341",
+        "FMA14345",
+        "FMA21354",
+        "FMA21384",
+        "FMA21385",
+        "FMA21386"
+      ],
+      "triangles": 202010,
+      "bytes": 3151000,
+      "outsideSkin": {
+        "mm": 14.5,
+        "part": "Right great saphenous vein"
+      }
     }
   }
 }

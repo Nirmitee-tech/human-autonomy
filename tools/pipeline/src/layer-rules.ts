@@ -42,6 +42,8 @@ export interface LayerPartRow {
    * dropped by hand, never written). Not in the committed lists, which hold no text.
    */
   dropDescription?: true;
+  /** Set only by a `synonyms` override: likewise, without the synonyms. */
+  dropSynonyms?: true;
 }
 
 export interface Exclusion {
@@ -105,6 +107,8 @@ export interface LayerRules {
    * the generator adds them to `propose`'s parts, before the overrides. Their groups must be among the proposal's.
    */
   registered?(fma: FmaIndex): LayerPartRow[];
+  /** Whether her body has no like for a part of his: the female layer (female-layers.ts) then leaves it out. */
+  notHers?(part: LayerPartRow): boolean;
   /** Well-known parts the layer cannot ship because the source has no mesh for them; listed in the report (spec §4). */
   missing?: readonly MissingPart[];
 }

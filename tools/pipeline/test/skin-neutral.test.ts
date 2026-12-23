@@ -1,16 +1,19 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { SKIN_MESH_ID, toYUpMeters, toYUpNormals } from '../src/coords.js';
 import { CURATION_DIR, loadCuration } from '../src/curation.js';
-import { bp3dObjDir } from '../src/fetch.js';
+import { bp3dObjDir, fetchSource, sourceAvailable, type Source } from '../src/fetch.js';
+import { femaleSkinContext } from '../src/female-skin.js';
+import { loadFemaleSkeleton } from '../src/female-source.js';
 import { mergeMeshes } from '../src/glb.js';
+import { readPartMeshes } from '../src/layer-input.js';
 import { NEUTRAL_SUFFIX, type SplitContext } from '../src/layer-rules.js';
 import { parseObj, type ObjMesh } from '../src/obj.js';
 import { SKIN_LANDMARK_PARTS, skinLandmarks } from '../src/skin/landmarks.js';
-import { genitalZone, neutralPatch, splitSkin } from '../src/skin/neutral-patch.js';
-import { GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from '../src/skin/regions.js';
+import { femaleGenitalZone, femaleLandmarks, genitalZone, neutralPatch, splitSkin } from '../src/skin/neutral-patch.js';
+import { FEMALE_GENITAL_SKIN_ID, GENITAL_SKIN_ID, NEUTRAL_REGION_ID, SKIN_REGIONS } from '../src/skin/regions.js';
 import { surfaces } from '../src/skin/surface.js';
 
 // ---------------------------------------------------------------- helpers
@@ -151,6 +154,15 @@ test('neutralPatch (synthetic plane with a bump): a flat fill, its rim exactly t
   // No patch normal, by winding or per vertex, faces against the plane's normal (+z).
   for (let t = 0; t < patch.indices.length / 3; t++) expect(faceNormal(patch, t)[2]).toBeGreaterThan(0);
   for (let v = 0; v < patch.normals.length / 3; v++) expect(patch.normals[v * 3 + 2]).toBeGreaterThan(0);
+});
+
+test('neutralPatch in place (synthetic plane with a bump): the bump\'s own triangles, smoothed flat, on the same rim', () => {
+  const { mesh, zone } = bumpedPlane();
+  const patch = neutralPatch(mesh, zone, true);
+  expect(patch.indices.length / 3).toBe(zone.reduce((n, z) => n + z, 0));
+  expect(borderEdges(patch)).toEqual(rimEdges(mesh, (t) => zone[t] === 1));
+  for (let v = 0; v < patch.positions.length / 3; v++) expect(Math.abs(patch.positions[v * 3 + 2]!)).toBeLessThanOrEqual(0.001);
+  for (let t = 0; t < patch.indices.length / 3; t++) expect(faceNormal(patch, t)[2]).toBeGreaterThan(0);
 });
 
 // ---------------------------------------------------------------- real data
@@ -295,4 +307,52 @@ test.skipIf(!hasCache)('real data: every triangle of a skin region lies within 3
       expect(nearMain(c), `${r.key} triangle at ${c.map((x) => x.toFixed(3)).join(', ')}`).toBe(true);
     }
   }
+}, 120_000);
+
+// ---------------------------------------------------------------- her skin
+
+// Needs her skeleton's zip (built by tools/female, not committed) as well; her skin's is committed.
+const sources = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8')) as Record<string, Source>;
+const hasHers = sourceAvailable('vhf-skeleton', sources['vhf-skeleton']!);
+
+test.skipIf(!hasHers)('her skin: the same 19 regions cut by her own bones, her genital skin, and a smooth patch on its rim', async () => {
+  const curation = loadCuration(CURATION_DIR);
+  const ctx = femaleSkinContext(curation, await loadFemaleSkeleton(curation, 0.0096));
+  const [skin] = await readPartMeshes(await fetchSource('vhf-skin'), ['skin']);
+  const pieces = splitSkin(skin!, ctx, 'female');
+  const variant = `${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`;
+  expect([...pieces.keys()].sort()).toEqual([...SKIN_REGIONS.map((r) => r.id), FEMALE_GENITAL_SKIN_ID, variant].sort());
+  const total = [...pieces].filter(([id]) => id !== variant).reduce((n, [, m]) => n + m.indices.length / 3, 0);
+  expect(total).toBe(skin!.indices.length / 3);
+
+  // Her skin is one closed surface. The zone is one piece with one rim, and the patch has exactly that rim.
+  expect(borderEdges(skin!).size).toBe(0);
+  const lm = femaleLandmarks(skinLandmarks(ctx));
+  const zone = femaleGenitalZone(skin!, lm);
+  expect(components(skin!, (t) => zone[t] === 1)).toHaveLength(1);
+  const rim = rimEdges(skin!, (t) => zone[t] === 1);
+  expect(loopCount(rim)).toBe(1);
+  const patch = pieces.get(variant)!;
+  expect(borderEdges(patch)).toEqual(rim);
+
+  // It is smooth, and meets the skin around it smoothly: no fold over 30 degrees within it or across its rim.
+  const normals = new Map<string, number[][]>();
+  const add = (m: ObjMesh, t: number, only?: Set<string>) => {
+    const n = faceNormal(m, t);
+    const size = Math.hypot(...n);
+    for (let k = 0; k < 3; k++) {
+      const e = edgeKey(posKey(m.positions, m.indices[t * 3 + k]!), posKey(m.positions, m.indices[t * 3 + ((k + 1) % 3)]!));
+      if (!only || only.has(e)) normals.set(e, [...(normals.get(e) ?? []), n.map((x) => x / size)]);
+    }
+  };
+  for (let t = 0; t < patch.indices.length / 3; t++) add(patch, t);
+  for (let t = 0; t < zone.length; t++) if (!zone[t]) add(skin!, t, rim);
+  let sharpest = 1;
+  for (const [a, b] of normals.values()) sharpest = Math.min(sharpest, a![0]! * b![0]! + a![1]! * b![1]! + a![2]! * b![2]!);
+  expect((Math.acos(sharpest) * 180) / Math.PI).toBeLessThan(30);
+
+  // Her chest holds the breasts (its lowest skin is below her breastbone), and her feet hold the whole heel.
+  const lowest = (id: string) => pieces.get(id)!.positions.reduce((y, v, i) => (i % 3 === 1 ? Math.min(y, v) : y), Infinity);
+  expect(lowest('FMA10461')).toBeLessThan(skinLandmarks(ctx).chestAbdomenY - 0.05);
+  for (const leg of ['FMA37829', 'FMA37830']) expect(lowest(leg)).toBeGreaterThan(lowest('FMA37835') + 0.05);
 }, 120_000);

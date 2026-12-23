@@ -80,6 +80,16 @@ export function fillHole(rim: Vec3[], outside: Vec3[][]): { positions: Vec3[]; t
   return { positions, triangles };
 }
 
+/**
+ * Smooths a patch in place: its interior (index ≥ `rim`; the rim comes first and stays) becomes the thin plate that
+ * meets the surrounding skin smoothly, as `fillHole`'s steps 4 and 5, on the triangles it has. For a hole too curved
+ * to be filled from a plane.
+ */
+export function smoothPatch(positions: Vec3[], triangles: Triangle[], rim: number, outside: Vec3[][]): void {
+  fair(positions, triangles, rim, outside);
+  smoothAlongSurface(positions, triangles, rim);
+}
+
 /** Unit area-weighted vertex normals. */
 export function vertexNormals(positions: Vec3[], triangles: Triangle[]): Vec3[] {
   const acc = positions.map((): Vec3 => [0, 0, 0]);

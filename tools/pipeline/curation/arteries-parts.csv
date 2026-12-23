@@ -118,6 +118,8 @@ FMA18806,Right external iliac artery,artery,right,Pelvis,FMA18805,FJ3567,false
 FMA18807,Left external iliac artery,artery,left,Pelvis,FMA18805,FJ3466,false
 FMA18809,Right internal iliac artery,artery,right,Pelvis,FMA18808,FJ3569,false
 FMA18810,Left internal iliac artery,artery,left,Pelvis,FMA18808,FJ3468,false
+FMA18830,Right uterine artery,artery,right,Pelvis,FMA18829,,false
+FMA18831,Left uterine artery,artery,left,Pelvis,FMA18829,,false
 FMA20688,Right inferior epigastric artery,artery,right,Pelvis,FMA20686,FJ3604,false
 FMA20689,Left inferior epigastric artery,artery,left,Pelvis,FMA20686,FJ3511,false
 FMA20735,Right superficial epigastric artery,artery,right,Pelvis,FMA20734,FJ3614,false

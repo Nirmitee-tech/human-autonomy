@@ -112,7 +112,8 @@ class Segment:
     """A part of a limb turned as one rigid body about its proximal `joint`: her `bones` (its children's not
     included), the ones of them that set its axes (`axis`) and his counterparts of those (`male_axis`); `parent`, the
     segment it hangs from (None: the trunk); `seat`, its joint seated again after the turn (None: not); `clear`, kept
-    off bones after the turn and seat (None: not)."""
+    off bones after the turn and seat (None: not); `roll`, the bones that set the turn about the axis in place of the
+    axis bones' own cross-section, and his (`male_roll`): for an axis bone too round to tell (a clavicle)."""
 
     name: str
     joint: str
@@ -122,6 +123,8 @@ class Segment:
     parent: str | None = None
     seat: Seat | None = None
     clear: Clear | None = None
+    roll: tuple[str, ...] = ()
+    male_roll: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -218,18 +221,32 @@ def principal_frame(meshes: Sequence[trimesh.Trimesh], joint: np.ndarray) -> dic
 
 
 def segment_turn(
-    her: Sequence[trimesh.Trimesh], her_joint: np.ndarray, his: Sequence[trimesh.Trimesh], his_joint: np.ndarray
+    her: Sequence[trimesh.Trimesh],
+    her_joint: np.ndarray,
+    his: Sequence[trimesh.Trimesh],
+    his_joint: np.ndarray,
+    roll: tuple[Sequence[trimesh.Trimesh], Sequence[trimesh.Trimesh]] | None = None,
 ) -> tuple[np.ndarray, dict]:
     """The rotation (3x3) that lays her segment's principal axis along his (`principal_frame`, each pointing away from
     its own joint) and then turns it about that axis so that her secondary axis lies closest to his. A secondary axis's
     sign is set by the surface's skew: hers is flipped (with her third axis) if her skews along the two disagree with
-    his. Returns the rotation and a report."""
+    his. Given `roll` (bones of hers that ride on the segment, and his), the turn about the axis is instead the one that
+    brings those nearest the way his lie (`rigid_fit`'s rotation, its part about the axis). Returns the rotation and a
+    report."""
     a, b = principal_frame(her, her_joint), principal_frame(his, his_joint)
     flipped = bool(a["skew"] @ b["skew"] < 0)
     if flipped:
         a["frame"][:, 1:] *= -1
         a["skew"] = -a["skew"]
     R = b["frame"] @ a["frame"].T
+    rolled = None
+    if roll is not None:
+        fit, _ = rigid_fit({"roll": trimesh.util.concatenate(list(roll[0]))}, {"roll": list(roll[1])})
+        x, y, z, w = Rotation.from_matrix(fit[:3, :3] @ R.T).as_quat()
+        axis = b["frame"][:, 0]
+        by = Rotation.from_rotvec(2 * np.arctan2(axis @ [x, y, z], w) * axis)
+        R = by.as_matrix() @ R
+        rolled = round(float(np.rad2deg(by.as_rotvec() @ axis)), 2)
     cos = np.clip(a["frame"][:, 0] @ b["frame"][:, 0], -1.0, 1.0)
     report = {
         "turn_deg": round(float(np.rad2deg(np.arccos(np.clip((np.trace(R) - 1) / 2, -1.0, 1.0)))), 2),
@@ -240,6 +257,8 @@ def segment_turn(
         "his_skew": np.round(b["skew"], 3).tolist(),
         "secondary_flipped": flipped,
     }
+    if rolled is not None:
+        report["rolled_deg"] = rolled  # from where the axis bones' cross-section would have put it
     return R, report
 
 
@@ -529,7 +548,8 @@ def repose(
             raise ValueError(f"segment {seg.name!r}: its bones and its joint's have moved apart before its turn")
         centre = _apply(centres[seg.joint][0][None], T)[0]
         her = [_moved(bones[k], T) for k in seg.axis]
-        R, report = segment_turn(her, centre, [male_bones[k] for k in seg.male_axis], his_centres[seg.joint][0])
+        roll = ([_moved(bones[k], T) for k in seg.roll], [male_bones[k] for k in seg.male_roll]) if seg.roll else None
+        R, report = segment_turn(her, centre, [male_bones[k] for k in seg.male_axis], his_centres[seg.joint][0], roll)
         turn = _about(centre, R)
         for k in carried[seg.name]:
             current[k] = turn @ current[k]
@@ -578,7 +598,7 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
       - the tibia with the fibula about the knee, then seated again there (`Seat`: his tibia's gap to his femur; her
         own bones, unscaled), the foot moving with them;
       - the foot (all its bones, one rigid copy of his) about the ankle, its axes from all of it;
-      - the shoulder girdle (the clavicle and scapula) about the sternoclavicular joint, its axes from the clavicle,
+      - the shoulder girdle (the clavicle and scapula) about the sternoclavicular joint, its axis from the clavicle and its roll from the scapula,
         then kept off that side's ribs and at its joints (`Clear`: the scapula seated on the clavicle's acromial end if
         the acromioclavicular junction is out of its gate, turned off the ribs about that joint if it is more than
         DEPTH_MM inside one, and the girdle moved if the clavicle's junction with the manubrium is out of its gate), the
@@ -674,6 +694,8 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
                 her([clavicle, scapula]),
                 her([clavicle]),
                 his([clavicle]),
+                roll=her([scapula]),
+                male_roll=his([scapula]),
                 clear=Clear(
                     by_name[scapula].file_id,
                     her([f"{S} {o} rib" for o in ORDINALS]),

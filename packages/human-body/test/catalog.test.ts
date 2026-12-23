@@ -41,16 +41,17 @@ describe('catalog', () => {
     expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds).toHaveLength(3);
   });
   test('listParts filters by sex model', () => {
-    // The skeleton's 277 parts (268 with a male mesh, 270 with a female mesh), the skin's 22 and the muscles' 403 and the organs' 257 (all with a
-    // mesh: 252 from BodyParts3D and HuBMAP's five lung lobes), the arteries' 424 and the veins' 217 (all with a mesh).
+    // Male and female meshes of each layer's parts: the skeleton's 277 (268, 270), the skin's 23 (22, 20), the muscles'
+    // 403 (all, all), the organs' 266 (257: 252 from BodyParts3D and HuBMAP's five lung lobes; 252), the arteries' 426
+    // (424, 422) and the veins' 219 (217, 213).
     expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217);
-    expect(listParts({ sex: 'female' })).toHaveLength(270 + 6);
-    expect(listParts()).toHaveLength(277 + 22 + 403 + 257 + 424 + 217);
-    expect(listParts({ system: 'skin' })).toHaveLength(22);
+    expect(listParts({ sex: 'female' })).toHaveLength(270 + 20 + 403 + 252 + 422 + 213);
+    expect(listParts()).toHaveLength(277 + 23 + 403 + 266 + 426 + 219);
+    expect(listParts({ system: 'skin' })).toHaveLength(23);
     expect(listParts({ system: 'muscles' })).toHaveLength(403);
-    expect(listParts({ system: 'organs' })).toHaveLength(257);
-    expect(listParts({ system: 'arteries' })).toHaveLength(424);
-    expect(listParts({ system: 'veins' })).toHaveLength(217);
+    expect(listParts({ system: 'organs' })).toHaveLength(266);
+    expect(listParts({ system: 'arteries' })).toHaveLength(426);
+    expect(listParts({ system: 'veins' })).toHaveLength(219);
     expect(listParts({ system: 'muscles', kind: 'tendon' })).toHaveLength(5);
     expect(listParts({ side: 'left', kind: 'bone' }).every((p) => p.side === 'left' && p.kind === 'bone')).toBe(true);
   });
@@ -72,16 +73,36 @@ describe('catalog', () => {
     expect((getPart('FMA7333') as BodyPart).models.male!.sourceIds).toContain('VH_M_right_apical_bronchopulmonary_segment');
     expect(listParts({ system: 'organs' }).filter((p) => p.models.male?.method === 'registered-mesh')).toHaveLength(5);
   });
-  test('getAvailableModels lists the male skeleton, the female skeleton, skin, muscles, organs, arteries and veins', () =>
+  test('her own organs: the lobes of her lungs, and what only she has, from HuBMAP; the rest his, fitted', () => {
+    const organs = listParts({ system: 'organs', sex: 'female' });
+    const own = organs.filter((p) => p.models.female!.method === 'registered-mesh');
+    expect(own.map((p) => p.name).sort()).toEqual([
+      'Cervix of uterus', 'Left mammary gland', 'Left ovary', 'Left uterine tube', 'Lower lobe of left lung', 'Lower lobe of right lung',
+      'Middle lobe of right lung', 'Right mammary gland', 'Right ovary', 'Right uterine tube', 'Upper lobe of left lung',
+      'Upper lobe of right lung', 'Uterus', 'Vagina',
+    ]);
+    for (const p of own) expect(p.models.female).toMatchObject({ dataset: 'HuBMAP VH_F v1.10', licence: 'CC BY 4.0' });
+    for (const p of organs.filter((p) => !own.includes(p))) expect(p.models.female).toMatchObject({ dataset: 'BodyParts3D 4.0', method: 'template-fit' });
+    expect(own.filter((p) => p.sensitive).map((p) => p.name)).toEqual(['Vagina']);
+    // None of his reproductive parts is hers, and hers have no male model.
+    for (const p of listParts({ sex: 'female' })) expect(p.name).not.toMatch(/prostat|testi|penis|epididym|seminal|scrot|deferen/i);
+    expect(getPart('FMA17558')).toMatchObject({ name: 'Uterus' });
+    expect((getPart('FMA17558') as BodyPart).models.male).toBeUndefined();
+  });
+  test('getAvailableModels lists the six layers of both bodies', () =>
     expect(getAvailableModels()).toEqual([
       { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'skin', file: 'female/skin.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'female', system: 'muscles', file: 'female/muscles.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'organs', file: 'male/organs.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'organs', file: 'female/organs.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'arteries', file: 'male/arteries.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'arteries', file: 'female/arteries.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'veins', file: 'male/veins.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'veins', file: 'female/veins.glb', ages: [1, 100], representsAge: 59 },
     ]));
 
   test('expandIds on the root skeleton group yields all 277 parts', () => {
@@ -122,7 +143,7 @@ describe('catalog', () => {
     expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(8);
+    expect(getAvailableModels()).toHaveLength(12);
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

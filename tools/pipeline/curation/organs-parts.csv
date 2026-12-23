@@ -10,6 +10,8 @@ FMA7205,Left kidney,organ,left,Abdomen,FMA7159,FJ3145,false
 FMA7206,Duodenum,organ,midline,Abdomen,FMA7200,FJ2573,false
 FMA7211,Right testis,organ,right,Pelvis,FMA7160,FJ3142,true
 FMA7212,Left testis,organ,left,Pelvis,FMA7160,FJ3138,true
+FMA7213,Right ovary,organ,right,Pelvis,FMA7160,,false
+FMA7214,Left ovary,organ,left,Pelvis,FMA7160,,false
 FMA7238,Anterior leaflet of tricuspid valve,organ,midline,Thorax,FMA7088,FJ2421,false
 FMA7239,Posterior leaflet of tricuspid valve,organ,midline,Thorax,FMA7088,FJ2433,false
 FMA7240,Septal leaflet of tricuspid valve,organ,midline,Thorax,FMA7088,FJ2436,false
@@ -73,9 +75,13 @@ FMA15900,Urinary bladder,organ,midline,Pelvis,FMA7159,FJ3149,false
 FMA16981,Proximal part of jejunum,organ,midline,Abdomen,FMA7200,FJ2606 FJ2617 FJ2622 FJ2623 FJ2624 FJ2625 FJ2626 FJ2627,false
 FMA16982,Middle part of jejunum,organ,midline,Pelvis,FMA7200,FJ2607 FJ2608 FJ2609 FJ2610 FJ2628,false
 FMA16983,Distal part of jejunum,organ,midline,Abdomen,FMA7200,FJ2611 FJ2612 FJ2613 FJ2614 FJ2615 FJ2616 FJ2618 FJ2619 FJ2620 FJ2621,false
+FMA17558,Uterus,organ,midline,Pelvis,FMA7160,,false
+FMA17740,Cervix of uterus,organ,midline,Pelvis,FMA7160,,false
 FMA18247,Glans penis,organ,midline,Pelvis,FMA7160,FJ3134,true
 FMA18256,Right epididymis,organ,right,Pelvis,FMA7160,FJ3141,true
 FMA18257,Left epididymis,organ,left,Pelvis,FMA7160,FJ3136,true
+FMA18483,Right uterine tube,organ,right,Pelvis,FMA7160,,false
+FMA18484,Left uterine tube,organ,left,Pelvis,FMA7160,,false
 FMA19235,Right deferent duct,organ,right,Pelvis,FMA7160,FJ3140,true
 FMA19236,Left deferent duct,organ,left,Pelvis,FMA7160,FJ3135,true
 FMA19387,Right seminal vesicle,organ,right,Pelvis,FMA7160,FJ3143,false
@@ -83,6 +89,7 @@ FMA19388,Left seminal vesicle,organ,left,Pelvis,FMA7160,FJ3137,false
 FMA19617,Corpus spongiosum of penis,organ,midline,Pelvis,FMA7160,FJ3133,true
 FMA19618,Corpus cavernosum of penis,organ,midline,Pelvis,FMA7160,FJ3132,true
 FMA19667,Urethra,organ,midline,Pelvis,FMA7159,FJ3148,true
+FMA19949,Vagina,organ,midline,Pelvis,FMA7160,,true
 FMA52781,External ear,organ,midline,Head,FMA67498,FJ2811,false
 FMA54640,Tongue,organ,midline,Head,FMA7152,FJ2761,false
 FMA55099,Thyroid cartilage,organ,midline,Neck,FMA7158,FJ2808,false
@@ -257,3 +264,5 @@ FMA258714,Right thalamus,organ,right,Head,FMA50801,FJ1827,false
 FMA258716,Left thalamus,organ,left,Head,FMA50801,FJ1782,false
 FMA260791,White matter of right cerebral hemisphere,organ,right,Head,FMA50801,FJ1806,false
 FMA260794,White matter of left cerebral hemisphere,organ,left,Head,FMA50801,FJ1758,false
+FMA286454,Right mammary gland,organ,right,Thorax,FMA67498,,false
+FMA286456,Left mammary gland,organ,left,Thorax,FMA67498,,false

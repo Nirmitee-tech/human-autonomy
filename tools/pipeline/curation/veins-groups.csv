@@ -36,6 +36,7 @@ FMA17541,Tributary of hepatic vein,FMA49895
 FMA18883,External iliac vein,FMA49895
 FMA18884,Internal iliac vein,FMA49895
 FMA18889,Tributary of internal iliac vein,FMA49895
+FMA18896,Uterine vein,FMA18889
 FMA18902,Iliolumbar vein,FMA18889
 FMA18905,Lateral sacral vein,FMA18889
 FMA18908,Superior gluteal vein,FMA18889

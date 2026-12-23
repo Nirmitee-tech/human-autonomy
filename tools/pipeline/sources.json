@@ -25,13 +25,28 @@
     "unzip": false
   },
   "vhf-skeleton": {
-    "localPath": "../female/out/vhf-skeleton-v2.zip",
-    "sha256": "3ac647306c7cb32cf5b4c3335e5818d02fb8edc533df0c852ef3c3259a84ae5a",
+    "localPath": "../female/out/vhf-skeleton-v3.zip",
+    "sha256": "8871af71d29b62ccd302947c9ba967692b9a759f3d41c8a3b2be77823cf3dbcf",
     "unzip": true
   },
   "vhf-gluteals": {
     "localPath": "../female/sources/vhf-gluteals-v1.zip",
-    "sha256": "5a54a213d0467f77f2247361b9fd72f8d05a119c12da2c27dd0447491e16bafd",
+    "sha256": "9d8e14956a1f3b22ce42c4f989673032ca88adfe831ecfb3b2570e4308264958",
+    "unzip": true
+  },
+  "vhf-skin": {
+    "localPath": "../female/sources/vhf-skin-v1.zip",
+    "sha256": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+    "unzip": true
+  },
+  "vhf-body-map": {
+    "localPath": "../female/sources/vhf-body-map-v1.zip",
+    "sha256": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+    "unzip": true
+  },
+  "vhf-parts": {
+    "localPath": "../female/sources/vhf-parts-v1.zip",
+    "sha256": "2b6665fef2df1d46646779a38c3556433436a7fd6f952d9395c52bd0b9682e41",
     "unzip": true
   }
 }

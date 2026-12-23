@@ -55,6 +55,8 @@ export const SKIN_REGIONS: readonly SkinRegion[] = [
 
 /** Skin of male external genitalia: cut out of the pelvis region, and sensitive (spec §9.5a). */
 export const GENITAL_SKIN_ID = 'FMA322817';
+/** Skin of female external genitalia: hers, likewise. */
+export const FEMALE_GENITAL_SKIN_ID = 'FMA322796';
 /** Skin of pelvis: the region whose neutral variant fills the genital zone. */
 export const NEUTRAL_REGION_ID = 'FMA22984';
 

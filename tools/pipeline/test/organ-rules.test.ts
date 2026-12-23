@@ -289,7 +289,7 @@ test('the palette: the Global Constraints colours by group id', () => {
   expect(organsRules.palette).toEqual({
     FMA7088: '#a8322d', FMA50801: '#e8c4c0', FMA7158: '#d9a3a0', FMA7309: '#e3a6a1', FMA7310: '#e3a6a1', FMA7152: '#d8a07a',
     FMA7197: '#7a2e22', FMA7159: '#9c4a3c', FMA7160: '#c98b7d', FMA7191: '#f0ece4', FMA9668: '#d6a245', FMA7196: '#6e2b3a',
-    FMA9607: '#e0c8a0', FMA52781: '#e0b49a',
+    FMA9607: '#e0c8a0', FMA52781: '#e0b49a', FMA286454: '#e6c792', FMA286456: '#e6c792',
   });
 });
 
@@ -369,10 +369,17 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascu
   expect(organMeshes.filter(vascular)).toEqual([]);
   expect(g.assignment.unassigned.filter((id) => !vascular(id))).toEqual([]);
 
-  // Sensitive (spec §9.5a, rulings C5 and the urethra's): the penis, testes, epididymides and the urethra.
+  // Sensitive (spec §9.5a, rulings C5 and the urethra's): the penis, testes, epididymides and the urethra; and hers.
   expect(proposal.parts.filter((p) => p.sensitive).map((p) => p.name).sort()).toEqual([
     'Corpus cavernosum of penis', 'Corpus spongiosum of penis', 'Glans penis', 'Left deferent duct', 'Left epididymis', 'Left testis', 'Right deferent duct', 'Right epididymis',
-    'Right testis', 'Urethra',
+    'Right testis', 'Urethra', 'Vagina',
+  ]);
+  // Hers alone: no mesh of his, under the genital organs, the mammary glands beside them.
+  expect(proposal.parts.filter((p) => p.maleMeshIds.length === 0).map((p) => [p.id, p.name, p.side, p.groupId])).toEqual([
+    ['FMA7213', 'Right ovary', 'right', 'FMA7160'], ['FMA7214', 'Left ovary', 'left', 'FMA7160'], ['FMA17558', 'Uterus', 'midline', 'FMA7160'],
+    ['FMA17740', 'Cervix of uterus', 'midline', 'FMA7160'], ['FMA18483', 'Right uterine tube', 'right', 'FMA7160'],
+    ['FMA18484', 'Left uterine tube', 'left', 'FMA7160'], ['FMA19949', 'Vagina', 'midline', 'FMA7160'],
+    ['FMA286454', 'Right mammary gland', 'right', 'FMA67498'], ['FMA286456', 'Left mammary gland', 'left', 'FMA67498'],
   ]);
   // The urethra ruling rests on this: its mesh reaches more than 0.02 m below the pubic symphysis, into the penis.
   const [urethra] = await readPartMeshes(objDir, ['FJ3148']);
@@ -389,7 +396,7 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every non-vascu
   // Ruling R18, for the organs: every other right or left part lies on its own side, once the overrides move the meshes
   // BodyParts3D labels with the wrong side. The heart's and the liver's parts are named for the heart's chambers and the
   // liver's halves, not the body's sides: the right ventricle lies left of the midline.
-  const sided = proposal.parts.filter((p) => p.side !== 'midline' && !['FMA7088', 'FMA7197', 'FMA7309', 'FMA7310'].includes(p.groupId));
+  const sided = proposal.parts.filter((p) => p.maleMeshIds.length > 0 && p.side !== 'midline' && !['FMA7088', 'FMA7197', 'FMA7309', 'FMA7310'].includes(p.groupId));
   expect(sided.length).toBeGreaterThan(100);
   const wrongSide = sided.filter((p) => (p.side === 'right') !== partCentroid(p.maleMeshIds, ctx!)[0] < 0).map((p) => p.name);
   expect(wrongSide).toEqual([]);

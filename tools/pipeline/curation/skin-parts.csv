@@ -21,4 +21,5 @@ FMA38297,Skin of left hand,skin,left,Upper limb,FMA23104,FJ2810,false
 FMA45285,Skin of buttock,skin,midline,Pelvis,FMA12167,FJ2810,false
 FMA54241,Hair of head,hair,midline,Head,FMA53667,FJ2813,false
 FMA54319,Pubic hair,hair,midline,Pelvis,FMA53667,FJ2815,true
+FMA322796,Skin of female external genitalia,skin,midline,Pelvis,FMA7163,,true
 FMA322817,Skin of male external genitalia,skin,midline,Pelvis,FMA7163,FJ2810,true

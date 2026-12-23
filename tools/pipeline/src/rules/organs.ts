@@ -223,6 +223,23 @@ const REGION_OF_GROUP: Record<string, BodyRegion> = {
 };
 
 /**
+ * Hers alone (tools/female's own.py: HuBMAP's female reference organs); he has no mesh for them. The vagina is hidden
+ * unless showGenitals, as the penis is.
+ */
+const HERS: { id: string; group: string; region: BodyRegion; sensitive?: true }[] = [
+  { id: 'FMA17558', group: GENITAL_SYSTEM, region: 'Pelvis' }, // Uterus
+  { id: 'FMA17740', group: GENITAL_SYSTEM, region: 'Pelvis' }, // Cervix of uterus
+  { id: 'FMA7213', group: GENITAL_SYSTEM, region: 'Pelvis' }, // Right ovary
+  { id: 'FMA7214', group: GENITAL_SYSTEM, region: 'Pelvis' }, // Left ovary
+  { id: 'FMA18483', group: GENITAL_SYSTEM, region: 'Pelvis' }, // Right uterine tube
+  { id: 'FMA18484', group: GENITAL_SYSTEM, region: 'Pelvis' }, // Left uterine tube
+  { id: 'FMA19949', group: GENITAL_SYSTEM, region: 'Pelvis', sensitive: true }, // Vagina
+  { id: 'FMA286454', group: ORGAN, region: 'Thorax' }, // Right mammary gland
+  { id: 'FMA286456', group: ORGAN, region: 'Thorax' }, // Left mammary gland
+];
+const EXTERNAL_EAR = 'FMA52781';
+
+/**
  * Hidden unless showGenitals (spec §9.5a): the glans penis, the corpora cavernosum and spongiosum, the testes, the
  * epididymides (ruling C5: they lie in the scrotum with the testes) and the urethra, whose mesh runs into the penis
  * (ruling in the Task 3 report: its lowest point is 0.0675 m below the pubic symphysis).
@@ -302,6 +319,13 @@ export const organsRules: LayerRules = {
     }
 
     const rows = [...parts.values()].map((x) => x.part);
+    // A small FMA index (a test's) may lack them; the build fails on a part of hers that is not in the catalog.
+    for (const { id, group, region, sensitive } of HERS) {
+      const name = fma[id]?.label;
+      if (!name) continue;
+      rows.push({ id, name, kind: 'organ', side: sideFromName(name), sensitive: sensitive ?? false, maleMeshIds: [], region, groupId: group });
+      addGroup(group);
+    }
     collapseSingleChildGroups(groups, rows, TABLE_GROUPS);
     // The catalog needs each id once, part or group.
     for (const g of groups.values()) {
@@ -322,6 +346,9 @@ export const organsRules: LayerRules = {
     });
   },
 
+  // His genital organs, his urethra (it runs through the penis) and the ears, which her skin has.
+  notHers: (part) => part.groupId === GENITAL_SYSTEM || part.sensitive || part.id === EXTERNAL_EAR,
+
   palette: {
     [HEART]: '#a8322d',
     [BRAIN]: '#e8c4c0',
@@ -336,6 +363,8 @@ export const organsRules: LayerRules = {
     [ENDOCRINE_SYSTEM]: '#d6a245',
     [SPLEEN]: '#6e2b3a',
     [THYMUS]: '#e0c8a0',
+    FMA286454: '#e6c792', // the mammary glands, straight under the root as the spleen is
+    FMA286456: '#e6c792',
     // The external ear sits directly under the root and is skin-coloured (the skin layer's base tone), so ears look like ears.
     FMA52781: '#e0b49a',
   },

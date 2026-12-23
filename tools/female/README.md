@@ -9,16 +9,16 @@ bones from BodyParts3D fitted to her CT where her own are missing, unusable or t
 
 | Source | What we take | Licence |
 |---|---|---|
-| HuBMAP HRA, 3D Reference Organ Set for United, Female v1.10 (made from her data) | Vertebrae C1–L6, discs, sacrum, coccyx, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
+| HuBMAP HRA, 3D Reference Organ Set for United, Female v1.10 (made from her data) | Vertebrae C1–L6, discs, sacrum, coccyx, sternum and manubrium, femurs, patellae, tibiae, fibulae; the skin; the lungs, reproductive organs, mammary glands and uterine vessels | CC BY 4.0 |
 | NLM Visible Human Female CT | Both hip bones, the six gluteal muscles, and the body the templates are fitted to: among it her segmented ribs, costal cartilages, clavicles, scapulae and humeri (the right humerus her left, mirrored: the scan cuts it off), onto which the male ones are warped | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
-| BodyParts3D 4.0 (the male model's bones) | Templates fitted to her CT: skull bones, teeth, hyoid, ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, feet | CC BY 4.0 |
+| BodyParts3D 4.0 (the male model's bones) | Templates fitted to her CT: skull bones, teeth, hyoid, ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, feet; the skin of the feet; and carried onto her: muscles but the gluteals, organs and vessels | CC BY 4.0 |
 | Denver (Andreassen et al. 2023) | Nothing yet: their files were not available, so loading their leg and foot bones (and, later, leg muscles) is a follow-up | CC BY 4.0 |
 
 TotalSegmentator (Apache-2.0) is used as a build tool, with the free `total` task only.
 
 ## The source zip is a build artefact
 
-The skeleton exporter writes `out/vhf-skeleton-v2.zip`: the bones the pipeline builds `assets/female/skeleton.glb` from.
+The skeleton exporter writes `out/vhf-skeleton-v3.zip`: the bones the pipeline builds `assets/female/skeleton.glb` from.
 It is git-ignored and not committed. `tools/pipeline/sources.json` pins it by sha256 (`vhf-skeleton`, a `localPath`
 for now).
 
@@ -263,7 +263,7 @@ before it wrote under `.cache/derived/`.
       fit's ends, scale, turn, her piece's distances, its gaps to her rib and sternum) and `thorax-front.png`. They are
       gated by the export's junction gate.
 11. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
-    `out/vhf-skeleton-v2.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
+    `out/vhf-skeleton-v3.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
     `export.py`; the options (`--derived`, `--bp3d`, `--out`, `--qc`) default to the paths above.
     - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): the ribs, clavicles, scapulae and humeri
       from `ctwarp/`, the complete hip bones from `ctbones/`, every lower-limb bone from `legs/` (superseding step 5's eight leg bones), HuBMAP's other bones
@@ -297,7 +297,8 @@ before it wrote under `.cache/derived/`.
         about the elbow. Its children carry its turn before getting their own.
       - The shoulder girdle: in the CT her shoulders are shrugged (the clavicles rise about 27 degrees, his about 11),
         and the thorax's bend alone keeps that. The girdle's axes are the clavicle's, so the turn lays her clavicle
-        along his and the scapula and arm follow it. The turn lays the scapula over her ribcage where his lies over
+        along his and the scapula and arm follow it. A clavicle is too round to say how far it is rolled, so the roll is
+        the one that brings her scapula nearest the way his lies. The turn lays the scapula over her ribcage where his lies over
         his, so it may end inside a rib: lowering a rigid girdle about the sternoclavicular joint swings the scapula's
         inferior angle toward the spine, into the ribs (her right one by up to 4 mm). And her left scapula sits
         about 8 mm off her clavicle's acromial end (his 2.3 mm). So, in turn, each only if still needed
@@ -409,6 +410,54 @@ The archive records the skeleton source hash. The pipeline checks that hash befo
 with the skeleton's floor offset. The small reviewed archive lives in `sources/vhf-gluteals-v1.zip`,
 pinned in `../pipeline/sources.json`. After updating that source and pin, run `pnpm pipeline:build` at the
 repository root to regenerate the packaged model and per-part provenance.
+
+## Female skin
+
+After the skeleton export, run `.venv/bin/python -I -m female skin --out sources/vhf-skin-v1.zip` here (about 25
+seconds; the same inputs give the same bytes). HuBMAP's skin is in the pose of her cryosections; the skeleton stands.
+
+1. **Carrying.** Each vertex follows its nearest bone from one pose to the other, and the maps are blended along the
+   surface. HuBMAP has no arm bones, so the arms' are laid along the skin's own centre lines, from the fingertips up.
+   The shoulder blades and collarbones slide under the skin: they do not carry it.
+2. **Head.** Fitted to the skin of her head in the CT, from the neck's place.
+3. **Feet.** HuBMAP's toes are one block, so below a level cut 22 mm above the ankle the skin is the male's (FJ2810),
+   scaled with her foot bones, and joined to her leg.
+4. **Clearing.** The skin moves out where a bone has less than 2.5 mm over it, and the thighs in beside the hands.
+
+The step stops unless the surface is closed, every bone is at least 1 mm under it, its volume is within 6% of
+HuBMAP's and no hand is in the thigh. `.cache/derived/skin/skin.json` holds the numbers. The pipeline
+(`src/female-skin.ts`) cuts the skin into regions and makes the neutral groin.
+
+## Her muscles, organs and vessels
+
+After the skin, run `.venv/bin/python -I -m female body` here (about 2 minutes; the same inputs give the same bytes).
+Her own data has no muscles but the gluteals, few vessels, and organs that do not fit together: HuBMAP's colon would run
+64 ml into its stomach. His parts do fit together, so they are carried onto her, and the parts only she has are added.
+It writes two zips to `out/`; copy them to `sources/` and pin them in `../pipeline/sources.json`.
+
+- **`vhf-body-map-v1.zip`: the map from his body to hers** (`body.py`, `inside.py`).
+  1. **Bones and skin.** His bones are fitted to hers, one by one, and his skin to her skin. Points spread over both are
+     the first map's control points: the smoothest map through them (biharmonic, held to 0.4 mm). Where two points would
+     crush or tear what lies between them, one is left out. The bones leave the skin of his slim belly far under hers, so
+     there the match starts on her skin, as far round from the middle of her front as it is from his: his midline meets
+     hers.
+  2. **Inside the trunk.** The skin's points give way to those of the muscle wall, found in her CT from the skin in: on
+     the belly straight towards the spine, elsewhere square to the skin. Bowel behind a thin stretch of wall and breast
+     tissue before the ribs are told from it, and no muscle is pressed onto a bone. Without enough of these points the
+     organs' moves drag the belly muscles apart and to one side.
+     His abdominal organs and heart are drawn onto TotalSegmentator's outlines of hers, his rectum onto HuBMAP's, and the
+     lobes of his lungs onto hers. His bowel and bladder are pushed off her uterus, cervix and vagina. These moves are
+     large, so they are made in twelve small steps, with the bones, discs and skin held still: made at once they would
+     fold the tissue between.
+  3. `.cache/derived/body/body.json` holds how closely each lands.
+- **`vhf-parts-v1.zip`: her own parts** (`own.py`), from HuBMAP: the five lobes of her lungs, uterus, cervix, ovaries,
+  uterine tubes, vagina, mammary glands, and the uterine arteries and veins, moved to the standing pose with the bones
+  beside them.
+
+The pipeline (`src/female-layers.ts`, `src/female-map.ts`) carries his simplified layers with the map, puts her own parts
+in place of his, leaves out what only he has, and draws in what would lie outside her skin. It stops if a part starts
+more than 20 mm outside. Each part's `models.female` says whether it is hers or his, fitted. **She has no urethra, ovarian
+vessels or thyroid gland**: HuBMAP has none, and TotalSegmentator's thyroid is too rough.
 
 ## What the CT holds (checked 2026-12-05)
 

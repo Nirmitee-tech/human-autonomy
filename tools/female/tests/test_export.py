@@ -84,7 +84,7 @@ def _midline(rows):
 def test_export_obj_roundtrip(tmp_path, rows):
     bones, chosen = _midline(rows)
     path = export.write_source(bones, chosen, tmp_path)
-    assert path == tmp_path / "vhf-skeleton-v2.zip"
+    assert path == tmp_path / "vhf-skeleton-v3.zip"
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
         assert names == sorted(names) == ["VF0145.obj", "VF0161.obj", "manifest.json"]
@@ -196,7 +196,7 @@ def test_export_side_gate(tmp_path, rows):
     crossed = dict(bones, **{chosen[0].file_id: box([60, 10, 10], [60.0, 0, 1200])})  # centroid X > 0: the left
     with pytest.raises(export.ExportError, match="VF0007"):
         export.write_source(crossed, chosen, tmp_path / "crossed")
-    assert not (tmp_path / "crossed" / "vhf-skeleton-v2.zip").exists()
+    assert not (tmp_path / "crossed" / "vhf-skeleton-v3.zip").exists()
 
 
 def test_export_junction_gate(tmp_path, rows):

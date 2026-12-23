@@ -197,7 +197,7 @@ test.skipIf(!hasCache)('real data: no skin part takes text from Uberon\'s "skin 
   const real = await loadTextSources();
   const csv = readFileSync(join(CURATION_DIR, 'skin-parts.csv'), 'utf8');
   const ids = readTable(csv, LAYER_PART_COLUMNS, 'skin-parts.csv').map((r) => r.id);
-  expect(ids).toHaveLength(22);
+  expect(ids).toHaveLength(23);
   expect(resolveText('FMA45285', real).synonyms.filter((s) => /limb/i.test(s))).toEqual([]);
   const vague = ids.filter((id) => resolveText(id, real).description?.includes('upper and lower extremities'));
   expect(vague).toEqual([]);
@@ -240,6 +240,16 @@ test('partText: resolveText, without the description of a part a description ove
   expect(() => partText({ id: 'FMA1', dropDescription: true }, ctx)).toThrow(
     'FMA1: its description override drops nothing (the part has no description): remove it',
   );
+});
+
+test('partText: a synonyms override drops the synonyms and leaves the description; both together leave no text', () => {
+  const { description } = resolveText('FMA24474', ctx);
+  expect(description).toBeDefined();
+  expect(partText({ id: 'FMA24474', dropSynonyms: true }, ctx)).toMatchObject({ description, synonyms: [] });
+  const none = partText({ id: 'FMA24474', dropDescription: true, dropSynonyms: true }, ctx);
+  expect(none.description).toBeUndefined();
+  expect(none.synonyms).toEqual([]);
+  expect(() => partText({ id: 'FMA1', dropSynonyms: true }, ctx)).toThrow(/^FMA1: its synonyms override drops nothing/);
 });
 
 test('a node listed in text-skip.csv loses its own definition, so the description falls through to the next level', () => {

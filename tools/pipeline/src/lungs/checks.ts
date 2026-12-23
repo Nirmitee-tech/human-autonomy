@@ -55,7 +55,7 @@ function edgeSign(au: number, av: number, bu: number, bv: number, qu: number, qv
  * The closest point of triangle `o` (9 coordinates in `t`) to p (Ericson, Real-Time Collision Detection §5.1.5):
  * written to `out`, and its squared distance returned.
  */
-function closestOnTriangle(t: Float64Array, o: number, px: number, py: number, pz: number, out: number[]): number {
+export function closestOnTriangle(t: Float64Array, o: number, px: number, py: number, pz: number, out: number[]): number {
   const ax = t[o]!, ay = t[o + 1]!, az = t[o + 2]!;
   const abx = t[o + 3]! - ax, aby = t[o + 4]! - ay, abz = t[o + 5]! - az;
   const acx = t[o + 6]! - ax, acy = t[o + 7]! - ay, acz = t[o + 8]! - az;

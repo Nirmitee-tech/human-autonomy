@@ -45,10 +45,10 @@ test('tapping the focused femur reports it', async ({ page }) => {
   await tapUntil(page, '"id": "FMA24474"');
 });
 
-test('female skin shows model-unavailable', async ({ page }) => {
+test('the female nervous system shows model-unavailable', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Female' }).check();
-  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'nervous', exact: true }).check();
   await expect(page.getByTestId('errors')).toContainText('model-unavailable');
 });
 
@@ -130,6 +130,32 @@ test('female gluteal muscles load beside the skeleton and report CT provenance w
   await searchAndFocus(page, 'Right gluteus maximus');
   await tapUntil(page, '"id": "FMA22328"');
   await expect(page.getByTestId('last-press')).toContainText('TotalSegmentator:gluteus_maximus_right');
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+test('her organs and vessels load; her uterus is her own and her heart his, fitted', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Female' }).check();
+  for (const layer of ['organs', 'arteries', 'veins']) await page.getByRole('checkbox', { name: layer, exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+  await searchAndFocus(page, 'Uterus');
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+test('female skin loads and reports HuBMAP provenance when tapped, and her feet the fitted BodyParts3D skin', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('checkbox', { name: 'skin', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await searchAndFocus(page, 'Skin of abdomen');
+  await tapUntil(page, '"id": "FMA22988"');
+  await expect(page.getByTestId('last-press')).toContainText('VH_F_skin');
+  await searchAndFocus(page, 'Skin of right foot');
+  await tapUntil(page, '"id": "FMA37835"');
+  await expect(page.getByTestId('last-press')).toContainText('template-fit');
   await expect(page.getByTestId('errors')).toHaveText('');
 });
 

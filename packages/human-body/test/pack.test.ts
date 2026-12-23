@@ -26,8 +26,8 @@ beforeAll(async () => {
   await init;
 }, 120_000);
 
-/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 36,411,343 bytes with the female skeleton and muscles; about 2.6 MB of headroom. */
-const UNPACKED_LIMIT = 39 * 1000 * 1000;
+/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 60,270,178 bytes with all six layers of both bodies; about 3 MB of headroom. */
+const UNPACKED_LIMIT = 63 * 1000 * 1000;
 
 describe('npm package', () => {
   test('ships the web build, the TypeScript source, the catalog, the model and the attribution', () => {
@@ -59,6 +59,10 @@ describe('npm package', () => {
         'assets/male/skeleton.glb',
         'assets/female/skeleton.glb',
         'assets/female/muscles.glb',
+        'assets/female/skin.glb',
+        'assets/female/organs.glb',
+        'assets/female/arteries.glb',
+        'assets/female/veins.glb',
         'assets/male/skin.glb',
         'assets/male/muscles.glb',
         'assets/male/organs.glb',
@@ -71,7 +75,7 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 39 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 63 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);

@@ -4,7 +4,7 @@ import { SKIN_MESH_ID } from '../coords.js';
 import type { GroupRow } from '../curation.js';
 import type { LayerPartRow, LayerRules, MeshInfo } from '../layer-rules.js';
 import { splitSkin } from '../skin/neutral-patch.js';
-import { GENITAL_SKIN_ID, SKIN_REGIONS } from '../skin/regions.js';
+import { FEMALE_GENITAL_SKIN_ID, GENITAL_SKIN_ID, SKIN_REGIONS } from '../skin/regions.js';
 
 const SKIN = 'FMA7163';
 const HAIR = 'FMA53667';
@@ -52,6 +52,8 @@ export const skinRules: LayerRules = {
       ...SKIN_REGIONS.map(({ id, name, side, region, groupId }) => skin({ id, name, side, region, groupId, sensitive: false })),
       // Hidden unless showGenitals; a neutral patch over the same spot is drawn instead (spec §9.5a).
       skin({ id: GENITAL_SKIN_ID, name: 'Skin of male external genitalia', side: 'midline', region: 'Pelvis', groupId: SKIN, sensitive: true }),
+      // Hers alone (female-skin.ts): he has no mesh for it.
+      { ...skin({ id: FEMALE_GENITAL_SKIN_ID, name: 'Skin of female external genitalia', side: 'midline', region: 'Pelvis', groupId: SKIN, sensitive: true }), maleMeshIds: [] },
       hair(HEAD_HAIR_MESH, 'Head', false),
       hair(PUBIC_HAIR_MESH, 'Pelvis', true),
     ];

@@ -394,7 +394,11 @@ test.skipIf(!hasCache)('real data, with the committed overrides: every vessel me
   // the midline, the left hepatic and portal branches right of it.
   const ORGAN_SIDE = /coronary|interventricular|marginal vein|hepatic|portal|gastric|gastro-?epiploic/i;
   for (const l of ['arteries', 'veins'] as const) {
-    const sided = g.layers[l]!.proposal.parts.filter((p) => p.side !== 'midline' && !ORGAN_SIDE.test(p.name));
+    // Hers alone, the uterine vessels, have no mesh of his to place.
+    const parts = g.layers[l]!.proposal.parts;
+    const uterine = l === 'arteries' ? [['FMA18830', 'Right uterine artery'], ['FMA18831', 'Left uterine artery']] : [['FMA18897', 'Right uterine vein'], ['FMA18898', 'Left uterine vein']];
+    expect(parts.filter((p) => p.maleMeshIds.length === 0).map((p) => [p.id, p.name])).toEqual(uterine);
+    const sided = parts.filter((p) => p.maleMeshIds.length > 0 && p.side !== 'midline' && !ORGAN_SIDE.test(p.name));
     expect(sided.length, l).toBeGreaterThan(l === 'arteries' ? 250 : 120);
     // A centroid within MIDLINE_TOLERANCE_MM of the midline is on neither side (the left and right superficial dorsal
     // veins of the penis are both centred on it, |x| < 0.1 mm).
