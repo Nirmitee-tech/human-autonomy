@@ -165,8 +165,10 @@ Both models include the skeleton, skin, muscles, organs, arteries and veins. Muc
     marked `sensitive` and drawn only when `showGenitals` is true.
   - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
     stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
-- `sex="female"` supports the skeleton and muscles. Her other layers render nothing and report a `model-unavailable` error
-  through `onError`. It never shows the male model instead.
+- `sex="female"` supports the same six layers. Most of her muscles, organs and vessels are the male's parts fitted to her
+  body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
+  model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
+  sex's model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
 - No other systems yet. `nervous` and `lymphatic` are valid names that
   report `model-unavailable`; the other layers still render beside them. `vascular` no longer exists: it is now
