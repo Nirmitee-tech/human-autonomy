@@ -120,6 +120,19 @@ test('female skeleton loads, and a tap on the pelvis reports a part with a femal
   expect(catalogEntry(press.id).models?.female).toBeTruthy();
 });
 
+test('female gluteal muscles load beside the skeleton and report CT provenance when tapped', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('checkbox', { name: 'muscles', exact: true }).check();
+  await waitReady(page);
+  await page.getByRole('button', { name: 'back', exact: true }).click();
+  await waitSettled(page);
+  await searchAndFocus(page, 'Right gluteus maximus');
+  await tapUntil(page, '"id": "FMA22328"');
+  await expect(page.getByTestId('last-press')).toContainText('TotalSegmentator:gluteus_maximus_right');
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
 test('switching sex keeps the selection and its highlight', async ({ page }) => {
   await page.goto('/');
   await waitReady(page);

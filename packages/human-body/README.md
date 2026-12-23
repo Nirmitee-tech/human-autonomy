@@ -60,7 +60,7 @@ export function Viewer() {
 
 ## What is in this version
 
-This version ships six layers of the **male** body, the skeleton, the skin, the muscles, the organs, the arteries and the veins, and the skeleton of the **female** body:
+The male model includes the skeleton, skin, muscles, organs, arteries and veins. The female model includes the skeleton and six gluteal muscles.
 
 - **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups.
   - **Male:** 268 parts have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
@@ -68,13 +68,13 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
   - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
     no female mesh. The female donor had a sixth lumbar vertebra, so the catalog holds two extra parts for it, the
     sixth lumbar vertebra and its disc. Their IDs start with `variant:` and they have `variant: true`.
-  - **How the female skeleton is made.** Her own geometry is the spine, discs, sacrum, coccyx, hip bones, sternum and
-    manubrium, and the leg bones (femurs, tibias, fibulas, patellas): HuBMAP meshes made from her data. Every other
+  - **How the female skeleton is made.** Her own geometry is the spine, discs, sacrum, coccyx, sternum and
+    manubrium, and the leg bones (femurs, tibias, fibulas, patellas): HuBMAP meshes made from her data. Both hip bones come from her CT segmentation. Every other
     bone is a BodyParts3D male bone warped onto her CT-segmented bones (skull and teeth, hyoid, ribs, costal
     cartilages, clavicles, scapulae, humeri, forearms and hands, feet), so it has her size and shape and a smooth
     surface. All of it is re-posed to the male standing pose, with her shoulders lowered to the male's. Each part's
     `models.female` names where its geometry comes from: `'HuBMAP VH_F v1.10'` (method `'registered-mesh'`) for her
-    own bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the fitted templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
+    atlas meshes, `'VHF CT'` (method `'ct-segmentation'`) for the hip bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the fitted templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
     lists them and their `sourceIds`.
 - **Skin** (`'skin'`): 22 parts in 7 groups, all with a mesh. **No ears:** BodyParts3D's skin surface has no
   auricles, so the skin layer has none; the ears ship as the organ External ear, in the organs layer.
@@ -87,7 +87,8 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
     Skin of pelvis: a tap on it reports that part.
   - Shown with another layer, the skin is see-through (opacity 0.3) unless `systemOpacity` says otherwise.
 - **Muscles** (`'muscles'`): 403 parts in 271 groups, all with a mesh, under one root, `Groups.musculature`.
-  - 398 muscles (kind `'muscle'`): whole muscles, and the heads and parts BodyParts3D models separately (such as
+  - The female layer includes six parts, the left and right gluteus maximus, medius and minimus. Each is segmented from the donor CT and selectable by its FMA ID.
+  - The male layer includes 398 muscles (kind `'muscle'`): whole muscles, and the heads and parts BodyParts3D models separately (such as
     the long head of the biceps brachii or the clavicular part of the deltoid), each an FMA concept. Fourteen
     are sets of small muscles shown as one part, such as the lumbricals of each hand.
   - 5 tendons (kind `'tendon'`), such as the calcaneal tendons.
@@ -155,7 +156,7 @@ This version ships six layers of the **male** body, the skeleton, the skin, the 
     marked `sensitive` and drawn only when `showGenitals` is true.
   - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
     stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
-- `sex="female"` shows the female skeleton. Her other layers render nothing and report a `model-unavailable` error
+- `sex="female"` supports the skeleton and muscles. Her other layers render nothing and report a `model-unavailable` error
   through `onError`. It never shows the male model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
 - No other systems yet. `nervous` and `lymphatic` are valid names that
@@ -307,7 +308,7 @@ render does not reset anything.
 
 | Prop | Type | Default | What it does |
 |---|---|---|---|
-| `sex` | `'male' \| 'female'` | (required) | Which body. `'female'` has the skeleton only; her other layers report `model-unavailable` in this version. |
+| `sex` | `'male' \| 'female'` | (required) | Which body. `'female'` has the skeleton and six gluteal muscles; her other layers report `model-unavailable` in this version. |
 | `age` | `number` | `30` | 1–100. Phase 1 renders the adult model for any value; outside 1–100 reports `age-out-of-range`. |
 | `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
 | `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
@@ -374,7 +375,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists yet (a female layer other than `skeleton`; any system but `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`). Nothing renders for that combination. | `{ sex, system }` |
+| `model-unavailable` | The sex and system are valid but no model exists yet (a female layer other than `skeleton` or `muscles`; any system but `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`). Nothing renders for that combination. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
@@ -406,7 +407,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `female/skeleton.glb`, `male/skin.glb`, `male/muscles.glb`, `male/organs.glb`, `male/arteries.glb` and `male/veins.glb`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `male/skeleton.glb`, `female/skeleton.glb`, `female/muscles.glb`, `male/skin.glb`, `male/muscles.glb`, `male/organs.glb`, `male/arteries.glb` and `male/veins.glb`. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
 | `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; and the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
@@ -485,6 +486,7 @@ from the main entry.
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
 `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
 `assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped), `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped), `assets/male/arteries.glb` (4.4 MB, 2.5 MB gzipped) and `assets/male/veins.glb` (3.2 MB, 1.9 MB gzipped).
+The female files are `assets/female/skeleton.glb` (4.2 MB, 2.5 MB gzipped) and `assets/female/muscles.glb` (0.16 MB, 0.11 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -552,7 +554,7 @@ app binary without a network request.
 The anatomy comes from BodyParts3D (© The Database Center for Life Science, CC BY 4.0), the lungs from the HuBMAP
 Human Reference Atlas (3D Reference Organ for Lung, Male v1.4, by Kristen Browne and Heidi Schlehlein, CC BY 4.0),
 the female skeleton also from the HuBMAP Human Reference Atlas (3D Reference Organ Set for United, Female v1.10, by
-Kristen Browne and Heidi Schlehlein, CC BY 4.0) and the Visible Human Female CT (Courtesy of the U.S. National Library
+Kristen Browne and Heidi Schlehlein, CC BY 4.0) and the Visible Human Female CT, which also supplies the gluteal muscles (Courtesy of the U.S. National Library
 of Medicine), and the definitions from Uberon (CC BY 3.0) and the NCI Thesaurus OBO Edition (CC BY 4.0). These licences allow
 commercial use **on the condition that you credit them**, and that duty passes to your app. Show the exported `attribution` string
 where your users can find it, for example in a footer or an About screen:
@@ -580,7 +582,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.15 MB, about 96 KB gzipped).
+catalog module is always included (about 1.15 MB, about 97 KB gzipped).
 
 ## Contributing
 

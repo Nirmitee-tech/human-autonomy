@@ -6,6 +6,7 @@ import type { CatalogData, PartModel, Sex } from '../../../packages/human-body/s
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { bp3dObjDir, pinnedSha256 } from './fetch.js';
+import { buildFemaleMuscles } from './female-muscles.js';
 import { FEMALE_SOURCE_ID, loadFemaleSkeleton, MALE_HEEL_IDS, soleThickness, type FemaleSkeleton } from './female-source.js';
 import { loadFmaIndex } from './fma.js';
 import { assembleSystemCatalog, type PartText } from './layer-catalog.js';
@@ -351,8 +352,8 @@ export interface BuildReport {
   catalog: CatalogReport;
   /** Every BodyParts3D mesh: assigned to a layer, excluded with a reason, or unassigned (spec §9.1). */
   assignment: AssignmentSummary;
-  /** The female models (plan Task 7): so far the skeleton's. Not under `layers`, which holds the male layers. */
-  female?: { skeleton: FemaleSkeletonReport };
+  /** Female assets have their own donor, placement and provenance. */
+  female?: { skeleton: FemaleSkeletonReport; muscles?: Awaited<ReturnType<typeof buildFemaleMuscles>>['report'] };
 }
 
 const round = (v: number, digits = 4) => Number(v.toFixed(digits));
@@ -775,21 +776,6 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     );
   }
 
-  // Build every layer and run every budget gate first: a failed gate writes nothing.
-  const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
-  for (const layer of layers) {
-    let input: LayerInput;
-    if (layer === 'skeleton') {
-      input = skeletonInput(curation, skeletonParts, check.warnings.length, female?.models);
-    } else {
-      const generated = generation.layers[layer];
-      const lungs = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh))
-        ? await registeredLungs(layer, generation, curation, objDir, args)
-        : undefined;
-      input = { ...(await generatedInput(layer, generated, rules[layer], objDir, ctx, lungs?.registered)), ...(lungs ? { lungs: lungs.report } : {}) };
-    }
-    built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
-  }
   const names = new Map(curation.parts.map((p) => [p.id, p.name]));
   const femaleBuilt = female
     ? await buildFemaleSkeleton(
@@ -800,6 +786,37 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
       )
     : undefined;
 
+  if (args.layer === 'skeleton' && femaleBuilt && previous?.female?.muscles &&
+      previous.female.skeleton.source.sha256 !== femaleBuilt.report.source.sha256) {
+    throw new Error('the skeleton pose changed: rebuild all layers together to update the female muscles');
+  }
+  const skeleton = femaleBuilt?.report ?? previous?.female?.skeleton;
+
+  // Build every layer and run every budget gate first: a failed gate writes nothing.
+  const built = new Map<LayerId, Awaited<ReturnType<typeof buildLayer>>>();
+  let femaleMuscles: Awaited<ReturnType<typeof buildFemaleMuscles>> | undefined;
+  for (const layer of layers) {
+    let input: LayerInput;
+    if (layer === 'skeleton') {
+      input = skeletonInput(curation, skeletonParts, check.warnings.length, female?.models);
+    } else {
+      const generated = generation.layers[layer];
+      const lungs = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh))
+        ? await registeredLungs(layer, generation, curation, objDir, args)
+        : undefined;
+      if (layer === 'muscles' && !variant && generated) {
+        if (!skeleton) throw new Error('build the female skeleton first to place her muscles');
+        femaleMuscles = await buildFemaleMuscles(
+          generated.proposal.parts, skeleton.placement.offset, skeleton.source.sha256,
+          layerSettings(layer, args), args.budgetOverride?.muscles ?? GLB_BUDGET_BYTES.muscles,
+        );
+      }
+      const models = layer === 'muscles' ? femaleMuscles?.models : undefined;
+      input = await generatedInput(layer, generated, rules[layer], objDir, ctx, lungs?.registered, models);
+      if (lungs) input.lungs = lungs.report;
+    }
+    built.set(layer, await buildLayer(layer, input, args, offset, previous?.layers[layer]));
+  }
   await boundsGate(built, previous?.layers.skin?.bounds, builtLayers.includes('skin'));
 
   const catalogBudget = args.catalogBudgetOverride ?? CATALOG_GZIP_BUDGET_BYTES;
@@ -827,9 +844,13 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     reportLayers[layer] = b.report;
   }
   if (femaleBuilt) files.push({ path: glbPath('', 'skeleton', 'female'), data: femaleBuilt.glb });
+  if (femaleMuscles) files.push({ path: glbPath('', 'muscles', 'female'), data: femaleMuscles.glb });
   for (const [name, text] of pending) files.push({ path: join(DATA_DIR, name), data: text });
   // Her section is this build's when it built her, else (a variant, or another single layer) the last report's.
-  const femaleReport = femaleBuilt ? { skeleton: femaleBuilt.report } : variant || args.layer ? previous?.female : undefined;
+  const previousFemale = variant || args.layer ? previous?.female : undefined;
+  const skeletonReport = femaleBuilt?.report ?? previousFemale?.skeleton;
+  const muscleReport = femaleMuscles?.report ?? previousFemale?.muscles;
+  const femaleReport = skeletonReport ? { skeleton: skeletonReport, ...(muscleReport && { muscles: muscleReport }) } : undefined;
   const report: BuildReport = {
     reportVersion: 2,
     placement: placed,

@@ -22,8 +22,8 @@ with a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a name
 the anatomy hierarchy and a plain-language description. Use it in health, fitness, physiotherapy and
 medical-education apps, or as a pain or injury location picker.
 
-> **Status:** the adult male body is complete, with six layers and about 1,600 tappable parts. The female skeleton is
-> available too. The other female layers and age variation are under development. See [Status](#status) and [Roadmap](#roadmap).
+> **Status:** the adult male body is complete, with six layers and about 1,600 tappable parts. The female model
+> includes the skeleton and six gluteal muscles. Additional female layers and age variation are in development. See [Status](#status) and [Roadmap](#roadmap).
 
 ---
 
@@ -32,16 +32,14 @@ medical-education apps, or as a pain or injury location picker.
 | | Skeleton | Skin | Muscles | Organs | Arteries | Veins | Nerves | Lymphatic |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **Male, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 📋 | 📋 |
-| **Female, adult** | ✅ | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
+| **Female, adult** | ✅ | 🚧 | 6 gluteal muscles | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
 | **Ages 1–100** | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
 
 ✅ available · 🚧 in development · 📋 planned
 
-The `sex` and `age` props already exist and are validated, so apps can be built against the final API today. Until
-the other female layers land, `sex="female"` reports `model-unavailable` for every layer but the skeleton. Until age variation lands, every age shows the
-adult body.
+Set `sex="female"` and `systems={['skeleton', 'muscles']}` to show both female layers. All supported ages currently display the adult model.
 
-### What ships today (version 0.2.0)
+### What ships today
 
 | Layer | Parts | What it holds | Download |
 |---|--:|---|--:|
@@ -51,10 +49,11 @@ adult body.
 | Organs | 257 | Heart, brain, liver, gut, kidneys, eyes, glands and airways, plus **real lung lobes from HuBMAP** | 7.3 MB |
 | Arteries | 424 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB |
 | Veins | 217 | Systemic, pulmonary and portal veins | 3.2 MB |
+| Female muscles | 6 | Left and right gluteus maximus, medius and minimus from CT | 0.16 MB |
 | Female skeleton | 270 | Bones, cartilages, intervertebral discs and teeth, from a 59-year-old donor's scans | 4.2 MB |
 
-The female skeleton is assembled from the Visible Human Female's own spine, pelvis, sternum and leg bones (HuBMAP
-Reference Atlas meshes made from her data) plus BodyParts3D male template bones fitted to her CT: the skull and teeth,
+The female hip bones come from the Visible Human Female CT. The spine, sacrum, coccyx, sternum and leg bones come
+from HuBMAP Reference Atlas meshes made from the same donor. The skeleton also includes BodyParts3D male template bones fitted to her CT: the skull and teeth,
 ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, and feet. The template bones are warped onto
 her segmented bones, so they have her size and shape and a smooth surface. All of it is re-posed to the male standing
 pose, with her shoulders lowered to the male's.
@@ -171,7 +170,7 @@ the body in SVG. They are small and a good fit when a rough muscle map is enough
   data.
 - **One component for the web, iOS and Android.**
 
-The trade-off is size: each 3D layer is a 1.4 to 7.6 MB download, while an SVG body map is a few kilobytes.
+The trade-off is size: most 3D layers are a 1.4 to 7.6 MB download, while an SVG body map is a few kilobytes.
 
 ## Repository layout
 
@@ -202,7 +201,7 @@ docs/guides           step-by-step guides for React and React Native
 
 ## Roadmap
 
-- **Female body.** The female skeleton is built from open scan data. The other female layers come next.
+- **Female body.** The female skeleton and six gluteal muscles are available. Additional muscles and layers are in development.
 - **Ages 1–100.** The `age` prop changes the body.
 - **Nervous and lymphatic systems.** Open sources for these are still being researched.
 - **Missing muscles.** BodyParts3D has no models for some muscles (face and jaw, latissimus dorsi, rectus
@@ -217,8 +216,8 @@ The anatomy comes from open data. All of it allows commercial use with credit:
 |---|---|---|
 | BodyParts3D 4.0 (Database Center for Life Science) | all male body meshes except the lungs; the female skeleton's template bones | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, Lung (Male) v1.4 | the lung surfaces | CC BY 4.0 |
-| HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, pelvis, sternum and leg bones | CC BY 4.0 |
-| Visible Human Female CT (U.S. National Library of Medicine) | the body the female template bones are fitted to | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
+| HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, sacrum, coccyx, sternum and leg bones | CC BY 4.0 |
+| Visible Human Female CT (U.S. National Library of Medicine) | the female hip bones, gluteal muscles and the scan used to fit template bones | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
 | Uberon | definitions and synonyms | CC BY 3.0 |
 | NCI Thesaurus (OBO edition) | descriptions | CC BY 4.0 |
 | Foundational Model of Anatomy (FMA), University of Washington | part IDs, names and hierarchy | credit wording being finalised |

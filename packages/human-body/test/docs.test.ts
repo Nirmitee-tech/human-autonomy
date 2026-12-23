@@ -116,7 +116,7 @@ describe('ATTRIBUTION.md', () => {
       expect(section).toContain(text);
     }
   });
-  test('gives each female part\'s provenance: BodyParts3D for the templates, the NLM CT credited though no part names it, sourceIds in each dataset\'s terms (ruling R43)', () => {
+  test('gives each female part\'s provenance: BodyParts3D for the templates, the NLM CT credited for the segmented parts, sourceIds in each dataset\'s terms (ruling R43)', () => {
     for (const text of [
       "| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 207 |",
       'Courtesy of the U.S. National Library of Medicine',

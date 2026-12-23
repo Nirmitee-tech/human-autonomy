@@ -26,7 +26,7 @@ beforeAll(async () => {
   await init;
 }, 120_000);
 
-/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 36,953,052 bytes with the female skeleton; 2 MB of headroom. */
+/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 36,411,343 bytes with the female skeleton and muscles; about 2.6 MB of headroom. */
 const UNPACKED_LIMIT = 39 * 1000 * 1000;
 
 describe('npm package', () => {
@@ -58,6 +58,7 @@ describe('npm package', () => {
         // jsDelivr serves the models from the npm tarball (DEFAULT_ASSET_BASE).
         'assets/male/skeleton.glb',
         'assets/female/skeleton.glb',
+        'assets/female/muscles.glb',
         'assets/male/skin.glb',
         'assets/male/muscles.glb',
         'assets/male/organs.glb',
@@ -74,10 +75,7 @@ describe('npm package', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
-    // jsDelivr serves files up to 20 MB from a package (spec §7). The seven GLBs (the male skeleton 4.8, skin 1.4, muscles
-    // 7.6, organs 7.3, arteries 4.4 and veins 3.2 MB, and the female skeleton 4.9 MB: 33,566,700 bytes) plus the code and
-    // catalogs unpack to 36,953,052 bytes (21,893,281 packed); the limit is that plus about 2 MB (UNPACKED_LIMIT). The
-    // largest file is muscles.glb, far from 20 MB.
+    // jsDelivr serves files up to 20 MB. Check both the individual files and the entire package.
     expect(Object.entries(sizes).filter(([, size]) => size >= 20 * 1000 * 1000)).toEqual([]);
     expect(unpackedSize).toBeLessThan(UNPACKED_LIMIT);
   });

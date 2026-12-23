@@ -9,7 +9,7 @@ import { attribution } from '@nirmitee/human-body';
 // "Anatomy models adapted from BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and, for the lungs,
 //  the HuBMAP Human Reference Atlas, 3D Reference Organ for Lung, Male v1.4 (Kristen Browne and Heidi Schlehlein,
 //  CC BY 4.0); the female skeleton from the HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female
-//  v1.10 (Kristen Browne and Heidi Schlehlein, CC BY 4.0), the Visible Human Female CT (Courtesy of the U.S. National
+//  v1.10 (Kristen Browne and Heidi Schlehlein, CC BY 4.0), the Visible Human Female CT (also the source of the gluteal muscles, Courtesy of the U.S. National
 //  Library of Medicine; the Library does not endorse this package) and, as a build tool only, TotalSegmentator
 //  (Apache-2.0); definitions from Uberon (CC BY 3.0) and NCI Thesaurus OBO Edition (CC BY 4.0). Changes and licences:
 //  https://cdn.jsdelivr.net/npm/@nirmitee/human-body@<version>/ATTRIBUTION.md"
@@ -125,9 +125,9 @@ The Database Center for Life Science does not endorse this package or any use of
 
 - **What:** the meshes in `assets/female/skeleton.glb` (270 parts), and the `models.female` entries of the skeleton
   catalog (`src/data/skeleton.ts`).
-- **How it is assembled.** Her own geometry is the spine, discs, sacrum, coccyx, hip bones, sternum and manubrium
+- **How it is assembled.** Her own geometry is the spine, discs, sacrum, coccyx, sternum and manubrium
   (HuBMAP's reference organs, made from her data), and the femurs, tibias, fibulas and patellas (HuBMAP's, fitted to her
-  CT). Every other bone is a BodyParts3D male template bone fitted to her CT: the skull and teeth, the hyoid, the ribs,
+  CT). Both complete hip bones come directly from her CT. Every other bone is a BodyParts3D male template bone fitted to her CT: the skull and teeth, the hyoid, the ribs,
   all 14 costal cartilages, the clavicles, scapulae and humeri, the forearms and hands, and the feet. The ribs,
   clavicles, scapulae and humeri were warped onto her CT-segmented bones, so they have her size and shape and the
   template's smooth surface. All of it is re-posed to the male standing pose, including the shoulder girdle: her
@@ -136,7 +136,7 @@ The Database Center for Life Science does not endorse this package or any use of
 
 ### HuBMAP Human Reference Atlas: 3D Reference Organ Set for United, Female v1.10
 
-- **What:** 63 parts: the spine from C1 to L6 with its discs, the sacrum, the coccyx, the hip bones, the sternum, the
+- **What:** 61 parts: the spine from C1 to L6 with its discs, the sacrum, the coccyx, the sternum, the
   manubrium, the femurs, the tibias, the fibulas and the patellas. Their `models.female` names this dataset
   (`'HuBMAP VH_F v1.10'`), with method `'registered-mesh'`.
 - **Source:** the Human Reference Atlas (HRA) 3D Reference Organ Set for United, Female, v1.10, published by HuBMAP:
@@ -158,8 +158,8 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 
 - **What:** the body every template bone was fitted to, and the source of her segmentation: TotalSegmentator's labels
   of her ribs, costal cartilages, clavicles, scapulae, humeri and the rest of her skeleton are the targets the
-  BodyParts3D bones were warped onto. No shipped mesh is the CT's own surface; the parts' `models.female` name
-  BodyParts3D or HuBMAP, never the CT, but her scan is why the shapes are hers, so the credit below stays.
+  BodyParts3D bones were warped onto. The hip bones and six gluteal muscles are surfaces extracted directly from
+  series 370. Each muscle was smoothed, simplified and moved with its side's pelvis and femur to fit the standing pose.
 - **Source:** the U.S. National Library of Medicine's Visible Human Project, the Female's normal CT,
   https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Female-Images/radiological/
 - **Credit:** Courtesy of the U.S. National Library of Medicine.
@@ -187,11 +187,13 @@ says how it was made. These are the only pairs:
 
 | `dataset` | `licence` | `method` | Parts |
 |---|---|---|--:|
-| `'HuBMAP VH_F v1.10'` | `'CC BY 4.0'` | `'registered-mesh'` | 63 |
+| `'HuBMAP VH_F v1.10'` | `'CC BY 4.0'` | `'registered-mesh'` | 61 |
+| `'VHF CT'` | `'NLM Terms and Conditions'` | `'ct-segmentation'` | 8 (2 hip bones and 6 gluteal muscles) |
 | `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 207 |
 
 `sourceIds` are the part's IDs in that dataset's own terms:
 
+- **Visible Human Female CT.** Each segmented part lists its TotalSegmentator class, such as `TotalSegmentator:hip_left` or `TotalSegmentator:gluteus_maximus_right`.
 - **HuBMAP:** the node names in `3d-vh-f-united.glb`, such as `VH_F_sacrum`. A femur lists its own node,
   `VH_F_femur_L` or `VH_F_femur_R`, then the six condyle patches merged into it (such as
   `VH_F_lateral_condyle_of_femur_inf_L`).

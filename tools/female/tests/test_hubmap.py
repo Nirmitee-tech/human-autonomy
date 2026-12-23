@@ -152,7 +152,8 @@ def test_regions_cover_bones_csv_hubmap_rows():
     placed = {k for spec in hubmap.REGIONS.values() for k in [*spec["hubmap"], *spec.get("also", [])]}
     legs = {f"{b}_{s}" for b in ("femur", "tibia", "fibula", "patella") for s in "LR"}
     assert legs <= keys  # placed here on the femur's fit; female.legs refits them on the stitched CT
-    assert placed == keys
+    # The ilia still guide registration. The complete exported hip bones come from CT.
+    assert placed == keys | {"ilium_compact_bone_L", "ilium_compact_bone_R"}
 
 
 def _open_box(extents, centre, holes):

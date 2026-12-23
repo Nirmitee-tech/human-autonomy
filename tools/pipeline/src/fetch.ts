@@ -6,15 +6,14 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import yauzl from 'yauzl';
 
-export type SourceId = 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo' | 'hubmap-lung-male' | 'vhf-skeleton';
+export type SourceId = 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo' | 'hubmap-lung-male' | 'vhf-skeleton' | 'vhf-gluteals';
 
 /** A source in sources.json: exactly one of `url` and `localPath`, pinned by sha256 either way. */
 export interface Source {
   /** Downloaded into `.cache/<id>/`. */
   url?: string;
   /**
-   * Read in place: a file another tool in this repository builds and does not commit (the female skeleton's zip,
-   * from tools/female), relative to tools/pipeline. It is checked like a download but never deleted or changed.
+   * Read in place: a source archive built with tools/female, relative to tools/pipeline. It is checked like a download but never deleted or changed.
    */
   localPath?: string;
   sha256: string;
@@ -241,8 +240,8 @@ export async function bp3dObjDir(): Promise<string> {
   return join(await fetchSource('bp3d-isa-obj'), 'isa_BP3D_4.0_obj_99');
 }
 
-/** Every source, in fetch order: the downloads first, then the local female skeleton (built by tools/female). */
-const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male', 'vhf-skeleton'];
+/** Every source, in fetch order: the downloads first, then the local female sources. */
+const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male', 'vhf-skeleton', 'vhf-gluteals'];
 
 /**
  * `pnpm pipeline:fetch`: downloads and checks every source. A `localPath` source that is not built yet (the female

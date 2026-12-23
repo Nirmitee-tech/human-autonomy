@@ -56,7 +56,8 @@ def test_every_row_resolves_to_one_input(tmp_path, rows):
     assert len(set(paths.values())) == 270 and all(p.is_file() for p in paths.values())
     assert Counter(p.parent.name for p in paths.values()) == {
         "ctwarp": 30,  # the ribs, clavicles, scapulae and humeri: the male bones warped onto her CT ones
-        "hubmap-placed": 55,
+        "hubmap-placed": 53,
+        "ctbones": 2,
         "legs": 62,
         "skull": 51,
         "limbs": 58,
@@ -83,7 +84,7 @@ def _midline(rows):
 def test_export_obj_roundtrip(tmp_path, rows):
     bones, chosen = _midline(rows)
     path = export.write_source(bones, chosen, tmp_path)
-    assert path == tmp_path / "vhf-skeleton-v1.zip"
+    assert path == tmp_path / "vhf-skeleton-v2.zip"
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
         assert names == sorted(names) == ["VF0145.obj", "VF0161.obj", "manifest.json"]
@@ -143,6 +144,7 @@ def test_source_ids_name_each_bone_in_its_own_dataset(rows):
     assert ids("Right first rib") == ["FJ3334"]
     assert ids("Left clavicle") == ["FJ3237"]
     assert ids("Right third costal cartilage") == ["FJ3337"]
+    assert ids("Right hip bone") == ["TotalSegmentator:hip_right"]
     assert ids("Sacrum") == ["VH_F_sacrum"]
     assert ids("Sixth lumbar vertebra") == ["VH_F_lumbar_vertebra_6"]
     assert ids("Left femur") == [
@@ -161,7 +163,7 @@ def test_source_ids_name_each_bone_in_its_own_dataset(rows):
     assert (right.method, right.dataset, right.licence) == ("template-fit", "BodyParts3D 4.0", "CC BY 4.0")
     assert ids("Left humerus") == ["FJ3262"]
     # Every row: a template's are its male mesh IDs, a HuBMAP bone's start with its node.
-    forms = {"template": r"FJ\d+", "hubmap": r"VH_F_\w+"}
+    forms = {"ct": r"TotalSegmentator:hip_(left|right)", "template": r"FJ\d+", "hubmap": r"VH_F_\w+"}
     for row in rows.values():
         got = export.source_ids(row)
         assert got and all(re.fullmatch(forms[row.source], i) for i in got), row
@@ -194,7 +196,7 @@ def test_export_side_gate(tmp_path, rows):
     crossed = dict(bones, **{chosen[0].file_id: box([60, 10, 10], [60.0, 0, 1200])})  # centroid X > 0: the left
     with pytest.raises(export.ExportError, match="VF0007"):
         export.write_source(crossed, chosen, tmp_path / "crossed")
-    assert not (tmp_path / "crossed" / "vhf-skeleton-v1.zip").exists()
+    assert not (tmp_path / "crossed" / "vhf-skeleton-v2.zip").exists()
 
 
 def test_export_junction_gate(tmp_path, rows):

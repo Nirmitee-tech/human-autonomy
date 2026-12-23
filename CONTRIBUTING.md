@@ -55,7 +55,7 @@ pnpm pipeline:build               # checks the lists, runs the gates, writes the
 The build fails if any source mesh is neither assigned to a layer nor excluded with a reason.
 
 The female skeleton is built from a zip that `tools/female` makes from the Visible Human Female
-(`tools/female/out/vhf-skeleton-v1.zip`, pinned by sha256 in `tools/pipeline/sources.json`):
+(`tools/female/out/vhf-skeleton-v2.zip`, pinned by sha256 in `tools/pipeline/sources.json`):
 
 - **It is a git-ignored build artefact**, not committed. `tools/female/README.md` describes how to make it, from the
   downloads to its last step, `python -m female export`.
@@ -64,6 +64,10 @@ The female skeleton is built from a zip that `tools/female` makes from the Visib
   zip made elsewhere must be checked (its gates and pictures) before its sha256 is pinned.
 - **Hosting is still to be decided.** Once the zip is hosted, `sources.json` gets its `url` in place of the
   `localPath`, and every machine's skeleton build uses that one file, downloaded and checked like the other sources.
+
+The female gluteal muscles are built from `tools/female/sources/vhf-gluteals-v1.zip`, a 1.4 MB archive that is
+committed. It records the sha256 of the skeleton zip it was posed with, and the build stops if the two do not match: after
+a new skeleton export, run `python -m female muscles` again and pin both zips.
 - **Until then only a machine that has the zip can rebuild the skeleton.** Without it, `pnpm pipeline:fetch` skips it
   with a notice (the other downloads still finish), `pnpm pipeline:build` stops and says how to make it, and the
   pipeline tests that run a full build (the freshness check, the end-to-end build and the budget gates) are skipped.
@@ -113,9 +117,9 @@ must be published to the public registry.
    npm pack --dry-run
    ```
 
-   Expect `lib/`, `src/`, `assets/` (seven `.glb` models: the six male layers and the female skeleton), `README.md`,
-   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 21.9 MB packed and 37.0 MB unpacked (measured for 0.2.0 with
-   the female skeleton: 21,893,281 and 36,953,052 bytes).
+   Expect `lib/`, `src/`, `assets/` (eight `.glb` models covering six male layers and the female skeleton and muscles), `README.md`,
+   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 21.5 MB packed and 36.4 MB unpacked (measured with the
+   female skeleton and muscles: 21,511,264 and 36,411,343 bytes).
 
 5. **Publish:**
 

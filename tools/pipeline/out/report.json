@@ -3597,16 +3597,16 @@
         "gzipBytes": 221
       },
       "muscles.ts": {
-        "bytes": 292705,
-        "gzipBytes": 28746
+        "bytes": 293697,
+        "gzipBytes": 28865
       },
       "organs.ts": {
         "bytes": 141252,
         "gzipBytes": 17657
       },
       "skeleton.ts": {
-        "bytes": 212626,
-        "gzipBytes": 15431
+        "bytes": 212635,
+        "gzipBytes": 15475
       },
       "skin.ts": {
         "bytes": 9877,
@@ -3617,7 +3617,7 @@
         "gzipBytes": 11448
       }
     },
-    "totalGzipBytes": 96472,
+    "totalGzipBytes": 96635,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -3664,7 +3664,7 @@
       "file": "female/skeleton.glb",
       "source": {
         "id": "vhf-skeleton",
-        "sha256": "9629dfd069f8962452ae8e394f7e44e3b51460a878eda924aee066f6e59ef9fc"
+        "sha256": "3ac647306c7cb32cf5b4c3335e5818d02fb8edc533df0c852ef3c3259a84ae5a"
       },
       "parts": 270,
       "meshes": 270,
@@ -3679,68 +3679,69 @@
       ],
       "placement": {
         "offset": [
-          0.005734,
-          0.007273,
-          -0.098068
+          0.005782,
+          0.003378,
+          -0.094604
         ],
         "floorMeshId": "FJ2810",
         "lowestPartId": "FMA32656",
         "soleM": 0.009621
       },
-      "bytes": 4169840,
+      "bytes": 4165424,
       "glbBudgetBytes": 5000000,
       "chunks": 3,
-      "triangles": 278013,
-      "vertices": 155259,
-      "heightM": 1.6464,
+      "triangles": 277713,
+      "vertices": 155099,
+      "heightM": 1.6476,
       "bounds": {
         "min": [
           -0.3112,
           0.0096,
-          -0.1477
+          -0.1364
         ],
         "max": [
           0.3112,
-          1.6561,
-          0.1478
+          1.6572,
+          0.1365
         ]
       },
       "models": {
         "BodyParts3D 4.0 / template-fit / CC BY 4.0": 207,
-        "HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0": 63
+        "HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0": 61,
+        "VHF CT / ct-segmentation / NLM Terms and Conditions": 2
       },
       "simplification": {
         "ratio": 0.15,
         "error": 0.002,
         "lockBorder": false,
         "sourceTriangles": 639313,
-        "triangles": 278013,
-        "kept": 0.4349,
-        "partsAboveRatio": 249,
+        "triangles": 277713,
+        "kept": 0.4344,
+        "partsAboveRatio": 250,
         "largestParts": [
           {
             "id": "FMA52740",
             "name": "Ethmoid",
             "sourceTriangles": 22276,
-            "triangles": 8652
+            "triangles": 8662
           },
           {
             "id": "FMA16202",
             "name": "Sacrum",
             "sourceTriangles": 9922,
-            "triangles": 6912
+            "triangles": 6898
           },
           {
             "id": "FMA52734",
             "name": "Frontal bone",
             "sourceTriangles": 14510,
-            "triangles": 4920
+            "triangles": 4932
           },
           {
             "id": "FMA52735",
             "name": "Occipital bone",
             "sourceTriangles": 12450,
-            "triangles": 4676
+            "triangles": 4680
           },
           {
             "id": "FMA13396",
@@ -3752,7 +3753,7 @@
             "id": "FMA52736",
             "name": "Sphenoid bone",
             "sourceTriangles": 8154,
-            "triangles": 4202
+            "triangles": 4182
           },
           {
             "id": "FMA13395",
@@ -3761,25 +3762,35 @@
             "triangles": 3924
           },
           {
-            "id": "FMA52788",
-            "name": "Right parietal bone",
-            "sourceTriangles": 13002,
-            "triangles": 3818
-          },
-          {
             "id": "FMA52789",
             "name": "Left parietal bone",
             "sourceTriangles": 13210,
-            "triangles": 3804
+            "triangles": 3828
+          },
+          {
+            "id": "FMA52788",
+            "name": "Right parietal bone",
+            "sourceTriangles": 13002,
+            "triangles": 3798
           },
           {
             "id": "FMA53649",
             "name": "Right maxilla",
             "sourceTriangles": 5324,
-            "triangles": 3730
+            "triangles": 3734
           }
         ]
       }
+    },
+    "muscles": {
+      "file": "female/muscles.glb",
+      "source": {
+        "id": "vhf-gluteals",
+        "sha256": "5a54a213d0467f77f2247361b9fd72f8d05a119c12da2c27dd0447491e16bafd"
+      },
+      "parts": 6,
+      "triangles": 11296,
+      "bytes": 159900
     }
   }
 }

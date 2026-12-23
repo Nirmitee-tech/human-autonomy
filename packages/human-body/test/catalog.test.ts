@@ -44,7 +44,7 @@ describe('catalog', () => {
     // The skeleton's 277 parts (268 with a male mesh, 270 with a female mesh), the skin's 22 and the muscles' 403 and the organs' 257 (all with a
     // mesh: 252 from BodyParts3D and HuBMAP's five lung lobes), the arteries' 424 and the veins' 217 (all with a mesh).
     expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217);
-    expect(listParts({ sex: 'female' })).toHaveLength(270); // the female skeleton's modelled rows in report.json
+    expect(listParts({ sex: 'female' })).toHaveLength(270 + 6);
     expect(listParts()).toHaveLength(277 + 22 + 403 + 257 + 424 + 217);
     expect(listParts({ system: 'skin' })).toHaveLength(22);
     expect(listParts({ system: 'muscles' })).toHaveLength(403);
@@ -78,6 +78,7 @@ describe('catalog', () => {
       { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'muscles', file: 'female/muscles.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'organs', file: 'male/organs.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'male', system: 'arteries', file: 'male/arteries.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'male', system: 'veins', file: 'male/veins.glb', ages: [1, 100], representsAge: 30 },
@@ -121,7 +122,7 @@ describe('catalog', () => {
     expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(7);
+    expect(getAvailableModels()).toHaveLength(8);
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

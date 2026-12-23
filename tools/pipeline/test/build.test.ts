@@ -28,7 +28,7 @@ import {
   type LayerReport,
 } from '../src/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
-import { bp3dObjDir, sourceAvailable, type Source } from '../src/fetch.js';
+import { bp3dObjDir, pinnedSha256, sourceAvailable, type Source } from '../src/fetch.js';
 import { FEMALE_PROVENANCE, loadFemaleMeshRows } from '../src/female-source.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
 import { fakeRuleContext } from './fake-context.js';
@@ -286,7 +286,10 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   expect(data.parts.filter((p) => p.kind !== 'tendon').every((p) => p.kind === 'muscle')).toBe(true);
   expect(data.parts.filter((p) => p.sensitive)).toEqual([]);
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA32558']);
-  expect(data.models).toEqual([{ sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(data.models).toEqual([
+    { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
+    { sex: 'female', system: 'muscles', file: 'female/muscles.glb', ages: [1, 100], representsAge: 59 },
+  ]);
   expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
   // Labels fixed by overrides: a tendon whose FMA label names no muscle, and a group's FMA typo ("radiali"). The
   // tendon's only description, Uberon tendon's, said it joins bone to muscle: it joins the digastric's two bellies.
@@ -523,7 +526,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   expect(bytes.byteLength).toBe(f.bytes);
   expect(f.bytes).toBeLessThanOrEqual(5_000_000);
   expect(f).toMatchObject({ file: 'female/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
-  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: '9629dfd069f8962452ae8e394f7e44e3b51460a878eda924aee066f6e59ef9fc' });
+  expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: await pinnedSha256('vhf-skeleton') });
   // The same settings as his, within his 5 MB budget.
   expect(f.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skeleton);
   expect(f.glbBudgetBytes).toBe(5_000_000);
@@ -545,7 +548,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   const hers = data.parts.filter((p) => p.models.female);
   expect(hers.map((p) => p.id)).toEqual(modelled);
   // Ruling R43: each model names the dataset its geometry comes from, with that dataset's licence: the male templates
-  // fitted to her CT are BodyParts3D's; her right humerus, her own left mirrored, is the one template fit of the CT.
+  // fitted to her CT are BodyParts3D's; the complete hip bones are direct CT surfaces.
   const triples: Record<string, number> = {};
   for (const p of hers) {
     const m = p.models.female!;
@@ -553,12 +556,13 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
     triples[key] = (triples[key] ?? 0) + 1;
   }
   expect(triples).toEqual({
-    'HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0': 63,
+    'HuBMAP VH_F v1.10 / registered-mesh / CC BY 4.0': 61,
+    'VHF CT / ct-segmentation / NLM Terms and Conditions': 2,
     'BodyParts3D 4.0 / template-fit / CC BY 4.0': 207,
   });
   expect(f.models).toEqual(triples);
   // Her sourceIds are the source data's own IDs (FEMALE_PROVENANCE), not the export's File IDs: a template's are the
-  // male part's BodyParts3D meshes, a HuBMAP bone's the united GLB's nodes, no part's is a CT bone's.
+  // male part's BodyParts3D meshes, a HuBMAP bone's the united GLB's nodes, and a CT surface's its label.
   const maleMeshes = new Map(loadCuration(CURATION_DIR).parts.map((p) => [p.id, p.maleMeshIds]));
   for (const p of hers) {
     const m = p.models.female!;
@@ -568,6 +572,11 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
     if (m.dataset === 'BodyParts3D 4.0') expect([...m.sourceIds].sort(), p.id).toEqual([...maleMeshes.get(p.id)!].sort());
   }
   const model = (id: string) => data.parts.find((p) => p.id === id)!.models.female!;
+  const hips = ['FMA16586', 'FMA16587'].map(id => info.parts.find(p => p.id === id)!.box);
+  // Ilium-only surfaces leave ~80 mm open across the pubic arch in this donor.
+  expect(Math.abs(hips[1]!.min[0] - hips[0]!.max[0])).toBeLessThan(0.015);
+  expect(model('FMA16586').sourceIds).toEqual(['TotalSegmentator:hip_right']);
+  expect(model('FMA16587').sourceIds).toEqual(['TotalSegmentator:hip_left']);
   expect(model('FMA45097').sourceIds).toEqual(['FJ3372', 'FJ3376']); // sesamoid bones of the right foot: two male meshes
   expect(model('FMA20229').sourceIds).toEqual(['VH_F_coccyx']);
   expect(model('FMA24475').sourceIds).toEqual([
@@ -587,6 +596,30 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   // His parts and models are unchanged by hers: every male model is still BodyParts3D's.
   expect(data.parts.filter((p) => p.models.male).length).toBe(268);
 }, 60_000);
+
+test('female muscle meshes match the six CT labels and overlap the same-side hip in the skeleton frame', async () => {
+  const bytes = readFileSync(glbPath('', 'muscles', 'female'));
+  const glb = await inspectLayerGlb(bytes);
+  const bones = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
+  const parts = readLayerCatalog('muscles').parts.filter(p => p.models.female);
+  expect(readFullReport().female!.muscles).toMatchObject({ parts: 6, triangles: glb.triangles, bytes: bytes.length });
+  expect(glb.layer).toBe('muscles');
+  expect(glb.parts.map(p => p.id)).toEqual(parts.map(p => p.id));
+  for (const [i, p] of parts.entries()) {
+    const label = p.name.toLowerCase().split(' ').slice(1).join('_');
+    expect(label).toMatch(/^gluteus_(maximus|medius|minimus)$/);
+    expect(p.models.female).toEqual({ dataset: 'VHF CT', method: 'ct-segmentation', licence: 'NLM Terms and Conditions',
+      sourceIds: [`TotalSegmentator:${label}_${p.side}`] });
+    const { box, triangles } = glb.parts[i]!;
+    expect(triangles).toBeGreaterThan(0);
+    expect(box.min[0] + box.max[0] > 0).toBe(p.side === 'left');
+    const hip = bones.parts.find(b => b.id === (p.side === 'left' ? 'FMA16587' : 'FMA16586'))!.box;
+    for (const axis of [0, 1, 2] as const) {
+      expect(box.min[axis]).toBeLessThan(hip.max[axis]);
+      expect(box.max[axis]).toBeGreaterThan(hip.min[axis]);
+    }
+  }
+});
 
 // Review focus 3: on the female body her feet are on the floor. Her offset is her own: centred on her box in x and z,
 // and in y her lowest bone (a foot bone) stands the male's sole thickness (his skin's soles to his calcanei) above
@@ -683,7 +716,7 @@ const sources = JSON.parse(readFileSync(new URL('../sources.json', import.meta.u
 const hasSources = hasCache && sourceAvailable('vhf-skeleton', sources['vhf-skeleton']!);
 const dataDir = dirname(catalogPath('skeleton'));
 const outputs = () => ({
-  glbs: { ...Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])), 'female/skeleton': readFileSync(glbPath('', 'skeleton', 'female')) } as Record<string, Buffer>,
+  glbs: { ...Object.fromEntries(BUILT_LAYERS.map((l) => [l, readFileSync(glbPath('', l))])), 'female/skeleton': readFileSync(glbPath('', 'skeleton', 'female')), 'female/muscles': readFileSync(glbPath('', 'muscles', 'female')) } as Record<string, Buffer>,
   report: readFileSync(REPORT_PATH),
   data: Object.fromEntries(readdirSync(dataDir).sort().map((f) => [f, readFileSync(join(dataDir, f))])),
 });
@@ -905,7 +938,7 @@ test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a v
   expect(sameOutputs(before, outputs())).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glbs.skeleton!)).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton', 'female')) as Uint8Array).equals(readFileSync(glbPath('', 'skeleton', 'female')))).toBe(true);
-  expect(report.female).toEqual(readFullReport().female);
+  expect(report.female).toEqual({ skeleton: readFullReport().female!.skeleton });
   expect(file(join(dataDir, 'skeleton.ts'))).toBe(before.data['skeleton.ts']!.toString('utf8'));
   expect(file(join(dataDir, 'index.ts'))).toBe(formatDataIndex(['skeleton', 'skin']));
   expect(file(REPORT_PATH)).toBe(`${JSON.stringify(report, null, 2)}\n`);
@@ -1014,8 +1047,10 @@ test.skipIf(!hasSources)('freshness: the committed src/data modules and report.j
     expect(readFileSync(f.path, 'utf8') === (f.data as string), `${f.path} is stale: run pnpm pipeline:build`).toBe(true);
   }
   // Her GLB too: the male GLBs are checked by the end-to-end build above and the size gates.
-  const hers = files.find((f) => f.path === glbPath('', 'skeleton', 'female'))!;
-  expect(Buffer.from(hers.data as Uint8Array).equals(readFileSync(hers.path)), `${hers.path} is stale: run pnpm pipeline:build`).toBe(true);
+  for (const layer of ['skeleton', 'muscles'] as const) {
+    const hers = files.find((f) => f.path === glbPath('', layer, 'female'))!;
+    expect(Buffer.from(hers.data as Uint8Array).equals(readFileSync(hers.path)), hers.path).toBe(true);
+  }
   // No committed module is left over that the build no longer writes.
   expect(readdirSync(dataDir).filter((n) => n.endsWith('.ts')).sort()).toEqual(checked.filter((f) => f.path.startsWith(dataDir)).map((f) => f.path.slice(dataDir.length + 1)).sort());
 }, 600_000);

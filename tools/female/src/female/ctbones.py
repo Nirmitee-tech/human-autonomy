@@ -181,7 +181,7 @@ def run(seg_path: Path, out_dir: Path) -> dict:
     for i, n in names.items():
         if n.startswith("rib_"):
             add(n, labels == i)
-        elif n.startswith(("clavicula_", "scapula_")) or n == "humerus_left":
+        elif n.startswith(("clavicula_", "scapula_", "hip_")) or n == "humerus_left":
             add(n, _largest(labels == i))  # drop stray specks
     for rid, mask in split_costal_cartilage(labels, names).items():
         _, side, k = names[rid].split("_")

@@ -123,6 +123,7 @@ export function App() {
                 {s}{' '}
               </label>
               {/* Outside the label, so the checkbox keeps its plain system name. */}
+              {sex === 'female' && s === 'muscles' && <small>6 gluteal muscles</small>}
               {!available.includes(s) && <span className="not-built">not built yet</span>}
               {systems.includes(s) && available.includes(s) && (
                 <span className="opacity-controls">

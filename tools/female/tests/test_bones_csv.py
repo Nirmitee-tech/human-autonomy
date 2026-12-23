@@ -12,9 +12,9 @@ BONES = HERE / "bones.csv"
 MALE = HERE.parent / "pipeline" / "curation" / "skeleton-parts.csv"
 
 VARIANTS = {"variant:sixth-lumbar-vertebra", "variant:intervertebral-disk-of-sixth-lumbar-vertebra"}
-METHODS = {"template-fit", "registered-mesh"}
+METHODS = {"template-fit", "registered-mesh", "ct-segmentation"}
 # each dataset's licence (the pipeline's female-source.ts PROVENANCE): the only dataset/licence pairs a row may have
-LICENCE_OF = {"HuBMAP VH_F v1.10": "CC BY 4.0", "BodyParts3D 4.0": "CC BY 4.0"}
+LICENCE_OF = {"VHF CT": "NLM Terms and Conditions", "HuBMAP VH_F v1.10": "CC BY 4.0", "BodyParts3D 4.0": "CC BY 4.0"}
 
 # file_id order: the ids were first numbered VF0001... with the rows sorted by source and then part_id; VF0045-VF0106
 # were the rows planned for the Denver meshes, which never came, and are now HuBMAP's leg bones and the male template's
@@ -67,6 +67,7 @@ def test_both_variants_present():
 # Ruling R43: a row's dataset and licence are those of the data its geometry comes from. A template's geometry is
 # BodyParts3D's male bone (method template-fit: fitted to her CT), so it is BodyParts3D 4.0 under CC BY 4.0.
 TRIPLES = {
+    "ct": ("ct-segmentation", "VHF CT", "NLM Terms and Conditions"),
     "hubmap": ("registered-mesh", "HuBMAP VH_F v1.10", "CC BY 4.0"),
     "template": ("template-fit", "BodyParts3D 4.0", "CC BY 4.0"),
 }  # every source a row may have (no Denver rows: their files never came)
@@ -123,7 +124,7 @@ def test_hubmap_source_keys_are_the_placed_bones():
     if not placement.exists():
         pytest.skip(f"{placement} not present (git-ignored: `python -m female hubmap` writes it)")
     placed = set(json.loads(placement.read_text())["bones"])
-    assert {r["source_key"] for r in rows() if r["source"] == "hubmap"} == placed
+    assert {r["source_key"] for r in rows() if r["source"] == "hubmap"} == placed - {"ilium_compact_bone_L", "ilium_compact_bone_R"}
 
 
 def _glb_mesh_nodes(path):
@@ -157,9 +158,7 @@ def test_row_count_and_parts_without_female_row():
     counts = {}
     for r in rs:
         counts[r["source"]] = counts.get(r["source"], 0) + 1
-    # no Denver rows (the files never came); no CT rows since 2026-12-06: the 44 bones traced from her CT (ribs,
-    # costal cartilages, clavicles, scapulae, humeri) are male templates fitted to them
-    assert counts == {"hubmap": 55 + 8, "template": 109 + 54 + 44}
+    assert counts == {"hubmap": 61, "template": 207, "ct": 2}
     covered = {r["part_id"] for r in rs}
     assert set(male()) - covered == NO_FEMALE_ROW
 

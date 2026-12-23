@@ -30,7 +30,7 @@ HUBMAP_TO_RAS = np.array(
     ]
 )
 
-# Bone surfaces we take. The hip bone is HuBMAP's "ilium" compact bone (it spans ilium, ischium and pubis);
+# The ilium compact surfaces guide the pelvis registration. The complete hip bones come from CT;
 # spongy bone and nuclei pulposi are inner surfaces. The femur's condyle patches are not bones of their own: they are
 # merged into the femur (CONDYLE_PATCH).
 KEEP = re.compile(

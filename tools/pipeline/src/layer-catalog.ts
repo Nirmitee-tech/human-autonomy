@@ -1,5 +1,5 @@
 // The catalog data of a layer (spec §9.2, §9.3): parts and groups with their FMA lineage, text, and the layer's
-// model entries (the male's; the skeleton's also the female's, plan Task 7). The skeleton's comes from its
+// model entries for both sexes. The skeleton's comes from its
 // hand-curated CSVs (build.ts assembleCatalog), a generated layer's from its proposal; both go through
 // assembleSystemCatalog.
 import type { BodyGroup, BodyPart, CatalogData, ModelInfo, PartModel } from '../../../packages/human-body/src/core/types.js';
@@ -57,7 +57,7 @@ function maleModel(p: CatalogPartRow, registered: RegisteredSources): PartModel 
  * Builds a layer's catalog: each part's path is its group lineage, each group lists its child groups then its
  * parts, and parts with meshes get a male model (BodyParts3D's, or HuBMAP's lung for a part on registered meshes,
  * whose source nodes `registered` gives). `textOf` supplies descriptions and synonyms per part. With `female` (her
- * model per part, the skeleton only), the parts she has get a female model and the catalog lists her model file.
+ * model per part), the parts she has get a female model and the catalog lists her model file.
  */
 export function assembleSystemCatalog(
   system: LayerId,
@@ -135,9 +135,10 @@ export function assembleLayerCatalog(
   textOf: (id: string) => PartText,
   palette?: Readonly<Record<string, string>>,
   registered?: RegisteredSources,
+  female?: ReadonlyMap<string, PartModel>,
 ): CatalogData {
   for (const part of p.parts) {
     if (part.id.endsWith(NEUTRAL_SUFFIX)) throw new Error(`${part.id}: a ${NEUTRAL_SUFFIX} variant is a piece of a split mesh, not a part`);
   }
-  return assembleSystemCatalog(layer, p.parts, p.groups, textOf, palette, registered);
+  return assembleSystemCatalog(layer, p.parts, p.groups, textOf, palette, registered, female);
 }

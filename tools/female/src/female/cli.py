@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from female import ct, ctbones, ctwarp, export, fetch, hubmap, legs, limbs, skull, thorax
+from female import ct, ctbones, ctwarp, export, fetch, hubmap, legs, limbs, muscles, skull, thorax
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -74,6 +74,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--bp3d", type=Path, default=export.BP3D_DIR, help="BodyParts3D OBJ dir (the male bones)")
     p.add_argument("--out", type=Path, default=export.OUT_DIR, help="where the zip goes (default: tools/female/out)")
     p.add_argument("--qc", type=Path, help="export.json and the pictures (default: <derived>/export)")
+    p = sub.add_parser("muscles", help="build the CT gluteal muscles in the exported skeleton pose")
+    p.add_argument("--derived", type=Path, default=export.DERIVED_DIR)
+    p.add_argument("--report", type=Path, help="skeleton export.json (default: <derived>/export/export.json)")
+    p.add_argument("--out", type=Path, default=export.OUT_DIR / "vhf-gluteals-v1.zip")
     args = ap.parse_args(argv)
     if args.command == "fetch":
         done = fetch.run(args.cache, workers=args.workers)
@@ -95,6 +99,8 @@ def main(argv: list[str] | None = None) -> None:
         legs.run(
             args.ct370, args.seg, args.ct371, args.bp3d_dir, args.hubmap or args.out.parent / "hubmap-placed", args.out
         )
+    elif args.command == "muscles":
+        muscles.run(args.derived, args.report or args.derived / "export" / "export.json", args.out)
     elif args.command == "export":
         report = export.run(args.derived, args.bp3d, args.out, args.qc)
         for warning in report["warnings"]:

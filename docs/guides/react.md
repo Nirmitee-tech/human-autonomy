@@ -185,7 +185,7 @@ functions and does not load React or three.js.
 
 ## 8. Where the 3D models load from
 
-Each layer's model is a separate `.glb` file (1.4 MB to 7.6 MB, about 40% smaller gzipped). The models are not
+Each layer's model is a separate `.glb` file (up to 7.6 MB, about 40% smaller gzipped). The models are not
 part of your JavaScript bundle. You can serve them in one of three ways:
 
 - **Default: jsDelivr.** With no extra props, the viewer loads the models of the installed package version from
@@ -242,7 +242,7 @@ string somewhere your users can find it, such as a footer or an About screen. Th
 |---|---|
 | Nothing shows and the page is blank | The parent element has no height. Give it one, for example `height: 600` or `100vh`. |
 | `onError` reports `model-load-failed` | The `.glb` file could not be downloaded. Check the network tab, your `assetBaseUrl`, and the CORS headers if the files are on another domain. |
-| `onError` reports `model-unavailable` | That sex and layer combination is not built yet. The male body has six layers; the female body has only the skeleton so far, so `sex="female"` with any other layer reports this. |
+| `onError` reports `model-unavailable` | That sex and layer combination is not built yet. The male body has six layers; the female body supports the skeleton and six gluteal muscles. |
 | npm reports a peer dependency conflict | Check the versions in [Requirements](#1-requirements). React 19.4 is not supported yet. |
 | TypeScript cannot find a type | Import types from the package root, for example `import type { BodyPart, SystemId, HumanBodyHandle } from '@nirmitee/human-body'`. |
 

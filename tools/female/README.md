@@ -9,8 +9,8 @@ bones from BodyParts3D fitted to her CT where her own are missing, unusable or t
 
 | Source | What we take | Licence |
 |---|---|---|
-| HuBMAP HRA, 3D Reference Organ Set for United, Female v1.10 (made from her data) | Vertebrae C1–L6, discs, sacrum, coccyx, hip bones, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
-| NLM Visible Human Female CT | The body the templates are fitted to: among it her segmented ribs, costal cartilages, clavicles, scapulae and humeri (the right humerus her left, mirrored: the scan cuts it off), onto which the male ones are warped | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
+| HuBMAP HRA, 3D Reference Organ Set for United, Female v1.10 (made from her data) | Vertebrae C1–L6, discs, sacrum, coccyx, sternum and manubrium, femurs, patellae, tibiae, fibulae | CC BY 4.0 |
+| NLM Visible Human Female CT | Both hip bones, the six gluteal muscles, and the body the templates are fitted to: among it her segmented ribs, costal cartilages, clavicles, scapulae and humeri (the right humerus her left, mirrored: the scan cuts it off), onto which the male ones are warped | NLM Terms and Conditions: credit "Courtesy of the U.S. National Library of Medicine" |
 | BodyParts3D 4.0 (the male model's bones) | Templates fitted to her CT: skull bones, teeth, hyoid, ribs, costal cartilages, clavicles, scapulae, humeri, forearms and hands, feet | CC BY 4.0 |
 | Denver (Andreassen et al. 2023) | Nothing yet: their files were not available, so loading their leg and foot bones (and, later, leg muscles) is a follow-up | CC BY 4.0 |
 
@@ -18,7 +18,7 @@ TotalSegmentator (Apache-2.0) is used as a build tool, with the free `total` tas
 
 ## The source zip is a build artefact
 
-The tools end in one file, `out/vhf-skeleton-v1.zip`: the bones the pipeline builds `assets/female/skeleton.glb` from.
+The skeleton exporter writes `out/vhf-skeleton-v2.zip`: the bones the pipeline builds `assets/female/skeleton.glb` from.
 It is git-ignored and not committed. `tools/pipeline/sources.json` pins it by sha256 (`vhf-skeleton`, a `localPath`
 for now).
 
@@ -88,7 +88,7 @@ before it wrote under `.cache/derived/`.
    costal-cartilage class is split by the nearest rib into cartilages 1–7 of each side; the clavicles, scapulae and
    left humerus keep their largest piece; and the right humerus, cut off by the scan, is her left one mirrored and
    fitted onto what the scan holds of it (`mirror_fit`). It writes one RAS-mm PLY per bone, named by its `bones.csv`
-   `source_key`, and `ctbones.json`. None of them ships as traced: step 9 warps the male bones onto them, step 10
+   `source_key`, and `ctbones.json`. The two CT hip bones ship as traced. The atlas ilia stop above the lower pelvic ring. For the other bones, step 9 warps the male bones onto them, step 10
    reads the cartilage pieces, and the `limbs` step the humeri.
 5. `.venv/bin/python -I -m female hubmap .cache/hubmap-vh-f .cache/derived/totalseg-370.nii.gz .cache/derived/hubmap-placed`
    fits each region of HuBMAP's bones (pelvis + lumbar, thoracic, cervical, sternum, each femur) onto the CT, fails
@@ -263,10 +263,10 @@ before it wrote under `.cache/derived/`.
       fit's ends, scale, turn, her piece's distances, its gaps to her rib and sternum) and `thorax-front.png`. They are
       gated by the export's junction gate.
 11. `.venv/bin/python -I -m female export` re-poses every bone to the male stance and writes the source zip,
-    `out/vhf-skeleton-v1.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
+    `out/vhf-skeleton-v2.zip` (git-ignored: a build artefact). The code is `repose.py`, `thorax.py` (the ribs) and
     `export.py`; the options (`--derived`, `--bp3d`, `--out`, `--qc`) default to the paths above.
     - **Inputs**: one PLY per row of `bones.csv` (`export.source_path`): the ribs, clavicles, scapulae and humeri
-      from `ctwarp/`, every lower-limb bone from `legs/` (superseding step 5's eight leg bones), HuBMAP's other bones
+      from `ctwarp/`, the complete hip bones from `ctbones/`, every lower-limb bone from `legs/` (superseding step 5's eight leg bones), HuBMAP's other bones
       from `hubmap-placed/`, the head's templates from `skull/`, the forearms' and hands' from `limbs/`, the 14 costal
       cartilages from `thorax/`. Every row must find its file.
     - **Triangles**: each bone is simplified (quadric decimation, `fast-simplification`, its coincident corners welded
@@ -320,8 +320,7 @@ before it wrote under `.cache/derived/`.
       - Likewise the tibia and fibula, with the foot, are seated again at the knee. The target is his tibia's gap to
         his femur (her own bones, so unscaled).
       - The femur, with all below it, is seated again at the hip, first in the chain. Its gaps are measured both ways
-        (`joints.joint_gaps(both=True)`), because her (HuBMAP) hip bone is a hollow cortical shell about 1.2 mm thick:
-        a femoral head that has passed its wall is in the hollow, outside it, from the femur's side. The target is
+        (`joints.joint_gaps(both=True)`). The target is
         his femur-to-hip-bone gap, but no deeper than 0.9 mm: his femoral head sits 1.2 mm into his hip bone, and the
         gate allows hers 1 mm.
       - A joint's centre is the sphere fitted to the "ball" bone's surface within 10 mm of its nearest approach to the
@@ -353,6 +352,8 @@ before it wrote under `.cache/derived/`.
           his manubrium; hers may sit at most 1 mm into hers, as at the hip.
       - Scapulae (`export.scapula_rib_gate`): no point of a scapula (its vertices and dense surface samples) more
         than 1 mm inside any rib of its side.
+    - **Lateral origin.** After posing, the mean lateral coordinate of the atlas and sacrum defines the donor's
+      midline for side checks and OBJ coordinates. The muscle export uses the same recorded frame.
     - **Zip**: one `<file_id>.obj` per row in BodyParts3D mm (`frames.RAS_TO_BP3D` after the re-pose), with the
       header lines the pipeline reads (`# File ID : VF0001`, `# Concept ID : <part_id>`, `# English name : <the male
       part's name>`, the two variants "Sixth lumbar vertebra" and "Intervertebral disk of sixth lumbar vertebra"),
@@ -363,7 +364,7 @@ before it wrote under `.cache/derived/`.
     - A run first removes the zip of an earlier run, so a run that fails leaves none.
     - **Outputs** besides the zip (`.cache/derived/export/`), written whether or not the gates pass:
       - `export.json`: each input; its triangles in, its cap and out (and the totals, hers and his); each rib's seat;
-        the root fit; each bend's angles; each segment's turn, axes and seat, and the girdle's move off the ribs; each
+        the root fit and the final transform of each bone; each bend's angles; each segment's turn, axes and seat, and the girdle's move off the ribs; each
         joint's centre in the CT, re-posed and in the male; the male junction gaps; every gate's numbers; the zip's
         sha256.
       - Its `shoulders` section, per side, hers and his (`export.shoulder_numbers`, in BodyParts3D's frame): the
@@ -378,8 +379,8 @@ before it wrote under `.cache/derived/`.
 ## Bone table
 
 `bones.csv` lists every female bone the plan produces: a permanent `file_id` (`VF0001`..., never renumbered; new bones
-go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `template`) with its
-`source_key` (HuBMAP node without `VH_F_`, or the BodyParts3D file IDs of the male part,
+go at the end), the male FMA `part_id` (or a `variant:` ID), the `source` (`hubmap`, `ct`, `template`) with its
+`source_key` (HuBMAP node without `VH_F_`, TotalSegmentator class, or the BodyParts3D file IDs of the male part,
 space separated), and the `method`, `dataset` and `licence` strings the package model uses. The rows planned for the
 Denver meshes (VF0045–VF0106) are now HuBMAP's leg bones and the male template's feet, at the same `file_id`s; the
 Denver follow-up would switch them back.
@@ -390,10 +391,24 @@ gives its IDs there (the manifest's `source_ids`, the package's `sourceIds`):
 | `source` | `method` | `dataset` / `licence` | Source IDs |
 |---|---|---|---|
 | `hubmap` | `registered-mesh` | `HuBMAP VH_F v1.10` / `CC BY 4.0` | the united GLB's node names: `VH_F_femur_L`, then a femur's six condyle patches merged into it |
+| `ct` | `ct-segmentation` | `VHF CT` / `NLM Terms and Conditions` | `TotalSegmentator:hip_left` and `TotalSegmentator:hip_right` |
 | `template` | `template-fit` | `BodyParts3D 4.0` / `CC BY 4.0` | the male part's BodyParts3D file IDs: `FJ3372`, `FJ3376` |
 
 There is no exception: her right humerus (`VF0005`) is the male
 right humerus warped onto that mirrored bone, a template like the rest.
+
+## Female gluteal muscles
+
+After the skeleton export, run `.venv/bin/python -I -m female muscles` here. This writes
+`out/vhf-gluteals-v1.zip`. The left and right gluteus maximus, medius and minimus each have a separate
+label in the same series 370 segmentation. The exporter meshes the largest connected component of each label,
+smooths it, and blends the pelvis and femur pose transforms using each vertex's distance to the two bone surfaces.
+This estimates the standing pose from a supine scan.
+
+The archive records the skeleton source hash. The pipeline checks that hash before placing the muscles
+with the skeleton's floor offset. The small reviewed archive lives in `sources/vhf-gluteals-v1.zip`,
+pinned in `../pipeline/sources.json`. After updating that source and pin, run `pnpm pipeline:build` at the
+repository root to regenerate the packaged model and per-part provenance.
 
 ## What the CT holds (checked 2026-12-05)
 

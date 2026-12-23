@@ -2,7 +2,7 @@
 // meshes are read here, and a mesh several of its parts share is cut by the rules' split.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
+import type { CatalogData, PartModel } from '../../../packages/human-body/src/core/types.js';
 import { toYUpMeters, toYUpNormals } from './coords.js';
 import type { Curation } from './curation.js';
 import type { GeneratedLayer } from './generate.js';
@@ -153,6 +153,7 @@ export async function generatedInput(
   objDir: string,
   ctx: SplitContext,
   registered?: RegisteredMeshes,
+  female?: ReadonlyMap<string, PartModel>,
 ): Promise<LayerInput> {
   if (!generated || !rules) throw new Error(`${layer} has no rules (LAYER_RULES): nothing to build`);
   const { proposal } = generated;
@@ -172,7 +173,7 @@ export async function generatedInput(
   return {
     rows: proposal.parts,
     glbParts,
-    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette, registered?.sources),
+    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette, registered?.sources, female),
     curationWarnings: 0,
     generation: { excluded: proposal.excluded, overrides: generated.overrides },
     ...(rules.missing?.length ? { missing: rules.missing } : {}),

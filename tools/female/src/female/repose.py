@@ -543,6 +543,7 @@ def repose(
         after = _centres(out, chains.joints)
         log["root"] = {"rms_mm": round(rms, 3), "bones": sorted(chains.root), **_describe(T0)}
         log["bends"] = bends
+        log["transforms"] = {k: T.tolist() for k, T in current.items()}
         log["segments"] = turns
         log["joints"] = {
             name: {
@@ -572,7 +573,7 @@ def skeleton_chains(rows: Collection, arm_scale: float = 1.0) -> Chains:
       where it meets the axis), to lay her skull bones on his.
     - Per side, from the trunk outwards:
       - the femur (with the patella, which rides on its trochlea) about the hip, then seated again there (`Seat`, its
-        gaps both ways: her hip bone is a hollow cortical shell; his gap, but no deeper than SEAT_DEPTH_MM: his head
+        gaps both ways, targeting his gap down to SEAT_DEPTH_MM: his head
         sits 1.2 mm into his hip bone), everything below it moving with it;
       - the tibia with the fibula about the knee, then seated again there (`Seat`: his tibia's gap to his femur; her
         own bones, unscaled), the foot moving with them;

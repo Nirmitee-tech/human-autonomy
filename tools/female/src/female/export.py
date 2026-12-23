@@ -3,7 +3,7 @@
 Each step before this one leaves her bones as RAS-mm PLYs in its own directory (`source_path`). `run` loads all 270,
 simplifies any over MAX_TRIANGLES (`decimate`), re-poses them to the male BodyParts3D skeleton (`female.repose`), moves
 them into BodyParts3D's frame (`frames.RAS_TO_BP3D`: rigid, so its order against the re-pose does not matter) and
-writes `out/vhf-skeleton-v1.zip` (`write_source`): one `<file_id>.obj` per bone, with the header the pipeline reads
+writes `out/vhf-skeleton-v2.zip` (`write_source`): one `<file_id>.obj` per bone, with the header the pipeline reads
 (File ID, Concept ID, English name) and a normal per vertex, and `manifest.json` (each bone's part, source, source
 IDs, method, dataset, licence, triangles and sha256). The entries are sorted and stamped with a fixed time, so the same
 bones give the same bytes.
@@ -56,7 +56,7 @@ from female.warp import BP3D_DIR, TOOLS, load_bp3d
 
 DERIVED_DIR = TOOLS / "female" / ".cache" / "derived"
 OUT_DIR = TOOLS / "female" / "out"
-ZIP_NAME = "vhf-skeleton-v1.zip"
+ZIP_NAME = "vhf-skeleton-v2.zip"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # every entry's timestamp: the zip's bytes depend on the bones alone
 MIN_TRIANGLES = 2_000  # a bone is simplified (quadric decimation) to its male counterpart's triangles, at least
 # this many (`triangle_caps`)
@@ -136,7 +136,9 @@ def source_path(row: BoneRow, derived: Path = DERIVED_DIR) -> Path:
     `legs/` (every lower-limb bone: HuBMAP's leg bones refitted on the stitched CT, superseding the hubmap step's,
     and the feet), `hubmap-placed/` (HuBMAP's other bones), `skull/` (the head's templates), `limbs/` (the forearms'
     and hands') or `thorax/` (the costal cartilages fitted from the male's, `female.thorax`)."""
-    if row.source == "template" and ctwarp.target_key(row.name):
+    if row.source == "ct":
+        sub = "ctbones"
+    elif row.source == "template" and ctwarp.target_key(row.name):
         sub = "ctwarp"
     elif row.region == "Lower limb" and row.source in ("hubmap", "template"):
         sub = "legs"
@@ -157,6 +159,8 @@ def source_ids(row: BoneRow) -> list[str]:
     """A row's IDs in the dataset its geometry comes from (the package's `PartModel.sourceIds`, the manifest's
     `source_ids`): a template's BodyParts3D 4.0 file IDs (`FJ...`, one per male mesh); a HuBMAP bone's united-GLB node
     names (`VH_F_...`: its own, then a femur's condyle patches, `hubmap.node_names`)."""
+    if row.source == "ct":
+        return [f"TotalSegmentator:{row.source_key}"]
     if row.source == "template":
         return row.source_key.split()
     if row.source == "hubmap":
@@ -202,10 +206,10 @@ def decimate(mesh: trimesh.Trimesh, max_triangles: int) -> trimesh.Trimesh:
     return trimesh.Trimesh(out.vertices, out.faces, process=False)
 
 
-def to_bp3d(meshes: Mapping[str, trimesh.Trimesh]) -> dict[str, trimesh.Trimesh]:
+def to_bp3d(meshes: Mapping[str, trimesh.Trimesh], frame: np.ndarray = RAS_TO_BP3D) -> dict[str, trimesh.Trimesh]:
     """RAS-mm meshes moved into BodyParts3D's frame (`frames.RAS_TO_BP3D`, a rotation: faces keep their winding)."""
     return {
-        k: trimesh.Trimesh(_apply(m.vertices, RAS_TO_BP3D), m.faces.copy(), process=False) for k, m in meshes.items()
+        k: trimesh.Trimesh(_apply(m.vertices, frame), m.faces.copy(), process=False) for k, m in meshes.items()
     }
 
 
@@ -274,8 +278,8 @@ def junction_gaps(
     bones: Mapping[str, trimesh.Trimesh], pairs: Mapping[str, tuple[str, tuple[str, ...]]]
 ) -> dict[str, dict]:
     """Each pair's gap and depth (`joints.joint_gaps`: the bone to the union of the bones it meets). At a joint
-    (JOINT_KINDS) the depth is measured both ways and the deeper taken: her hip bone is a hollow cortical shell, and a
-    femoral head that passes its wall reads as outside it, from the femur's side. The gap stays the first way's.
+    (JOINT_KINDS) the depth is measured both ways and the deeper taken. A one-way check can miss a head that
+    passes through a thin wall. The gap stays the first way's.
 
     An END_KINDS pair is measured from the bone's end nearer the other (`joints.bone_end`): the acromioclavicular
     joint from the clavicle's acromial end, its lateral 15 mm. The clavicle's nearest approach to the scapula may lie
@@ -472,6 +476,11 @@ def obj_bytes(row: BoneRow, mesh: trimesh.Trimesh) -> bytes:
         "Licence": row.licence,
         "Frame": "BodyParts3D mm (+X patient left, -Y anterior, +Z superior)",
     }
+    return mesh_obj(header, mesh)
+
+
+def mesh_obj(header: Mapping[str, str], mesh: trimesh.Trimesh) -> bytes:
+    """Encode a posed mesh with the header fields read by the TypeScript pipeline."""
     buf = io.StringIO()
     buf.write("".join(f"# {k} : {v}\n" for k, v in header.items()))
     normals = vertex_normals(mesh)
@@ -642,7 +651,12 @@ def run(
     male_gaps = junction_gaps(his_bones, pairs)
     limits = junction_limits(male_gaps, pair_scales(pairs, scales))
     male_x = {fid: float(_apply(m.centroid[None], RAS_TO_BP3D)[0, 0]) for fid, m in his_bones.items()}
-    posed_bp3d = to_bp3d(posed)
+    # The pelvis fit sets the pose in the template's coordinates. Set our lateral origin on the
+    # donor's axial skeleton, midway between the upper cervical spine and sacrum.
+    axial = [posed[r.file_id].centroid[0] for r in rows if r.name in ("Atlas", "Sacrum")]
+    frame = RAS_TO_BP3D.copy()
+    frame[0, 3] = np.mean(axial)
+    posed_bp3d = to_bp3d(posed, frame)
     capped = [name for name, b in log["bends"].items() if b["capped"]]
     report = {
         "inputs": {fid: str(p.relative_to(derived)) for fid, p in paths.items()},
@@ -653,6 +667,7 @@ def run(
         "triangles_total": sum(len(m.faces) for m in her.values()),
         "male_triangles_total": sum(len(m.faces) for m in his.values()),
         "min_triangles": MIN_TRIANGLES,
+        "posed_ras_to_bp3d": frame.tolist(),
         "rib_seats": ribs,
         "repose": log,
         "warnings": [
