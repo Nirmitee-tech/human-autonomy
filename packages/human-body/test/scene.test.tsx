@@ -310,10 +310,10 @@ describe('Scene state', () => {
     expect(onPartPress.mock.calls.map(([p]) => p.id)).toEqual(['FMA24474']);
   });
 
-  test('Scene: a layer she has no model of reports model-unavailable and renders nothing', async () => {
+  test('Scene: a layer the catalog has no model of reports model-unavailable and renders nothing', async () => {
     const onError = vi.fn();
     const onReady = vi.fn();
-    const r = await mount(<Scene sex="female" systems={['nervous']} onError={onError} onReady={onReady} />);
+    const r = await mount(<Scene catalog={createCatalog(data)} sex="female" systems={['nervous']} onError={onError} onReady={onReady} />);
     expect(meshes(r)).toHaveLength(0);
     expect(onReady).toHaveBeenCalledTimes(1); // nothing to load: loading is over
     expect(loader.requests).toEqual([]);

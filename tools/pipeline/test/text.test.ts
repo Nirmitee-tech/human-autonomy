@@ -273,13 +273,24 @@ test('a text-skip.csv row with drop "node" drops the whole node: no synonyms, de
   expect(resolveText('FMA24474', ctx)).toMatchObject({ synonyms: ['thigh bone', 'femur'] }); // the shared index is untouched
 });
 
+test('a text-skip.csv row with drop "ncit" drops the node\'s NCIt text alone: its own definition is used, and its synonyms stay', () => {
+  const own = structuredClone(ctx);
+  const [entry] = Object.values(own.uberon).filter((e) => e.uberonId === 'UBERON_0000981');
+  entry!.definition = 'The bone of the thigh.';
+  expect(resolveText('FMA24474', own).description).toBe(FEMUR_NCIT);
+  applyTextSkip(own.uberon, parseTextSkip('uberon_id,drop,reason\nUBERON_0000981,ncit,test\n'));
+  expect(resolveText('FMA24474', own)).toEqual({ description: 'The bone of the thigh.', synonyms: ['thigh bone', 'femur'], sources: ['uberon'] });
+  // A node with no NCIt text has none to drop: the row is stale.
+  expect(() => applyTextSkip(own.uberon, parseTextSkip('uberon_id,drop,reason\nUBERON_0000981,ncit,test\n'))).toThrow(/UBERON_0000981 has no NCIt text to drop/);
+});
+
 test('text-skip.csv: a malformed row, a missing reason, or an id not in the Uberon index fails loudly', () => {
   expect(() => parseTextSkip('uberon_id,reason\nUBERON_1,x\n')).toThrow(/header/); // the old two-column layout
   expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,definition\n')).toThrow(/expected 3 fields/);
   expect(() => parseTextSkip('uberon_id,drop,reason\nnot-an-id,definition,x\n')).toThrow(/UBERON_\\d\+|not a UBERON id/);
   expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,definition,\n')).toThrow(/reason/);
   expect(() => parseTextSkip('uberon_id,drop,reason\nUBERON_1,synonyms,x\n')).toThrow(
-    'text-skip.csv row 1: drop must be "definition" or "node", got "synonyms"',
+    'text-skip.csv row 1: drop must be "definition", "ncit" or "node", got "synonyms"',
   );
   expect(() => applyTextSkip(ctx.uberon, [{ uberon_id: 'UBERON_0000001', drop: 'definition', reason: 'x' }])).toThrow(/not in the Uberon index/);
 });

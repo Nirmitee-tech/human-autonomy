@@ -15,12 +15,14 @@ export type SystemId =
 export type View = 'front' | 'back' | 'left' | 'right' | 'top';
 
 export interface BodyPart {
-  /** FMA ID, e.g. 'FMA24474'. */
+  /** FMA ID, e.g. 'FMA24474'; for a structure FMA has no concept for, `variant:` or `own:` and its name. */
   id: string;
   /** Display name, e.g. 'Right femur'. */
   name: string;
   system: SystemId;
-  kind: 'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein';
+  kind:
+    | 'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'
+    | 'nerve' | 'ganglion' | 'spinal-cord' | 'lymph-vessel' | 'lymph-node';
   /** The part's own default colour, when it differs from its kind's (organs). */
   defaultColor?: string;
   /** Hidden unless `showGenitals` is set, and never tappable while hidden. */
@@ -28,7 +30,7 @@ export interface BodyPart {
   side: 'left' | 'right' | 'midline';
   /** e.g. 'Lower limb'. */
   region: string;
-  /** Group FMA IDs from the system root down to the part's own group. */
+  /** Group IDs from the system root down to the part's own group. */
   path: string[];
   /** A missing key means no mesh for that sex (e.g. the coccyx in the male model). */
   models: Partial<Record<Sex, PartModel>>;
@@ -39,9 +41,10 @@ export interface BodyPart {
 }
 
 export interface PartModel {
-  /** 'BodyParts3D 4.0', 'HuBMAP VH_F v1.10', 'Denver VHF', 'VHF CT'. */
+  /** Where the geometry comes from, e.g. 'BodyParts3D 4.0', 'HuBMAP VH_F v1.10', 'VHF CT', 'Drawn for this package'. */
   dataset: string;
-  method: 'source-mesh' | 'ct-segmentation' | 'template-fit' | 'registered-mesh';
+  /** `'drawn'`: drawn for this package along the body's own bones and vessels, to show the usual course; not from a scan. */
+  method: 'source-mesh' | 'ct-segmentation' | 'template-fit' | 'registered-mesh' | 'drawn';
   licence: string;
   /** Original mesh/node IDs in the source dataset. */
   sourceIds: string[];
@@ -53,7 +56,7 @@ export interface BodyGroup {
   id: string;
   name: string;
   system: SystemId;
-  /** Group FMA IDs from the system root down to this group's parent (empty for the root). */
+  /** Group IDs from the system root down to this group's parent (empty for the root). */
   path: string[];
   /** Child groups first, then parts. */
   childIds: string[];

@@ -1,4 +1,4 @@
-/** FMA IDs of commonly used groups: the skeleton's, the skin layer's two roots, the muscles layer's root and the organs layer's root and groups, and the arteries and veins layers' roots and subtrees. */
+/** FMA IDs of commonly used groups: the skeleton's, the skin layer's two roots, the muscles layer's root and the organs layer's root and groups, the arteries and veins layers' roots and subtrees, and the nervous and lymphatic layers' roots and groups. */
 export const Groups = {
   skeleton: 'FMA23881',
   axialSkeleton: 'FMA71221',
@@ -44,4 +44,14 @@ export const Groups = {
   systemicVenousTree: 'FMA49895',
   pulmonaryVenousTree: 'FMA49907',
   portalVein: 'FMA66645',
+  /** Nervous system: every part of the nervous layer (the brain is in the organs layer). */
+  nervousSystem: 'FMA7157',
+  spinalCord: 'FMA7647',
+  cranialNerves: 'FMA63820',
+  spinalNerves: 'FMA55653',
+  autonomicNervousSystem: 'FMA9905',
+  /** Lymphatic system: every part of the lymphatic layer (the spleen and thymus are in the organs layer). */
+  lymphaticSystem: 'FMA7162',
+  lymphaticVessels: 'FMA63815',
+  lymphNodes: 'FMA228653',
 } as const;

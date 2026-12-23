@@ -16,10 +16,10 @@ import { fakeRuleContext } from './fake-context.js';
 import { LAYER_RULES } from '../src/rules/index.js';
 import { collapseSingleChildGroups, isAChains, sidedWholeByName } from '../src/rules/shared.js';
 
-const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [] };
+const none = { skeleton: [], skin: [], muscles: [], organs: [], arteries: [], veins: [], nervous: [], lymphatic: [] };
 
 test('every generated layer has rules, and an unassigned mesh fails the build', () => {
-  expect(Object.keys(LAYER_RULES)).toEqual(['skin', 'muscles', 'organs', 'arteries', 'veins']);
+  expect(Object.keys(LAYER_RULES)).toEqual(['skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
   expect(ASSIGNMENT_GATE).toBe('fail');
 });
 
@@ -239,11 +239,12 @@ test('registered parts join the proposal and the committed lists, and claim no s
   expect(g.claims.arteries).toEqual(plain.claims.arteries);
   expect(g.assignment).toEqual(plain.assignment);
   expect(isRegisteredMesh('hubmap:VH_M_lungs_R_upper_lobe')).toBe(true);
+  expect(isRegisteredMesh('drawn:right-ulnar-nerve')).toBe(true);
   expect(isRegisteredMesh('FJ3632')).toBe(false);
 
   // A registered part lists registered ids only; a rule's own proposal may not claim one.
   expect(() => generate({ ...input, rules: { arteries: withLobe([{ ...lobe, maleMeshIds: ['FJ3632'] }]) } })).toThrow(
-    /^arteries: registered part FMA7333 lists FJ3632, which is not a registered mesh id \(hubmap:<node>\)$/,
+    /^arteries: registered part FMA7333 lists FJ3632, which is not a registered mesh id \(hubmap:<node> or drawn:<name>\)$/,
   );
   const claimsLung: LayerRules = {
     ...toyArteries,
@@ -476,7 +477,7 @@ test('pnpm pipeline:generate: needs a layer with rules', async () => {
   await expect(runGenerate(['arteries'], withoutVessels)).rejects.toThrow(/^no rules for arteries yet$/);
   await expect(runGenerate(['--', 'veins'], withoutVessels)).rejects.toThrow(/^no rules for veins yet$/);
   await expect(runGenerate(['skeleton'])).rejects.toThrow(/skeleton is curated by hand/);
-  await expect(runGenerate(['liver'])).rejects.toThrow(/usage: pnpm pipeline:generate <skin\|muscles\|organs\|arteries\|veins>/);
+  await expect(runGenerate(['liver'])).rejects.toThrow(/usage: pnpm pipeline:generate <skin\|muscles\|organs\|arteries\|veins\|nervous\|lymphatic>/);
   await expect(runGenerate([])).rejects.toThrow(/usage/);
 });
 
@@ -487,7 +488,7 @@ test.skipIf(!hasCache)('real data: every layer is assigned, and FJ2772 is exclud
   const objDir = await bp3dObjDir();
   const [meshHeaders, fmaIndex] = await Promise.all([readMeshHeaders(objDir), loadFmaIndex()]);
   const g = await generateFromSources({ objDir, meshHeaders, fma: fmaIndex, skeleton: loadCuration(CURATION_DIR), curationDir: CURATION_DIR });
-  expect(Object.keys(g.layers)).toEqual(['skin', 'muscles', 'organs', 'arteries', 'veins']);
+  expect(Object.keys(g.layers)).toEqual(['skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
   expect(g.claims.skin).toEqual(['FJ2810', 'FJ2813', 'FJ2815']);
   expect(g.claims.muscles).toHaveLength(425);
   expect(g.claims.organs).toHaveLength(396);
@@ -495,16 +496,19 @@ test.skipIf(!hasCache)('real data: every layer is assigned, and FJ2772 is exclud
   // copies the artery overrides join to their twins' parts.
   expect(g.claims.arteries).toHaveLength(632 + 4);
   expect(g.claims.veins).toHaveLength(395);
+  // The nerves round the eyes; the lymphatic layer has no BodyParts3D mesh.
+  expect(g.claims.nervous).toHaveLength(36);
+  expect(g.claims.lymphatic).toEqual([]);
   expect(g.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   expect(g.duplicates.map((d) => d.meshId)).not.toContain('FJ3201');
   expect(g.duplicates).toHaveLength(5);
   expect(g.assignment.doubleAssigned).toEqual([]);
   expect(g.assignment.conflicts).toEqual([]);
-  expect(g.assignment.assigned).toBe(270 + 3 + 425 + 396 + 636 + 395);
-  // The duplicates, the muscle overrides' six ligaments and six mirrored copies, and the organ rules' 94 spaces, nerves,
+  expect(g.assignment.assigned).toBe(270 + 3 + 425 + 396 + 636 + 395 + 36);
+  // The duplicates, the muscle overrides' six ligaments and six mirrored copies, and the organ rules' 58 spaces,
   // ligaments and the like but for the four check ligaments the muscle overrides exclude too.
   // and the two near-copies of FJ2548 and FJ2553 without a concept (exclude_mesh rows in the muscle overrides).
-  expect(g.assignment.excluded).toBe(5 + 12 + 90 + 2);
+  expect(g.assignment.excluded).toBe(5 + 12 + 54 + 2);
   expect(g.assignment.unassigned).toEqual([]);
   expect(g.assignment.assigned + g.assignment.excluded).toBe(2234);
   expect(meshHeaders.size).toBe(2234);

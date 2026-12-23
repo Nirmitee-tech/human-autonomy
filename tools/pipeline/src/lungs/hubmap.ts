@@ -62,7 +62,7 @@ function normalMatrix(m: ArrayLike<number>): number[] {
 }
 
 /** A node's own mesh in world space (all its triangle primitives), as an ObjMesh named after the node. */
-function worldMesh(node: Node, conceptId = ''): ObjMesh {
+export function worldMesh(node: Node, conceptId = ''): ObjMesh {
   const name = node.getName();
   const mesh = node.getMesh();
   if (!mesh) throw new Error(`${name}: no mesh`);

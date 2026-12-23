@@ -137,7 +137,7 @@ test('CLI: --ratio and --error need --layer, whose settings they override for th
   // build() checks the same before reading anything.
   await expect(build({ outSuffix: '', ratio: 0.1 })).rejects.toThrow(/^--ratio needs --layer/);
   await expect(build({ outSuffix: '', error: 0.1 })).rejects.toThrow(/^--error needs --layer/);
-  await expect(build({ outSuffix: '', layer: 'liver' as never })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, organs, arteries, veins, got "liver"$/);
+  await expect(build({ outSuffix: '', layer: 'liver' as never })).rejects.toThrow(/^--layer must be one of skeleton, skin, muscles, organs, arteries, veins, nervous, lymphatic, got "liver"$/);
 });
 
 test('LAYER_BUILD_SETTINGS: one row per layer; the skeleton keeps 0.15 / 0.002, the skin locks its borders, only the muscles are welded and despeckled', () => {
@@ -196,17 +196,17 @@ test('committed report: mesh assignment', () => {
   const a = readFullReport().assignment;
   expect(a.gate).toBe('fail');
   expect(a.meshes).toBe(2234);
-  // The arteries' and veins' rules exist but their layers are not built yet (Task 8): their claims count all the same.
-  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 425, organs: 396, arteries: 636, veins: 395 });
+  // The nervous layer claims the nerves round the eyes; its other parts and all the lymphatic layer's have no BodyParts3D mesh.
+  expect(a.claimed).toEqual({ skeleton: 270, skin: 3, muscles: 425, organs: 396, arteries: 636, veins: 395, nervous: 36, lymphatic: 0 });
   expect(a.assigned + a.excluded + a.unassigned).toBe(a.meshes);
   expect(a.doubleAssigned).toEqual([]);
   // The skeleton's FJ3201 is the hyoid; its byte-identical copy is excluded (Phase 1 left it out by hand).
   expect(a.duplicates).toContainEqual({ meshId: 'FJ2772', reason: 'duplicate of FJ3201' });
   // Besides the duplicates, the muscle overrides exclude six ligaments and six mirrored copies (curation/muscles-excluded.csv),
-  // and the organ rules 94 spaces, nerves, ligaments and the like (curation/organs-excluded.csv), four of them the
+  // and the organ rules 58 spaces, ligaments and the like (curation/organs-excluded.csv), four of them the
   // muscles' check ligaments again.
   // and the muscle overrides exclude two near-copies of FJ2548 and FJ2553 without a concept (exclude_mesh rows).
-  expect(a.excluded).toBe(a.duplicates.length + 12 + 90 + 2);
+  expect(a.excluded).toBe(a.duplicates.length + 12 + 54 + 2);
   expect(a.unassigned).toBe(0);
   expect(a.firstUnassigned).toEqual([]);
   expect(a.assigned + a.excluded).toBe(2234);
@@ -339,9 +339,9 @@ test('committed organs: 266 parts, 257 of them his, five of those HuBMAP lobes (
   // 252 BodyParts3D parts on 396 meshes, and the five lobes; the nine others are hers alone.
   expect(r).toMatchObject({ parts: 266, groups: 15, partsWithMaleModel: 257, maleMeshes: 396 });
   expect(r.missingMale).toEqual(['FMA7213', 'FMA7214', 'FMA17558', 'FMA17740', 'FMA18483', 'FMA18484', 'FMA19949', 'FMA286454', 'FMA286456']);
-  // Spec §4: the thyroid gland has no BodyParts3D mesh, so the report lists it as missing; no other layer lists any.
+  // Spec §4: the thyroid gland has no BodyParts3D mesh, so the report lists it as missing; the lymphatic layer lists two of the tonsils.
   expect(r.missing).toEqual([{ id: 'FMA9603', name: 'Thyroid gland', reason: 'not in BodyParts3D 4.0' }]);
-  expect(Object.entries(full.layers).filter(([l, v]) => l !== 'organs' && v!.missing !== undefined)).toEqual([]);
+  expect(Object.entries(full.layers).filter(([l, v]) => l !== 'organs' && v!.missing !== undefined).map(([l]) => l)).toEqual(['lymphatic']);
   // The external ear has no group palette entry: its own, a skin tone.
   expect(data.parts.find((p) => p.id === 'FMA52781')!.defaultColor).toBe('#e0b49a');
 
@@ -669,6 +669,72 @@ test.each(HER_LAYERS)('committed female $layer: $parts parts, $own her own and t
   }
 }, 120_000);
 
+// The nerves and lymph vessels are drawn for this package in each body, along its own bones and vessels, and every drawn
+// part says so. What is real is counted here part by part: his eyes' nerves (BodyParts3D, carried onto her), and each
+// body's own spinal cord and tonsils (HuBMAP).
+const DRAWN_LAYERS = [
+  {
+    layer: 'nervous', root: 'FMA7157', drawn: 342, missing: undefined, sizes: { nerve: 304, ganglion: 71, 'spinal-cord': 30 },
+    male: { 'BodyParts3D 4.0 / source-mesh': 33, 'HuBMAP VH_M Spinal Cord v1.1 / registered-mesh': 30 },
+    female: { 'BodyParts3D 4.0 / template-fit': 33, 'HuBMAP VH_F Spinal Cord v1.1 / registered-mesh': 29 },
+    hisAlone: ['S5 segment of spinal cord'],
+  },
+  {
+    layer: 'lymphatic', root: 'FMA7162', drawn: 122, missing: ['Pharyngeal tonsil', 'Lingual tonsil'], sizes: { 'lymph-vessel': 42, 'lymph-node': 80, organ: 2 },
+    male: { 'HuBMAP VH_M Palatine Tonsil v1.2 / registered-mesh': 2 },
+    female: { 'HuBMAP VH_F Palatine Tonsil v1.2 / registered-mesh': 2 },
+    hisAlone: [],
+  },
+] as const;
+test.each(DRAWN_LAYERS)('committed $layer: $drawn drawn parts in each body, all marked as drawn; the real ones name their source', async (d) => {
+  const { layer } = d;
+  const data = readLayerCatalog(layer);
+  const report = readFullReport();
+  const count = <T>(of: readonly T[], key: (x: T) => string) => of.reduce<Record<string, number>>((n, x) => ({ ...n, [key(x)]: (n[key(x)] ?? 0) + 1 }), {});
+  expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual([d.root]);
+  expect(count(data.parts, (p) => p.kind)).toEqual(d.sizes);
+  expect(data.parts.some((p) => p.sensitive || p.variant)).toBe(false);
+  // An id is FMA's, or this package's own where FMA has no concept: `own:` and the name.
+  for (const { id, name } of [...data.parts, ...data.groups]) expect(id, name).toMatch(/^(FMA\d+|own:[a-z0-9-]+)$/);
+  expect(report.layers[layer]!.missing?.map((m) => m.name)).toEqual(d.missing);
+  expect(data.parts.filter((p) => !p.models.female).map((p) => p.name)).toEqual(d.hisAlone);
+
+  const middles: Record<string, Map<string, number>> = {};
+  for (const sex of ['male', 'female'] as const) {
+    const parts = data.parts.filter((p) => p.models[sex]);
+    expect(count(parts, (p) => `${p.models[sex]!.dataset} / ${p.models[sex]!.method}`), sex).toEqual({ 'Drawn for this package / drawn': d.drawn, ...d[sex] });
+    for (const p of parts) {
+      const m = p.models[sex]!;
+      expect(m.licence, p.name).toBe('CC BY 4.0');
+      expect(m.sourceIds.every((id) => id.startsWith('drawn:')), p.name).toBe(m.method === 'drawn');
+      if (m.method === 'registered-mesh') expect(m.sourceIds[0], p.name).toMatch(sex === 'male' ? /^VH_M_/ : /^VH_F_/);
+    }
+    const bytes = readFileSync(glbPath('', layer, sex));
+    expect(bytes.byteLength).toBeLessThanOrEqual(GLB_BUDGET_BYTES[layer]);
+    const glb = await inspectLayerGlb(bytes);
+    expect(glb.layer).toBe(layer);
+    expect(glb.parts.map((p) => p.id)).toEqual(parts.map((p) => p.id));
+    // In the body: within its skin's box, and each sided part on its own side (+x is the left).
+    const skin = await inspectLayerGlb(readFileSync(glbPath('', 'skin', sex)));
+    for (const axis of [0, 1, 2] as const) {
+      expect(glb.bounds.min[axis]).toBeGreaterThan(skin.bounds.min[axis]);
+      expect(glb.bounds.max[axis]).toBeLessThan(skin.bounds.max[axis]);
+    }
+    middles[sex] = new Map(glb.parts.map((p) => [p.id, (p.box.min[0]! + p.box.max[0]!) / 2]));
+    for (const p of parts) {
+      const x = middles[sex]!.get(p.id)!;
+      // (One of no side can lie to a side: the splenic nodes are by the spleen.)
+      if (p.side !== 'midline') expect(x * (p.side === 'left' ? 1 : -1), `${sex} ${p.name}`).toBeGreaterThan(-0.012); // hers leans; the thoracic duct's side trunks start beside the midline
+    }
+  }
+  // Every right part has its left, but for the lymph ducts.
+  const names = new Set(data.parts.map((p) => p.name));
+  const alone = data.parts.filter((p) => p.side !== 'midline' && !names.has(p.name.replace(/\b(right|left)\b/gi, (w) => ({ right: 'left', Right: 'Left', left: 'right', Left: 'Right' })[w]!)));
+  expect(alone.map((p) => p.name)).toEqual(layer === 'nervous' ? [] : ['Right lymphatic duct']);
+  expect(report.layers[layer]).toMatchObject({ drawn: d.drawn, partsWithMaleModel: data.parts.length });
+  expect(report.female![layer]).toMatchObject({ drawn: d.drawn, parts: data.parts.length - d.hisAlone.length, outsideSkin: { mm: 0 } });
+}, 60_000);
+
 test('her gluteal muscles overlap the same-side hip bone', async () => {
   const glb = await inspectLayerGlb(readFileSync(glbPath('', 'muscles', 'female')));
   const bones = await inspectLayerGlb(readFileSync(glbPath('', 'skeleton', 'female')));
@@ -828,10 +894,10 @@ test('committed variant parts: the sixth lumbar vertebra and its disc, female on
 
 test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
   expect(GLB_BUDGET_BYTES).toEqual({
-    skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000,
+    skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000, nervous: 5_000_000, lymphatic: 3_000_000,
   });
   expect(CATALOG_GZIP_BUDGET_BYTES).toBe(350_000);
-  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins']);
+  expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
 });
 
 test('formatDataIndex writes a typed module that imports each layer', () => {
@@ -932,10 +998,12 @@ test('parseBuildArgs --layer: a built layer is accepted, an unknown or empty one
   expect(parseBuildArgs(['--layer', 'skin'])).toMatchObject({ layer: 'skin' });
   expect(parseBuildArgs(['--layer', 'muscles'])).toMatchObject({ layer: 'muscles' });
   expect(parseBuildArgs(['--layer', 'organs'])).toMatchObject({ layer: 'organs' });
-  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, arteries, veins, got "liver"/);
+  expect(() => parseBuildArgs(['--layer', 'liver'])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, arteries, veins, nervous, lymphatic, got "liver"/);
   expect(parseBuildArgs(['--layer', 'arteries'])).toMatchObject({ layer: 'arteries' });
   expect(parseBuildArgs(['--layer', 'veins'])).toMatchObject({ layer: 'veins' });
-  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, arteries, veins, got ""/);
+  expect(parseBuildArgs(['--layer', 'nervous'])).toMatchObject({ layer: 'nervous' });
+  expect(parseBuildArgs(['--layer', 'lymphatic'])).toMatchObject({ layer: 'lymphatic' });
+  expect(() => parseBuildArgs(['--layer='])).toThrow(/--layer must be one of skeleton, skin, muscles, organs, arteries, veins, nervous, lymphatic, got ""/);
   expect(() => parseBuildArgs(['--layer', ''])).toThrow(/--layer must be one of/);
 });
 

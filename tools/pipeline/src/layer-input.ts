@@ -7,7 +7,7 @@ import { toYUpMeters, toYUpNormals } from './coords.js';
 import type { Curation } from './curation.js';
 import type { GeneratedLayer } from './generate.js';
 import { mergeMeshes } from './glb.js';
-import { assembleLayerCatalog, type PartText, type RegisteredSources } from './layer-catalog.js';
+import { assembleLayerCatalog, type PartText, type RegisteredModels } from './layer-catalog.js';
 import type { Override } from './layer-curation.js';
 import type { LayerPart } from './layer-glb.js';
 import type { LungsReport } from './lungs/prepare.js';
@@ -135,16 +135,18 @@ export interface LayerInput {
   missing?: readonly MissingPart[];
 }
 
-/** A layer's registered meshes (`hubmap:<node>`), fitted into the body (glTF space, before the offset), and their source nodes. */
+/** A layer's registered meshes (`isRegisteredMesh`), in the body (glTF space, before the offset), and their models. */
 export interface RegisteredMeshes {
   meshes: ReadonlyMap<string, ObjMesh>;
-  sources: RegisteredSources;
+  models: RegisteredModels;
+  /** Those to simplify with the layer's settings; the others are written as given. */
+  simplify?: ReadonlySet<string>;
 }
 
 /**
  * A generated layer from its proposal (already regenerated and checked fresh): its meshes read and split. Registered
- * meshes (`hubmap:<node>`) come from `registered`, not the OBJ files; a part made of them is written as given (not
- * simplified, spec §9.4).
+ * meshes come from `registered`, not the OBJ files; a part made of one is written as given (not simplified, spec §9.4)
+ * unless `registered.simplify` names it.
  */
 export async function generatedInput(
   layer: GeneratedLayerId,
@@ -166,14 +168,14 @@ export async function generatedInput(
     if (!mesh) throw new Error(`${layer}: no fitted mesh for the registered mesh ${id}`);
     meshes.set(id, mesh);
   }
-  const unsimplified = new Set(proposal.parts.filter((p) => p.maleMeshIds.length > 0 && p.maleMeshIds.every(isRegisteredMesh)).map((p) => p.id));
+  const unsimplified = new Set(proposal.parts.filter((p) => p.maleMeshIds.length > 0 && p.maleMeshIds.every((id) => isRegisteredMesh(id) && !registered?.simplify?.has(id))).map((p) => p.id));
   const glbParts = splitLayerParts(proposal.parts, meshes, rules.split?.bind(rules), ctx).map((p) =>
     unsimplified.has(p.id) ? { ...p, simplify: false as const } : p,
   );
   return {
     rows: proposal.parts,
     glbParts,
-    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette, registered?.sources, female),
+    catalog: (textOf) => assembleLayerCatalog(layer, proposal, textOf, rules.palette, registered?.models, female),
     curationWarnings: 0,
     generation: { excluded: proposal.excluded, overrides: generated.overrides },
     ...(rules.missing?.length ? { missing: rules.missing } : {}),

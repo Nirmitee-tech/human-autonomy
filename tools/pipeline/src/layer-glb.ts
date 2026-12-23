@@ -8,7 +8,7 @@ import type { GlbBounds, Vec3 } from './glb.js';
 import { NEUTRAL_SUFFIX } from './layer-rules.js';
 import type { ObjMesh } from './obj.js';
 
-export type LayerId = 'skeleton' | 'skin' | 'muscles' | 'organs' | 'arteries' | 'veins';
+export type LayerId = 'skeleton' | 'skin' | 'muscles' | 'organs' | 'arteries' | 'veins' | 'nervous' | 'lymphatic';
 
 /** One part of a layer: its meshes are in glTF space (metres, Y-up), before the offset. */
 export interface LayerPart {

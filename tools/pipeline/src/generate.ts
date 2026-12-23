@@ -25,6 +25,7 @@ import {
   assignmentReport,
   compareIds,
   GENERATED_LAYERS,
+  DRAWN_MESH_PREFIX,
   HUBMAP_MESH_PREFIX,
   isRegisteredMesh,
   type Assignment,
@@ -114,12 +115,12 @@ export function generate(input: GenerateInput): Generation {
     if (rules.layer !== layer) throw new Error(`the rules registered for ${layer} are for ${rules.layer}`);
     const overrides = input.overrides[layer] ?? [];
     const own = rules.propose(meshes, input.fma, input.ctx);
-    // Parts on meshes from another source (spec §9.4: HuBMAP's lobes) join the rules' own, before the overrides.
+    // Parts on meshes from another source (spec §9.4: HuBMAP's lobes; the drawn nerves and lymph vessels) join the rules' own, before the overrides.
     const registered = rules.registered?.(input.fma) ?? [];
     for (const r of registered) {
       const other = r.maleMeshIds.find((id) => !isRegisteredMesh(id));
       if (other !== undefined) {
-        throw new Error(`${layer}: registered part ${r.id} lists ${other}, which is not a registered mesh id (${HUBMAP_MESH_PREFIX}<node>)`);
+        throw new Error(`${layer}: registered part ${r.id} lists ${other}, which is not a registered mesh id (${HUBMAP_MESH_PREFIX}<node> or ${DRAWN_MESH_PREFIX}<name>)`);
       }
     }
     const registeredIds = new Set(registered.flatMap((r) => r.maleMeshIds));
@@ -377,7 +378,7 @@ export async function runGenerate(argv: string[], rules: Partial<Record<Generate
   const registered = [...ids].filter(isRegisteredMesh).length;
   console.log(
     `${layer}: ${proposal.parts.length} parts, ${proposal.groups.length} groups, ${ids.size - registered} meshes` +
-      `${registered > 0 ? ` and ${registered} registered meshes (HuBMAP)` : ''}, ${proposal.excluded.length} excluded, ${generated.used} overrides used`,
+      `${registered > 0 ? ` and ${registered} registered meshes (HuBMAP's or drawn)` : ''}, ${proposal.excluded.length} excluded, ${generated.used} overrides used`,
   );
   for (const kind of ['parts', 'groups', 'excluded'] as const) console.log(`wrote curation/${layerCsvFile(layer, kind)}`);
   const a = g.assignment;

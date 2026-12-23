@@ -6,5 +6,7 @@ import muscles from './muscles';
 import organs from './organs';
 import arteries from './arteries';
 import veins from './veins';
+import nervous from './nervous';
+import lymphatic from './lymphatic';
 
-export const layers: CatalogData[] = [skeleton, skin, muscles, organs, arteries, veins];
+export const layers: CatalogData[] = [skeleton, skin, muscles, organs, arteries, veins, nervous, lymphatic];

@@ -1,5 +1,5 @@
 // What `npm pack` would publish (spec §7, §9.4): the web build, the TypeScript source Metro compiles, the
-// catalog, the model and the attribution; no tests or caches; under 39 MB unpacked. Builds first, so it checks the
+// catalog, the model and the attribution; no tests or caches; under 72 MB unpacked. Builds first, so it checks the
 // real build output.
 import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -26,8 +26,8 @@ beforeAll(async () => {
   await init;
 }, 120_000);
 
-/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 60,270,178 bytes with all six layers of both bodies; about 3 MB of headroom. */
-const UNPACKED_LIMIT = 63 * 1000 * 1000;
+/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 69,092,374 bytes with all eight layers of both bodies; about 3 MB of headroom. */
+const UNPACKED_LIMIT = 72 * 1000 * 1000;
 
 describe('npm package', () => {
   test('ships the web build, the TypeScript source, the catalog, the model and the attribution', () => {
@@ -75,7 +75,7 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 63 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 72 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
@@ -175,7 +175,7 @@ describe('npm package', () => {
     );
     const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
     expect(src.bare).toEqual([]);
-    const data = ['index', 'skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'];
+    const data = ['index', 'skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
     // The attribution string names this version (VERSION, a constant in src/version.ts), so the entry reaches that one file.
     expect(src.reached).toEqual([...modules, 'types'].map((m) => `src/core/${m}.ts`).concat(data.map((d) => `src/data/${d}.ts`), 'src/version.ts').sort());
     expect(lib.bare).toEqual([]);

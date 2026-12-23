@@ -98,8 +98,8 @@ typed as CSS instead of a React Native style:
 
 `<HumanBody>` is a normal React Native view: give it `flex: 1` or a fixed height. `systems` chooses the
 layers. `onPartPress` receives the tapped part, a `BodyPart` with an
-[FMA](https://bioportal.bioontology.org/ontologies/FMA) `id`, a `name`, `kind`, `side`, `region` and a
-`description`.
+`id` (an [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID for almost every part), a `name`, `kind`, `side`
+and `region` and, for most parts, a `description`.
 
 ```tsx
 // App.tsx
@@ -107,7 +107,7 @@ import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HumanBody, attribution, type BodyPart, type SystemId } from '@nirmitee/human-body';
 
-const LAYERS: SystemId[] = ['skeleton', 'muscles', 'organs', 'arteries', 'veins', 'skin'];
+const LAYERS: SystemId[] = ['skeleton', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic', 'skin'];
 
 export default function App() {
   const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
@@ -193,8 +193,8 @@ export function OfflineBody() {
 ```
 
 Do the same for each layer you show (`'male/muscles'`, `'male/organs'`, `'male/arteries'`, `'male/veins'`,
-`'male/skin'`). Each bundled layer adds its file size to the app: skeleton 4.8 MB, skin 1.4 MB, muscles 7.6 MB,
-organs 7.3 MB, arteries 4.4 MB and veins 3.2 MB.
+`'male/nervous'`, `'male/lymphatic'`, `'male/skin'`). Each bundled layer adds its file size to the app: skeleton 4.8 MB, skin 1.4 MB, muscles 7.6 MB,
+organs 7.3 MB, arteries 4.4 MB, veins 3.2 MB, nerves 2.5 MB and the lymphatic system 1.2 MB.
 
 ## 9. Bare React Native (without Expo)
 

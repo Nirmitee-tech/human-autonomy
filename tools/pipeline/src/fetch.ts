@@ -6,7 +6,11 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import yauzl from 'yauzl';
 
-export type SourceId = 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo' | 'hubmap-lung-male' | 'vhf-skeleton' | 'vhf-gluteals' | 'vhf-skin' | 'vhf-body-map' | 'vhf-parts';
+export type SourceId =
+  | 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo'
+  | 'hubmap-lung-male' | 'hubmap-cord-male' | 'hubmap-cord-female'
+  | 'hubmap-tonsil-male-right' | 'hubmap-tonsil-male-left' | 'hubmap-tonsil-female-right' | 'hubmap-tonsil-female-left'
+  | 'vhf-skeleton' | 'vhf-gluteals' | 'vhf-skin' | 'vhf-body-map' | 'vhf-parts';
 
 /** A source in sources.json: exactly one of `url` and `localPath`, pinned by sha256 either way. */
 export interface Source {
@@ -241,7 +245,11 @@ export async function bp3dObjDir(): Promise<string> {
 }
 
 /** Every source, in fetch order: the downloads first, then the local female sources. */
-const SOURCE_IDS: SourceId[] = ['bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male', 'vhf-skeleton', 'vhf-gluteals', 'vhf-skin', 'vhf-body-map', 'vhf-parts'];
+const SOURCE_IDS: SourceId[] = [
+  'bp3d-isa-obj', 'fma-owl', 'uberon-basic', 'ncit-obo', 'hubmap-lung-male', 'hubmap-cord-male', 'hubmap-cord-female',
+  'hubmap-tonsil-male-right', 'hubmap-tonsil-male-left', 'hubmap-tonsil-female-right', 'hubmap-tonsil-female-left',
+  'vhf-skeleton', 'vhf-gluteals', 'vhf-skin', 'vhf-body-map', 'vhf-parts',
+];
 
 /**
  * `pnpm pipeline:fetch`: downloads and checks every source. A `localPath` source that is not built yet (the female

@@ -52,7 +52,7 @@ test('a bundled layer that is still downloading or has failed is not passed to t
   expect(readySystems(['skeleton', 'muscles', 'veins', 'skin'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'skin']);
 });
 
-test('a layer the demo does not bundle goes to the viewer, which reports model-unavailable (ruling C32)', async () => {
+test('a layer the demo does not bundle goes to the viewer, which loads it or reports it (ruling C32)', async () => {
   const readySystems = await readySystemsFn();
   const urls = { 'male/skeleton': 'file:///s.glb' };
   // the female skeleton is bundled: held back until its file is ready, passed once it is
@@ -61,7 +61,7 @@ test('a layer the demo does not bundle goes to the viewer, which reports model-u
   expect(readySystems(['muscles'], 'female', urls, BUNDLED)).toEqual([]);
   expect(readySystems(['muscles'], 'female', { 'female/muscles': 'file:///fm.glb' }, BUNDLED)).toEqual(['muscles']);
   expect(readySystems(['skeleton', 'organs'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton']); // organs held back
-  // the layers no body has yet are not bundled: they go to the viewer, which reports model-unavailable
+  // a layer left out of the bundle (here nervous and lymphatic) goes to the viewer, which loads or reports it
   expect(readySystems(['skeleton', 'nervous'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton', 'nervous']);
   expect(readySystems(['skeleton', 'skin'], 'female', { 'female/skeleton': 'file:///f.glb' }, BUNDLED)).toEqual(['skeleton']); // skin held back
   expect(readySystems(['skeleton', 'nervous', 'lymphatic'], 'male', urls, BUNDLED)).toEqual(['skeleton', 'nervous', 'lymphatic']);

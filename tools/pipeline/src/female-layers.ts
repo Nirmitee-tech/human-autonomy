@@ -1,21 +1,23 @@
-// Her muscles, organs, arteries and veins (tools/female). Where her own data has a part, that is hers: the gluteal
+// Her muscles, organs, arteries, veins, nerves and lymph vessels (tools/female). Where her own data has a part, that is hers: the gluteal
 // muscles from her CT, and from HuBMAP's female reference organs the lobes of her lungs, her reproductive organs,
 // mammary glands and uterine vessels. The rest is his, simplified as in his own layer and carried onto her body by the
-// map fitted to her bones, skin, muscle wall and CT organs (female-map.ts): the catalog calls those `template-fit`.
+// map fitted to her bones, skin, muscle wall and CT organs (female-map.ts): the catalog calls those `template-fit`. Her
+// nerves and lymph vessels are drawn along her own bones, and her spinal cord and tonsils are HuBMAP's (drawn/prepare.ts).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PartModel } from '../../../packages/human-body/src/core/types.js';
 import { carryAll, readBodyMap, SkinBand, tuck, type BodyMap } from './female-map.js';
 import { fetchSource, pinnedSha256, type SourceId } from './fetch.js';
+import { isDrawnLayer, realSources } from './drawn/prepare.js';
 import type { Vec3 } from './glb.js';
 import { inspectLayerGlb, packLayerGlb, simplifyLayerParts, type LayerPart, type SimplifiedPart } from './layer-glb.js';
-import { readPartMeshes } from './layer-input.js';
-import type { GeneratedLayerId, LayerPartRow, LayerRules } from './layer-rules.js';
+import { readPartMeshes, type RegisteredMeshes } from './layer-input.js';
+import { isRegisteredMesh, type GeneratedLayerId, type LayerPartRow, type LayerRules } from './layer-rules.js';
 import { readMeshHeaders } from './obj.js';
 
 /** The layers built here; her skeleton and skin have modules of their own. */
 export type FemaleLayerId = Exclude<GeneratedLayerId, 'skin'>;
-export const isFemaleLayer = (layer: string): layer is FemaleLayerId => ['muscles', 'organs', 'arteries', 'veins'].includes(layer);
+export const isFemaleLayer = (layer: string): layer is FemaleLayerId => ['muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'].includes(layer);
 
 const MAP: SourceId = 'vhf-body-map';
 const PARTS: SourceId = 'vhf-parts';
@@ -49,7 +51,7 @@ export async function readFemaleSources(skeletonSha: string): Promise<FemaleSour
     }
   }
   const [mapDir, partsDir, glutealsDir, skinDir] = dirs as [string, string, string, string];
-  const own: FemaleSources['own'] = { muscles: new Map(), organs: new Map(), arteries: new Map(), veins: new Map() };
+  const own: FemaleSources['own'] = { muscles: new Map(), organs: new Map(), arteries: new Map(), veins: new Map(), nervous: new Map(), lymphatic: new Map() };
   for (const h of (await readMeshHeaders(glutealsDir)).values()) {
     own.muscles.set(h.conceptId, {
       name: h.name,
@@ -69,8 +71,21 @@ export async function readFemaleSources(skeletonSha: string): Promise<FemaleSour
       model: { dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh', licence: 'CC BY 4.0', sourceIds: nodes },
     });
   }
-  const pinned = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await pinnedSha256(id)] as const)));
+  const real = (['nervous', 'lymphatic'] as const).flatMap((l) => realSources(l, 'female'));
+  const pinned = Object.fromEntries(await Promise.all([...ids, ...real].map(async (id) => [id, await pinnedSha256(id)] as const)));
   return { map: await readBodyMap(mapDir), skin: new SkinBand(await readPartMeshes(skinDir, ['skin'])), own, pinned };
+}
+
+/** Her own parts of a drawn layer, from its meshes made in her body (drawn/prepare.ts). */
+export function drawnParts(rows: readonly LayerPartRow[], hers: RegisteredMeshes): Map<string, OwnPart> {
+  const own = new Map<string, OwnPart>();
+  for (const row of rows) {
+    const id = row.maleMeshIds.find(isRegisteredMesh);
+    const mesh = id && hers.meshes.get(id);
+    if (!id || !mesh) continue;
+    own.set(row.id, { name: row.name, part: { id: row.id, meshes: [mesh], ...(hers.simplify?.has(id) ? {} : { simplify: false }) }, model: hers.models.get(id)! });
+  }
+  return own;
 }
 
 /** Her model of every part of a layer she has: her own, else his carried onto her; none for what only he has. */
@@ -96,8 +111,9 @@ export interface FemaleLayerReport {
   file: string;
   sources: Partial<Record<SourceId, string>>;
   parts: number;
-  /** Parts from her own data, and his carried onto her. */
+  /** Parts from her own data, those drawn in her body (the nervous and lymphatic layers only), and his carried onto her. */
   own: number;
+  drawn?: number;
   fitted: number;
   /** Parts of his she has no like for. */
   notHers: string[];
@@ -139,12 +155,14 @@ export async function buildFemaleLayer(
   const glb = await packLayerGlb(parts, layer);
   if (glb.byteLength > budget) throw new Error(`female ${layer} GLB is ${glb.byteLength} bytes, over the ${budget}-byte budget`);
   const info = await inspectLayerGlb(glb);
-  const used: SourceId[] = [MAP, 'vhf-skin', ...(layer === 'muscles' ? [GLUTEALS] : [PARTS])];
+  const used: SourceId[] = [MAP, 'vhf-skin', ...(layer === 'muscles' ? [GLUTEALS] : isDrawnLayer(layer) ? realSources(layer, 'female') : [PARTS])];
+  const drawn = [...own.values()].filter((o) => o.model.method === 'drawn').length;
   const report: FemaleLayerReport = {
     file: `female/${layer}.glb`,
     sources: Object.fromEntries(used.map((id) => [id, sources.pinned[id]])),
     parts: parts.length,
-    own: own.size,
+    own: own.size - drawn,
+    ...(drawn > 0 ? { drawn } : {}),
     fitted: parts.length - own.size,
     notHers: rows.filter((r) => !models.has(r.id)).map((r) => r.id),
     triangles: info.triangles,

@@ -33,7 +33,7 @@ const FIELDS: readonly Override['field'][] = [
 /** Every BodyPart kind (a Record, so the compiler flags a kind added to the package type and missing here). */
 const KINDS: Record<BodyPart['kind'], true> = {
   bone: true, cartilage: true, disc: true, tooth: true, skin: true, hair: true, muscle: true, tendon: true, organ: true,
-  artery: true, vein: true,
+  artery: true, vein: true, nerve: true, ganglion: true, 'spinal-cord': true, 'lymph-vessel': true, 'lymph-node': true,
 };
 const SIDES: readonly LayerPartRow['side'][] = ['left', 'right', 'midline'];
 
@@ -237,7 +237,7 @@ export function writeLayerCsvs(layer: GeneratedLayerId, csvs: LayerCsvs, dir: st
   }
 }
 
-const LIST_FILE = /^(skin|muscles|organs|arteries|veins)-(?:parts|groups|excluded|overrides)\.csv$/;
+const LIST_FILE = /^(skin|muscles|organs|arteries|veins|nervous|lymphatic)-(?:parts|groups|excluded|overrides)\.csv$/;
 
 /** One message per curation list or overrides file in `dir` that belongs to a generated layer with no rules. */
 export function checkLeftoverFiles(dir: string, layersWithRules: GeneratedLayerId[]): string[] {

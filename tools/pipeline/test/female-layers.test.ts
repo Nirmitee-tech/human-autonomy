@@ -9,11 +9,11 @@ const row = (id: string, name: string, maleMeshIds: string[], more: Partial<Laye
 const model: PartModel = { dataset: 'HuBMAP VH_F v1.10', method: 'registered-mesh', licence: 'CC BY 4.0', sourceIds: ['VH_F_uterus'] };
 const sources = (...own: [string, string][]): Pick<FemaleSources, 'own'> => {
   const none = () => new Map();
-  return { own: { muscles: none(), arteries: none(), veins: none(), organs: new Map(own.map(([id, name]) => [id, { name, model, part: { id, meshes: [] } }])) } };
+  return { own: { muscles: none(), arteries: none(), veins: none(), nervous: none(), lymphatic: none(), organs: new Map(own.map(([id, name]) => [id, { name, model, part: { id, meshes: [] } }])) } };
 };
 
-test('her layers are the four built here, not the skin or the skeleton', () => {
-  expect(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'].filter(isFemaleLayer)).toEqual(['muscles', 'organs', 'arteries', 'veins']);
+test('her layers are the six built here, not the skin or the skeleton', () => {
+  expect(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'].filter(isFemaleLayer)).toEqual(['muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
 });
 
 test('femaleModels: her own part first, his carried where she has none, nothing for what only he has', () => {

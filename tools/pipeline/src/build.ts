@@ -5,8 +5,9 @@ import { gzipSync } from 'node:zlib';
 import type { CatalogData, PartModel, Sex } from '../../../packages/human-body/src/core/types.js';
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
+import { drawnLayers, isDrawnLayer } from './drawn/prepare.js';
 import { bp3dObjDir, pinnedSha256 } from './fetch.js';
-import { buildFemaleLayer, femaleModels, isFemaleLayer, readFemaleSources, type FemaleLayerId, type FemaleLayerReport, type FemaleSources } from './female-layers.js';
+import { buildFemaleLayer, drawnParts, femaleModels, isFemaleLayer, readFemaleSources, type FemaleLayerId, type FemaleLayerReport, type FemaleSources } from './female-layers.js';
 import { buildFemaleSkin } from './female-skin.js';
 import { FEMALE_SOURCE_ID, loadFemaleSkeleton, MALE_HEEL_IDS, soleThickness, type FemaleSkeleton } from './female-source.js';
 import { loadFmaIndex } from './fma.js';
@@ -35,7 +36,7 @@ export const REPORT_PATH = join(ROOT, 'out', 'report.json');
 export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 'male') => join(PACKAGE_DIR, 'assets', sex, `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
-export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins'];
+export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 /** Every built layer's box lies within the skin's box grown by this much (metres) on each side (spec §9.4). */
 export const BOUNDS_MARGIN_M = 0.01;
 /** The build fails when a layer's GLB is larger. */
@@ -46,6 +47,8 @@ export const GLB_BUDGET_BYTES: Record<LayerId, number> = {
   organs: 8_000_000,
   arteries: 5_000_000,
   veins: 5_000_000,
+  nervous: 5_000_000,
+  lymphatic: 3_000_000,
 };
 /** All `src/data/*.ts` together, gzipped. The build fails above it: lazy descriptions would change the API. */
 export const CATALOG_GZIP_BUDGET_BYTES = 350_000;
@@ -98,6 +101,10 @@ export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {
   arteries: { ratio: 0.15, error: 0.002, lockBorder: false },
   // Veins: 3.17 MB of 5 MB in 2 chunks, for the same reason.
   veins: { ratio: 0.15, error: 0.002, lockBorder: false },
+  // The drawn nerves and lymph vessels are written as made (drawn/shapes.ts), as is his spinal cord: these settings are for
+  // BodyParts3D's nerves of the orbit, her spinal cord and the tonsils.
+  nervous: { ratio: 0.15, error: 0.002, lockBorder: false },
+  lymphatic: { ratio: 0.15, error: 0.002, lockBorder: false },
 };
 
 // ---------------------------------------------------------------- arguments
@@ -300,6 +307,8 @@ export interface LayerReport {
   partsWithMaleModel: number;
   /** Distinct BodyParts3D meshes (registered meshes, such as the HuBMAP lobes, are not counted). */
   maleMeshes: number;
+  /** Parts drawn for this package (the nervous and lymphatic layers). */
+  drawn?: number;
   /**
    * Primitives of at most 65,535 vertices: each is drawn once per pass that has parts, so up to three times (opaque,
    * see-through pre-pass and see-through colour).
@@ -546,6 +555,7 @@ async function buildLayer(
     partsWithMaleModel: modelled.length,
     // Distinct BodyParts3D meshes: a mesh several parts share (cut by split) counts once; registered meshes not at all.
     maleMeshes: new Set(modelled.flatMap((p) => p.maleMeshIds).filter((id) => !isRegisteredMesh(id))).size,
+    ...(isDrawnLayer(layer) ? { drawn: catalog.parts.filter((p) => p.models.male?.method === 'drawn').length } : {}),
     chunks: info.chunks.length,
     triangles: info.triangles,
     vertices: info.vertices,
@@ -771,17 +781,25 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   // The female skeleton (plan Task 7) is built with the male's, whose catalog lists her models: never skipped. A
   // missing source fails here, before the layers are built, naming tools/female. Variants (--out-suffix) are male only.
   let female: FemaleSkeleton | undefined;
+  const heels = skeletonParts.filter((p) => MALE_HEEL_IDS.includes(p.id)).flatMap((p) => p.meshes);
+  const herSkeleton = async (): Promise<FemaleSkeleton> => {
+    if (heels.length === 0) throw new Error(`the male calcanei (${MALE_HEEL_IDS.join(', ')}) have no meshes: the female floor needs them`);
+    return (female ??= await loadFemaleSkeleton(curation, soleThickness(skin!, heels)));
+  };
   // Her skin is cut by the skin rules' own regions, so a test's stand-in rules build his alone.
   const herSkin = layers.includes('skin') && !variant && rules.skin === LAYER_RULES.skin;
   if ((layers.includes('skeleton') && !variant) || herSkin) {
-    const heels = skeletonParts.filter((p) => MALE_HEEL_IDS.includes(p.id)).flatMap((p) => p.meshes);
-    if (heels.length === 0) throw new Error(`the male calcanei (${MALE_HEEL_IDS.join(', ')}) have no meshes: the female floor needs them`);
-    female = await loadFemaleSkeleton(curation, soleThickness(skin!, heels));
+    female = await herSkeleton();
     console.log(
       `female skeleton: ${female.parts.length} parts on ${female.meshes} meshes, ${female.missing.length} without; offset ` +
         `${female.offset.map((v) => v.toFixed(4)).join(', ')} m (her lowest bone ${female.lowestPartId}, ${(female.soleM * 1000).toFixed(2)} mm above the floor)`,
     );
   }
+
+  const rowsOf = (layer: GeneratedLayerId) => generation.layers[layer]?.proposal.parts ?? [];
+  const drawn = drawnLayers({
+    curation, skeleton: skeletonParts, skin: skin!, objDir, organs: rowsOf('organs'), vessels: [...rowsOf('arteries'), ...rowsOf('veins')], herSkeleton,
+  });
 
   const names = new Map(curation.parts.map((p) => [p.id, p.name]));
   const femaleBuilt = female && layers.includes('skeleton')
@@ -811,7 +829,8 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
       input = skeletonInput(curation, skeletonParts, check.warnings.length, female?.models);
     } else {
       const generated = generation.layers[layer];
-      const lungs = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh))
+      const onRegistered = generated?.proposal.parts.some((p) => p.maleMeshIds.some(isRegisteredMesh));
+      const lungs = onRegistered && !isDrawnLayer(layer)
         ? await registeredLungs(layer, generation, curation, objDir, args)
         : undefined;
       // A test's stand-in rules build his layer alone, as for the skin.
@@ -819,6 +838,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
       if (isFemaleLayer(layer) && !variant && generated && own && own === LAYER_RULES[layer]) {
         if (!skeleton) throw new Error(`build the female skeleton first to place her ${layer}`);
         femaleSources ??= await readFemaleSources(skeleton.source.sha256);
+        if (isDrawnLayer(layer)) femaleSources.own[layer] = drawnParts(generated.proposal.parts, await drawn(layer, 'female'));
         herModels = femaleModels(layer, generated.proposal.parts, own, femaleSources);
       }
       if (layer === 'skin' && herSkin && female && generated) {
@@ -829,7 +849,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
         );
         console.log(`female skin: ${femaleSkin.report.parts} parts, ${femaleSkin.report.triangles} triangles, ${femaleSkin.report.bytes} bytes, height ${femaleSkin.report.heightM} m`);
       }
-      input = await generatedInput(layer, generated, rules[layer], objDir, ctx, lungs?.registered, layer === 'skin' ? femaleSkin?.models : herModels);
+      input = await generatedInput(layer, generated, rules[layer], objDir, ctx, onRegistered && isDrawnLayer(layer) ? await drawn(layer, 'male') : lungs?.registered, layer === 'skin' ? femaleSkin?.models : herModels);
       if (lungs) input.lungs = lungs.report;
     }
     const his = await buildLayer(layer, input, args, offset, previous?.layers[layer]);
@@ -841,7 +861,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
       );
       hers.set(layer, mine);
       const r = mine.report;
-      console.log(`female ${layer}: ${r.parts} parts (${r.own} her own, ${r.fitted} fitted), ${r.triangles} triangles, ${r.bytes} bytes; at most ${r.outsideSkin.mm} mm outside her skin (${r.outsideSkin.part})`);
+      console.log(`female ${layer}: ${r.parts} parts (${r.own} her own, ${r.drawn ? `${r.drawn} drawn, ` : ''}${r.fitted} fitted), ${r.triangles} triangles, ${r.bytes} bytes; at most ${r.outsideSkin.mm} mm outside her skin (${r.outsideSkin.part})`);
     }
   }
   await boundsGate(built, previous?.layers.skin?.bounds, builtLayers.includes('skin'));

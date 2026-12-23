@@ -24,6 +24,36 @@
     "sha256": "bba95516fa993ac45c3b1c53f32b58d97232ffd78ae56397e5a2589c6ce4903d",
     "unzip": false
   },
+  "hubmap-cord-male": {
+    "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/spinal-cord-male/v1.1/assets/3d-vh-m-spinal-cord.glb",
+    "sha256": "b8a2c2a288a8f7af84d5b93900b3c506a7996aa28518e9fb8a3ab9b6db6e6827",
+    "unzip": false
+  },
+  "hubmap-cord-female": {
+    "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/spinal-cord-female/v1.1/assets/3d-vh-f-spinal-cord.glb",
+    "sha256": "ececed633894787f9b0d22f2c68b65831202bc7b5f8b46f7517877a38fbcdb80",
+    "unzip": false
+  },
+  "hubmap-tonsil-male-right": {
+    "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/palatine-tonsil-male-right/v1.2/assets/3d-vh-m-palatine-tonsil-r.glb",
+    "sha256": "7164e38f8cdbee2d6f107ce63bb666e52786871e78bd6724e9200a71eea59961",
+    "unzip": false
+  },
+  "hubmap-tonsil-male-left": {
+    "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/palatine-tonsil-male-left/v1.2/assets/3d-vh-m-palatine-tonsil-l.glb",
+    "sha256": "6bacedee00b821f05f24a06a434f867814ca233d2ec1b898bc8344c56aa7be80",
+    "unzip": false
+  },
+  "hubmap-tonsil-female-right": {
+    "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/palatine-tonsil-female-right/v1.2/assets/3d-vh-f-palatine-tonsil-r.glb",
+    "sha256": "89efbc8f90a26b6e5e3d55c9105e1fef2c00540daef5ee771740f913f72b1da6",
+    "unzip": false
+  },
+  "hubmap-tonsil-female-left": {
+    "url": "https://cdn.humanatlas.io/digital-objects/ref-organ/palatine-tonsil-female-left/v1.2/assets/3d-vh-f-palatine-tonsil-l.glb",
+    "sha256": "16735909f46d5514de0c0ca08dccb3fc9cc5c8654278fcd711ec07f2ec6f7c87",
+    "unzip": false
+  },
   "vhf-skeleton": {
     "localPath": "../female/out/vhf-skeleton-v3.zip",
     "sha256": "8871af71d29b62ccd302947c9ba967692b9a759f3d41c8a3b2be77823cf3dbcf",

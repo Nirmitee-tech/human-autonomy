@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { PartModel } from '../../../packages/human-body/src/core/types.js';
 import { formatCatalog, parseCatalogModule } from '../src/build.js';
 import { assembleLayerCatalog, assembleSystemCatalog } from '../src/layer-catalog.js';
 import type { LayerPartRow, Proposal } from '../src/layer-rules.js';
@@ -93,21 +94,19 @@ test('assembleLayerCatalog: a part that is itself a palette key takes its own co
 });
 
 // Spec §9.4: a lobe is another body's mesh moved into ours: its model names HuBMAP's lung and the nodes merged into it.
-test('assembleLayerCatalog: a part on registered meshes (hubmap:<node>) gets the HuBMAP lung model, its sources the merged nodes', () => {
+test('assembleLayerCatalog: a part on a registered mesh (hubmap:<node> or drawn:<name>) gets the model given for that mesh', () => {
   const lobe = row('FMA7333', 'Upper lobe of right lung', 'FMA7163', ['hubmap:VH_M_lungs_R_upper_lobe'], { kind: 'organ', side: 'right', region: 'Thorax' });
   const withLobe: Proposal = { ...proposal, parts: [...proposal.parts, lobe] };
-  const nodes = ['VH_M_right_apical_bronchopulmonary_segment', 'VH_M_hilum_upper_R'];
-  const registered = new Map([['hubmap:VH_M_lungs_R_upper_lobe', nodes]]);
+  const lung: PartModel = { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0', sourceIds: ['VH_M_right_apical_bronchopulmonary_segment', 'VH_M_hilum_upper_R'] };
+  const registered = new Map([['hubmap:VH_M_lungs_R_upper_lobe', lung]]);
   const data = assembleLayerCatalog('organs', withLobe, text, undefined, registered);
-  expect(data.parts.find((x) => x.id === 'FMA7333')!.models).toEqual({
-    male: { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0', sourceIds: nodes },
-  });
+  expect(data.parts.find((x) => x.id === 'FMA7333')!.models).toEqual({ male: lung });
   // BodyParts3D parts keep theirs.
   expect(data.parts[0]!.models.male).toEqual({ dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0', sourceIds: ['FJ1'] });
-  // A registered mesh with no sources, or a part that mixes the two sources, is an error.
-  expect(() => assembleLayerCatalog('organs', withLobe, text)).toThrow(/^FMA7333: no source nodes for hubmap:VH_M_lungs_R_upper_lobe$/);
+  // A registered mesh with no model, or a part that has other meshes beside one, is an error.
+  expect(() => assembleLayerCatalog('organs', withLobe, text)).toThrow(/^FMA7333: no source for hubmap:VH_M_lungs_R_upper_lobe$/);
   const mixed: Proposal = { ...proposal, parts: [{ ...lobe, maleMeshIds: ['FJ1', 'hubmap:VH_M_lungs_R_upper_lobe'] }] };
-  expect(() => assembleLayerCatalog('organs', mixed, text, undefined, registered)).toThrow(/^FMA7333: mixes BodyParts3D meshes and registered meshes$/);
+  expect(() => assembleLayerCatalog('organs', mixed, text, undefined, registered)).toThrow(/^FMA7333: a part on a registered mesh has that mesh alone, not FJ1/);
 });
 
 // Plan Task 7: the skeleton's catalog carries her models beside his. A part she has gets `models.female` from her

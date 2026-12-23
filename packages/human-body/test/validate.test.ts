@@ -17,7 +17,7 @@ describe('validateProps', () => {
     expect(r.issues).toEqual([]);
     expect(r.toLoad.map((m) => m.file)).toEqual(['female/skeleton.glb']);
   });
-  test('the female nervous system has no model yet', () => {
+  test('a layer the catalog has no model of (here it holds the skeleton alone) is unavailable', () => {
     const r = validateProps({ sex: 'female', systems: ['nervous'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
     expect(r.issues[0]!.details).toEqual({ sex: 'female', system: 'nervous' });

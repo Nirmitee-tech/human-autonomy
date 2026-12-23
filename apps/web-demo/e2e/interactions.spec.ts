@@ -45,13 +45,6 @@ test('tapping the focused femur reports it', async ({ page }) => {
   await tapUntil(page, '"id": "FMA24474"');
 });
 
-test('the female nervous system shows model-unavailable', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('radio', { name: 'Female' }).check();
-  await page.getByRole('checkbox', { name: 'nervous', exact: true }).check();
-  await expect(page.getByTestId('errors')).toContainText('model-unavailable');
-});
-
 // ---------------------------------------------------------------- the female skeleton
 
 /** The part's catalog line (one JSON object per line in the generated data file). */
@@ -353,14 +346,6 @@ test('a view move after an idle spell animates over several frames', async ({ pa
   expect((await frames()) - before).toBeGreaterThanOrEqual(5);
 });
 
-test('turning on nervous reports it unavailable and the skeleton still taps', async ({ page }) => {
-  await page.goto('/?focus=FMA24474');
-  await waitReady(page);
-  await page.getByRole('checkbox', { name: 'nervous', exact: true }).check();
-  await expect(page.getByTestId('errors')).toContainText('model-unavailable');
-  await tapUntil(page, '"id": "FMA24474"');
-});
-
 test('skeleton opacity 0.3 makes bones see-through but still tappable', async ({ page }) => {
   await page.goto('/?focus=FMA24474');
   await waitReady(page);
@@ -601,7 +586,34 @@ test('veins: a tap on the inferior vena cava reports a vein', async ({ page }) =
   await expect(page.getByTestId('last-press')).toContainText('"system": "veins"');
 });
 
-// "All layers" turns on every layer that has a model: six now, so no model-unavailable and the tap still answers.
+// ---------------------------------------------------------------- the nervous and lymphatic layers
+
+/** Shows one body with one layer alone, framed on a part. */
+async function layerAlone(page: Page, sex: 'Male' | 'Female', layer: 'nervous' | 'lymphatic', focus: string) {
+  await page.goto(`/?focus=${focus}`);
+  await waitReady(page);
+  await page.getByRole('radio', { name: sex, exact: true }).check();
+  await page.getByRole('checkbox', { name: layer, exact: true }).check();
+  await page.getByRole('checkbox', { name: 'skeleton', exact: true }).uncheck();
+  await waitReady(page);
+  await expect(page.getByTestId('errors')).toHaveText('');
+}
+
+for (const sex of ['Male', 'Female'] as const) {
+  // Each part's record says how it was made: HuBMAP's own spinal cord, and the nerves and lymph nodes drawn for the package.
+  test(`nervous (${sex}): a tap on the spinal cord reports the segment, from HuBMAP`, async ({ page }) => {
+    await layerAlone(page, sex, 'nervous', 'FMA71174');
+    await tapUntil(page, '"kind": "spinal-cord"');
+    await expect(page.getByTestId('last-press')).toContainText(sex === 'Male' ? 'HuBMAP VH_M Spinal Cord v1.1' : 'HuBMAP VH_F Spinal Cord v1.1');
+  });
+  test(`lymphatic (${sex}): a tap on lymph nodes reports them, drawn`, async ({ page }) => {
+    await layerAlone(page, sex, 'lymphatic', 'FMA232262');
+    await tapUntil(page, '"kind": "lymph-node"');
+    await expect(page.getByTestId('last-press')).toContainText('"method": "drawn"');
+  });
+}
+
+// "All layers" turns on every layer that has a model: eight now, so no model-unavailable and the tap still answers.
 test('all layers: everything loads and a tap answers', async ({ page }) => {
   await page.goto('/?focus=FMA24474');
   await waitReady(page);

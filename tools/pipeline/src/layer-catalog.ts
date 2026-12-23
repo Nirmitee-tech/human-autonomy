@@ -27,36 +27,28 @@ export interface CatalogPartRow {
 }
 
 const MALE_MODEL = { dataset: 'BodyParts3D 4.0', method: 'source-mesh', licence: 'CC BY 4.0' } as const;
-/** A lobe's model (spec §9.4): HuBMAP's male lung, moved, rotated and scaled into our body. */
-export const HUBMAP_LUNG_MODEL = { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0' } as const;
 
 /** The female model's age (spec §9.8): the Visible Human Female donor was 59. The male's, BodyParts3D's, is 30. */
 const FEMALE_REPRESENTS_AGE = 59;
 const MALE_REPRESENTS_AGE = 30;
 
-/** Registered mesh id (`hubmap:<node>`) → the HuBMAP nodes merged into it: a lobe's `sourceIds`. */
-export type RegisteredSources = ReadonlyMap<string, readonly string[]>;
+/** Registered mesh id (`isRegisteredMesh`) → the model of the part made of it. */
+export type RegisteredModels = ReadonlyMap<string, PartModel>;
 
-/**
- * A modelled part's male model: BodyParts3D's, its sources the part's meshes; or, for a part on registered meshes,
- * HuBMAP's lung, its sources the nodes merged into them (`registered`).
- */
-function maleModel(p: CatalogPartRow, registered: RegisteredSources): PartModel {
+/** A modelled part's male model: BodyParts3D's, its sources the part's meshes; or, for a part on a registered mesh, that mesh's (`registered`). */
+function maleModel(p: CatalogPartRow, registered: RegisteredModels): PartModel {
   const own = p.maleMeshIds.filter(isRegisteredMesh);
   if (own.length === 0) return { ...MALE_MODEL, sourceIds: [...p.maleMeshIds] };
-  if (own.length !== p.maleMeshIds.length) throw new Error(`${p.id}: mixes BodyParts3D meshes and registered meshes`);
-  const sourceIds = own.flatMap((id) => {
-    const nodes = registered.get(id);
-    if (!nodes?.length) throw new Error(`${p.id}: no source nodes for ${id}`);
-    return [...nodes];
-  });
-  return { ...HUBMAP_LUNG_MODEL, sourceIds };
+  if (p.maleMeshIds.length > 1) throw new Error(`${p.id}: a part on a registered mesh has that mesh alone, not ${p.maleMeshIds.join(', ')}`);
+  const model = registered.get(own[0]!);
+  if (!model?.sourceIds.length) throw new Error(`${p.id}: no source for ${own[0]}`);
+  return { ...model, sourceIds: [...model.sourceIds] };
 }
 
 /**
  * Builds a layer's catalog: each part's path is its group lineage, each group lists its child groups then its
- * parts, and parts with meshes get a male model (BodyParts3D's, or HuBMAP's lung for a part on registered meshes,
- * whose source nodes `registered` gives). `textOf` supplies descriptions and synonyms per part. With `female` (her
+ * parts, and parts with meshes get a male model (BodyParts3D's, or for a part on a registered mesh the one
+ * `registered` gives). `textOf` supplies descriptions and synonyms per part. With `female` (her
  * model per part), the parts she has get a female model and the catalog lists her model file.
  */
 export function assembleSystemCatalog(
@@ -65,7 +57,7 @@ export function assembleSystemCatalog(
   groupRows: GroupRow[],
   textOf: (id: string) => PartText,
   palette: Readonly<Record<string, string>> = {},
-  registered: RegisteredSources = new Map(),
+  registered: RegisteredModels = new Map(),
   female?: ReadonlyMap<string, PartModel>,
 ): CatalogData {
   const rowIds = new Set(rows.map((p) => p.id));
@@ -126,7 +118,7 @@ export function assembleSystemCatalog(
 
 /**
  * The catalog of a generated layer, from its proposal (after overrides). Variant pieces (`<partId>~neutral`) are
- * GLB table entries only: the catalog lists the part they stand in for. `registered` gives the source nodes of the
+ * GLB table entries only: the catalog lists the part they stand in for. `registered` gives the models of the
  * registered meshes the proposal lists.
  */
 export function assembleLayerCatalog(
@@ -134,7 +126,7 @@ export function assembleLayerCatalog(
   p: Proposal,
   textOf: (id: string) => PartText,
   palette?: Readonly<Record<string, string>>,
-  registered?: RegisteredSources,
+  registered?: RegisteredModels,
   female?: ReadonlyMap<string, PartModel>,
 ): CatalogData {
   for (const part of p.parts) {

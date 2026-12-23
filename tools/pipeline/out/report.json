@@ -1774,20 +1774,8 @@
             "reason": "Anterior chamber of left eyeball: an anatomical space or cavity, not tissue (spec §9.1)"
           },
           {
-            "meshId": "FJ1283",
-            "reason": "Left anterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
             "meshId": "FJ1284",
             "reason": "Check ligament of left lateral rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1288",
-            "reason": "Left ciliary ganglion: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1290",
-            "reason": "Left frontal nerve: a nerve or ganglion (spec §9.1)"
           },
           {
             "meshId": "FJ1291",
@@ -1798,76 +1786,16 @@
             "reason": "Check ligament of left medial rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
           },
           {
-            "meshId": "FJ1293",
-            "reason": "Inferior branch of left oculomotor nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1296",
-            "reason": "Left infratrochlear nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1300",
-            "reason": "Left lacrimal nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
             "meshId": "FJ1301",
             "reason": "Left lacrimal lake: an anatomical space or cavity, not tissue (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1310",
-            "reason": "Left nasociliary nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1311",
-            "reason": "Communicating branch of left nasociliary nerve with left ciliary ganglion: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1312",
-            "reason": "Left ophthalmic nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1313",
-            "reason": "Left optic nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1315",
-            "reason": "Left posterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1318",
-            "reason": "Left long ciliary nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1319",
-            "reason": "Short ciliary nerve: a nerve or ganglion (spec §9.1)"
           },
           {
             "meshId": "FJ1320",
             "reason": "Suspensory ligament of left lens: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
           },
           {
-            "meshId": "FJ1321",
-            "reason": "Superior branch of left oculomotor nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1325",
-            "reason": "Left supra-orbital nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1326",
-            "reason": "Left supratrochlear nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1330",
-            "reason": "Left trochlear nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
             "meshId": "FJ1332",
             "reason": "Anterior chamber of right eyeball: an anatomical space or cavity, not tissue (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1333",
-            "reason": "Right anterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
           },
           {
             "meshId": "FJ1334",
@@ -1878,80 +1806,16 @@
             "reason": "Check ligament of right medial rectus: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
           },
           {
-            "meshId": "FJ1339",
-            "reason": "Right ciliary ganglion: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1341",
-            "reason": "Right frontal nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
             "meshId": "FJ1342",
             "reason": "Right common tendinous ring: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1344",
-            "reason": "Inferior branch of right oculomotor nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1347",
-            "reason": "Right infratrochlear nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1351",
-            "reason": "Right lacrimal nerve: a nerve or ganglion (spec §9.1)"
           },
           {
             "meshId": "FJ1352",
             "reason": "Right lacrimal lake: an anatomical space or cavity, not tissue (spec §9.1)"
           },
           {
-            "meshId": "FJ1361",
-            "reason": "Right nasociliary nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1362",
-            "reason": "Communicating branch of right nasociliary nerve with right ciliary ganglion: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1363",
-            "reason": "Right ophthalmic nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1364",
-            "reason": "Right optic nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1366",
-            "reason": "Right posterior ethmoidal nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1369",
-            "reason": "Right long ciliary nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1370",
-            "reason": "Short ciliary nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
             "meshId": "FJ1371",
             "reason": "Suspensory ligament of right lens: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1372",
-            "reason": "Superior branch of right oculomotor nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1376",
-            "reason": "Right supra-orbital nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1377",
-            "reason": "Right supratrochlear nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1381",
-            "reason": "Right trochlear nerve: a nerve or ganglion (spec §9.1)"
           },
           {
             "meshId": "FJ1392",
@@ -2026,20 +1890,12 @@
             "reason": "Left lateral ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
           },
           {
-            "meshId": "FJ1772",
-            "reason": "Left optic nerve: a nerve or ganglion (spec §9.1)"
-          },
-          {
             "meshId": "FJ1811",
             "reason": "Interpeduncular fossa: an anatomical space or cavity, not tissue (spec §9.1)"
           },
           {
             "meshId": "FJ1814",
             "reason": "Right lateral ventricle: an anatomical space or cavity, not tissue (spec §9.1)"
-          },
-          {
-            "meshId": "FJ1819",
-            "reason": "Right optic nerve: a nerve or ganglion (spec §9.1)"
           },
           {
             "meshId": "FJ1843",
@@ -3619,6 +3475,1223 @@
           }
         ]
       }
+    },
+    "nervous": {
+      "parts": 405,
+      "groups": 13,
+      "partsWithMaleModel": 405,
+      "maleMeshes": 36,
+      "drawn": 342,
+      "chunks": 2,
+      "triangles": 169724,
+      "vertices": 89138,
+      "glbBytes": 2469604,
+      "glbBudgetBytes": 5000000,
+      "heightM": 1.634,
+      "bounds": {
+        "min": [
+          -0.3204,
+          0.0068,
+          -0.1195
+        ],
+        "max": [
+          0.3216,
+          1.6408,
+          0.1281
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA6835",
+          "name": "Left greater occipital nerve"
+        },
+        {
+          "id": "FMA14468",
+          "name": "Right recurrent laryngeal nerve"
+        },
+        {
+          "id": "FMA14469",
+          "name": "Left recurrent laryngeal nerve"
+        },
+        {
+          "id": "FMA16491",
+          "name": "Right iliohypogastric nerve"
+        },
+        {
+          "id": "FMA16492",
+          "name": "Left iliohypogastric nerve"
+        },
+        {
+          "id": "FMA16493",
+          "name": "Right ilioinguinal nerve"
+        },
+        {
+          "id": "FMA16494",
+          "name": "Left ilioinguinal nerve"
+        },
+        {
+          "id": "FMA16497",
+          "name": "Right lateral femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA16498",
+          "name": "Left lateral femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA20630",
+          "name": "Right genitofemoral nerve"
+        },
+        {
+          "id": "FMA20631",
+          "name": "Left genitofemoral nerve"
+        },
+        {
+          "id": "FMA39081",
+          "name": "Medial cutaneous nerve of right forearm"
+        },
+        {
+          "id": "FMA39082",
+          "name": "Medial cutaneous nerve of left forearm"
+        },
+        {
+          "id": "FMA39083",
+          "name": "Lateral cutaneous nerve of right forearm"
+        },
+        {
+          "id": "FMA39084",
+          "name": "Lateral cutaneous nerve of left forearm"
+        },
+        {
+          "id": "FMA39146",
+          "name": "Posterior cutaneous nerve of right forearm"
+        },
+        {
+          "id": "FMA39147",
+          "name": "Posterior cutaneous nerve of left forearm"
+        },
+        {
+          "id": "FMA44680",
+          "name": "Deep branch of right ulnar nerve"
+        },
+        {
+          "id": "FMA44894",
+          "name": "Superficial branch of right ulnar nerve"
+        },
+        {
+          "id": "FMA44932",
+          "name": "Superficial branch of left ulnar nerve"
+        },
+        {
+          "id": "FMA45255",
+          "name": "Right medial femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA45256",
+          "name": "Left medial femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA45257",
+          "name": "Right intermediate femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA45258",
+          "name": "Left intermediate femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA45338",
+          "name": "Right posterior femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA45339",
+          "name": "Left posterior femoral cutaneous nerve"
+        },
+        {
+          "id": "FMA45344",
+          "name": "Right superior gluteal nerve"
+        },
+        {
+          "id": "FMA45345",
+          "name": "Left superior gluteal nerve"
+        },
+        {
+          "id": "FMA45346",
+          "name": "Right inferior gluteal nerve"
+        },
+        {
+          "id": "FMA45347",
+          "name": "Left inferior gluteal nerve"
+        },
+        {
+          "id": "FMA45361",
+          "name": "Right lateral sural cutaneous nerve"
+        },
+        {
+          "id": "FMA45362",
+          "name": "Left lateral sural cutaneous nerve"
+        },
+        {
+          "id": "FMA45365",
+          "name": "Right medial dorsal cutaneous nerve"
+        },
+        {
+          "id": "FMA45366",
+          "name": "Left medial dorsal cutaneous nerve"
+        },
+        {
+          "id": "FMA45367",
+          "name": "Right intermediate dorsal cutaneous nerve"
+        },
+        {
+          "id": "FMA45368",
+          "name": "Left intermediate dorsal cutaneous nerve"
+        },
+        {
+          "id": "FMA45422",
+          "name": "Right medial sural cutaneous nerve"
+        },
+        {
+          "id": "FMA45423",
+          "name": "Left medial sural cutaneous nerve"
+        },
+        {
+          "id": "FMA45432",
+          "name": "Medial calcaneal branch of right tibial nerve"
+        },
+        {
+          "id": "FMA45433",
+          "name": "Medial calcaneal branch of left tibial nerve"
+        },
+        {
+          "id": "FMA52643",
+          "name": "Right supratrochlear nerve"
+        },
+        {
+          "id": "FMA52644",
+          "name": "Left supratrochlear nerve"
+        },
+        {
+          "id": "FMA52656",
+          "name": "Right supra-orbital nerve"
+        },
+        {
+          "id": "FMA52657",
+          "name": "Left supra-orbital nerve"
+        },
+        {
+          "id": "FMA52673",
+          "name": "Communicating branch of right nasociliary nerve with right ciliary ganglion"
+        },
+        {
+          "id": "FMA52674",
+          "name": "Communicating branch of left nasociliary nerve with left ciliary ganglion"
+        },
+        {
+          "id": "FMA52676",
+          "name": "Right anterior ethmoidal nerve"
+        },
+        {
+          "id": "FMA52677",
+          "name": "Left anterior ethmoidal nerve"
+        },
+        {
+          "id": "FMA52698",
+          "name": "Right infratrochlear nerve"
+        },
+        {
+          "id": "FMA52699",
+          "name": "Left infratrochlear nerve"
+        },
+        {
+          "id": "FMA52715",
+          "name": "Right posterior ethmoidal nerve"
+        },
+        {
+          "id": "FMA52716",
+          "name": "Left posterior ethmoidal nerve"
+        },
+        {
+          "id": "FMA53001",
+          "name": "Right auriculotemporal nerve"
+        },
+        {
+          "id": "FMA53002",
+          "name": "Left auriculotemporal nerve"
+        },
+        {
+          "id": "FMA53244",
+          "name": "Right inferior alveolar nerve"
+        },
+        {
+          "id": "FMA53245",
+          "name": "Left inferior alveolar nerve"
+        },
+        {
+          "id": "FMA53301",
+          "name": "Temporal branch of right facial nerve"
+        },
+        {
+          "id": "FMA53302",
+          "name": "Temporal branch of left facial nerve"
+        },
+        {
+          "id": "FMA53308",
+          "name": "Zygomatic branch of right facial nerve"
+        },
+        {
+          "id": "FMA53309",
+          "name": "Zygomatic branch of left facial nerve"
+        },
+        {
+          "id": "FMA53311",
+          "name": "Buccal branch of right facial nerve"
+        },
+        {
+          "id": "FMA53312",
+          "name": "Buccal branch of left facial nerve"
+        },
+        {
+          "id": "FMA53366",
+          "name": "Marginal mandibular branch of right facial nerve"
+        },
+        {
+          "id": "FMA53367",
+          "name": "Marginal mandibular branch of left facial nerve"
+        },
+        {
+          "id": "FMA53398",
+          "name": "Cervical branch of right facial nerve"
+        },
+        {
+          "id": "FMA53399",
+          "name": "Cervical branch of left facial nerve"
+        },
+        {
+          "id": "FMA53530",
+          "name": "Right superior laryngeal nerve"
+        },
+        {
+          "id": "FMA53536",
+          "name": "Left superior laryngeal nerve"
+        },
+        {
+          "id": "FMA53537",
+          "name": "Right external laryngeal nerve"
+        },
+        {
+          "id": "FMA53538",
+          "name": "Left external laryngeal nerve"
+        },
+        {
+          "id": "FMA53539",
+          "name": "Right internal laryngeal nerve"
+        },
+        {
+          "id": "FMA53540",
+          "name": "Left internal laryngeal nerve"
+        },
+        {
+          "id": "FMA55172",
+          "name": "Right transverse cervical nerve"
+        },
+        {
+          "id": "FMA55173",
+          "name": "Left transverse cervical nerve"
+        },
+        {
+          "id": "FMA65247",
+          "name": "Medial cutaneous nerve of right arm"
+        },
+        {
+          "id": "FMA65248",
+          "name": "Medial cutaneous nerve of left arm"
+        },
+        {
+          "id": "FMA65281",
+          "name": "Right long thoracic nerve"
+        },
+        {
+          "id": "FMA65282",
+          "name": "Left long thoracic nerve"
+        },
+        {
+          "id": "FMA65283",
+          "name": "Right dorsal scapular nerve"
+        },
+        {
+          "id": "FMA65284",
+          "name": "Left dorsal scapular nerve"
+        },
+        {
+          "id": "FMA65291",
+          "name": "Right thoracodorsal nerve"
+        },
+        {
+          "id": "FMA65292",
+          "name": "Left thoracodorsal nerve"
+        },
+        {
+          "id": "FMA65294",
+          "name": "Right medial pectoral nerve"
+        },
+        {
+          "id": "FMA65295",
+          "name": "Left medial pectoral nerve"
+        },
+        {
+          "id": "FMA65297",
+          "name": "Left lateral pectoral nerve"
+        },
+        {
+          "id": "FMA65298",
+          "name": "Right lateral pectoral nerve"
+        },
+        {
+          "id": "FMA65325",
+          "name": "Right anterior interosseous nerve"
+        },
+        {
+          "id": "FMA65326",
+          "name": "Left anterior interosseous nerve"
+        },
+        {
+          "id": "FMA65335",
+          "name": "Right posterior interosseous nerve"
+        },
+        {
+          "id": "FMA65336",
+          "name": "Left posterior interosseous nerve"
+        },
+        {
+          "id": "FMA65388",
+          "name": "Right lesser occipital nerve"
+        },
+        {
+          "id": "FMA65389",
+          "name": "Left lesser occipital nerve"
+        },
+        {
+          "id": "FMA65415",
+          "name": "Right supraclavicular nerve"
+        },
+        {
+          "id": "FMA65416",
+          "name": "Left supraclavicular nerve"
+        },
+        {
+          "id": "FMA65425",
+          "name": "Trunk of right oculomotor nerve"
+        },
+        {
+          "id": "FMA65426",
+          "name": "Trunk of left oculomotor nerve"
+        },
+        {
+          "id": "FMA65444",
+          "name": "Right greater occipital nerve"
+        },
+        {
+          "id": "FMA65536",
+          "name": "Right lumbosacral trunk"
+        },
+        {
+          "id": "FMA65537",
+          "name": "Left lumbosacral trunk"
+        },
+        {
+          "id": "FMA65568",
+          "name": "Right subcostal nerve"
+        },
+        {
+          "id": "FMA65569",
+          "name": "Left subcostal nerve"
+        },
+        {
+          "id": "FMA66083",
+          "name": "Right suprascapular nerve"
+        },
+        {
+          "id": "FMA66084",
+          "name": "Left suprascapular nerve"
+        },
+        {
+          "id": "FMA71186",
+          "name": "C8 segment of spinal cord"
+        },
+        {
+          "id": "FMA80210",
+          "name": "Deep branch of left ulnar nerve"
+        },
+        {
+          "id": "FMA292830",
+          "name": "Dorsal branch of right ulnar nerve"
+        },
+        {
+          "id": "FMA292832",
+          "name": "Dorsal branch of left ulnar nerve"
+        },
+        {
+          "id": "FMA292887",
+          "name": "Superficial branch of right radial nerve"
+        },
+        {
+          "id": "FMA292889",
+          "name": "Superficial branch of left radial nerve"
+        },
+        {
+          "id": "own:left-brachial-plexus",
+          "name": "Left brachial plexus"
+        },
+        {
+          "id": "own:left-sacral-plexus",
+          "name": "Left sacral plexus"
+        },
+        {
+          "id": "own:palmar-digital-branches-of-left-median-nerve",
+          "name": "Palmar digital branches of left median nerve"
+        },
+        {
+          "id": "own:palmar-digital-branches-of-left-ulnar-nerve",
+          "name": "Palmar digital branches of left ulnar nerve"
+        },
+        {
+          "id": "own:palmar-digital-branches-of-right-median-nerve",
+          "name": "Palmar digital branches of right median nerve"
+        },
+        {
+          "id": "own:palmar-digital-branches-of-right-ulnar-nerve",
+          "name": "Palmar digital branches of right ulnar nerve"
+        },
+        {
+          "id": "own:plantar-digital-branches-of-left-lateral-plantar-nerve",
+          "name": "Plantar digital branches of left lateral plantar nerve"
+        },
+        {
+          "id": "own:plantar-digital-branches-of-left-medial-plantar-nerve",
+          "name": "Plantar digital branches of left medial plantar nerve"
+        },
+        {
+          "id": "own:plantar-digital-branches-of-right-lateral-plantar-nerve",
+          "name": "Plantar digital branches of right lateral plantar nerve"
+        },
+        {
+          "id": "own:plantar-digital-branches-of-right-medial-plantar-nerve",
+          "name": "Plantar digital branches of right medial plantar nerve"
+        },
+        {
+          "id": "own:right-brachial-plexus",
+          "name": "Right brachial plexus"
+        },
+        {
+          "id": "own:right-sacral-plexus",
+          "name": "Right sacral plexus"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 172,
+        "uberon": 112,
+        "none": 121
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 200294,
+        "triangles": 169724,
+        "kept": 0.8474,
+        "partsAboveRatio": 403,
+        "largestParts": [
+          {
+            "id": "FMA52590",
+            "name": "Cauda equina",
+            "sourceTriangles": 9732,
+            "triangles": 9732
+          },
+          {
+            "id": "FMA6260",
+            "name": "Left sympathetic trunk",
+            "sourceTriangles": 3310,
+            "triangles": 3310
+          },
+          {
+            "id": "FMA6259",
+            "name": "Right sympathetic trunk",
+            "sourceTriangles": 3278,
+            "triangles": 3278
+          },
+          {
+            "id": "FMA16499",
+            "name": "Right femoral nerve",
+            "sourceTriangles": 2008,
+            "triangles": 2008
+          },
+          {
+            "id": "FMA16500",
+            "name": "Left femoral nerve",
+            "sourceTriangles": 2000,
+            "triangles": 2000
+          },
+          {
+            "id": "own:left-brachial-plexus",
+            "name": "Left brachial plexus",
+            "sourceTriangles": 1840,
+            "triangles": 1840
+          },
+          {
+            "id": "own:right-brachial-plexus",
+            "name": "Right brachial plexus",
+            "sourceTriangles": 1808,
+            "triangles": 1808
+          },
+          {
+            "id": "FMA22109",
+            "name": "Right tibial nerve",
+            "sourceTriangles": 1752,
+            "triangles": 1752
+          },
+          {
+            "id": "FMA22110",
+            "name": "Left tibial nerve",
+            "sourceTriangles": 1728,
+            "triangles": 1728
+          },
+          {
+            "id": "own:plantar-digital-branches-of-right-medial-plantar-nerve",
+            "name": "Plantar digital branches of right medial plantar nerve",
+            "sourceTriangles": 1560,
+            "triangles": 1560
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": [
+          {
+            "target": "FMA65568",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is the intercostal nerves' (two is-a hops up), \"The anterior primary branches of the thoracic spinal nerves (T1 to T11)\": this one is the twelfth's"
+          },
+          {
+            "target": "FMA65568",
+            "field": "synonyms",
+            "value": "",
+            "reason": "they are the intercostal nerves' (\"intercostal nerve\"), which run between ribs: this one runs below the last"
+          },
+          {
+            "target": "FMA65569",
+            "field": "description",
+            "value": "",
+            "reason": "its only description is the intercostal nerves' (two is-a hops up), \"The anterior primary branches of the thoracic spinal nerves (T1 to T11)\": this one is the twelfth's"
+          },
+          {
+            "target": "FMA65569",
+            "field": "synonyms",
+            "value": "",
+            "reason": "they are the intercostal nerves' (\"intercostal nerve\"), which run between ribs: this one runs below the last"
+          }
+        ]
+      }
+    },
+    "lymphatic": {
+      "parts": 124,
+      "groups": 14,
+      "partsWithMaleModel": 124,
+      "maleMeshes": 0,
+      "drawn": 122,
+      "chunks": 1,
+      "triangles": 81454,
+      "vertices": 41865,
+      "glbBytes": 1167216,
+      "glbBudgetBytes": 3000000,
+      "heightM": 1.5719,
+      "bounds": {
+        "min": [
+          -0.3239,
+          0.0144,
+          -0.1059
+        ],
+        "max": [
+          0.325,
+          1.5863,
+          0.1215
+        ]
+      },
+      "missingMale": [],
+      "withoutDescription": [
+        {
+          "id": "FMA5032",
+          "name": "Left jugular lymphatic trunk"
+        },
+        {
+          "id": "FMA5033",
+          "name": "Left subclavian lymphatic trunk"
+        },
+        {
+          "id": "FMA5830",
+          "name": "Right subclavian lymphatic trunk"
+        },
+        {
+          "id": "FMA5831",
+          "name": "Right bronchomediastinal lymphatic trunk"
+        },
+        {
+          "id": "FMA5834",
+          "name": "Left bronchomediastinal lymphatic trunk"
+        },
+        {
+          "id": "FMA5840",
+          "name": "Right lumbar lymphatic trunk"
+        },
+        {
+          "id": "FMA5841",
+          "name": "Left lumbar lymphatic trunk"
+        },
+        {
+          "id": "FMA5842",
+          "name": "Intestinal lymphatic trunk"
+        },
+        {
+          "id": "FMA12251",
+          "name": "Right jugular lymphatic trunk"
+        },
+        {
+          "id": "FMA71720",
+          "name": "Submental lymph nodes"
+        },
+        {
+          "id": "FMA71760",
+          "name": "Parasternal lymph nodes"
+        },
+        {
+          "id": "FMA71762",
+          "name": "Superior diaphragmatic lymph nodes"
+        },
+        {
+          "id": "FMA71787",
+          "name": "Celiac lymph nodes"
+        },
+        {
+          "id": "FMA71788",
+          "name": "Gastric lymph nodes"
+        },
+        {
+          "id": "FMA71796",
+          "name": "Splenic lymph nodes"
+        },
+        {
+          "id": "FMA71800",
+          "name": "Hepatic lymph nodes"
+        },
+        {
+          "id": "FMA71801",
+          "name": "Superior mesenteric lymph nodes"
+        },
+        {
+          "id": "FMA71802",
+          "name": "Juxta-intestinal lymph nodes"
+        },
+        {
+          "id": "FMA71811",
+          "name": "Middle colic lymph nodes"
+        },
+        {
+          "id": "FMA71812",
+          "name": "Right colic lymph nodes"
+        },
+        {
+          "id": "FMA71813",
+          "name": "Inferior mesenteric lymph nodes"
+        },
+        {
+          "id": "FMA71816",
+          "name": "Superior rectal lymph nodes"
+        },
+        {
+          "id": "FMA224418",
+          "name": "Right superficial cervical lymph nodes"
+        },
+        {
+          "id": "FMA224420",
+          "name": "Left superficial cervical lymph nodes"
+        },
+        {
+          "id": "FMA224422",
+          "name": "Right occipital lymph nodes"
+        },
+        {
+          "id": "FMA224424",
+          "name": "Left occipital lymph nodes"
+        },
+        {
+          "id": "FMA224426",
+          "name": "Right mastoid lymph nodes"
+        },
+        {
+          "id": "FMA224428",
+          "name": "Left mastoid lymph nodes"
+        },
+        {
+          "id": "FMA224430",
+          "name": "Right superficial parotid lymph nodes"
+        },
+        {
+          "id": "FMA224432",
+          "name": "Left superficial parotid lymph nodes"
+        },
+        {
+          "id": "FMA224446",
+          "name": "Right facial lymph nodes"
+        },
+        {
+          "id": "FMA224448",
+          "name": "Left facial lymph nodes"
+        },
+        {
+          "id": "FMA224450",
+          "name": "Right submandibular lymph nodes"
+        },
+        {
+          "id": "FMA224452",
+          "name": "Left submandibular lymph nodes"
+        },
+        {
+          "id": "FMA224470",
+          "name": "Right paratracheal lymph nodes"
+        },
+        {
+          "id": "FMA224472",
+          "name": "Left paratracheal lymph nodes"
+        },
+        {
+          "id": "FMA224474",
+          "name": "Right retropharyngeal lymph nodes"
+        },
+        {
+          "id": "FMA224476",
+          "name": "Left retropharyngeal lymph nodes"
+        },
+        {
+          "id": "FMA224502",
+          "name": "Right apical axillary lymph nodes"
+        },
+        {
+          "id": "FMA224504",
+          "name": "Left apical axillary lymph nodes"
+        },
+        {
+          "id": "FMA224518",
+          "name": "Right subscapular lymph nodes"
+        },
+        {
+          "id": "FMA224520",
+          "name": "Left subscapular lymph nodes"
+        },
+        {
+          "id": "FMA224526",
+          "name": "Right central axillary lymph nodes"
+        },
+        {
+          "id": "FMA224528",
+          "name": "Left central axillary lymph nodes"
+        },
+        {
+          "id": "FMA224534",
+          "name": "Right pectoral axillary lymph nodes"
+        },
+        {
+          "id": "FMA224536",
+          "name": "Left pectoral axillary lymph nodes"
+        },
+        {
+          "id": "FMA224542",
+          "name": "Right infraclavicular lymph nodes"
+        },
+        {
+          "id": "FMA224544",
+          "name": "Left infraclavicular lymph nodes"
+        },
+        {
+          "id": "FMA224546",
+          "name": "Right brachial lymph nodes"
+        },
+        {
+          "id": "FMA224548",
+          "name": "Left brachial lymph nodes"
+        },
+        {
+          "id": "FMA224550",
+          "name": "Right cubital lymph nodes"
+        },
+        {
+          "id": "FMA224552",
+          "name": "Left cubital lymph nodes"
+        },
+        {
+          "id": "FMA232238",
+          "name": "Right superior deep cervical lymph nodes"
+        },
+        {
+          "id": "FMA232240",
+          "name": "Left superior deep cervical lymph nodes"
+        },
+        {
+          "id": "FMA232242",
+          "name": "Right inferior deep cervical lymph nodes"
+        },
+        {
+          "id": "FMA232244",
+          "name": "Left inferior deep cervical lymph nodes"
+        },
+        {
+          "id": "FMA232262",
+          "name": "Right prelaryngeal lymph nodes"
+        },
+        {
+          "id": "FMA232264",
+          "name": "Left prelaryngeal lymph nodes"
+        },
+        {
+          "id": "FMA232270",
+          "name": "Right pretracheal lymph nodes"
+        },
+        {
+          "id": "FMA232272",
+          "name": "Left pretracheal lymph nodes"
+        },
+        {
+          "id": "FMA232511",
+          "name": "Right jugulodigastric lymph nodes"
+        },
+        {
+          "id": "FMA232513",
+          "name": "Left jugulodigastric lymph nodes"
+        },
+        {
+          "id": "FMA233075",
+          "name": "Right tracheobronchial lymph nodes"
+        },
+        {
+          "id": "FMA233077",
+          "name": "Left tracheobronchial lymph nodes"
+        },
+        {
+          "id": "FMA233388",
+          "name": "Right bronchopulmonary lymph nodes"
+        },
+        {
+          "id": "FMA233390",
+          "name": "Left bronchopulmonary lymph nodes"
+        },
+        {
+          "id": "FMA233400",
+          "name": "Right brachiocephalic lymph nodes"
+        },
+        {
+          "id": "FMA233402",
+          "name": "Left brachiocephalic lymph nodes"
+        },
+        {
+          "id": "FMA233422",
+          "name": "Posterior mediastinal lymph nodes"
+        },
+        {
+          "id": "FMA233512",
+          "name": "Right supratrochlear lymph nodes"
+        },
+        {
+          "id": "FMA233514",
+          "name": "Left supratrochlear lymph nodes"
+        },
+        {
+          "id": "FMA233585",
+          "name": "Right common iliac lymph nodes"
+        },
+        {
+          "id": "FMA233587",
+          "name": "Left common iliac lymph nodes"
+        },
+        {
+          "id": "FMA233595",
+          "name": "Right internal iliac lymph nodes"
+        },
+        {
+          "id": "FMA233597",
+          "name": "Left internal iliac lymph nodes"
+        },
+        {
+          "id": "FMA233599",
+          "name": "Right external iliac lymph nodes"
+        },
+        {
+          "id": "FMA233601",
+          "name": "Left external iliac lymph nodes"
+        },
+        {
+          "id": "FMA233705",
+          "name": "Right deep inguinal lymph nodes"
+        },
+        {
+          "id": "FMA233707",
+          "name": "Left deep inguinal lymph nodes"
+        },
+        {
+          "id": "FMA233709",
+          "name": "Right popliteal lymph nodes"
+        },
+        {
+          "id": "FMA233711",
+          "name": "Left popliteal lymph nodes"
+        },
+        {
+          "id": "FMA233735",
+          "name": "Right upper superficial inguinal lymph nodes"
+        },
+        {
+          "id": "FMA233737",
+          "name": "Left upper superficial inguinal lymph nodes"
+        },
+        {
+          "id": "FMA233741",
+          "name": "Right lower superficial inguinal lymph nodes"
+        },
+        {
+          "id": "FMA233743",
+          "name": "Left lower superficial inguinal lymph nodes"
+        },
+        {
+          "id": "FMA235726",
+          "name": "Superficial ulnar lymphatic tree of right forearm"
+        },
+        {
+          "id": "FMA235728",
+          "name": "Superficial ulnar lymphatic tree of left forearm"
+        },
+        {
+          "id": "FMA235730",
+          "name": "Superficial radial lymphatic tree of right forearm"
+        },
+        {
+          "id": "FMA235732",
+          "name": "Superficial radial lymphatic tree of left forearm"
+        },
+        {
+          "id": "FMA235734",
+          "name": "Deep ulnar lymphatic tree of right forearm"
+        },
+        {
+          "id": "FMA235736",
+          "name": "Deep ulnar lymphatic tree of left forearm"
+        },
+        {
+          "id": "FMA235738",
+          "name": "Deep radial lymphatic tree of right forearm"
+        },
+        {
+          "id": "FMA235740",
+          "name": "Deep radial lymphatic tree of left forearm"
+        },
+        {
+          "id": "FMA235968",
+          "name": "Superficial lymphatic tree of right hand proper"
+        },
+        {
+          "id": "FMA235970",
+          "name": "Superficial lymphatic tree of left hand proper"
+        },
+        {
+          "id": "FMA236164",
+          "name": "Superficial lymphatic tree of right foot proper"
+        },
+        {
+          "id": "FMA236166",
+          "name": "Superficial lymphatic tree of left foot proper"
+        },
+        {
+          "id": "FMA236279",
+          "name": "Superficial fibular lymphatic tree of right leg"
+        },
+        {
+          "id": "FMA236281",
+          "name": "Superficial fibular lymphatic tree of left leg"
+        },
+        {
+          "id": "FMA236283",
+          "name": "Superficial tibial lymphatic tree of right leg"
+        },
+        {
+          "id": "FMA236285",
+          "name": "Superficial tibial lymphatic tree of left leg"
+        },
+        {
+          "id": "FMA236291",
+          "name": "Deep fibular lymphatic tree of right leg"
+        },
+        {
+          "id": "FMA236293",
+          "name": "Deep fibular lymphatic tree of left leg"
+        },
+        {
+          "id": "FMA236295",
+          "name": "Deep tibial lymphatic tree of right leg"
+        },
+        {
+          "id": "FMA236297",
+          "name": "Deep tibial lymphatic tree of left leg"
+        },
+        {
+          "id": "FMA277689",
+          "name": "Right lumbar lymph nodes"
+        },
+        {
+          "id": "FMA277691",
+          "name": "Left lumbar lymph nodes"
+        },
+        {
+          "id": "FMA300944",
+          "name": "Ileocolic lymph nodes"
+        },
+        {
+          "id": "FMA323947",
+          "name": "Supraclavicular lymph nodes"
+        },
+        {
+          "id": "own:deep-lymphatic-vessels-of-left-arm",
+          "name": "Deep lymphatic vessels of left arm"
+        },
+        {
+          "id": "own:deep-lymphatic-vessels-of-left-thigh",
+          "name": "Deep lymphatic vessels of left thigh"
+        },
+        {
+          "id": "own:deep-lymphatic-vessels-of-right-arm",
+          "name": "Deep lymphatic vessels of right arm"
+        },
+        {
+          "id": "own:deep-lymphatic-vessels-of-right-thigh",
+          "name": "Deep lymphatic vessels of right thigh"
+        },
+        {
+          "id": "own:superficial-lymphatic-vessels-of-left-arm",
+          "name": "Superficial lymphatic vessels of left arm"
+        },
+        {
+          "id": "own:superficial-lymphatic-vessels-of-left-side-of-trunk",
+          "name": "Superficial lymphatic vessels of left side of trunk"
+        },
+        {
+          "id": "own:superficial-lymphatic-vessels-of-left-thigh",
+          "name": "Superficial lymphatic vessels of left thigh"
+        },
+        {
+          "id": "own:superficial-lymphatic-vessels-of-right-arm",
+          "name": "Superficial lymphatic vessels of right arm"
+        },
+        {
+          "id": "own:superficial-lymphatic-vessels-of-right-side-of-trunk",
+          "name": "Superficial lymphatic vessels of right side of trunk"
+        },
+        {
+          "id": "own:superficial-lymphatic-vessels-of-right-thigh",
+          "name": "Superficial lymphatic vessels of right thigh"
+        }
+      ],
+      "descriptionSources": {
+        "ncit": 4,
+        "uberon": 1,
+        "none": 119
+      },
+      "curationWarnings": 0,
+      "simplification": {
+        "ratio": 0.15,
+        "error": 0.002,
+        "lockBorder": false,
+        "sourceTriangles": 102552,
+        "triangles": 81454,
+        "kept": 0.7943,
+        "partsAboveRatio": 124,
+        "largestParts": [
+          {
+            "id": "FMA54974",
+            "name": "Left palatine tonsil",
+            "sourceTriangles": 17202,
+            "triangles": 4542
+          },
+          {
+            "id": "FMA54973",
+            "name": "Right palatine tonsil",
+            "sourceTriangles": 12256,
+            "triangles": 3818
+          },
+          {
+            "id": "own:superficial-lymphatic-vessels-of-left-thigh",
+            "name": "Superficial lymphatic vessels of left thigh",
+            "sourceTriangles": 1968,
+            "triangles": 1968
+          },
+          {
+            "id": "own:superficial-lymphatic-vessels-of-right-arm",
+            "name": "Superficial lymphatic vessels of right arm",
+            "sourceTriangles": 1968,
+            "triangles": 1968
+          },
+          {
+            "id": "own:superficial-lymphatic-vessels-of-left-arm",
+            "name": "Superficial lymphatic vessels of left arm",
+            "sourceTriangles": 1956,
+            "triangles": 1956
+          },
+          {
+            "id": "own:superficial-lymphatic-vessels-of-right-thigh",
+            "name": "Superficial lymphatic vessels of right thigh",
+            "sourceTriangles": 1908,
+            "triangles": 1908
+          },
+          {
+            "id": "own:superficial-lymphatic-vessels-of-left-side-of-trunk",
+            "name": "Superficial lymphatic vessels of left side of trunk",
+            "sourceTriangles": 1644,
+            "triangles": 1644
+          },
+          {
+            "id": "own:superficial-lymphatic-vessels-of-right-side-of-trunk",
+            "name": "Superficial lymphatic vessels of right side of trunk",
+            "sourceTriangles": 1644,
+            "triangles": 1644
+          },
+          {
+            "id": "FMA236283",
+            "name": "Superficial tibial lymphatic tree of right leg",
+            "sourceTriangles": 1632,
+            "triangles": 1632
+          },
+          {
+            "id": "FMA236285",
+            "name": "Superficial tibial lymphatic tree of left leg",
+            "sourceTriangles": 1608,
+            "triangles": 1608
+          }
+        ]
+      },
+      "variants": {},
+      "generation": {
+        "excluded": [],
+        "overrides": []
+      },
+      "missing": [
+        {
+          "id": "FMA54970",
+          "name": "Pharyngeal tonsil",
+          "reason": "neither BodyParts3D nor HuBMAP has a mesh for it"
+        },
+        {
+          "id": "FMA54836",
+          "name": "Lingual tonsil",
+          "reason": "neither BodyParts3D nor HuBMAP has a mesh for it"
+        }
+      ]
     }
   },
   "catalog": {
@@ -3628,12 +4701,20 @@
         "gzipBytes": 23617
       },
       "index.ts": {
-        "bytes": 407,
-        "gzipBytes": 221
+        "bytes": 497,
+        "gzipBytes": 245
+      },
+      "lymphatic.ts": {
+        "bytes": 67035,
+        "gzipBytes": 4693
       },
       "muscles.ts": {
         "bytes": 336923,
         "gzipBytes": 30684
+      },
+      "nervous.ts": {
+        "bytes": 264868,
+        "gzipBytes": 17662
       },
       "organs.ts": {
         "bytes": 174554,
@@ -3652,14 +4733,14 @@
         "gzipBytes": 12668
       }
     },
-    "totalGzipBytes": 104047,
+    "totalGzipBytes": 126426,
     "budgetGzipBytes": 350000
   },
   "assignment": {
     "gate": "fail",
     "meshes": 2234,
-    "assigned": 2125,
-    "excluded": 109,
+    "assigned": 2161,
+    "excluded": 73,
     "unassigned": 0,
     "firstUnassigned": [],
     "doubleAssigned": [],
@@ -3669,7 +4750,9 @@
       "muscles": 425,
       "organs": 396,
       "arteries": 636,
-      "veins": 395
+      "veins": 395,
+      "nervous": 36,
+      "lymphatic": 0
     },
     "duplicates": [
       {
@@ -3937,6 +5020,47 @@
       "outsideSkin": {
         "mm": 14.5,
         "part": "Right great saphenous vein"
+      }
+    },
+    "nervous": {
+      "file": "female/nervous.glb",
+      "sources": {
+        "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+        "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+        "hubmap-cord-female": "ececed633894787f9b0d22f2c68b65831202bc7b5f8b46f7517877a38fbcdb80"
+      },
+      "parts": 404,
+      "own": 29,
+      "drawn": 342,
+      "fitted": 33,
+      "notHers": [
+        "FMA256633"
+      ],
+      "triangles": 201655,
+      "bytes": 2944652,
+      "outsideSkin": {
+        "mm": 0,
+        "part": ""
+      }
+    },
+    "lymphatic": {
+      "file": "female/lymphatic.glb",
+      "sources": {
+        "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
+        "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
+        "hubmap-tonsil-female-right": "89efbc8f90a26b6e5e3d55c9105e1fef2c00540daef5ee771740f913f72b1da6",
+        "hubmap-tonsil-female-left": "16735909f46d5514de0c0ca08dccb3fc9cc5c8654278fcd711ec07f2ec6f7c87"
+      },
+      "parts": 124,
+      "own": 2,
+      "drawn": 122,
+      "fitted": 0,
+      "notHers": [],
+      "triangles": 84172,
+      "bytes": 1206116,
+      "outsideSkin": {
+        "mm": 0,
+        "part": ""
       }
     }
   }

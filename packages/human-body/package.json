@@ -1,7 +1,7 @@
 {
   "name": "@nirmitee/human-body",
   "version": "0.2.0",
-  "description": "Interactive 3D human body and anatomy viewer for React and React Native (Expo). Tap bones, muscles, organs and blood vessels. Built on three.js.",
+  "description": "Interactive 3D human body and anatomy viewer for React and React Native (Expo). Tap bones, muscles, organs, blood vessels, nerves and lymph nodes. Built on three.js.",
   "keywords": [
     "anatomy",
     "human-anatomy",
@@ -17,6 +17,8 @@
     "react-three-fiber",
     "muscles",
     "organs",
+    "nervous-system",
+    "lymphatic-system",
     "skeleton",
     "medical",
     "medical-education",

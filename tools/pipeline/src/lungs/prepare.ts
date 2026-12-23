@@ -1,6 +1,7 @@
 // The lungs for the build (spec §9.4, Task 6): the fitted HuBMAP lobes, from the cache when their inputs are unchanged
 // (ruling C19) or fitted afresh, and the lung gates run on them every time. A failing gate throws, so the build
 // writes nothing.
+import type { PartModel } from '../../../../packages/human-body/src/core/types.js';
 import type { Vec3 } from '../glb.js';
 import { fetchSource, pinnedSha256 } from '../fetch.js';
 import { HUBMAP_MESH_PREFIX, isRegisteredMesh } from '../layer-rules.js';
@@ -75,16 +76,19 @@ export async function prepareLungs(o: PrepareLungsOptions): Promise<PreparedLung
 
 // ---------------------------------------------------------------- what the build takes from the lungs
 
+/** A lobe's model (spec §9.4): HuBMAP's male lung, moved, rotated and scaled into our body. */
+export const HUBMAP_LUNG_MODEL = { dataset: 'HuBMAP VH_M Lung v1.4', method: 'registered-mesh', licence: 'CC BY 4.0' } as const;
+
 /**
- * The meshes of a layer's registered ids: `hubmap:<lobe node>` is that lobe, fitted (glTF space, before the offset),
- * with the HuBMAP nodes merged into it. Each id must be on its own lobe's part (`LOBE_NODES`).
+ * The meshes of the organs' registered ids: `hubmap:<lobe node>` is that lobe, fitted (glTF space, before the offset),
+ * its model's sources the HuBMAP nodes merged into it. Each id must be on its own lobe's part (`LOBE_NODES`).
  */
 export function lobeMeshes(
   rows: readonly { id: string; maleMeshIds: readonly string[] }[],
   lungs: Pick<FittedLungs, 'lobes' | 'sourceIds'>,
-): { meshes: Map<string, ObjMesh>; sources: Map<string, string[]> } {
+): { meshes: Map<string, ObjMesh>; models: Map<string, PartModel> } {
   const meshes = new Map<string, ObjMesh>();
-  const sources = new Map<string, string[]>();
+  const models = new Map<string, PartModel>();
   for (const r of rows) {
     for (const id of r.maleMeshIds.filter(isRegisteredMesh)) {
       const node = (LOBE_NODES as Record<string, string>)[r.id];
@@ -93,10 +97,10 @@ export function lobeMeshes(
       const sourceIds = lungs.sourceIds.get(r.id);
       if (!mesh || !sourceIds) throw new Error(`no fitted lobe ${r.id} for ${id}`);
       meshes.set(id, mesh);
-      sources.set(id, sourceIds);
+      models.set(id, { ...HUBMAP_LUNG_MODEL, sourceIds });
     }
   }
-  return { meshes, sources };
+  return { meshes, models };
 }
 
 /** The report's `lungs` section (spec §9.4): the source, the gates and their numbers, the fit per side, the lobes. */

@@ -1,8 +1,8 @@
 // The organ layer's rules (spec §9.1, §9.2, §9.5a): organs and their parts, placed in body-system groups by an ordered
 // table of FMA is-a classes and FMA labels (FMA's part-of links place too few organs to rely on); one part per FMA
 // concept. Bones, muscles, vessels and skin are organs in FMA too: only what the table names is claimed, and vessels
-// are left for the artery and vein rules. These rules also exclude, for every layer, what spec §9.1 keeps out of all
-// of them (spaces, nerves, ligaments and the like). What they cannot place is fixed in curation/organs-overrides.csv.
+// and nerves are left for their own rules. These rules also exclude, for every layer, what spec §9.1 keeps out of all
+// of them (spaces, ligaments and the like). What they cannot place is fixed in curation/organs-overrides.csv.
 import { partCentroid, regionAt } from '../body-region.js';
 import { sideFromName, type GroupRow } from '../curation.js';
 import { HUBMAP_MESH_PREFIX, type BodyRegion, type Exclusion, type LayerPartRow, type LayerRules } from '../layer-rules.js';
@@ -54,8 +54,8 @@ interface Match {
 /** FMA labels matched whole. */
 const exactly = (...names: string[]): RegExp[] => names.map((n) => new RegExp(`^${n}$`));
 
-/** Brain tracts that FMA files as nerve trunks (under Segment of neural tree organ): the nerve exclusion lets them by. */
-const BRAIN_TRACTS = [/^Optic chiasm$/, /^(Right|Left) optic tract$/];
+/** Brain tracts that FMA files as nerve trunks (under Segment of neural tree organ): the nervous layer leaves them to the brain. */
+export const BRAIN_TRACTS = [/^Optic chiasm$/, /^(Right|Left) optic tract$/];
 
 /** A table row: its group, or for the bronchial trees the lung on the part's side. */
 interface Placement extends Match {
@@ -167,10 +167,9 @@ const TABLE: Placement[] = [
 /** The groups the table places parts in: each stays even with one child, as the group of its organ or system. */
 const TABLE_GROUPS = new Set(TABLE.flatMap((r) => (typeof r.group === 'string' ? [r.group] : [r.group.right, r.group.left])));
 
-/** An exclusion class: a matching mesh is excluded (its reason prefixed with its label), unless `except` names it. */
+/** An exclusion class: a matching mesh is excluded (its reason prefixed with its label). */
 interface ExclusionRule extends Match {
   reason: string;
-  except?: readonly RegExp[];
 }
 
 /** Checked before the table, for every mesh: the organ rules own these exclusions for every layer (spec §9.1). */
@@ -182,15 +181,6 @@ const EXCLUSIONS: ExclusionRule[] = [
       'FMA58071', // Chamber of eyeball
       'FMA242789', // Region of ventricular system of neuraxis: the brain's ventricles and canals
     ],
-  },
-  {
-    reason: 'a nerve or ganglion (spec §9.1)',
-    classes: [
-      'FMA65132', // Nerve
-      'FMA11195', // Segment of neural tree organ
-    ],
-    labels: [/nerve/i, /ganglion/i],
-    except: BRAIN_TRACTS,
   },
   {
     // FMA files these as general anatomical terms or as organs: their labels decide.
@@ -274,7 +264,7 @@ export const organsRules: LayerRules = {
       const conceptId = MESH_CONCEPT[m.fileId] ?? m.conceptId;
       const label = fma[conceptId]?.label;
       if (label === undefined) continue;
-      const exclusion = EXCLUSIONS.find((e) => matches(conceptId, label, e) && !(e.except ?? []).some((re) => re.test(label)));
+      const exclusion = EXCLUSIONS.find((e) => matches(conceptId, label, e));
       if (exclusion) {
         excluded.push({ meshId: m.fileId, reason: `${label}: ${exclusion.reason}` });
         continue;

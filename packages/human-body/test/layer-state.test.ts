@@ -60,6 +60,11 @@ describe('layer state texture', () => {
       organ: '#c98b7d',
       artery: '#c0392b',
       vein: '#2f5fa7',
+      nerve: '#e3bd3f',
+      ganglion: '#d39a2c',
+      'spinal-cord': '#efdc9a',
+      'lymph-vessel': '#6fae6b',
+      'lymph-node': '#4b8f55',
     });
     expect([SELECTED_TINT, HIGHLIGHT_TINT]).toEqual(['#3b82f6', '#f59e0b']);
   });
@@ -152,6 +157,11 @@ describe('sRGB colour bytes', () => {
       ['muscle', {}],
       ['artery', {}],
       ['vein', {}],
+      ['nerve', {}],
+      ['ganglion', {}],
+      ['spinal-cord', {}],
+      ['lymph-vessel', {}],
+      ['lymph-node', {}],
       ['bone', { emphasis: 'selected' }],
       ['bone', { emphasis: 'highlighted', color: '#ff0000' }],
       ['bone', { color: '#00ff00' }],

@@ -8,23 +8,29 @@
 
 **Human Autonomy** ([`@nirmitee/human-body`](https://www.npmjs.com/package/@nirmitee/human-body) on npm) is an
 open-source **3D human anatomy viewer and body map component** for React, React Native and Expo, built on three.js
-and React Three Fiber. Switch six layers on and off (skeleton, skin, muscles, organs, arteries and veins) and tap any
-of about 1,600 bones, muscles, organs and blood vessels: your app receives the part's FMA ID, name, side, body region
-and description.
+and React Three Fiber. Switch eight layers on and off (skeleton, skin, muscles, organs, arteries, veins, nerves and
+lymphatic system) and tap any of about 2,100 bones, muscles, organs, blood vessels, nerves and lymph nodes: your app
+receives the part's ID, name, side, body region and description.
 
-![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and all layers together](docs/images/layers-lineup.png)
+![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](docs/images/layers-lineup.png)
 
-<p align="center"><sub>Skeleton · Muscles · Organs (inside see-through skin) · Arteries and veins · Skin · All layers</sub></p>
+<p align="center"><sub>Skeleton · Muscles · Organs (inside see-through skin) · Arteries and veins · Skin · These layers together</sub></p>
+
+![The nerves and the lymphatic system, each in the male and the female body, inside see-through skin](docs/images/nerves-lymph.png)
+
+<p align="center"><sub>Nerves (male, female) · Lymphatic system (male, female)</sub></p>
 
 The goal is a complete, explorable human body: **male and female, at every age from 1 to 100**. It is built only
-from open anatomical data whose licences allow commercial use. Every tappable part is a real anatomical structure
-with a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a name, a side, a body region, a place in
-the anatomy hierarchy and a plain-language description. Use it in health, fitness, physiotherapy and
+from open anatomical data whose licences allow commercial use, and from nerves and lymph vessels drawn for it where we
+found no such data. Every tappable part is a real anatomical structure with a stable ID (an
+[FMA](https://bioportal.bioontology.org/ontologies/FMA) ID for almost all of them), a name, a side, a body region and a
+place in the anatomy hierarchy, and most have a plain-language description. Use it in health, fitness, physiotherapy and
 medical-education apps, or as a pain or injury location picker.
 
-> **Status:** the adult male and female bodies are complete, each with six layers and about 1,600 tappable parts. Much
-> of the female body is the male's anatomy fitted to hers, and every part says so (`models.female.method`). Age
-> variation is in development. See [Status](#status) and [Roadmap](#roadmap).
+> **Status:** the adult male and female bodies are complete, each with eight layers and about 2,100 tappable parts. Much
+> of the female body is the male's anatomy fitted to hers, and most nerves and lymph vessels are drawn, not scanned:
+> every part says how it was made (`models.male.method`, `models.female.method`). Age variation is in development.
+> See [Status](#status) and [Roadmap](#roadmap).
 
 ---
 
@@ -32,8 +38,8 @@ medical-education apps, or as a pain or injury location picker.
 
 | | Skeleton | Skin | Muscles | Organs | Arteries | Veins | Nerves | Lymphatic |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| **Male, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 📋 | 📋 |
-| **Female, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 📋 | 📋 |
+| **Male, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Female, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Ages 1–100** | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 🚧 | 📋 | 📋 |
 
 ✅ available · 🚧 in development · 📋 planned
@@ -53,6 +59,15 @@ ages currently display the adult model.
 | Organs | 257 | 252 | Heart, brain, liver, gut, kidneys, eyes, glands, reproductive organs and airways, plus **real lung lobes from HuBMAP** | 7.3 MB, 7.8 MB |
 | Arteries | 424 | 422 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB, 4.3 MB |
 | Veins | 217 | 213 | Systemic, pulmonary and portal veins | 3.2 MB, 3.2 MB |
+| Nerves | 405 | 404 | The spinal cord by segment, cranial and spinal nerves, the main nerves of the limbs and trunk, and the sympathetic trunks | 2.5 MB, 2.9 MB |
+| Lymphatic | 124 | 124 | The thoracic duct and lymph trunks, the vessels of the limbs, the main groups of lymph nodes, and the palatine tonsils | 1.2 MB, 1.2 MB |
+
+**Most nerves and lymph vessels are drawn, not scanned.** We found no 3D source for them whose licence fits this
+package: free for commercial use, with credit and no share-alike terms. So 342 parts of the nervous layer and 122 of the
+lymphatic layer were drawn for this package, along each body's own bones and vessels, on the courses anatomy books
+describe. They show where a nerve or a group of nodes usually lies, not what a scan found, and each says so
+(`method: 'drawn'`). The spinal cords and tonsils are HuBMAP's, a male and a female set, and the nerves round the eyes are
+BodyParts3D's.
 
 The female hip bones come from the Visible Human Female CT. The spine, sacrum, coccyx, sternum and leg bones come
 from HuBMAP Reference Atlas meshes made from the same donor. The skeleton also includes BodyParts3D male template bones fitted to her CT: the skull and teeth,
@@ -65,7 +80,7 @@ come from the CT. No open source has the rest of her muscles, organs and vessels
 are the male's, carried onto her body: they follow her bones, skin, muscle wall and CT organ outlines, but their fine
 detail is his.
 
-Each layer downloads only when it is switched on. All six together cost about 20 draw calls per frame, and nothing is
+Each layer downloads only when it is switched on. All eight together cost about 22 draw calls per frame, and nothing is
 redrawn while the view is still, which saves phone battery.
 
 ## Screenshots
@@ -73,20 +88,20 @@ redrawn while the view is still, which saves phone battery.
 | Skeleton | Muscles | Organs |
 |:-:|:-:|:-:|
 | ![Skeleton](docs/images/skeleton.png) | ![Muscles](docs/images/muscles.png) | ![Organs with HuBMAP lungs](docs/images/organs-closeup.png) |
-| **Arteries and veins** | **Skin (neutral by default)** | **All layers** |
-| ![Arteries and veins](docs/images/circulation.png) | ![Skin](docs/images/skin.png) | ![All layers](docs/images/all-layers.png) |
+| **Arteries and veins** | **Skin (neutral by default)** | **These layers together** |
+| ![Arteries and veins](docs/images/circulation.png) | ![Skin](docs/images/skin.png) | ![Skeleton, muscles, organs, arteries, veins and skin together](docs/images/all-layers.png) |
 
-**Tap a part and get its data.** In the web demo below, every layer is on and the right pectoralis major has just
+**Tap a part and get its data.** In the web demo below, six layers are on and the right pectoralis major has just
 been tapped. It is highlighted in the scene, and its record (ID, name, system, side, region, hierarchy and
 description) appears in the side panel.
 
-![Web demo: all layers on, a tapped chest muscle highlighted, and its data in the side panel](docs/images/demo.png)
+![Web demo: six layers on, a tapped chest muscle highlighted, and its data in the side panel](docs/images/demo.png)
 
 ## Features
 
 - **One component, web and mobile.** `<HumanBody>` runs in React DOM and in React Native (iOS and Android, through
   `expo-gl`). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
-- **Every part is tappable.** A tap returns the full part record: FMA ID, name, kind, side, region, group path and
+- **Every part is tappable.** A tap returns the full part record: ID, name, kind, side, region, group path and
   description.
 - **Driven by props.** Select, highlight, colour, hide or isolate any part or group. Set each layer's opacity, turn
   on x-ray, and focus the camera on a part. The package draws no buttons or menus of its own, so your app owns the
@@ -170,14 +185,14 @@ Packages such as [react-native-body-highlighter](https://github.com/HichamELBSI/
 the body in SVG. They are small and a good fit when a rough muscle map is enough. Choose this package when you need:
 
 - **Real 3D anatomy** that the user can rotate and zoom, with layers you can see through (x-ray mode).
-- **Every structure, not only muscle groups:** about 1,600 bones, muscles, organs, arteries and veins, each a
-  separate tappable part.
-- **Precise IDs:** every part has a stable [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, a place in
-  the anatomy hierarchy, a body region and a description, so a tap can be stored, searched and mapped to other
+- **Every structure, not only muscle groups:** about 2,100 bones, muscles, organs, blood vessels, nerves and lymph
+  nodes, each a separate tappable part.
+- **Precise IDs:** almost every part has an [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, and every part
+  has a place in the anatomy hierarchy and a body region, so a tap can be stored, searched and mapped to other
   data.
 - **One component for the web, iOS and Android.**
 
-The trade-off is size: most 3D layers are a 1.4 to 7.6 MB download, while an SVG body map is a few kilobytes.
+The trade-off is size: most 3D layers are a 1.2 to 7.8 MB download, while an SVG body map is a few kilobytes.
 
 ## Repository layout
 
@@ -196,22 +211,25 @@ docs/guides           step-by-step guides for React and React Native
 2. **Rules.** Rules written in code sort the meshes into layers and group them by anatomy. A hand-checked overrides
    file per layer fixes what the rules get wrong.
 3. **Every mesh accounted for.** Each of the 2,234 source meshes is either assigned to exactly one layer or
-   excluded with a written reason (for example, empty spaces such as heart chambers, or nerves). The build fails
+   excluded with a written reason (for example, empty spaces such as heart chambers, or ligaments). The build fails
    otherwise.
 4. **Lungs from a second source.** The lungs come from [HuBMAP](https://humanatlas.io/). Because they belong to a
    different body, they are fitted into ours by their airways and then checked automatically.
-5. **Models made for phones.** Each layer is one merged, quantised mesh in a few chunks. A small lookup texture
+5. **Nerves and lymph vessels drawn in code.** Each course is written as places on the bones and vessels it runs beside,
+   after *Gray's Anatomy* (1918, public domain), and drawn in each body on that body's own bones. Tests check that none
+   runs through a bone or out of the skin.
+6. **Models made for phones.** Each layer is one merged, quantised mesh in a few chunks. A small lookup texture
    gives every part its colour and visibility, so changing a prop rewrites a few pixels instead of rebuilding
    materials.
-6. **Text that is sourced, never invented.** Names come from FMA. Descriptions and synonyms come from the NCI
+7. **Text that is sourced, never invented.** Names come from FMA. Descriptions and synonyms come from the NCI
    Thesaurus and Uberon.
 
 ## Roadmap
 
-- **Female body.** All six layers are available. Next: her own urethra, ovarian vessels and thyroid gland, and her own
+- **Female body.** All eight layers are available. Next: her own urethra, ovarian vessels and thyroid gland, and her own
   muscles and vessels in place of fitted ones as open sources appear.
 - **Ages 1–100.** The `age` prop changes the body.
-- **Nervous and lymphatic systems.** Open sources for these are still being researched.
+- **Nerves and lymph vessels.** Finer branches, and scanned models in place of drawn ones as open sources appear.
 - **Missing muscles.** BodyParts3D has no models for some muscles (face and jaw, latissimus dorsi, rectus
   abdominis, the deep abdominal wall). Filling them needs a second open source.
 - **Phone performance.** The renderer will be tuned against real-device measurements.
@@ -222,10 +240,12 @@ The anatomy comes from open data. All of it allows commercial use with credit:
 
 | Source | Used for | Licence |
 |---|---|---|
-| BodyParts3D 4.0 (Database Center for Life Science) | all male body meshes except the lungs; fitted to the female body: template bones, the skin of her feet, and most muscles, organs and vessels | CC BY 4.0 |
+| BodyParts3D 4.0 (Database Center for Life Science) | the male skeleton, skin, muscles, vessels, organs except the lungs, and the nerves round the eyes; fitted to the female body: template bones, the skin of her feet, the nerves round the eyes, and most muscles, organs and vessels | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, Lung (Male) v1.4 | the lung surfaces | CC BY 4.0 |
 | HuBMAP Human Reference Atlas, 3D Reference Organ Set for United, Female v1.10 | the female spine, sacrum, coccyx, sternum and leg bones, her skin, lungs, reproductive organs, mammary glands and uterine vessels | CC BY 4.0 |
 | Visible Human Female CT (U.S. National Library of Medicine) | the female hip bones and gluteal muscles, and the scan used to fit template bones and organs | NLM Terms and Conditions (credit "Courtesy of the U.S. National Library of Medicine") |
+| HuBMAP Human Reference Atlas, Spinal Cord v1.1 and Palatine Tonsil v1.2 (Male and Female) | the spinal cords and palatine tonsils of both bodies | CC BY 4.0 |
+| Drawn for this package (Nirmitee) | most nerves, and all lymph vessels and lymph nodes: illustrative, not from a scan | CC BY 4.0 |
 | Uberon | definitions and synonyms | CC BY 3.0 |
 | NCI Thesaurus (OBO edition) | descriptions | CC BY 4.0 |
 | Foundational Model of Anatomy (FMA), University of Washington | part IDs, names and hierarchy | credit wording being finalised |

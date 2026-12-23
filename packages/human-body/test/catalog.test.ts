@@ -43,15 +43,19 @@ describe('catalog', () => {
   test('listParts filters by sex model', () => {
     // Male and female meshes of each layer's parts: the skeleton's 277 (268, 270), the skin's 23 (22, 20), the muscles'
     // 403 (all, all), the organs' 266 (257: 252 from BodyParts3D and HuBMAP's five lung lobes; 252), the arteries' 426
-    // (424, 422) and the veins' 219 (217, 213).
-    expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217);
-    expect(listParts({ sex: 'female' })).toHaveLength(270 + 20 + 403 + 252 + 422 + 213);
-    expect(listParts()).toHaveLength(277 + 23 + 403 + 266 + 426 + 219);
+    // (424, 422), the veins' 219 (217, 213), the nervous layer's 405 (all, 404) and the lymphatic layer's 124 (all, all).
+    expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217 + 405 + 124);
+    expect(listParts({ sex: 'female' })).toHaveLength(270 + 20 + 403 + 252 + 422 + 213 + 404 + 124);
+    expect(listParts()).toHaveLength(277 + 23 + 403 + 266 + 426 + 219 + 405 + 124);
     expect(listParts({ system: 'skin' })).toHaveLength(23);
     expect(listParts({ system: 'muscles' })).toHaveLength(403);
     expect(listParts({ system: 'organs' })).toHaveLength(266);
     expect(listParts({ system: 'arteries' })).toHaveLength(426);
     expect(listParts({ system: 'veins' })).toHaveLength(219);
+    expect(listParts({ system: 'nervous' })).toHaveLength(405);
+    expect(listParts({ system: 'nervous', kind: 'spinal-cord' })).toHaveLength(30);
+    expect(listParts({ system: 'lymphatic' })).toHaveLength(124);
+    expect(listParts({ system: 'lymphatic', kind: 'lymph-node' })).toHaveLength(80);
     expect(listParts({ system: 'muscles', kind: 'tendon' })).toHaveLength(5);
     expect(listParts({ side: 'left', kind: 'bone' }).every((p) => p.side === 'left' && p.kind === 'bone')).toBe(true);
   });
@@ -85,11 +89,25 @@ describe('catalog', () => {
     for (const p of organs.filter((p) => !own.includes(p))) expect(p.models.female).toMatchObject({ dataset: 'BodyParts3D 4.0', method: 'template-fit' });
     expect(own.filter((p) => p.sensitive).map((p) => p.name)).toEqual(['Vagina']);
     // None of his reproductive parts is hers, and hers have no male model.
-    for (const p of listParts({ sex: 'female' })) expect(p.name).not.toMatch(/prostat|testi|penis|epididym|seminal|scrot|deferen/i);
+    for (const p of listParts({ sex: 'female' })) expect(p.name).not.toMatch(/prostat|\btesti|penis|epididym|seminal|scrot|deferen/i);
     expect(getPart('FMA17558')).toMatchObject({ name: 'Uterus' });
     expect((getPart('FMA17558') as BodyPart).models.male).toBeUndefined();
   });
-  test('getAvailableModels lists the six layers of both bodies', () =>
+  test('a drawn nerve and a drawn lymph vessel say they are drawn, in both bodies; what is real there names its source', () => {
+    const drawn = (id: string) => ({ dataset: 'Drawn for this package', method: 'drawn', licence: 'CC BY 4.0', sourceIds: [id] });
+    const [ulnar] = searchParts('right ulnar nerve');
+    expect(ulnar).toMatchObject({ name: 'Right ulnar nerve', system: 'nervous', kind: 'nerve', side: 'right', region: 'Upper limb' });
+    expect(ulnar!.models).toEqual({ male: drawn('drawn:right-ulnar-nerve'), female: drawn('drawn:right-ulnar-nerve') });
+    expect(searchParts('thoracic duct')[0]!.models).toEqual({ male: drawn('drawn:thoracic-duct'), female: drawn('drawn:thoracic-duct') });
+    // Only these two layers have drawn parts, and most of theirs are.
+    const isDrawn = (p: BodyPart) => p.models.male?.method === 'drawn' || p.models.female?.method === 'drawn';
+    expect(listParts().filter(isDrawn)).toHaveLength(342 + 122);
+    expect(new Set(listParts().filter(isDrawn).map((p) => p.system))).toEqual(new Set(['nervous', 'lymphatic']));
+    expect(searchParts('right optic nerve')[0]!.models).toMatchObject({ male: { dataset: 'BodyParts3D 4.0', method: 'source-mesh' }, female: { dataset: 'BodyParts3D 4.0', method: 'template-fit' } });
+    expect(searchParts('T8 segment of spinal cord')[0]!.models).toMatchObject({ male: { dataset: 'HuBMAP VH_M Spinal Cord v1.1' }, female: { dataset: 'HuBMAP VH_F Spinal Cord v1.1' } });
+    expect(searchParts('right palatine tonsil')[0]!.models).toMatchObject({ male: { dataset: 'HuBMAP VH_M Palatine Tonsil v1.2' }, female: { dataset: 'HuBMAP VH_F Palatine Tonsil v1.2' } });
+  });
+  test('getAvailableModels lists the eight layers of both bodies', () =>
     expect(getAvailableModels()).toEqual([
       { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
@@ -103,6 +121,10 @@ describe('catalog', () => {
       { sex: 'female', system: 'arteries', file: 'female/arteries.glb', ages: [1, 100], representsAge: 59 },
       { sex: 'male', system: 'veins', file: 'male/veins.glb', ages: [1, 100], representsAge: 30 },
       { sex: 'female', system: 'veins', file: 'female/veins.glb', ages: [1, 100], representsAge: 59 },
+      { sex: 'male', system: 'nervous', file: 'male/nervous.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'nervous', file: 'female/nervous.glb', ages: [1, 100], representsAge: 59 },
+      { sex: 'male', system: 'lymphatic', file: 'male/lymphatic.glb', ages: [1, 100], representsAge: 30 },
+      { sex: 'female', system: 'lymphatic', file: 'female/lymphatic.glb', ages: [1, 100], representsAge: 59 },
     ]));
 
   test('expandIds on the root skeleton group yields all 277 parts', () => {
@@ -143,7 +165,7 @@ describe('catalog', () => {
     expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(12);
+    expect(getAvailableModels()).toHaveLength(16);
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

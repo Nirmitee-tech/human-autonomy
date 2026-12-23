@@ -11,16 +11,18 @@ import type { SkinLandmarks } from './skin/landmarks.js';
 
 /** The skeleton is curated by hand; every other layer is generated from rules plus an overrides file. */
 export type GeneratedLayerId = Exclude<LayerId, 'skeleton'>;
-export const GENERATED_LAYERS: readonly GeneratedLayerId[] = ['skin', 'muscles', 'organs', 'arteries', 'veins'];
+export const GENERATED_LAYERS: readonly GeneratedLayerId[] = ['skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 export const ALL_LAYERS: readonly LayerId[] = ['skeleton', ...GENERATED_LAYERS];
 
 /**
- * The prefix of a mesh id from a source other than BodyParts3D: `hubmap:<node name>`, a node of HuBMAP's male lung
- * (spec §9.4). Such a "registered" mesh is fitted into our body by the build; it is not a source mesh, so it is in no
+ * The prefixes of the mesh ids that are not BodyParts3D's: `hubmap:<node name>`, a node of one of HuBMAP's reference
+ * organs (the lungs, spec §9.4, the spinal cord and the tonsils), and `drawn:<name>`, a nerve or lymph vessel drawn for
+ * this package. Such a "registered" mesh is made to fit our body by the build; it is not a source mesh, so it is in no
  * layer's claims and not in the mesh assignment.
  */
 export const HUBMAP_MESH_PREFIX = 'hubmap:';
-export const isRegisteredMesh = (meshId: string): boolean => meshId.startsWith(HUBMAP_MESH_PREFIX);
+export const DRAWN_MESH_PREFIX = 'drawn:';
+export const isRegisteredMesh = (meshId: string): boolean => meshId.startsWith(HUBMAP_MESH_PREFIX) || meshId.startsWith(DRAWN_MESH_PREFIX);
 
 export interface MeshInfo {
   fileId: string;
@@ -103,8 +105,7 @@ export interface LayerRules {
   /** Group id → default colour (`#rrggbb`) for the parts under it. */
   palette?: Readonly<Record<string, string>>;
   /**
-   * Parts whose meshes are registered ones (`hubmap:<node>`, `isRegisteredMesh`), from another source than BodyParts3D:
-   * the generator adds them to `propose`'s parts, before the overrides. Their groups must be among the proposal's.
+   * Parts whose meshes are registered ones (`isRegisteredMesh`), not BodyParts3D's: the generator adds them to `propose`'s parts, before the overrides. Their groups must be among the proposal's.
    */
   registered?(fma: FmaIndex): LayerPartRow[];
   /** Whether her body has no like for a part of his: the female layer (female-layers.ts) then leaves it out. */

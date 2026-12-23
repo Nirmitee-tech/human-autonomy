@@ -1,0 +1,8 @@
+# Hand-made fixes to the nervous rules (tools/pipeline/src/rules/nervous.ts); pnpm pipeline:generate nervous applies them.
+# A description or synonyms that, reached through is-a hops, belong to other nerves are dropped (an empty value: text is
+# never written by hand).
+target,field,value,reason
+FMA65568,description,,"its only description is the intercostal nerves' (two is-a hops up), ""The anterior primary branches of the thoracic spinal nerves (T1 to T11)"": this one is the twelfth's"
+FMA65568,synonyms,,"they are the intercostal nerves' (""intercostal nerve""), which run between ribs: this one runs below the last"
+FMA65569,description,,"its only description is the intercostal nerves' (two is-a hops up), ""The anterior primary branches of the thoracic spinal nerves (T1 to T11)"": this one is the twelfth's"
+FMA65569,synonyms,,"they are the intercostal nerves' (""intercostal nerve""), which run between ribs: this one runs below the last"

@@ -47,7 +47,7 @@ pnpm test:e2e                                         # browser tests against th
 The models and catalogs in `packages/human-body` are generated. To rebuild them from the source data:
 
 ```sh
-pnpm pipeline:fetch               # downloads BodyParts3D, FMA, Uberon, NCI Thesaurus and HuBMAP lung data
+pnpm pipeline:fetch               # downloads BodyParts3D, FMA, Uberon, NCI Thesaurus and HuBMAP organs
 pnpm pipeline:generate <layer>    # reruns a layer's rules and rewrites its lists in tools/pipeline/curation
 pnpm pipeline:build               # checks the lists, runs the gates, writes the models and catalogs
 ```
@@ -82,13 +82,13 @@ and `out/vhf-parts-v1.zip` (the parts only she has, 1.3 MB); copy both to `tools
 When the renderer changes, measure it on a real phone with the native demo (`pnpm native-demo` in Expo Go, then
 orbit and pinch). The demo shows frames per second, the worst frame time and the frames over 33 ms. Check:
 
-- **Frame time with all six layers on** (the "All layers" button), at the default opacities, with the skin
+- **Frame time with all eight layers on** (the "All layers" button), at the default opacities, with the skin
   see-through beside the other layers.
 - **The first x-ray toggle.** It should not hitch, because the see-through shader programs are compiled at load.
 - **Colours.** The sRGB state texture (the per-part colour lookup) must decode correctly: check on `expo-gl` that
   the layer colours, and a `partColors` colour such as the demo's red, match the web demo.
 - **iOS Safari.** The shaders use flat varyings, which can cost more on Apple's Metal-backed WebGL. Run the web
-  demo with all six layers in Safari on an iPhone and compare it with Chrome.
+  demo with all eight layers in Safari on an iPhone and compare it with Chrome.
 
 Two optimisations wait for those numbers: per-chunk pass flags and a depth-only pre-pass program.
 
@@ -121,9 +121,9 @@ must be published to the public registry.
    npm pack --dry-run
    ```
 
-   Expect `lib/`, `src/`, `assets/` (twelve `.glb` models: six layers of each body), `README.md`,
-   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 36.6 MB packed and 60.3 MB unpacked (measured with
-   all six layers of both bodies: 36,584,759 and 60,270,178 bytes).
+   Expect `lib/`, `src/`, `assets/` (sixteen `.glb` models: eight layers of each body), `README.md`,
+   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 41.9 MB packed and 69.1 MB unpacked (measured with
+   all eight layers of both bodies: 41,925,350 and 69,092,374 bytes).
 
 5. **Publish:**
 

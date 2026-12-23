@@ -74,11 +74,11 @@ finger, zoom with the wheel or a pinch, and pan with the right mouse button or t
 ## 4. Toggle anatomy layers and handle taps
 
 The `systems` prop chooses which layers are drawn: `'skeleton'`, `'muscles'`, `'organs'`, `'arteries'`,
-`'veins'` and `'skin'`. Each layer downloads only when it is first switched on.
+`'veins'`, `'nervous'`, `'lymphatic'` and `'skin'`. Each layer downloads only when it is first switched on.
 
 `onPartPress` receives the tapped part as a `BodyPart` record. Its fields include `id` (an
-[FMA](https://bioportal.bioontology.org/ontologies/FMA) ID), `name`, `kind`, `side`, `region` and
-`description`. Tapping does not select anything by itself: you decide what a tap means. This example selects
+[FMA](https://bioportal.bioontology.org/ontologies/FMA) ID for almost every part), `name`, `kind`, `side`, `region`
+and, for most parts, `description`. Tapping does not select anything by itself: you decide what a tap means. This example selects
 the tapped part and shows its name and description:
 
 ```tsx
@@ -86,7 +86,7 @@ the tapped part and shows its name and description:
 import { useState } from 'react';
 import { HumanBody, attribution, type BodyPart, type SystemId } from '@nirmitee/human-body';
 
-const LAYERS: SystemId[] = ['skeleton', 'muscles', 'organs', 'arteries', 'veins', 'skin'];
+const LAYERS: SystemId[] = ['skeleton', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic', 'skin'];
 
 export default function App() {
   const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
@@ -185,7 +185,7 @@ functions and does not load React or three.js.
 
 ## 8. Where the 3D models load from
 
-Each layer's model is a separate `.glb` file (up to 7.6 MB, about 40% smaller gzipped). The models are not
+Each layer's model is a separate `.glb` file (up to 7.8 MB, about 40% smaller gzipped). The models are not
 part of your JavaScript bundle. You can serve them in one of three ways:
 
 - **Default: jsDelivr.** With no extra props, the viewer loads the models of the installed package version from
@@ -242,7 +242,7 @@ string somewhere your users can find it, such as a footer or an About screen. Th
 |---|---|
 | Nothing shows and the page is blank | The parent element has no height. Give it one, for example `height: 600` or `100vh`. |
 | `onError` reports `model-load-failed` | The `.glb` file could not be downloaded. Check the network tab, your `assetBaseUrl`, and the CORS headers if the files are on another domain. |
-| `onError` reports `model-unavailable` | That sex and layer combination is not built yet. Both bodies have six layers: `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`. |
+| `onError` reports `model-unavailable` | The installed version has no model for that sex and layer. From this version on, both bodies have all eight layers: `skeleton`, `skin`, `muscles`, `organs`, `arteries`, `veins`, `nervous` and `lymphatic`. |
 | npm reports a peer dependency conflict | Check the versions in [Requirements](#1-requirements). React 19.4 is not supported yet. |
 | TypeScript cannot find a type | Import types from the package root, for example `import type { BodyPart, SystemId, HumanBodyHandle } from '@nirmitee/human-body'`. |
 

@@ -4,13 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Nirmitee-tech/human-autonomy/blob/main/LICENSE)
 ![Platforms: web, iOS, Android](https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android-informational)
 
-**Interactive 3D human body and anatomy viewer for React and React Native (Expo).** Tap any of about 1,600 bones,
-muscles, organs, arteries and veins, and your app gets the part (FMA ID, name, side, body region, description).
+**Interactive 3D human body and anatomy viewer for React and React Native (Expo).** Tap any of about 2,100 bones,
+muscles, organs, blood vessels, nerves and lymph nodes, and your app gets the part (ID, name, side, body region, description).
 Select, highlight, colour, hide or isolate parts and groups through props, and look parts up through a data API that
 needs no 3D at all. That API has its own entry,
 [`@nirmitee/human-body/core`](#3d-free-entry-nirmiteehuman-bodycore), for servers, scripts and tests.
 
-![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and all layers together](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/layers-lineup.png)
+![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/layers-lineup.png)
 
 One component, `<HumanBody>`, works on the web (React DOM) and on iOS and Android (React Native through
 Expo modules). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
@@ -60,7 +60,7 @@ export function Viewer() {
 
 ## What is in this version
 
-Both models include the skeleton, skin, muscles, organs, arteries and veins. Much of the female model is the male's anatomy fitted to her body: a part's `models.female.method` is `'template-fit'` where it is, and `'registered-mesh'` or `'ct-segmentation'` where it is her own.
+Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves and lymphatic system. Every part says how it was made, in `models.male.method` and `models.female.method`. Much of the female model is the male's anatomy fitted to her body (`'template-fit'`); `'registered-mesh'` and `'ct-segmentation'` mark what is her own. Most nerves and nearly all of the lymphatic system are `'drawn'` in both bodies: illustrative, and not from a scan.
 
 - **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups.
   - **Male:** 268 parts have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
@@ -116,8 +116,8 @@ Both models include the skeleton, skin, muscles, organs, arteries and veins. Muc
   - The groups are the body systems, each an FMA concept: `Groups.heart`, `Groups.brain`, `Groups.respiratorySystem`
     (with `Groups.rightLung` and `Groups.leftLung`), `Groups.alimentarySystem` (with `Groups.liver`, the small
     intestine and the large intestine), `Groups.urinarySystem`, `Groups.genitalSystem`, `Groups.visualSystem`,
-    `Groups.endocrineSystem` and the thymus. The spleen and the external ear are parts directly under the root:
-    the lymphatic system is not a group of the layer.
+    `Groups.endocrineSystem` and the thymus. The spleen and the external ear are parts directly under the root.
+    Lymph vessels, lymph nodes and the palatine tonsils are in the lymphatic layer.
   - The heart's parts (the atrial and ventricle walls, the valve leaflets and cusps, the papillary muscles) are all
     side `'midline'`: "right ventricle" names a chamber, not a side of the body.
   - **The lungs come from HuBMAP.** BodyParts3D models only the lungs' airways, so the lung surfaces are the Human
@@ -135,9 +135,9 @@ Both models include the skeleton, skin, muscles, organs, arteries and veins. Muc
     scrotum with the testes), both deferent ducts (they descend into the scrotum, so they would otherwise hang
     below the groin) and the urethra (its mesh runs through the prostate into the penis).
   - **Left out.** Meshes that are anatomical spaces or cavities (such as the chambers of the heart and the
-    ventricles of the brain), nerves and ganglia, ligaments, membranes and fasciae, and the eyebrow (facial hair:
-    the skin layer ships hair of head and pubic hair only) are not parts. The external ear is shipped as an organ
-    because the skin model has no ear.
+    ventricles of the brain), ligaments, membranes and fasciae, and the eyebrow (facial hair:
+    the skin layer ships hair of head and pubic hair only) are not parts. Nerves and ganglia are in the nervous
+    layer. The external ear is shipped as an organ because the skin model has no ear.
   - **Not in this model.** BodyParts3D has no mesh for some well-known organs, so they are not in the catalog and
     `searchParts` finds nothing for them: the thyroid gland (only the thyroid cartilage), the parathyroid glands and
     the pancreatic islets.
@@ -165,15 +165,39 @@ Both models include the skeleton, skin, muscles, organs, arteries and veins. Muc
     marked `sensitive` and drawn only when `showGenitals` is true.
   - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
     stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
-- `sex="female"` supports the same six layers. Most of her muscles, organs and vessels are the male's parts fitted to her
+- **Nervous system** (`'nervous'`): 405 parts in 13 groups, 405 in the male body and 404 in the female, under one root,
+  `Groups.nervousSystem`. Kinds are `'nerve'`, `'ganglion'` and `'spinal-cord'`.
+  - **Most of it is drawn, not scanned.** 342 parts in each body were drawn for this package: tubes and nodes laid along
+    that body's own bones and vessels, on the courses anatomy books describe. They show where a nerve usually runs, not
+    where it ran in one person. Each one says so: `{ dataset: 'Drawn for this package', method: 'drawn',
+    licence: 'CC BY 4.0', sourceIds: [...] }`.
+  - **What is from a model.** The spinal cord is HuBMAP's, one part per segment (`Groups.spinalCord`): 30 from its male
+    cord and 29 from its female one (hers has no S5 segment), each laid along the vertebral canal of the body it is in.
+    33 nerves and ganglia round the eyes are BodyParts3D's, fitted to the female body like her other template parts.
+  - The groups are `Groups.spinalCord`, `Groups.cranialNerves`, `Groups.spinalNerves` (cervical, thoracic, lumbar and
+    sacral), the nerves of the neck, upper limb, trunk and lower limb, and `Groups.autonomicNervousSystem` (the
+    sympathetic trunks, their neck ganglia, the splanchnic nerves and the celiac ganglion).
+  - The cord ends at the first lumbar vertebra, as it does in most adults, so a lumbar or sacral segment lies above the
+    bone it is named after. Its `region` is where it lies.
+  - The brain is in the organs layer, not here.
+  - **Not in this model.** Fine branches: the nerves inside the organs, the pelvic and other autonomic plexuses, and most
+    of the small branches to muscles and skin.
+- **Lymphatic system** (`'lymphatic'`): 124 parts in 14 groups, all of them in both bodies, under one root,
+  `Groups.lymphaticSystem`. Kinds are `'lymph-vessel'`, `'lymph-node'` and, for the tonsils, `'organ'`.
+  - **All but the two palatine tonsils are drawn**, as the nerves are, along each body's own veins, arteries and bones.
+    The tonsils are HuBMAP's, a male and a female pair, made smaller to fit these throats.
+  - `Groups.lymphaticVessels` holds the thoracic duct, the cisterna chyli, the right lymphatic duct, the trunks, and the
+    superficial and deep vessels of the limbs and trunk. `Groups.lymphNodes` holds the node groups by region.
+  - **A node part is a group of nodes** (such as the right popliteal lymph nodes), and the number drawn is not a count:
+    people differ. Do not use it to locate a node.
+  - The spleen and the thymus are also lymphatic organs. They are parts of the organs layer.
+- `sex="female"` supports the same eight layers. Most of her muscles, organs and vessels are the male's parts fitted to her
   body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
   model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
   sex's model instead.
 - `age` is accepted (1–100) but the adult model renders for every age.
-- No other systems yet. `nervous` and `lymphatic` are valid names that
-  report `model-unavailable`; the other layers still render beside them. `vascular` no longer exists: it is now
-  `arteries` plus `veins`, and asking for it reports `unknown-system`. The full list is exported as
-  `SYSTEM_IDS`.
+- These eight are all the systems there are, exported as `SYSTEM_IDS`. `vascular` no longer exists: it is now
+  `arteries` plus `veins`, and asking for it reports `unknown-system`.
 
 ## Illustrative, not diagnostic
 
@@ -319,7 +343,7 @@ render does not reset anything.
 
 | Prop | Type | Default | What it does |
 |---|---|---|---|
-| `sex` | `'male' \| 'female'` | (required) | Which body. Both have the same six layers. |
+| `sex` | `'male' \| 'female'` | (required) | Which body. Both have the same eight layers. |
 | `age` | `number` | `30` | 1–100. Phase 1 renders the adult model for any value; outside 1–100 reports `age-out-of-range`. |
 | `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
 | `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
@@ -374,7 +398,7 @@ per-move hit test.
 
 **`onReady()`** fires once per distinct set of requested models, when loading is over. The ref is attached by
 then, so calling `focus` from it works. It also fires when there is nothing to load (for example
-`systems={['nervous']}`) and after a model failed to load, in both cases together with `onError`
+`systems={[]}`) and after a model failed to load, in both cases together with `onError`
 (`model-unavailable` or `model-load-failed`), so loading spinners can stop. `onReady` alone does not mean a
 model is on screen: check `onError` for what is missing.
 
@@ -413,14 +437,14 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 
 | Export | What it does |
 |---|---|
-| `getPart(id)` | The `BodyPart` or `BodyGroup` with this FMA ID, or `undefined`. |
+| `getPart(id)` | The `BodyPart` or `BodyGroup` with this ID, or `undefined`. |
 | `listParts(filter?)` | Parts matching a `PartFilter`: `{ sex?, system?, kind?, region?, side? }`. `sex` keeps parts that have a mesh for that sex. |
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
 | `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb` and `veins.glb`, each under `male/` and `female/`. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
-| `Groups` | FMA IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; and the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`. |
+| `Groups` | IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`; the nervous layer's root and groups, `nervousSystem`, `spinalCord`, `cranialNerves`, `spinalNerves` and `autonomicNervousSystem`; and the lymphatic layer's root and groups, `lymphaticSystem`, `lymphaticVessels` and `lymphNodes`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
 | `VERSION` | This package's version, e.g. `'0.2.0'`. |
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
@@ -452,19 +476,26 @@ getPart('FMA24474');
 // }
 ```
 
-- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'`
-  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`, the arteries `'artery'`, the veins `'vein'`).
+- `id`: an [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID (`FMA24474`) for almost every part and group. Where
+  the FMA has no concept, the ID is this package's own: `variant:` for the female donor's sixth lumbar vertebra and its
+  disc, and `own:` in the nervous and lymphatic layers (such as `own:right-brachial-plexus`). Those IDs mean nothing
+  outside this package.
+- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein' | 'nerve' | 'ganglion' | 'spinal-cord' | 'lymph-vessel' | 'lymph-node'`
+  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`, the arteries `'artery'`, the veins `'vein'`, the nervous system `'nerve'`, `'ganglion'` and `'spinal-cord'`, the lymphatic system `'lymph-vessel'`, `'lymph-node'` and, for the tonsils, `'organ'`).
   `side`: `'left' | 'right' | 'midline'`.
 - `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
   every other part.
 - `region`: for the skeleton, `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`,
   `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the other layers, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
   `'Lower limb'`. A muscle's region follows FMA's classes: the trapezius, deltoid and pectoralis major are
-  muscles of the upper limb. A vessel's region is where it lies.
+  muscles of the upper limb. The region of a vessel, a nerve or a spinal cord segment is where it lies.
 - `defaultColor`: optional, `#rrggbb`: the colour the part is drawn in unless `partColors` says otherwise. Present on
   every organ part, absent on the parts of the other layers.
 - `path`: group IDs from the system root down to the part's own group.
-- `models`: one entry per sex that has a mesh for the part, with its source dataset and licence.
+- `models`: one entry per sex that has a mesh for the part, with its source dataset, its licence and how it was made
+  (`method`): `'source-mesh'` (the dataset's own mesh), `'registered-mesh'` (a dataset's mesh moved into this body),
+  `'ct-segmentation'` (outlined in a CT scan), `'template-fit'` (the male's part fitted to the female body) or `'drawn'`
+  (drawn for this package, not from a scan). To tell your users which parts are illustrative routes, check for `'drawn'`.
 
 Exported types: `BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`, `Sex`, `SystemId`, `View`,
 `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`, `HumanBodyProps`, `HumanBodyHandle`,
@@ -496,9 +527,9 @@ from the main entry.
 
 Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
 `assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
-`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped), `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped), `assets/male/arteries.glb` (4.4 MB, 2.5 MB gzipped) and `assets/male/veins.glb` (3.2 MB, 1.9 MB gzipped).
+`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped), `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped), `assets/male/arteries.glb` (4.4 MB, 2.5 MB gzipped), `assets/male/veins.glb` (3.2 MB, 1.9 MB gzipped), `assets/male/nervous.glb` (2.5 MB, 1.4 MB gzipped) and `assets/male/lymphatic.glb` (1.2 MB, 0.66 MB gzipped).
 The female files are `assets/female/skeleton.glb` (4.2 MB, 2.5 MB gzipped), `assets/female/skin.glb` (0.53 MB, 0.34 MB gzipped), `assets/female/muscles.glb` (7.7 MB, 4.5 MB gzipped),
-`assets/female/organs.glb` (7.8 MB, 4.6 MB gzipped), `assets/female/arteries.glb` (4.3 MB, 2.5 MB gzipped) and `assets/female/veins.glb` (3.2 MB, 1.9 MB gzipped).
+`assets/female/organs.glb` (7.8 MB, 4.6 MB gzipped), `assets/female/arteries.glb` (4.3 MB, 2.5 MB gzipped), `assets/female/veins.glb` (3.2 MB, 1.9 MB gzipped), `assets/female/nervous.glb` (2.9 MB, 1.7 MB gzipped) and `assets/female/lymphatic.glb` (1.2 MB, 0.69 MB gzipped).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -556,8 +587,8 @@ export function OfflineBody() {
 }
 ```
 
-Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs, `'male/arteries'` for the arteries, `'male/veins'` for the veins). This adds
-the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.3 MB more for the organs, 4.4 MB more for the arteries and 3.2 MB more for the veins. In Expo Go
+Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs, `'male/arteries'` for the arteries, `'male/veins'` for the veins, `'male/nervous'` for the nerves, `'male/lymphatic'` for the lymphatic system). This adds
+the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.3 MB more for the organs, 4.4 MB more for the arteries, 3.2 MB more for the veins, 2.5 MB more for the nerves and 1.2 MB more for the lymphatic system. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
 app binary without a network request.
 
@@ -594,7 +625,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.15 MB, about 104 KB gzipped).
+catalog module is always included (about 1.48 MB, about 126 KB gzipped).
 
 ## Contributing
 

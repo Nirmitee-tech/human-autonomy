@@ -1,4 +1,5 @@
 // Imported first on purpose: the rules module must load on its own, before the registry (no import cycle).
+import { nervousRules } from '../src/rules/nervous.js';
 import { organsRules } from '../src/rules/organs.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -177,12 +178,6 @@ const EXCLUSIONS: [cls: string, cases: { meshId: string; reason: RegExp | string
     exclusionCase('FJ1731', /^Fourth ventricle: an anatomical space/),
     exclusionCase('FJ1352', /^Right lacrimal lake: an anatomical space/),
   ]],
-  ['nerves and ganglia', [
-    exclusionCase('FJ1313', 'Left optic nerve: a nerve or ganglion (spec §9.1)'),
-    exclusionCase('FJ1339', /^Right ciliary ganglion: a nerve or ganglion/),
-    // A cranial nerve, not under FMA's Nerve: its label decides.
-    exclusionCase('FJ1381', /^Right trochlear nerve: a nerve or ganglion/),
-  ]],
   ['ligaments, membranes, fasciae and the like', [
     exclusionCase('FJ1371', 'Suspensory ligament of right lens: a ligament, membrane, fascia, retinaculum, raphe or mesentery (spec §9.1)'),
     ...['FJ2786', 'FJ2794', 'FJ1448', 'FJ1423', 'FJ1342', 'FJ1843', 'FJ3396', 'FJ1471', 'FJ2749'].map((id) =>
@@ -211,9 +206,23 @@ test('the optic chiasm and the optic tracts are brain, though FMA files them und
   expect(named(p, 'Right optic tract')).toMatchObject({ groupId: 'FMA50801', maleMeshIds: ['FJ1820'] });
 });
 
+test('nerves and ganglia are left to the nervous layer, which claims them all', () => {
+  const p = propose();
+  const nervous = nervousRules.propose(fixture.meshes, fixture.fma, fixtureContext().ctx);
+  // A cranial nerve is not under FMA's Nerve: its label decides (FJ1381).
+  for (const [id, name] of [['FJ1313', 'Left optic nerve'], ['FJ1339', 'Right ciliary ganglion'], ['FJ1381', 'Right trochlear nerve']]) {
+    expect(claimed(p).has(id!), id).toBe(false);
+    expect(p.excluded.map((e) => e.meshId), id).not.toContain(id);
+    expect(nervous.parts.find((x) => x.maleMeshIds.includes(id!))?.name).toBe(name);
+  }
+  expect(nervous.excluded).toEqual([]);
+  expect(nervous.parts.flatMap((x) => x.maleMeshIds).filter((id) => claimed(p).has(id))).toEqual([]);
+});
+
 test('every fixture mesh of the organs is claimed or excluded once; nothing else is excluded', () => {
   const p = propose();
-  const others = ['FJ3201', 'FJ1438', 'FJ3411', 'FJ2810'];
+  const nerves = nervousRules.propose(fixture.meshes, fixture.fma, fixtureContext().ctx).parts.flatMap((x) => x.maleMeshIds);
+  const others = ['FJ3201', 'FJ1438', 'FJ3411', 'FJ2810', ...nerves];
   const handled = [...claimed(p), ...p.excluded.map((e) => e.meshId)].sort();
   expect(handled).toEqual(fixture.meshes.map((m) => m.fileId).filter((id) => !others.includes(id)).sort());
   expect(new Set(handled).size).toBe(handled.length);

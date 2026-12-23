@@ -47,6 +47,11 @@ export const BASE_COLORS: Record<BodyPart['kind'], string> = {
   organ: '#c98b7d',
   artery: '#c0392b',
   vein: '#2f5fa7',
+  nerve: '#e3bd3f',
+  ganglion: '#d39a2c',
+  'spinal-cord': '#efdc9a',
+  'lymph-vessel': '#6fae6b',
+  'lymph-node': '#4b8f55',
 };
 export const SELECTED_TINT = '#3b82f6';
 export const HIGHLIGHT_TINT = '#f59e0b';
