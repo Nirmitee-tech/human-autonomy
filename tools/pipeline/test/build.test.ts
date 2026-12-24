@@ -65,7 +65,7 @@ const text = (id: string) =>
 test('assembleCatalog builds paths, child lists and models', () => {
   const data = assembleCatalog(curation, text);
   expect(data.version).toBe(1);
-  expect(data.models).toEqual([{ sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(data.models).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 }]);
   expect(data.parts.map((p) => [p.id, p.path])).toEqual([
     ['FMA52749', ['FMA23881', 'FMA71221']],
     ['FMA52734', ['FMA23881', 'FMA71221', 'FMA46565']],
@@ -125,8 +125,8 @@ test('parseBuildArgs reads defaults and flags, and rejects bad values', () => {
   expect(() => parseBuildArgs(['--layer', 'skeleton', '--ratio', '2'])).toThrow(/--ratio must be a number in \(0, 1\], got "2"/);
   expect(() => parseBuildArgs(['--layer', 'skeleton', '--error', 'x'])).toThrow(/--error must be a number/);
   expect(() => parseBuildArgs(['--out-suffix', '/../x'])).toThrow(/out-suffix/);
-  expect(glbPath('-mobile')).toMatch(/packages\/human-body\/assets\/male\/skeleton-mobile\.glb$/);
-  expect(glbPath('', 'skeleton', 'female')).toMatch(/packages\/human-body\/assets\/female\/skeleton\.glb$/);
+  expect(glbPath('-mobile')).toMatch(/packages\/human-body\/assets\/male\/young\/skeleton-mobile\.glb$/);
+  expect(glbPath('', 'skeleton', 'female')).toMatch(/packages\/human-body\/assets\/female\/young\/skeleton\.glb$/);
 });
 
 test('CLI: --ratio and --error need --layer, whose settings they override for the run', async () => {
@@ -241,8 +241,8 @@ test('committed skin: 23 parts, three of them sensitive; the GLB table is the ca
   expect(data.parts.filter((p) => p.kind === 'hair').map((p) => p.id)).toEqual(['FMA54241', 'FMA54319']);
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA7163', 'FMA53667']);
   expect(data.models).toEqual([
-    { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
-    { sex: 'female', system: 'skin', file: 'female/skin.glb', ages: [1, 100], representsAge: 59 },
+    { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 },
+    { sex: 'female', ageGroup: 'young', system: 'skin', file: 'female/young/skin.glb', representsAge: 59 },
   ]);
   expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
 
@@ -295,8 +295,8 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   expect(data.parts.filter((p) => p.sensitive)).toEqual([]);
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA32558']);
   expect(data.models).toEqual([
-    { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
-    { sex: 'female', system: 'muscles', file: 'female/muscles.glb', ages: [1, 100], representsAge: 59 },
+    { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 },
+    { sex: 'female', ageGroup: 'young', system: 'muscles', file: 'female/young/muscles.glb', representsAge: 59 },
   ]);
   expect(data.parts.filter((p) => !p.description).map((p) => p.id)).toEqual(r.withoutDescription.map((p) => p.id));
   // Labels fixed by overrides: a tendon whose FMA label names no muscle, and a group's FMA typo ("radiali"). The
@@ -535,7 +535,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   const bytes = readFileSync(glbPath('', 'skeleton', 'female'));
   expect(bytes.byteLength).toBe(f.bytes);
   expect(f.bytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skeleton);
-  expect(f).toMatchObject({ file: 'female/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
+  expect(f).toMatchObject({ file: 'female/young/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
   expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: await pinnedSha256('vhf-skeleton') });
   // The same settings as his, within his budget.
   expect(f.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skeleton);
@@ -552,8 +552,8 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
 
   // The catalog: the male and female model files, and each of her parts' model from the manifest.
   expect(data.models).toEqual([
-    { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
-    { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
+    { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
+    { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
   ]);
   const hers = data.parts.filter((p) => p.models.female);
   expect(hers.map((p) => p.id)).toEqual(modelled);
@@ -622,7 +622,7 @@ test.each(HER_LAYERS)('committed female $layer: $parts parts, $own her own and t
   const all = readLayerCatalog(layer).parts;
   const hers = all.filter((p) => p.models.female);
   const report = readFullReport().female![layer]!;
-  expect(report).toMatchObject({ file: `female/${layer}.glb`, parts: count, own, fitted: count - own, triangles: glb.triangles, bytes: bytes.length });
+  expect(report).toMatchObject({ file: `female/young/${layer}.glb`, parts: count, own, fitted: count - own, triangles: glb.triangles, bytes: bytes.length });
   expect(report.notHers).toEqual(all.filter((p) => !p.models.female).map((p) => p.id));
   expect(report.notHers).toHaveLength(notHers);
   expect(report.outsideSkin.mm).toBeLessThanOrEqual(20);
@@ -814,7 +814,7 @@ test('committed female skin: 20 parts with their provenance, the neutral patch l
   const parts = readLayerCatalog('skin').parts;
   const hers = parts.filter((p) => p.models.female);
   expect(bytes.byteLength).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skin);
-  expect(readFullReport().female!.skin).toMatchObject({ file: 'female/skin.glb', parts: 20, triangles: glb.triangles, bytes: bytes.length });
+  expect(readFullReport().female!.skin).toMatchObject({ file: 'female/young/skin.glb', parts: 20, triangles: glb.triangles, bytes: bytes.length });
   expect(glb.layer).toBe('skin');
   expect(glb.parts.map((p) => p.id)).toEqual([...hers.map((p) => p.id), `${NEUTRAL_REGION_ID}${NEUTRAL_SUFFIX}`]);
   expect(parts.filter((p) => !p.models.female).map((p) => p.id)).toEqual(['FMA54241', 'FMA54319', GENITAL_SKIN_ID]);
@@ -1171,7 +1171,7 @@ test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a v
     ['FMA12166', 'skin', undefined, ['FJ2810']],
     ['FMA22984', 'skin', true, ['FJ2810']],
   ]);
-  expect(catalog.models).toEqual([{ sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }]);
+  expect(catalog.models).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }]);
   expect(JSON.stringify(catalog)).not.toContain('~neutral');
 
   // The report: a generation section for the ruled layer only; the shared mesh counted once.

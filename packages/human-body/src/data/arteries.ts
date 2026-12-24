@@ -601,8 +601,8 @@ const data: CatalogData = {
     {"id":"FMA323487","name":"Circumflex humeral artery","system":"arteries","path":["FMA45840","FMA49894","FMA70345"],"childIds":["FMA22680","FMA22684"]}
   ],
   "models": [
-    {"sex":"male","system":"arteries","file":"male/arteries.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"arteries","file":"female/arteries.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"arteries","file":"male/young/arteries.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"arteries","file":"female/young/arteries.glb","representsAge":59}
   ]
 };
 

@@ -18,7 +18,7 @@ TotalSegmentator (Apache-2.0) is used as a build tool, with the free `total` tas
 
 ## The source zip is a build artefact
 
-The skeleton exporter writes `out/vhf-skeleton-v3.zip`: the bones the pipeline builds `assets/female/skeleton.glb` from.
+The skeleton exporter writes `out/vhf-skeleton-v3.zip`: the bones the pipeline builds `assets/female/young/skeleton.glb` from.
 It is git-ignored and not committed. `tools/pipeline/sources.json` pins it by sha256 (`vhf-skeleton`, a `localPath`
 for now).
 

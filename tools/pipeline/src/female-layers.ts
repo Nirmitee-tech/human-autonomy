@@ -158,7 +158,7 @@ export async function buildFemaleLayer(
   const used: SourceId[] = [MAP, 'vhf-skin', ...(layer === 'muscles' ? [GLUTEALS] : isDrawnLayer(layer) ? realSources(layer, 'female') : [PARTS])];
   const drawn = [...own.values()].filter((o) => o.model.method === 'drawn').length;
   const report: FemaleLayerReport = {
-    file: `female/${layer}.glb`,
+    file: `female/young/${layer}.glb`,
     sources: Object.fromEntries(used.map((id) => [id, sources.pinned[id]])),
     parts: parts.length,
     own: own.size - drawn,

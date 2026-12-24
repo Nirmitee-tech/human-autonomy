@@ -66,7 +66,7 @@ describe('README', () => {
     expect(Number(stated![1])).toBe(Math.round(report.catalog.totalGzipBytes / 1000));
   });
   test('the model sizes it states, here and in the root README, are the files\'', () => {
-    const mb = (sex: string, system: string) => `${(statSync(new URL(`../assets/${sex}/${system}.glb`, import.meta.url)).size / 1e6).toFixed(1)} MB`;
+    const mb = (sex: string, system: string) => `${(statSync(new URL(`../assets/${sex}/young/${system}.glb`, import.meta.url)).size / 1e6).toFixed(1)} MB`;
     const rows = { skeleton: 'Skeleton', skin: 'Skin', muscles: 'Muscles', organs: 'Organs', arteries: 'Arteries', veins: 'Veins', nervous: 'Nerves', lymphatic: 'Lymph' };
     expect(Object.keys(rows).sort()).toEqual([...api.SYSTEM_IDS].sort());
     for (const file of [readme, read('../../../README.md')]) {

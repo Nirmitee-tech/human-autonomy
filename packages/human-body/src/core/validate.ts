@@ -1,9 +1,10 @@
+import { AGE_GROUPS } from './age-groups';
 import type { Catalog } from './catalog';
-import type { ModelInfo, Sex, SystemId } from './types';
+import type { ModelInfo, SystemId } from './types';
 
 export type IssueCode =
   | 'unknown-sex'
-  | 'age-out-of-range'
+  | 'unknown-age-group'
   | 'unknown-system'
   | 'model-unavailable'
   | 'unknown-id'
@@ -25,7 +26,7 @@ const SEXES: readonly string[] = ['male', 'female'];
 export const SYSTEM_IDS: readonly SystemId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 
 export function validateProps(
-  p: { sex: unknown; age?: unknown; systems?: unknown },
+  p: { sex: unknown; ageGroup?: unknown; systems?: unknown },
   catalog: Catalog,
 ): { issues: HumanBodyError[]; toLoad: ModelInfo[] } {
   const issues: HumanBodyError[] = [];
@@ -36,9 +37,15 @@ export function validateProps(
     issues.push(new HumanBodyError('unknown-sex', `Unknown sex ${JSON.stringify(p.sex)}; expected 'male' or 'female'.`, { sex: p.sex }));
   }
 
-  const age = p.age === undefined ? 30 : p.age;
-  if (typeof age !== 'number' || !Number.isFinite(age) || age < 1 || age > 100) {
-    issues.push(new HumanBodyError('age-out-of-range', `Age ${String(age)} is outside 1-100; showing the adult model.`, { age }));
+  const known = AGE_GROUPS.some((g) => g.id === p.ageGroup);
+  const ageGroup = known ? p.ageGroup : 'young';
+  if (!known && p.ageGroup !== undefined) {
+    const expected = AGE_GROUPS.map((g) => `'${g.id}'`).join(', ');
+    issues.push(
+      new HumanBodyError('unknown-age-group', `Unknown age group ${JSON.stringify(p.ageGroup)}; expected one of ${expected}. Showing 'young'.`, {
+        ageGroup: p.ageGroup,
+      }),
+    );
   }
 
   let systems: string[];
@@ -56,11 +63,15 @@ export function validateProps(
       continue;
     }
     if (!sexOk) continue;
-    const model = models.find((m) => m.sex === (p.sex as Sex) && m.system === (system as SystemId));
+    const model = models.find((m) => m.sex === p.sex && m.ageGroup === ageGroup && m.system === system);
     if (model) toLoad.push(model);
     else {
       issues.push(
-        new HumanBodyError('model-unavailable', `No ${p.sex as string} ${system} model is available yet.`, { sex: p.sex, system }),
+        new HumanBodyError('model-unavailable', `No ${system} model is available yet for sex '${p.sex as string}', age group '${ageGroup as string}'.`, {
+          sex: p.sex,
+          ageGroup,
+          system,
+        }),
       );
     }
   }

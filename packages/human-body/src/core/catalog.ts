@@ -33,7 +33,7 @@ function frozenCopy<T>(value: T): T {
  * A catalog over `data`: one layer's data, or several layers' merged. It keeps a frozen copy, so the parts,
  * groups and models it hands out cannot be changed by a host (writes throw in strict mode), and later changes
  * to `data` do not reach it. Layers must share one `version`, and a part or group id may appear in only one
- * layer; a model (sex + system) listed by several layers is kept once, at its first listing.
+ * layer; a model (sex + age group + system) listed by several layers is kept once, at its first listing.
  */
 export function createCatalog(data: CatalogData | readonly CatalogData[]): Catalog {
   const layerData = (Array.isArray(data) ? data : [data]) as readonly CatalogData[];
@@ -52,7 +52,7 @@ export function createCatalog(data: CatalogData | readonly CatalogData[]): Catal
   }
   const models = new Map<string, ModelInfo>();
   for (const m of layerData.flatMap((l) => l.models)) {
-    const key = `${m.sex}/${m.system}`;
+    const key = `${m.sex}/${m.ageGroup}/${m.system}`;
     if (!models.has(key)) models.set(key, m);
   }
   const catalogData: CatalogData = frozenCopy({

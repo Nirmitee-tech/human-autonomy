@@ -427,8 +427,8 @@ const data: CatalogData = {
     {"id":"own:nerves-of-upper-limb","name":"Nerves of upper limb","system":"nervous","path":["FMA7157"],"childIds":["FMA37065","FMA37066","FMA37067","FMA37068","FMA37070","FMA37071","FMA37073","FMA37074","FMA37320","FMA37321","FMA39081","FMA39082","FMA39083","FMA39084","FMA39146","FMA39147","FMA44680","FMA44894","FMA44932","FMA65247","FMA65248","FMA65281","FMA65282","FMA65283","FMA65284","FMA65291","FMA65292","FMA65294","FMA65295","FMA65297","FMA65298","FMA65325","FMA65326","FMA65335","FMA65336","FMA66083","FMA66084","FMA80210","FMA292830","FMA292832","FMA292887","FMA292889","own:left-brachial-plexus","own:palmar-digital-branches-of-left-median-nerve","own:palmar-digital-branches-of-left-ulnar-nerve","own:palmar-digital-branches-of-right-median-nerve","own:palmar-digital-branches-of-right-ulnar-nerve","own:right-brachial-plexus"]}
   ],
   "models": [
-    {"sex":"male","system":"nervous","file":"male/nervous.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"nervous","file":"female/nervous.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"nervous","file":"male/young/nervous.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"nervous","file":"female/young/nervous.glb","representsAge":59}
   ]
 };
 

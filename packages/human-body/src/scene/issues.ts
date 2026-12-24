@@ -22,8 +22,9 @@ export const unknownIdIssue = (id: string) =>
 
 export function loadFailedIssue(m: ModelInfo, url: string, cause: unknown) {
   const reason = cause instanceof Error ? cause.message : String(cause);
-  return new HumanBodyError('model-load-failed', `Could not load the ${m.sex} ${m.system} model from ${url}: ${reason}`, {
+  return new HumanBodyError('model-load-failed', `Could not load the ${m.system} model (sex '${m.sex}', age group '${m.ageGroup}') from ${url}: ${reason}`, {
     sex: m.sex,
+    ageGroup: m.ageGroup,
     system: m.system,
     url,
   });

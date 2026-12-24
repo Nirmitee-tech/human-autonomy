@@ -338,8 +338,8 @@ const data: CatalogData = {
     {"id":"FMA269584","name":"Lower teeth","system":"skeleton","path":["FMA23881","FMA75152"],"childIds":["FMA57143","FMA55704","FMA55693","FMA57141","FMA55703","FMA55692","FMA55687","FMA57142","FMA55705","FMA55694","FMA57140","FMA55706","FMA55695","FMA55686"]}
   ],
   "models": [
-    {"sex":"male","system":"skeleton","file":"male/skeleton.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"skeleton","file":"female/skeleton.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"skeleton","file":"male/young/skeleton.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"skeleton","file":"female/young/skeleton.glb","representsAge":59}
   ]
 };
 

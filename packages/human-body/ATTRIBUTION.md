@@ -24,15 +24,15 @@ The package's own code is MIT-licensed. The data keeps the licences listed here.
 
 ## BodyParts3D: the 3D model
 
-- **What:** the meshes in `assets/male/skeleton.glb`, `assets/male/skin.glb`, `assets/male/muscles.glb`, `assets/male/organs.glb`,
-  `assets/male/arteries.glb` and `assets/male/veins.glb`
+- **What:** the meshes in `assets/male/young/skeleton.glb`, `assets/male/young/skin.glb`, `assets/male/young/muscles.glb`, `assets/male/young/organs.glb`,
+  `assets/male/young/arteries.glb` and `assets/male/young/veins.glb`
   (all but the five lung lobes, which are HuBMAP's: see below), 33 nerves and ganglia round the eyes in
-  `assets/male/nervous.glb`, and the part names and part-to-mesh mapping in the
+  `assets/male/young/nervous.glb`, and the part names and part-to-mesh mapping in the
   catalog (`src/data/skeleton.ts`, `src/data/skin.ts`, `src/data/muscles.ts`, `src/data/organs.ts`,
   `src/data/arteries.ts`, `src/data/veins.ts` and `src/data/nervous.ts`, built to `lib/module/data/`). Also the 207 male template bones
-  fitted to the female CT in `assets/female/skeleton.glb` (the skull bones, teeth, hyoid, ribs, costal cartilages,
-  clavicles, scapulae and humeri, forearms and hands, and feet), the skin of the feet in `assets/female/skin.glb`, and
-  the 1,299 male parts carried onto her body in `assets/female/muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb` and
+  fitted to the female CT in `assets/female/young/skeleton.glb` (the skull bones, teeth, hyoid, ribs, costal cartilages,
+  clavicles, scapulae and humeri, forearms and hands, and feet), the skin of the feet in `assets/female/young/skin.glb`, and
+  the 1,299 male parts carried onto her body in `assets/female/young/muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb` and
   `nervous.glb`
   (see [the female skeleton](#the-female-skeleton-hubmap-the-visible-human-female-ct-and-bodyparts3d-templates)).
 - **Source:** BodyParts3D 4.0, the is-a tree OBJ files (`isa_BP3D_4.0_obj_99.zip`).
@@ -139,7 +139,7 @@ The Database Center for Life Science does not endorse this package or any use of
 
 ## The female skeleton: HuBMAP, the Visible Human Female CT and BodyParts3D templates
 
-- **What:** the meshes in `assets/female/skeleton.glb` (270 parts), and the `models.female` entries of the skeleton
+- **What:** the meshes in `assets/female/young/skeleton.glb` (270 parts), and the `models.female` entries of the skeleton
   catalog (`src/data/skeleton.ts`).
 - **How it is assembled.** Her own geometry is the spine, discs, sacrum, coccyx, sternum and manubrium
   (HuBMAP's reference organs, made from her data), and the femurs, tibias, fibulas and patellas (HuBMAP's, fitted to her
@@ -274,7 +274,7 @@ BodyParts3D template like the others, and `sourceIds` is its BodyParts3D file ID
 
 ## HuBMAP Human Reference Atlas: the lungs
 
-- **What:** the five lung lobes in `assets/male/organs.glb`: the upper, middle and lower lobes of the right lung
+- **What:** the five lung lobes in `assets/male/young/organs.glb`: the upper, middle and lower lobes of the right lung
   (`FMA7333`, `FMA7383`, `FMA7337`) and the upper and lower lobes of the left lung (`FMA7370`, `FMA7371`). In the
   catalog (`src/data/organs.ts`) each lobe's `models.male` names this dataset, with method `'registered-mesh'`, and
   lists in `sourceIds` the HuBMAP nodes merged into it.
@@ -316,9 +316,9 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 
 ## HuBMAP Human Reference Atlas: the spinal cords and palatine tonsils
 
-- **What:** the spinal cord, one part per segment, in `assets/male/nervous.glb` (30 segments) and
-  `assets/female/nervous.glb` (29: this cord has no separate S5 segment), and the two palatine tonsils in
-  `assets/male/lymphatic.glb` and in `assets/female/lymphatic.glb`. In the catalog (`src/data/nervous.ts` and
+- **What:** the spinal cord, one part per segment, in `assets/male/young/nervous.glb` (30 segments) and
+  `assets/female/young/nervous.glb` (29: this cord has no separate S5 segment), and the two palatine tonsils in
+  `assets/male/young/lymphatic.glb` and in `assets/female/young/lymphatic.glb`. In the catalog (`src/data/nervous.ts` and
   `src/data/lymphatic.ts`) each part's `models` entry names its dataset (`'HuBMAP VH_M Spinal Cord v1.1'`,
   `'HuBMAP VH_F Spinal Cord v1.1'`, `'HuBMAP VH_M Palatine Tonsil v1.2'` or `'HuBMAP VH_F Palatine Tonsil v1.2'`), with
   method `'registered-mesh'`, and lists the HuBMAP node in `sourceIds`.

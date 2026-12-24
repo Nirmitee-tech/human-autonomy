@@ -147,8 +147,8 @@ const data: CatalogData = {
     {"id":"own:tonsils","name":"Tonsils","system":"lymphatic","path":["FMA7162"],"childIds":["FMA54973","FMA54974"]}
   ],
   "models": [
-    {"sex":"male","system":"lymphatic","file":"male/lymphatic.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"lymphatic","file":"female/lymphatic.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"lymphatic","file":"male/young/lymphatic.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"lymphatic","file":"female/young/lymphatic.glb","representsAge":59}
   ]
 };
 

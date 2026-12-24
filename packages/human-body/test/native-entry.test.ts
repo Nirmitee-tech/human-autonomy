@@ -52,7 +52,7 @@ describe('React Native HumanBody', () => {
     renderToString(
       createElement(HumanBody, {
         sex: 'male',
-        age: 40,
+        ageGroup: 'old',
         xray: true,
         className: 'ignored',
         style: [{ height: 300 }, null],
@@ -68,6 +68,6 @@ describe('React Native HumanBody', () => {
     const scene = seen.canvas?.children as ReactElement<Record<string, unknown>>;
     expect(scene.type).toBe(Scene);
     // Everything else reaches the Scene unchanged, ref included; no hover on touch screens.
-    expect(scene.props).toEqual({ sex: 'male', age: 40, xray: true, onPartPress, ref });
+    expect(scene.props).toEqual({ sex: 'male', ageGroup: 'old', xray: true, onPartPress, ref });
   });
 });

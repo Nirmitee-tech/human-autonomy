@@ -45,6 +45,25 @@ test('tapping the focused femur reports it', async ({ page }) => {
   await tapUntil(page, '"id": "FMA24474"');
 });
 
+// ---------------------------------------------------------------- age groups
+
+test('the age control offers the four groups; those without a model are marked and cannot be picked', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => void (r.url().endsWith('.glb') && requests.push(new URL(r.url()).pathname)));
+  await page.goto('/');
+  await waitReady(page);
+  const groups = page.getByRole('group', { name: 'Age group' });
+  await expect(groups.getByRole('radio')).toHaveCount(4);
+  await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
+  for (const name of ['Baby (0–2)', 'Kid (3–12)', 'Old (60+)']) await expect(groups.getByRole('radio', { name })).toBeDisabled();
+  await expect(groups.getByText('not built yet')).toHaveCount(3);
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await waitReady(page);
+  await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
+  expect(requests).toEqual(['/assets/male/young/skeleton.glb', '/assets/female/young/skeleton.glb']);
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
 // ---------------------------------------------------------------- the female skeleton
 
 /** The part's catalog line (one JSON object per line in the generated data file). */

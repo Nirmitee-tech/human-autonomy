@@ -63,8 +63,8 @@ vi.mock('../src/scene/camera-math', async (importOriginal) => {
   return { ...actual, cameraPoseFor: vi.fn(actual.cameraPoseFor), fitDistance: vi.fn(actual.fitDistance) };
 });
 
-const MALE = `${DEFAULT_ASSET_BASE}/male/skeleton.glb`;
-const MUSCLES = `${DEFAULT_ASSET_BASE}/male/muscles.glb`;
+const MALE = `${DEFAULT_ASSET_BASE}/male/young/skeleton.glb`;
+const MUSCLES = `${DEFAULT_ASSET_BASE}/male/young/muscles.glb`;
 const PLACES: Record<string, [number, number, number]> = {
   FMA24474: [-0.09, 0.45, 0], // right femur
   FMA24475: [0.09, 0.45, 0], // left femur
@@ -107,7 +107,7 @@ const drawn = (object: Object3D) => {
 const withMuscles = () =>
   createCatalog({
     ...data,
-    models: [...data.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+    models: [...data.models, { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 }],
   });
 
 beforeEach(() => {
@@ -273,7 +273,7 @@ describe('Scene state', () => {
     expect(onError).toHaveBeenCalledTimes(1);
     await r.update(el());
     await r.update(el());
-    await r.update(<Scene sex="male" age={31} systems={['skeleton']} selectedIds={['FMA24474', 'x']} partColors={{ FMA24475: '#ff0000' }} />);
+    await r.update(<Scene sex="male" ageGroup="young" systems={['skeleton']} selectedIds={['FMA24474', 'x']} partColors={{ FMA24475: '#ff0000' }} />);
     expect(loader.requests).toEqual([MALE]);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onReady).toHaveBeenCalledTimes(1);
@@ -318,14 +318,35 @@ describe('Scene state', () => {
     expect(onReady).toHaveBeenCalledTimes(1); // nothing to load: loading is over
     expect(loader.requests).toEqual([]);
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-unavailable', details: { sex: 'female', system: 'nervous' } });
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-unavailable', details: { sex: 'female', ageGroup: 'young', system: 'nervous' } });
+  });
+
+  test('Scene: an age group without a model takes the body off the screen, and each missing one is reported', async () => {
+    const onError = vi.fn();
+    const onReady = vi.fn();
+    const r = await mount(<Scene sex="male" onError={onError} onReady={onReady} />);
+    await settle(MALE);
+    expect(meshes(r)).toHaveLength(3);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    await r.update(<Scene sex="male" ageGroup="kid" onError={onError} onReady={onReady} />);
+    expect(meshes(r)).toHaveLength(0); // never the adult in the kid's place
+    expect(loader.requests).toEqual([MALE]);
+    expect(onReady).toHaveBeenCalledTimes(2);
+    await r.update(<Scene sex="male" ageGroup="baby" onError={onError} onReady={onReady} />);
+    expect(onError.mock.calls.map(([e]) => [e.code, e.details])).toEqual([
+      ['model-unavailable', { sex: 'male', ageGroup: 'kid', system: 'skeleton' }],
+      ['model-unavailable', { sex: 'male', ageGroup: 'baby', system: 'skeleton' }],
+    ]);
+    await r.update(<Scene sex="male" onError={onError} onReady={onReady} />);
+    expect(meshes(r)).toHaveLength(3);
+    expect(onError).toHaveBeenCalledTimes(2);
   });
 
   test('Scene: discards stale model loads', async () => {
     const base = data;
     const catalog = createCatalog({
       ...base,
-      models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+      models: [...base.models, { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 }],
     });
     const onReady = vi.fn();
     const r = await mount(<Scene catalog={catalog} sex="male" systems={['skeleton']} onReady={onReady} />);
@@ -344,7 +365,7 @@ describe('Scene state', () => {
     const base = data;
     const catalog = createCatalog({
       ...base,
-      models: [...base.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+      models: [...base.models, { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 }],
     });
     const onReady = vi.fn();
     const r = await mount(<Scene catalog={catalog} sex="male" onReady={onReady} />);
@@ -376,7 +397,7 @@ describe('Scene state', () => {
     const r = await mount(<Scene sex="male" onError={onError} onReady={onReady} />);
     await act(async () => loader.pending.get(MALE)!.reject(new Error('404')));
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', system: 'skeleton', url: MALE } });
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', ageGroup: 'young', system: 'skeleton', url: MALE } });
     expect(onError.mock.calls[0]![0].message).toContain('404');
     expect(loader.released).toEqual([MALE]);
     expect(meshes(r)).toHaveLength(0);
@@ -389,7 +410,7 @@ describe('Scene state', () => {
   test('Scene: a source without a layer table reports model-load-failed and the rest still renders', async () => {
     const catalog = createCatalog({
       ...data,
-      models: [...data.models, { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 }],
+      models: [...data.models, { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 }],
     });
     const onError = vi.fn();
     const onReady = vi.fn();
@@ -401,7 +422,7 @@ describe('Scene state', () => {
     await settle(MALE);
     await settle(MUSCLES, new Group()); // e.g. a stale per-part file from 0.1.0
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', system: 'muscles', url: MUSCLES } });
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', ageGroup: 'young', system: 'muscles', url: MUSCLES } });
     expect(onError.mock.calls[0]![0].message).toMatch(/no humanBody part table/);
     expect(loader.released).toEqual([MUSCLES]);
     expect(onReady).toHaveBeenCalledTimes(1);
@@ -414,9 +435,9 @@ describe('Scene state', () => {
     const onError = vi.fn();
     vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs caught errors
     const r = await mount(<Scene sex="male" onError={onError} />);
-    await settle(MALE, layerOf(['FMA24474'], 'skin')); // e.g. modelUrls { 'male/skeleton': <the skin GLB> }
+    await settle(MALE, layerOf(['FMA24474'], 'skin')); // e.g. modelUrls { 'male/young/skeleton': <the skin GLB> }
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', system: 'skeleton', url: MALE } });
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'model-load-failed', details: { sex: 'male', ageGroup: 'young', system: 'skeleton', url: MALE } });
     expect(onError.mock.calls[0]![0].message).toContain('expected the "skeleton" layer, the file holds "skin"');
     expect(meshes(r)).toEqual([]);
   });
@@ -783,7 +804,7 @@ describe('Scene camera', () => {
       <Scene
         ref={ref}
         sex="male"
-        age={30}
+        ageGroup="young"
         systems={['skeleton']}
         selectedIds={['FMA24474']}
         highlightedIds={['FMA24475']}
@@ -842,14 +863,14 @@ describe('Scene camera', () => {
 });
 
 describe('Scene systemOpacity', () => {
-  const SKIN = `${DEFAULT_ASSET_BASE}/male/skin.glb`;
+  const SKIN = `${DEFAULT_ASSET_BASE}/male/young/skin.glb`;
   const skinCatalog = createCatalog({
     ...data,
     parts: [
       ...data.parts,
       { id: 'SKIN1', name: 'Skin', system: 'skin', kind: 'skin', side: 'midline', region: 'Whole body', path: [], models: {} },
     ],
-    models: [...data.models, { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }],
+    models: [...data.models, { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }],
   });
   const skinLayer = () => fakeLayerSource([{ id: 'SKIN1', at: [0, 0.45, 0.3] }], 'skin');
   const boneLayer = () => fakeLayerSource([{ id: 'FMA24474', at: [0, 0.45, 0] }], 'skeleton');
@@ -926,7 +947,7 @@ describe('Scene systemOpacity', () => {
 });
 
 describe('Scene showGenitals and the neutral patch', () => {
-  const SKIN = `${DEFAULT_ASSET_BASE}/male/skin.glb`;
+  const SKIN = `${DEFAULT_ASSET_BASE}/male/young/skin.glb`;
   // Skin of pelvis (P) with the genital skin (S, sensitive) cut out of it, and the neutral patch over the hole (V).
   const P = 'FMA22984';
   const S = 'FMA322817';
@@ -945,7 +966,7 @@ describe('Scene showGenitals and the neutral patch', () => {
   const catalog = createCatalog({
     ...data,
     parts: [...data.parts, skinPart(P), skinPart(S, { sensitive: true })],
-    models: [...data.models, { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }],
+    models: [...data.models, { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }],
   });
   const skinLayer = () =>
     fakeLayerSource(

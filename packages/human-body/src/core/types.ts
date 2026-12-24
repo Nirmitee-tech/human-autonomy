@@ -2,6 +2,9 @@
 
 export type Sex = 'male' | 'female';
 
+/** A body per group of ages; `AGE_GROUPS` has each group's ages. */
+export type AgeGroup = 'baby' | 'kid' | 'young' | 'old';
+
 export type SystemId =
   | 'skeleton'
   | 'skin'
@@ -64,10 +67,11 @@ export interface BodyGroup {
 
 export type ModelInfo = {
   sex: Sex;
+  ageGroup: AgeGroup;
   system: SystemId;
-  /** Path relative to the assets base, e.g. 'male/skeleton.glb'. */
+  /** Path relative to the assets base, e.g. 'male/young/skeleton.glb'. */
   file: string;
-  ages: [number, number];
+  /** The age in years the body is modelled on. */
   representsAge: number;
 };
 

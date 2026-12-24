@@ -55,8 +55,8 @@ test('assembleLayerCatalog: groups, the one model entry, and a module round trip
     { id: 'FMA12167', name: 'Skin of trunk', system: 'skin', path: ['FMA7163'], childIds: ['FMA22984', 'FMA37791'] },
     { id: 'FMA53667', name: 'Hair', system: 'skin', path: [], childIds: ['FMA54319'] },
   ]);
-  expect(data.models).toEqual([{ sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 }]);
-  expect(assembleLayerCatalog('muscles', proposal, text).models[0]).toMatchObject({ system: 'muscles', file: 'male/muscles.glb' });
+  expect(data.models).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }]);
+  expect(assembleLayerCatalog('muscles', proposal, text).models[0]).toMatchObject({ system: 'muscles', file: 'male/young/muscles.glb' });
   expect(parseCatalogModule(formatCatalog(data))).toEqual(data);
 });
 
@@ -125,8 +125,8 @@ test('assembleSystemCatalog: female models per part, the female model entry, and
   ]);
   const data = assembleSystemCatalog('skeleton', rows, groups, text, undefined, undefined, female);
   expect(data.models).toEqual([
-    { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
-    { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
+    { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
+    { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
   ]);
   expect(data.parts.map((p) => [p.id, Object.keys(p.models), p.variant])).toEqual([
     ['FMA13076', ['male', 'female'], undefined],

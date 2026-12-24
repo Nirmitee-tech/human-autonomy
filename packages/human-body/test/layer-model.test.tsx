@@ -19,9 +19,9 @@ vi.mock('../src/scene/useModelScene', () => ({
 }));
 
 const catalog = createCatalog(data);
-const INFO: ModelInfo = { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 };
-const URL_A = 'https://example.test/a/male/skeleton.glb';
-const URL_B = 'https://example.test/b/male/skeleton.glb';
+const INFO: ModelInfo = { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 };
+const URL_A = 'https://example.test/a/male/young/skeleton.glb';
+const URL_B = 'https://example.test/b/male/young/skeleton.glb';
 const PARTS = [
   { id: 'FMA24474', at: [-0.09, 0.45, 0] as [number, number, number], size: 0.1 },
   { id: 'FMA24475', at: [0.09, 0.45, 0] as [number, number, number], size: 0.1 },
@@ -90,7 +90,7 @@ describe('LayerModel', () => {
 
   test('a skin layer draws its see-through passes at render orders 15 and 16 (last: after every layer inside it)', async () => {
     sources.set(URL_A, fakeLayerSource(PARTS, 'skin'));
-    const skin: ModelInfo = { ...INFO, system: 'skin', file: 'male/skin.glb' };
+    const skin: ModelInfo = { ...INFO, system: 'skin', file: 'male/young/skin.glb' };
     const r = await mount(<LayerModel url={URL_A} info={skin} catalog={catalog} visuals={visualsOf()} onLoaded={() => () => {}} />);
     expect(meshes(r).map((m) => [m.name, m.renderOrder])).toEqual([
       ['skin', 0],
@@ -409,7 +409,7 @@ describe('LayerModel', () => {
       ...more,
     });
     const skinCatalog = createCatalog({ ...data, parts: [...data.parts, part(P), part(S, { sensitive: true })] });
-    const SKIN: ModelInfo = { ...INFO, system: 'skin', file: 'male/skin.glb' };
+    const SKIN: ModelInfo = { ...INFO, system: 'skin', file: 'male/young/skin.glb' };
     const visualsFor = (showGenitals: boolean, more: { partColors?: Record<string, string> } = {}) =>
       resolveVisuals(skinCatalog, [P, S], { showGenitals, ...more }).visuals;
     const texel = (t: DataTexture, index: number) => Array.from((t.image.data as Uint8Array).subarray(index * 4, index * 4 + 4));

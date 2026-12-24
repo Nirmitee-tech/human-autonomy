@@ -287,7 +287,7 @@ render does not reset anything.
 | Prop | Type | Default | What it does |
 |---|---|---|---|
 | `sex` | `'male' \| 'female'` | (required) | Which body. Both have the same eight layers. |
-| `age` | `number` | `30` | 1–100. Phase 1 renders the adult model for any value; outside 1–100 reports `age-out-of-range`. |
+| `ageGroup` | `AgeGroup` | `'young'` | Which age's body: `'baby'` (0–2), `'kid'` (3–12), `'young'` (13–59) or `'old'` (60 and over). Only `'young'` has models today; the others report `model-unavailable` and draw nothing. For a person's age, use `ageGroupOf`. |
 | `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
 | `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
 | `highlightedIds` | `string[]` | none | Softer emphasis than selection (amber tint). Selection wins where both apply. |
@@ -298,8 +298,8 @@ render does not reset anything.
 | `systemOpacity` | `Partial<Record<SystemId, number>>` | none | Opacity per layer, 0-1. Values outside it are clamped, and non-numbers and unknown keys ignored, each with a development warning; `undefined` means the default. Default 1, except skin is 0.3 when shown with another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Parts below 0.5 are see-through for taps: a solid part behind them wins. At 0 (after clamping) a layer's parts are neither drawn nor tappable, except its selected and highlighted parts. |
 | `showGenitals` | `boolean` | `false` | Show parts marked sensitive. While false they are neither drawn nor tappable, whatever the other props say, and the skin's groin is drawn as a smooth neutral surface (taps on it report Skin of pelvis). |
 | `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. Any other value means `'front'` (with a console warning in development builds). |
-| `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/male/<system>.glb` (for example `male/skeleton.glb`). See [hosting](#model-files-and-hosting). |
-| `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |
+| `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/<sex>/<ageGroup>/<system>.glb` (for example `male/young/skeleton.glb`). See [hosting](#model-files-and-hosting). |
+| `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/young/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |
 | `onPartPress` | `(part, info) => void` | none | A tap on a part. See [Events](#events). |
 | `onPartHover` | `(part \| null) => void` | none | The part under the mouse changed. Web only. |
 | `onReady` | `() => void` | none | Loading is over: the requested models have loaded, failed to load, or there was nothing to load. See [Events](#events). |
@@ -351,11 +351,11 @@ reported once, until it goes away and comes back.
 | `code` | When | `details` |
 |---|---|---|
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
-| `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
+| `unknown-age-group` | `ageGroup` is not one of the four groups. The `'young'` body renders. | `{ ageGroup }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists for that combination (both bodies have all eight today). Nothing renders for it. | `{ sex, system }` |
+| `model-unavailable` | The sex, age group and system are valid but no model exists for that combination (today only `'young'` has models, all eight for both sexes). Nothing renders for it: no other age or sex takes its place. | `{ sex, ageGroup, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
-| `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
+| `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, ageGroup, system, url }` |
 
 ## Handle methods
 
@@ -385,7 +385,9 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, system, file, ages, representsAge }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb` and `veins.glb`, each under `male/` and `female/`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, ageGroup, system, file, representsAge }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb`, `nervous.glb` and `lymphatic.glb`, each under `male/young/` and `female/young/`. |
+| `AGE_GROUPS` | The age groups, youngest first: `{ id, ages }[]`, with each group's first and last age in whole years (`old` ends at `Infinity`). |
+| `ageGroupOf(age)` | The `AgeGroup` for an age in years (12.5 counts as 12), or `undefined` when it is not a number from 0 up. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
 | `Groups` | IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`; the nervous layer's root and groups, `nervousSystem`, `spinalCord`, `cranialNerves`, `spinalNerves` and `autonomicNervousSystem`; and the lymphatic layer's root and groups, `lymphaticSystem`, `lymphaticVessels` and `lymphNodes`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
@@ -393,7 +395,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `DEFAULT_ASSET_BASE` | The default model location: this version's `assets` folder on jsDelivr. |
 | `modelUrl(model, { assetBaseUrl?, modelUrls? })` | The URL `<HumanBody>` would load for a `ModelInfo`. |
 | `createCatalog(data)` | A catalog (all of the lookup functions above) over your own `CatalogData`, or over an array of them (for example one per layer), merged into one: their parts, groups and models together. An ID may appear only once across the array; a duplicate throws. It keeps a frozen copy of `data`. The exported functions use the bundled data. |
-| `validateProps({ sex, age, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
+| `validateProps({ sex, ageGroup, systems }, catalog)` | The `HumanBodyError`s those props would report and the models they would load, without rendering. |
 | `resolveVisuals(catalog, partIds, inputs)` | How each part would be drawn (`PartVisual`: visible, emphasis, colour, opacity) for the selection props in `inputs` (a `ViewInputs`, which also takes `xray`, `systemOpacity`, `showGenitals` and `systems`, the systems drawn), plus their unknown IDs. `opacity` is the part's layer opacity (as `layerOpacities` gives it), capped at 0.15 by `xray`, and 1 for a selected or highlighted part. `visible` is false for a part that is hidden, outside the isolated set, sensitive while `showGenitals` is not true, or in a layer at opacity 0 (unless selected or highlighted): such a part is neither drawn nor tappable. |
 | `layerOpacities(shownSystems, systemOpacity)` | `(shownSystems: readonly SystemId[], systemOpacity: Record<string, unknown> \| undefined) => { opacity: Record<SystemId, number>; warnings: string[] }`. Each layer's opacity as `<HumanBody>` resolves it: 1, except the skin at 0.3 when `shownSystems` holds the skin and another system; a `systemOpacity` value wins, clamped to 0–1 (non-numbers and unknown keys are skipped). `warnings` are the development warnings those `systemOpacity` values give. Pass as `shownSystems` the systems drawn: those with a model for the sex (`getAvailableModels()`). It is the layer opacity before `xray`: the viewer then draws each part that is neither selected nor highlighted at the lower of it and 0.15 (`resolveVisuals` gives the per-part result). Use it to start an opacity control where the viewer is. |
 | `HumanBodyError` | The error class passed to `onError`; `code` is an `IssueCode`. |
@@ -459,7 +461,7 @@ import { getPart, searchParts, Groups, attribution, type BodyPart } from '@nirmi
 ```
 
 It exports `getPart`, `listParts`, `searchParts`, `getChildren`, `getAncestors`, `getAvailableModels`,
-`expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS`,
+`AGE_GROUPS`, `ageGroupOf`, `expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS`,
 `resolveVisuals` and `layerOpacities`, plus the data types (`BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`,
 `CatalogData`, `Sex`, `SystemId`, `View`, `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`). These
 are the same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
@@ -468,7 +470,7 @@ from the main entry.
 
 ## Model files and hosting
 
-Each layer's 3D model is a separate file, `assets/<sex>/<system>.glb` (for example `assets/male/skeleton.glb`), so it does
+Each layer's 3D model is a separate file, `assets/<sex>/<ageGroup>/<system>.glb` (for example `assets/male/young/skeleton.glb`), so it does
 not bloat your JavaScript bundle. The sizes are in [Layers and download size](#layers-and-download-size).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
@@ -476,7 +478,7 @@ not bloat your JavaScript bundle. The sizes are in [Layers and download size](#l
 which is this exact package version's files on the jsDelivr npm CDN:
 
 ```
-https://cdn.jsdelivr.net/npm/@nirmitee/human-body@<installed version>/assets/male/skeleton.glb
+https://cdn.jsdelivr.net/npm/@nirmitee/human-body@<installed version>/assets/male/young/skeleton.glb
 ```
 
 The URL is pinned to the installed version, so the model always matches the catalog. This needs the version to
@@ -493,13 +495,13 @@ cp -R node_modules/@nirmitee/human-body/assets public/assets
 <HumanBody sex="male" assetBaseUrl="/assets" />
 ```
 
-The viewer loads `<assetBaseUrl>/<sex>/<system>.glb`. Copy the folder again when you upgrade the package. If
+The viewer loads `<assetBaseUrl>/<sex>/<ageGroup>/<system>.glb`. Copy the folder again when you upgrade the package. If
 the files live on another origin, that server must send CORS headers, because the model is fetched by script.
 
 **Exact URLs.** `modelUrls` sets the URL of single models and beats `assetBaseUrl`:
 
 ```tsx
-<HumanBody sex="male" modelUrls={{ 'male/skeleton': 'https://cdn.example.com/skeleton-v1.glb' }} />
+<HumanBody sex="male" modelUrls={{ 'male/young/skeleton': 'https://cdn.example.com/skeleton-v1.glb' }} />
 ```
 
 ### Offline models on React Native
@@ -513,7 +515,7 @@ import { HumanBody } from '@nirmitee/human-body';
 import { Asset } from 'expo-asset';
 import { useEffect, useState } from 'react';
 
-const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
+const SKELETON = require('@nirmitee/human-body/assets/male/young/skeleton.glb');
 
 export function OfflineBody() {
   const [uri, setUri] = useState<string | null>(null);
@@ -523,11 +525,11 @@ export function OfflineBody() {
       .then((asset) => setUri(asset.localUri));
   }, []);
   // Mount only once the local file exists, so the viewer never tries the CDN.
-  return uri ? <HumanBody sex="male" modelUrls={{ 'male/skeleton': uri }} /> : null;
+  return uri ? <HumanBody sex="male" modelUrls={{ 'male/young/skeleton': uri }} /> : null;
 }
 ```
 
-Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs, `'male/arteries'` for the arteries, `'male/veins'` for the veins, `'male/nervous'` for the nerves, `'male/lymphatic'` for the lymphatic system). Each
+Do the same for each layer you show (`'male/young/skin'` for the skin, `'male/young/muscles'` for the muscles, `'male/young/organs'` for the organs, `'male/young/arteries'` for the arteries, `'male/young/veins'` for the veins, `'male/young/nervous'` for the nerves, `'male/young/lymphatic'` for the lymphatic system). Each
 bundled layer adds its [file size](#layers-and-download-size) to your app: 1.6 MB for the male skeleton, 11 MB for all
 eight male layers. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
@@ -670,7 +672,8 @@ Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves
   body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
   model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
   sex's model instead.
-- `age` is accepted (1–100) but the adult model renders for every age.
+- `ageGroup` has models for `'young'` only, the adults: his body is modelled on age 30, hers on a donor of 59 (`representsAge`).
+  `'baby'`, `'kid'` and `'old'` render nothing and report `model-unavailable`.
 - These eight are all the systems there are, exported as `SYSTEM_IDS`. `vascular` no longer exists: it is now
   `arteries` plus `veins`, and asking for it reports `unknown-system`.
 
@@ -711,7 +714,7 @@ definitions of each part. It is for education, navigation and illustration:
 - It is **not any particular person's body**. Do not present it as a patient's or user's own anatomy, even
   when your app colours or highlights parts from their data (for example with `partColors`). Say in your UI
   that the model is illustrative.
-- `age` and `sex` choose among the available reference models; they do not adapt the model to a person.
+- `ageGroup` and `sex` choose among the available reference models; they do not adapt the model to a person.
 
 ## Attribution
 

@@ -305,8 +305,8 @@ const data: CatalogData = {
     {"id":"FMA322369","name":"Tibial vein","system":"veins","path":["FMA14284","FMA49895","FMA78204","FMA44323"],"childIds":["FMA44336","FMA44337","FMA44338","FMA44339"]}
   ],
   "models": [
-    {"sex":"male","system":"veins","file":"male/veins.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"veins","file":"female/veins.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"veins","file":"male/young/veins.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"veins","file":"female/young/veins.glb","representsAge":59}
   ]
 };
 

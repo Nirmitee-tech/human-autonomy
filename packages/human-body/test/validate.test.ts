@@ -10,34 +10,52 @@ describe('validateProps', () => {
   test('defaults load the male skeleton with no issues', () => {
     const r = validateProps({ sex: 'male' }, catalog);
     expect(r.issues).toEqual([]);
-    expect(r.toLoad.map((m) => m.file)).toEqual(['male/skeleton.glb']);
+    expect(r.toLoad.map((m) => m.file)).toEqual(['male/young/skeleton.glb']);
   });
   test('female skeleton loads', () => {
     const r = validateProps({ sex: 'female' }, catalog);
     expect(r.issues).toEqual([]);
-    expect(r.toLoad.map((m) => m.file)).toEqual(['female/skeleton.glb']);
+    expect(r.toLoad.map((m) => m.file)).toEqual(['female/young/skeleton.glb']);
   });
   test('a layer the catalog has no model of (here it holds the skeleton alone) is unavailable', () => {
     const r = validateProps({ sex: 'female', systems: ['nervous'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
-    expect(r.issues[0]!.details).toEqual({ sex: 'female', system: 'nervous' });
-    expect(r.issues[0]!.message).toBe('No female nervous model is available yet.');
+    expect(r.issues[0]!.details).toEqual({ sex: 'female', ageGroup: 'young', system: 'nervous' });
+    expect(r.issues[0]!.message).toBe("No nervous model is available yet for sex 'female', age group 'young'.");
     expect(r.issues[0]!).toBeInstanceOf(HumanBodyError);
     expect(r.issues[0]!.name).toBe('HumanBodyError');
     expect(r.toLoad).toEqual([]);
   });
-  test('age outside 1-100 still loads the adult', () => {
-    const r = validateProps({ sex: 'male', age: 140 }, catalog);
-    expect(r.issues[0]!.code).toBe('age-out-of-range');
-    expect(r.issues[0]!.details).toEqual({ age: 140 });
-    expect(r.toLoad).toHaveLength(1);
+  test.each([undefined, 'young'])('age group %s loads the adult', (ageGroup) => {
+    const r = validateProps({ sex: 'male', ageGroup }, catalog);
+    expect(r.issues).toEqual([]);
+    expect(r.toLoad.map((m) => m.file)).toEqual(['male/young/skeleton.glb']);
   });
-  test.each([NaN, Infinity, '30', 0, 101, null])('bad age %s', (age) => expect(codes({ sex: 'male', age })).toEqual(['age-out-of-range']));
-  test.each([undefined, 1, 100, 45.5])('fine age %s', (age) => expect(codes({ sex: 'male', age })).toEqual([]));
+  test('an age group without a model loads nothing: never the adult in its place', () => {
+    const r = validateProps({ sex: 'female', ageGroup: 'kid', systems: ['skeleton', 'skin'] }, catalog);
+    expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable', 'model-unavailable']);
+    expect(r.issues.map((i) => i.details)).toEqual([
+      { sex: 'female', ageGroup: 'kid', system: 'skeleton' },
+      { sex: 'female', ageGroup: 'kid', system: 'skin' },
+    ]);
+    expect(r.toLoad).toEqual([]);
+  });
+  test('an age group with a model loads that one', () => {
+    const kid = { ...data.models[0]!, ageGroup: 'kid' as const, file: 'male/kid/skeleton.glb' };
+    const r = validateProps({ sex: 'male', ageGroup: 'kid' }, createCatalog({ ...data, models: [...data.models, kid] }));
+    expect(r.issues).toEqual([]);
+    expect(r.toLoad.map((m) => m.file)).toEqual(['male/kid/skeleton.glb']);
+  });
+  test.each(['teen', 'Baby', 30, null, NaN, ''])('unknown age group %s is reported and shows the adult', (ageGroup) => {
+    const r = validateProps({ sex: 'male', ageGroup }, catalog);
+    expect(r.issues.map((i) => i.code)).toEqual(['unknown-age-group']);
+    expect(r.issues[0]!.details).toEqual({ ageGroup });
+    expect(r.toLoad.map((m) => m.file)).toEqual(['male/young/skeleton.glb']);
+  });
   test('muscles are unavailable, skeleton still loads', () => {
     const r = validateProps({ sex: 'male', systems: ['skeleton', 'muscles'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
-    expect(r.issues[0]!.details).toEqual({ sex: 'male', system: 'muscles' });
+    expect(r.issues[0]!.details).toEqual({ sex: 'male', ageGroup: 'young', system: 'muscles' });
     expect(r.toLoad).toHaveLength(1);
   });
   test('vascular is gone', () => {
@@ -46,12 +64,12 @@ describe('validateProps', () => {
   test('arteries are unavailable (no model yet)', () => {
     const r = validateProps({ sex: 'male', systems: ['arteries'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
-    expect(r.issues[0]!.details).toEqual({ sex: 'male', system: 'arteries' });
+    expect(r.issues[0]!.details).toEqual({ sex: 'male', ageGroup: 'young', system: 'arteries' });
   });
   test('veins beside the skeleton still loads the skeleton', () => {
     const r = validateProps({ sex: 'male', systems: ['skeleton', 'veins'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable']);
-    expect(r.toLoad.map((m) => m.file)).toEqual(['male/skeleton.glb']);
+    expect(r.toLoad.map((m) => m.file)).toEqual(['male/young/skeleton.glb']);
   });
   test('SYSTEM_IDS lists the eight systems in order', () => {
     expect(SYSTEM_IDS).toEqual(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
@@ -74,7 +92,7 @@ describe('validateProps', () => {
     expect(r.issues[0]!.details).toEqual({ system: 'bogus' });
     expect(r.toLoad).toHaveLength(1);
   });
-  test('issue order is sex, age, systems', () => {
-    expect(codes({ sex: 'q', age: 0, systems: ['bogus'] })).toEqual(['unknown-sex', 'age-out-of-range', 'unknown-system']);
+  test('issue order is sex, age group, systems', () => {
+    expect(codes({ sex: 'q', ageGroup: 'x', systems: ['bogus'] })).toEqual(['unknown-sex', 'unknown-age-group', 'unknown-system']);
   });
 });

@@ -23,7 +23,7 @@ from female.own import LOBES
 from female.warp import TOOLS
 
 CURATION = TOOLS / "pipeline" / "curation"
-ORGANS_GLB = TOOLS.parent / "packages" / "human-body" / "assets" / "male" / "organs.glb"
+ORGANS_GLB = TOOLS.parent / "packages" / "human-body" / "assets" / "male" / "young" / "organs.glb"
 REPORT = TOOLS / "pipeline" / "out" / "report.json"
 TRUNK = (790.0, 1390.0, 175.0)  # her trunk: from the crotch to the collarbones, and this far either side (posed RAS)
 MUSCLE_HU, RUN_MM = 5.0, 5  # muscle: a run this long, on average at least this dense

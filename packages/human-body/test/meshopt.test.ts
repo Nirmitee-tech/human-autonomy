@@ -73,7 +73,7 @@ test('damaged or unknown data throws rather than drawing noise', () => {
 
 describe('the shipped models', () => {
   const root = new URL('../assets/', import.meta.url);
-  const files = ['male', 'female'].flatMap((sex) => readdirSync(new URL(sex, root)).filter((f) => f.endsWith('.glb')).map((f) => `${sex}/${f}`));
+  const files = ['male', 'female'].flatMap((sex) => readdirSync(new URL(`${sex}/young`, root)).filter((f) => f.endsWith('.glb')).map((f) => `${sex}/young/${f}`));
   test('there are sixteen', () => expect(files).toHaveLength(16));
   test.each(files)('%s decodes byte for byte as with the official decoder', (file) => {
     const glb = readFileSync(new URL(file, root));

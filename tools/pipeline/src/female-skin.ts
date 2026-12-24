@@ -67,7 +67,7 @@ export async function buildFemaleSkin(
   const sole = info.bounds.min[1];
   if (Math.abs(sole) > FLOOR_TOLERANCE_M) throw new Error(`her soles are ${(sole * 1000).toFixed(1)} mm from the floor`);
   const report = {
-    file: 'female/skin.glb', source: { id: SOURCE, sha256: await pinnedSha256(SOURCE) },
+    file: 'female/young/skin.glb', source: { id: SOURCE, sha256: await pinnedSha256(SOURCE) },
     parts: models.size, triangles: info.triangles, bytes: glb.byteLength,
     heightM: Math.round((info.bounds.max[1] - sole) * 1e4) / 1e4, bounds: info.bounds,
   };

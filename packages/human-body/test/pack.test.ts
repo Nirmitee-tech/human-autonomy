@@ -56,18 +56,18 @@ describe('npm package', () => {
         'src/data/veins.ts',
         'src/data/index.ts',
         // jsDelivr serves the models from the npm tarball (DEFAULT_ASSET_BASE).
-        'assets/male/skeleton.glb',
-        'assets/female/skeleton.glb',
-        'assets/female/muscles.glb',
-        'assets/female/skin.glb',
-        'assets/female/organs.glb',
-        'assets/female/arteries.glb',
-        'assets/female/veins.glb',
-        'assets/male/skin.glb',
-        'assets/male/muscles.glb',
-        'assets/male/organs.glb',
-        'assets/male/arteries.glb',
-        'assets/male/veins.glb',
+        'assets/male/young/skeleton.glb',
+        'assets/female/young/skeleton.glb',
+        'assets/female/young/muscles.glb',
+        'assets/female/young/skin.glb',
+        'assets/female/young/organs.glb',
+        'assets/female/young/arteries.glb',
+        'assets/female/young/veins.glb',
+        'assets/male/young/skin.glb',
+        'assets/male/young/muscles.glb',
+        'assets/male/young/organs.glb',
+        'assets/male/young/arteries.glb',
+        'assets/male/young/veins.glb',
         'ATTRIBUTION.md',
         'README.md',
         'package.json',
@@ -110,7 +110,7 @@ describe('npm package', () => {
   });
 
   test('every export target is in the package', () => {
-    const examples: Record<string, string> = { './assets/*': 'male/skeleton.glb' };
+    const examples: Record<string, string> = { './assets/*': 'male/young/skeleton.glb' };
     const targets = (value: unknown): string[] =>
       typeof value === 'string' ? [value] : Object.values(value as Record<string, unknown>).flatMap(targets);
     const missing: string[] = [];
@@ -181,7 +181,7 @@ describe('npm package', () => {
     const lib = walk('lib/module/core/index.js', (file) =>
       parse(readFileSync(join(root, file), 'utf8'), file)[0].flatMap((i) => (i.n ? [i.n] : [])),
     );
-    const modules = ['attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
+    const modules = ['age-groups', 'attribution', 'catalog', 'groups', 'index', 'search', 'validate', 'visuals'];
     expect(src.bare).toEqual([]);
     const data = ['index', 'skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
     // The attribution string names this version (VERSION, a constant in src/version.ts), so the entry reaches that one file.

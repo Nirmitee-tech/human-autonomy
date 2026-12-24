@@ -83,7 +83,7 @@ function ReadySignal({ readyKey, onReady }: { readyKey: string; onReady: (key: s
 }
 
 export function Scene(props: SceneProps) {
-  const { ref, catalog = bundledCatalog, sex, age, xray = false, assetBaseUrl } = props;
+  const { ref, catalog = bundledCatalog, sex, ageGroup, xray = false, assetBaseUrl } = props;
   // On only when exactly true: a truthy non-boolean from an untyped host ('false', 1) must not hide the neutral patch
   // while the sensitive parts stay hidden too. One value for both the visuals and the layers.
   const showGenitals = props.showGenitals === true;
@@ -104,8 +104,8 @@ export function Scene(props: SceneProps) {
   const latest = useLatest(props);
   const get = useThree((s) => s.get);
 
-  const { issues: propIssues, toLoad } = useMemo(() => validateProps({ sex, age, systems }, catalog), [catalog, sex, age, systems]);
-  // Content-stable too: validateProps returns a fresh list (e.g. when only `age` changes).
+  const { issues: propIssues, toLoad } = useMemo(() => validateProps({ sex, ageGroup, systems }, catalog), [catalog, sex, ageGroup, systems]);
+  // Content-stable too: validateProps returns a fresh list (e.g. when only a bad `ageGroup` changes).
   const sources = useStableContent(
     useMemo(() => toLoad.map((info) => ({ info, url: modelUrl(info, { assetBaseUrl, modelUrls }) })), [toLoad, assetBaseUrl, modelUrls]),
   );

@@ -202,7 +202,7 @@ part of your JavaScript bundle. You can serve them in one of three ways:
 
   Copy them again whenever you upgrade the package. If the files are on another domain, that server must send
   CORS headers.
-- **Exact URLs.** `modelUrls={{ 'male/skeleton': 'https://cdn.example.com/skeleton.glb' }}` sets the URL of
+- **Exact URLs.** `modelUrls={{ 'male/young/skeleton': 'https://cdn.example.com/skeleton.glb' }}` sets the URL of
   a single model.
 
 ## 9. Next.js

@@ -290,8 +290,8 @@ const data: CatalogData = {
     {"id":"FMA67498","name":"Organ","system":"organs","path":[],"childIds":["FMA7088","FMA7152","FMA7158","FMA7159","FMA7160","FMA7191","FMA9607","FMA9668","FMA50801","FMA7196","FMA52781","FMA286454","FMA286456"]}
   ],
   "models": [
-    {"sex":"male","system":"organs","file":"male/organs.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"organs","file":"female/organs.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"organs","file":"male/young/organs.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"organs","file":"female/young/organs.glb","representsAge":59}
   ]
 };
 

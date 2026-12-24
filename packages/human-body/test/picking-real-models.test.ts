@@ -11,7 +11,7 @@ const RAYS = 10;
 
 describe.each(['male', 'female'])('%s', (sex) => {
   test.each(LAYERS)('%s: the same part, at the same place, as testing every triangle', async (layer) => {
-    const scene = await loadLayerFile(`${sex}/${layer}.glb`);
+    const scene = await loadLayerFile(`${sex}/young/${layer}.glb`);
     scene.updateMatrixWorld(true);
     const { meshes, partIds } = readLayer(scene, layer);
     const { width, height } = stateTextureSize(partIds.length);

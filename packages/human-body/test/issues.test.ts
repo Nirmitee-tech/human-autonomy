@@ -33,6 +33,8 @@ describe('freshIssues', () => {
   });
   test('duplicates within one computation are reported once', () =>
     expect(freshIssues(new Set(), [err('unknown-id', { id: 'x' }), err('unknown-id', { id: 'x' })]).fresh).toHaveLength(1));
+  test('the same missing layer in two age groups is two issues', () =>
+    expect(freshIssues(new Set(), ['baby', 'kid'].map((ageGroup) => err('model-unavailable', { sex: 'male', ageGroup, system: 'skin' }))).fresh).toHaveLength(2));
   test('key = code + details', () => {
     expect(issueKey(err('unknown-id', { id: 'x' }))).not.toBe(issueKey(err('unknown-sex', { id: 'x' })));
     expect(issueKey(err('model-unavailable', { sex: 'female', system: 'skeleton' }))).toBe(

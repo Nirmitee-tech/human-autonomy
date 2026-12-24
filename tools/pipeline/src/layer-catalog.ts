@@ -111,8 +111,8 @@ export function assembleSystemCatalog(
     }),
   );
 
-  const models: ModelInfo[] = [{ sex: 'male', system, file: `male/${system}.glb`, ages: [1, 100], representsAge: MALE_REPRESENTS_AGE }];
-  if (female) models.push({ sex: 'female', system, file: `female/${system}.glb`, ages: [1, 100], representsAge: FEMALE_REPRESENTS_AGE });
+  const models: ModelInfo[] = [{ sex: 'male', ageGroup: 'young', system, file: `male/young/${system}.glb`, representsAge: MALE_REPRESENTS_AGE }];
+  if (female) models.push({ sex: 'female', ageGroup: 'young', system, file: `female/young/${system}.glb`, representsAge: FEMALE_REPRESENTS_AGE });
   return { version: 1, parts, groups, models };
 }
 

@@ -20,14 +20,14 @@ globalThis.ProgressEvent ??= class extends Event {
   }
 } as unknown as typeof ProgressEvent;
 
-const glb = readFileSync(new URL('../assets/male/skeleton.glb', import.meta.url));
+const glb = readFileSync(new URL('../assets/male/young/skeleton.glb', import.meta.url));
 let server: Server;
 let base: string;
 let served = 0;
 
 beforeAll(async () => {
   server = createServer((req, res) => {
-    if (req.url === '/assets/male/skeleton.glb') {
+    if (req.url === '/assets/male/young/skeleton.glb') {
       served++;
       res.writeHead(200, { 'content-type': 'model/gltf-binary' }).end(glb);
     } else res.writeHead(404).end();
@@ -49,7 +49,7 @@ test('real model: all 268 parts load and frame; a tap through the right femur re
   // The part table, read from the same file by three's loader: the 268 modelled parts, in catalogue order. The layer
   // is in chunks: GLTFLoader gives a Group named after the layer, holding the table, with one Mesh per chunk, each
   // with its own `_part` attribute and uint16 indices.
-  const loaded = await loadLayerFile('male/skeleton.glb');
+  const loaded = await loadLayerFile('male/young/skeleton.glb');
   const node = loaded.getObjectByName('skeleton') as Group;
   expect(node.isGroup).toBe(true);
   expect(node.userData.humanBody).toBeDefined();
@@ -130,7 +130,7 @@ test('real model: a missing file reports model-load-failed', async () => {
   await until(() => onError.mock.calls.length > 0);
   expect(onError.mock.calls[0]![0]).toMatchObject({
     code: 'model-load-failed',
-    details: { sex: 'male', system: 'skeleton', url: `${base}/nowhere/male/skeleton.glb` },
+    details: { sex: 'male', ageGroup: 'young', system: 'skeleton', url: `${base}/nowhere/male/young/skeleton.glb` },
   });
   expect(meshes(r)).toHaveLength(0);
   await r.unmount();

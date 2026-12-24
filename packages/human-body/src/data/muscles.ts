@@ -683,8 +683,8 @@ const data: CatalogData = {
     {"id":"FMA0329044","name":"Muscle of body proper","system":"muscles","path":["FMA32558"],"childIds":["FMA9617","FMA58274"]}
   ],
   "models": [
-    {"sex":"male","system":"muscles","file":"male/muscles.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"muscles","file":"female/muscles.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"muscles","file":"male/young/muscles.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"muscles","file":"female/young/muscles.glb","representsAge":59}
   ]
 };
 

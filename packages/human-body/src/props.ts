@@ -1,6 +1,6 @@
 // Props and handle shared by the web and React Native <HumanBody> (spec §9.5).
 import type { CSSProperties, Ref } from 'react';
-import type { BodyPart, Sex, SystemId, View } from './core/types';
+import type { AgeGroup, BodyPart, Sex, SystemId, View } from './core/types';
 import type { HumanBodyError } from './core/validate';
 import type { ModelUrls } from './scene/assets';
 import type { PartPressInfo } from './scene/picking';
@@ -17,8 +17,11 @@ export interface HumanBodyHandle {
 /** `Style` is the platform's style type (CSS properties on web). */
 export interface HumanBodyProps<Style = CSSProperties> {
   sex: Sex;
-  /** 1–100; Phase 1 renders the adult model for any value. Default 30. */
-  age?: number;
+  /**
+   * Which age's body: 'baby' (0–2), 'kid' (3–12), 'young' (13–59) or 'old' (60 and over); `ageGroupOf` gives a person's.
+   * Default 'young'. A group without a model yet reports `model-unavailable` and draws nothing.
+   */
+  ageGroup?: AgeGroup;
   /** Default ['skeleton']. Unknown or unavailable systems are reported, not rendered. */
   systems?: SystemId[];
   /** Controlled selection (parts or groups). */
@@ -43,7 +46,7 @@ export interface HumanBodyProps<Style = CSSProperties> {
   showGenitals?: boolean;
   /** Default 'front'. An unknown view falls back to 'front' (with a warning in development). */
   initialView?: View;
-  /** Where `male/skeleton.glb` etc. live. Default: this version's files on jsDelivr. */
+  /** Where `male/young/skeleton.glb` etc. live. Default: this version's files on jsDelivr. */
   assetBaseUrl?: string;
   /** Exact URL per model, e.g. a bundled local file; beats assetBaseUrl. */
   modelUrls?: ModelUrls;

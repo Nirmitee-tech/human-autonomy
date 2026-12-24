@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import type { CatalogData, PartModel, Sex } from '../../../packages/human-body/src/core/types.js';
+import type { AgeGroup, CatalogData, PartModel, Sex } from '../../../packages/human-body/src/core/types.js';
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { drawnLayers, isDrawnLayer } from './drawn/prepare.js';
@@ -33,7 +33,9 @@ const PACKAGE_DIR = resolve(ROOT, '..', '..', 'packages', 'human-body');
 const DATA_DIR = join(PACKAGE_DIR, 'src', 'data');
 export const catalogPath = (layer: LayerId) => join(DATA_DIR, `${layer}.ts`);
 export const REPORT_PATH = join(ROOT, 'out', 'report.json');
-export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 'male') => join(PACKAGE_DIR, 'assets', sex, `${layer}${suffix}.glb`);
+/** The age group the bodies built here belong to: the adults. */
+const AGE_GROUP: AgeGroup = 'young';
+export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 'male') => join(PACKAGE_DIR, 'assets', sex, AGE_GROUP, `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
 export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
@@ -119,7 +121,7 @@ export interface BuildArgs {
   ratio?: number;
   /** Only with `layer`: replaces that layer's error bound (LAYER_BUILD_SETTINGS) for this run. */
   error?: number;
-  /** Non-empty: write only `assets/male/<layer><suffix>.glb` and a report section per layer; leave the catalog alone. */
+  /** Non-empty: write only `assets/male/young/<layer><suffix>.glb` and a report section per layer; leave the catalog alone. */
   outSuffix: string;
   /** Build only this layer (default: every layer in BUILT_LAYERS). */
   layer?: LayerId;
@@ -611,7 +613,7 @@ async function buildFemaleSkeleton(
       `${info.chunks.length} chunks, ${glb.byteLength} bytes (budget ${budget}), height ${heightM} m`,
   );
   const report: FemaleSkeletonReport = {
-    file: 'female/skeleton.glb',
+    file: 'female/young/skeleton.glb',
     source: { id: FEMALE_SOURCE_ID, sha256: await pinnedSha256(FEMALE_SOURCE_ID) },
     parts: info.parts.length,
     meshes: female.meshes,

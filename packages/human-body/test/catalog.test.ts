@@ -109,22 +109,22 @@ describe('catalog', () => {
   });
   test('getAvailableModels lists the eight layers of both bodies', () =>
     expect(getAvailableModels()).toEqual([
-      { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'skeleton', file: 'female/skeleton.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'skin', file: 'male/skin.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'skin', file: 'female/skin.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'muscles', file: 'male/muscles.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'muscles', file: 'female/muscles.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'organs', file: 'male/organs.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'organs', file: 'female/organs.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'arteries', file: 'male/arteries.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'arteries', file: 'female/arteries.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'veins', file: 'male/veins.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'veins', file: 'female/veins.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'nervous', file: 'male/nervous.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'nervous', file: 'female/nervous.glb', ages: [1, 100], representsAge: 59 },
-      { sex: 'male', system: 'lymphatic', file: 'male/lymphatic.glb', ages: [1, 100], representsAge: 30 },
-      { sex: 'female', system: 'lymphatic', file: 'female/lymphatic.glb', ages: [1, 100], representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'skin', file: 'female/young/skin.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'muscles', file: 'female/young/muscles.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'organs', file: 'male/young/organs.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'organs', file: 'female/young/organs.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'arteries', file: 'male/young/arteries.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'arteries', file: 'female/young/arteries.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'veins', file: 'male/young/veins.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'veins', file: 'female/young/veins.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'nervous', file: 'male/young/nervous.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'nervous', file: 'female/young/nervous.glb', representsAge: 59 },
+      { sex: 'male', ageGroup: 'young', system: 'lymphatic', file: 'male/young/lymphatic.glb', representsAge: 30 },
+      { sex: 'female', ageGroup: 'young', system: 'lymphatic', file: 'female/young/lymphatic.glb', representsAge: 59 },
     ]));
 
   test('expandIds on the root skeleton group yields all 277 parts', () => {
@@ -162,7 +162,7 @@ describe('catalog', () => {
     expect(() => void (femur.synonyms![0] = 'x')).toThrow(TypeError);
     expect(() => void ((getPart('FMA7485') as { childIds: string[] }).childIds.length = 0)).toThrow(TypeError);
     const [model] = getAvailableModels();
-    expect(() => void (model!.ages[1] = 5)).toThrow(TypeError);
+    expect(() => void (model!.file = 'x')).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
     expect(getAvailableModels()).toHaveLength(16);
@@ -219,9 +219,9 @@ describe('catalog', () => {
       expect(() => createCatalog([a, { ...b, version: 2 as 1 }])).toThrow('catalog layers disagree on version');
     });
     test('models are de-duplicated by sex + system, in first-listed order', () => {
-      const skeleton: ModelInfo = { sex: 'male', system: 'skeleton', file: 'male/skeleton.glb', ages: [1, 100], representsAge: 30 };
-      const skin: ModelInfo = { ...skeleton, system: 'skin', file: 'male/skin.glb' };
-      const female: ModelInfo = { ...skeleton, sex: 'female', file: 'female/skeleton.glb' };
+      const skeleton: ModelInfo = { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 };
+      const skin: ModelInfo = { ...skeleton, system: 'skin', file: 'male/young/skin.glb' };
+      const female: ModelInfo = { ...skeleton, sex: 'female', file: 'female/young/skeleton.glb' };
       const c = createCatalog([
         { ...a, models: [skeleton] },
         { ...b, models: [skin, { ...skeleton }, female] },

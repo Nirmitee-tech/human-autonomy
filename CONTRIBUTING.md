@@ -110,8 +110,7 @@ must be published to the public registry.
    The first release creates the `@nirmitee` scope. If the scope is not yours yet, create the `nirmitee`
    organisation at <https://www.npmjs.com/org/create> first.
 
-2. **Bump the version** in `packages/human-body/package.json`, in `packages/human-body/src/version.ts`, and in the
-   "What ships today" heading of the root README. Use [semver](https://semver.org/): while the version is 0.x, a
+2. **Bump the version** in `packages/human-body/package.json` and in `packages/human-body/src/version.ts`. Use [semver](https://semver.org/): while the version is 0.x, a
    minor bump (0.2 → 0.3) may break the API.
 
 3. **Run the checks** from [Checks](#checks).
@@ -145,7 +144,7 @@ must be published to the public registry.
 
 7. **Check it** a few minutes later:
    - `npm view @nirmitee/human-body version` prints the new version;
-   - <https://cdn.jsdelivr.net/npm/@nirmitee/human-body@0.2.0/assets/male/skeleton.glb> downloads;
+   - <https://cdn.jsdelivr.net/npm/@nirmitee/human-body@0.2.0/assets/male/young/skeleton.glb> downloads;
    - a fresh app made with the [React guide](docs/guides/react.md) shows the body without `assetBaseUrl`.
 
 ## Licence

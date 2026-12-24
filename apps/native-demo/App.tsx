@@ -1,12 +1,14 @@
 // Native demo of @nirmitee/human-body: the web demo's controls (apps/web-demo) with React Native components,
 // the layer GLBs (skeleton, skin, muscles, organs, arteries and veins) bundled as app assets and mounted one by one as each is ready, and a readout of drawn frames' times for device checks.
 import {
+  AGE_GROUPS,
   HumanBody,
   SYSTEM_IDS,
   attribution,
   getAvailableModels,
   layerOpacities,
   searchParts,
+  type AgeGroup,
   type BodyPart,
   type HumanBodyError,
   type HumanBodyHandle,
@@ -36,22 +38,22 @@ import { loadLayerModels, readySystems, type LayerModels } from './layer-models'
 
 /** Every layer model this package version has, bundled with the app, by `modelUrls` key. */
 const BUNDLED_MODELS = {
-  'male/skeleton': require('@nirmitee/human-body/assets/male/skeleton.glb'),
-  'male/skin': require('@nirmitee/human-body/assets/male/skin.glb'),
-  'male/muscles': require('@nirmitee/human-body/assets/male/muscles.glb'),
-  'male/organs': require('@nirmitee/human-body/assets/male/organs.glb'),
-  'male/arteries': require('@nirmitee/human-body/assets/male/arteries.glb'),
-  'male/veins': require('@nirmitee/human-body/assets/male/veins.glb'),
-  'male/nervous': require('@nirmitee/human-body/assets/male/nervous.glb'),
-  'male/lymphatic': require('@nirmitee/human-body/assets/male/lymphatic.glb'),
-  'female/skeleton': require('@nirmitee/human-body/assets/female/skeleton.glb'),
-  'female/skin': require('@nirmitee/human-body/assets/female/skin.glb'),
-  'female/muscles': require('@nirmitee/human-body/assets/female/muscles.glb'),
-  'female/organs': require('@nirmitee/human-body/assets/female/organs.glb'),
-  'female/arteries': require('@nirmitee/human-body/assets/female/arteries.glb'),
-  'female/veins': require('@nirmitee/human-body/assets/female/veins.glb'),
-  'female/nervous': require('@nirmitee/human-body/assets/female/nervous.glb'),
-  'female/lymphatic': require('@nirmitee/human-body/assets/female/lymphatic.glb'),
+  'male/young/skeleton': require('@nirmitee/human-body/assets/male/young/skeleton.glb'),
+  'male/young/skin': require('@nirmitee/human-body/assets/male/young/skin.glb'),
+  'male/young/muscles': require('@nirmitee/human-body/assets/male/young/muscles.glb'),
+  'male/young/organs': require('@nirmitee/human-body/assets/male/young/organs.glb'),
+  'male/young/arteries': require('@nirmitee/human-body/assets/male/young/arteries.glb'),
+  'male/young/veins': require('@nirmitee/human-body/assets/male/young/veins.glb'),
+  'male/young/nervous': require('@nirmitee/human-body/assets/male/young/nervous.glb'),
+  'male/young/lymphatic': require('@nirmitee/human-body/assets/male/young/lymphatic.glb'),
+  'female/young/skeleton': require('@nirmitee/human-body/assets/female/young/skeleton.glb'),
+  'female/young/skin': require('@nirmitee/human-body/assets/female/young/skin.glb'),
+  'female/young/muscles': require('@nirmitee/human-body/assets/female/young/muscles.glb'),
+  'female/young/organs': require('@nirmitee/human-body/assets/female/young/organs.glb'),
+  'female/young/arteries': require('@nirmitee/human-body/assets/female/young/arteries.glb'),
+  'female/young/veins': require('@nirmitee/human-body/assets/female/young/veins.glb'),
+  'female/young/nervous': require('@nirmitee/human-body/assets/female/young/nervous.glb'),
+  'female/young/lymphatic': require('@nirmitee/human-body/assets/female/young/lymphatic.glb'),
 } satisfies Partial<Record<keyof ModelUrls, number>>;
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
@@ -130,9 +132,13 @@ function FrameStats() {
   return <Text style={styles.fps}>{line}</Text>;
 }
 
-function Button({ label, onPress, active = false }: { label: string; onPress: () => void; active?: boolean }) {
+function Button({ label, onPress, active = false, disabled = false }: { label: string; onPress: () => void; active?: boolean; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, active && styles.buttonActive, pressed && styles.buttonPressed]}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.button, active && styles.buttonActive, (pressed || disabled) && styles.buttonPressed]}
+    >
       <Text style={[styles.buttonText, active && styles.buttonTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -153,7 +159,7 @@ export default function App() {
   const ref = useRef<HumanBodyHandle>(null);
   const model = useBundledModels();
   const [sex, setSex] = useState<Sex>('male');
-  const [age, setAge] = useState(30);
+  const [ageGroup, setAgeGroup] = useState<AgeGroup>('young');
   const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
   const [xray, setXray] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -173,13 +179,17 @@ export default function App() {
   const failed = Object.entries(model.errors);
   // A bundled layer still downloading or failed is held back (it would load from the CDN); a layer the demo does not
   // bundle (none now) would go to the viewer.
-  const viewerSystems = useMemo(() => readySystems(systems, sex, model.urls, Object.keys(BUNDLED_MODELS)), [systems, sex, model.urls]);
-  const waiting = systems.filter((s) => !viewerSystems.includes(s)).map((s) => `${sex}/${s}`);
+  const viewerSystems = useMemo(() => readySystems(systems, sex, ageGroup, model.urls, Object.keys(BUNDLED_MODELS)), [systems, sex, ageGroup, model.urls]);
+  const waiting = systems.filter((s) => !viewerSystems.includes(s)).map((s) => `${sex}/${ageGroup}/${s}`);
 
   // onReady fires once per distinct set of loaded models, so "ready" belongs to the set it was for.
   const modelSet = useMemo(
-    () => getAvailableModels().filter((m) => m.sex === sex && viewerSystems.includes(m.system)).map((m) => `${m.sex}/${m.system}`).join(','),
-    [sex, viewerSystems],
+    () =>
+      getAvailableModels()
+        .filter((m) => m.sex === sex && m.ageGroup === ageGroup && viewerSystems.includes(m.system))
+        .map((m) => `${m.sex}/${m.ageGroup}/${m.system}`)
+        .join(','),
+    [sex, ageGroup, viewerSystems],
   );
   const ready = readyFor === modelSet;
   const onReady = useCallback(() => setReadyFor(modelSet), [modelSet]);
@@ -189,7 +199,10 @@ export default function App() {
     setSelected([part.id]);
   }, []);
 
-  const available = useMemo(() => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))], [sex]);
+  const available = useMemo(
+    () => [...new Set(getAvailableModels().filter((m) => m.sex === sex && m.ageGroup === ageGroup).map((m) => m.system))],
+    [sex, ageGroup],
+  );
   const allOn = available.length > 0 && available.every((s) => systems.includes(s));
   // Each layer's opacity as the viewer draws it (skin on "auto" beside another layer is 0.3): the controls start here.
   const shown = useMemo(() => available.filter((s) => systems.includes(s)), [available, systems]);
@@ -208,7 +221,6 @@ export default function App() {
   const stepOpacity = (s: SystemId, by: number) => setOpacity(s, Math.round(Math.min(1, Math.max(0, drawnOpacity[s] + by)) * 20) / 20);
 
   const toggleSystem = (s: SystemId) => setSystems((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
-  const stepAge = (by: number) => setAge((a) => Math.min(100, Math.max(1, a + by)));
   const clear = () => {
     setSelected([]);
     setHidden([]);
@@ -223,7 +235,7 @@ export default function App() {
           <HumanBody
             ref={ref}
             sex={sex}
-            age={age}
+            ageGroup={ageGroup}
             systems={viewerSystems}
             systemOpacity={systemOpacity}
             showGenitals={showGenitals}
@@ -261,11 +273,12 @@ export default function App() {
             <Button label="Female" active={sex === 'female'} onPress={() => setSex('female')} />
           </Row>
         </Section>
-        <Section title={`Age ${age}`}>
+        <Section title="Age group">
           <Row>
-            {[-10, -1, 1, 10].map((by) => (
-              <Button key={by} label={by > 0 ? `+${by}` : `${by}`} onPress={() => stepAge(by)} />
-            ))}
+            {AGE_GROUPS.map(({ id }) => {
+              const built = getAvailableModels().some((m) => m.sex === sex && m.ageGroup === id);
+              return <Button key={id} label={built ? id : `${id}: not built yet`} active={ageGroup === id} disabled={!built} onPress={() => setAgeGroup(id)} />;
+            })}
           </Row>
         </Section>
         <Section title="Systems">

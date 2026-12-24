@@ -39,8 +39,8 @@ const data: CatalogData = {
     {"id":"FMA53667","name":"Hair","system":"skin","path":[],"childIds":["FMA54241","FMA54319"]}
   ],
   "models": [
-    {"sex":"male","system":"skin","file":"male/skin.glb","ages":[1,100],"representsAge":30},
-    {"sex":"female","system":"skin","file":"female/skin.glb","ages":[1,100],"representsAge":59}
+    {"sex":"male","ageGroup":"young","system":"skin","file":"male/young/skin.glb","representsAge":30},
+    {"sex":"female","ageGroup":"young","system":"skin","file":"female/young/skin.glb","representsAge":59}
   ]
 };
 

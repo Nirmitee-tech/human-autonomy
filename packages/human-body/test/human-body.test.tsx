@@ -10,7 +10,7 @@ describe('web HumanBody', () => {
   });
   test('the package exports the component and asset helpers', () => {
     expect(typeof pkg.HumanBody).toBe('function');
-    expect(pkg.modelUrl(pkg.getAvailableModels()[0]!, { assetBaseUrl: '/a' })).toBe('/a/male/skeleton.glb');
+    expect(pkg.modelUrl(pkg.getAvailableModels()[0]!, { assetBaseUrl: '/a' })).toBe('/a/male/young/skeleton.glb');
     expect(pkg.DEFAULT_ASSET_BASE).toContain(`@nirmitee/human-body@${pkg.VERSION}/assets`);
   });
 });

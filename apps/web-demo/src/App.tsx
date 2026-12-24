@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  AGE_GROUPS,
   HumanBody,
   SYSTEM_IDS,
   attribution,
   getAvailableModels,
   layerOpacities,
   searchParts,
+  type AgeGroup,
   type BodyPart,
   type HumanBodyError,
   type HumanBodyHandle,
@@ -16,11 +18,14 @@ import {
 
 const VIEWS: View[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
+/** "Kid (3–12)", "Old (60+)". */
+const groupLabel = ({ id, ages: [from, to] }: (typeof AGE_GROUPS)[number]) =>
+  `${id[0]!.toUpperCase()}${id.slice(1)} (${Number.isFinite(to) ? `${from}–${to}` : `${from}+`})`;
 
 export function App() {
   const ref = useRef<HumanBodyHandle>(null);
   const [sex, setSex] = useState<Sex>('male');
-  const [age, setAge] = useState(30);
+  const [ageGroup, setAgeGroup] = useState<AgeGroup>('young');
   const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
   const [xray, setXray] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -37,13 +42,13 @@ export function App() {
 
   const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
 
-  // Layers with geometry for this sex; onReady fires once per distinct set of loaded models.
+  // Layers with geometry for this body; onReady fires once per distinct set of loaded models.
   const available = useMemo(
-    () => [...new Set(getAvailableModels().filter((m) => m.sex === sex).map((m) => m.system))],
-    [sex],
+    () => [...new Set(getAvailableModels().filter((m) => m.sex === sex && m.ageGroup === ageGroup).map((m) => m.system))],
+    [sex, ageGroup],
   );
   const shown = useMemo(() => available.filter((s) => systems.includes(s)), [available, systems]);
-  const modelSet = useMemo(() => shown.join(',') + `|${sex}`, [shown, sex]);
+  const modelSet = useMemo(() => shown.join(',') + `|${sex}|${ageGroup}`, [shown, sex, ageGroup]);
   // Each layer's opacity as the viewer draws it (skin on "auto" beside another layer is 0.3): the controls start here.
   const drawnOpacity = useMemo(() => layerOpacities(shown, systemOpacity).opacity, [shown, systemOpacity]);
   const ready = readyFor === modelSet;
@@ -106,10 +111,22 @@ export function App() {
             </label>
           ))}
         </fieldset>
-        <label>
-          Age {age}{' '}
-          <input type="range" min={1} max={100} value={age} onChange={(e) => setAge(Number(e.target.value))} />
-        </label>
+        <fieldset>
+          <legend>Age group</legend>
+          {AGE_GROUPS.map((g) => {
+            const built = getAvailableModels().some((m) => m.sex === sex && m.ageGroup === g.id);
+            return (
+              <div key={g.id}>
+                <label>
+                  <input type="radio" name="age-group" checked={ageGroup === g.id} disabled={!built} onChange={() => setAgeGroup(g.id)} />
+                  {groupLabel(g)}{' '}
+                </label>
+                {/* Outside the label, so the radio keeps its plain name. */}
+                {!built && <span className="not-built">not built yet</span>}
+              </div>
+            );
+          })}
+        </fieldset>
         <fieldset>
           <legend>Systems</legend>
           <label>
@@ -212,7 +229,7 @@ export function App() {
           <HumanBody
             ref={ref}
             sex={sex}
-            age={age}
+            ageGroup={ageGroup}
             systems={systems}
             systemOpacity={systemOpacity}
             showGenitals={showGenitals}

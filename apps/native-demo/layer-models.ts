@@ -39,8 +39,10 @@ export async function loadLayerModels(
 export function readySystems<S extends string>(
   systems: readonly S[],
   sex: string,
+  ageGroup: string,
   urls: Record<string, string>,
   bundled: readonly string[],
 ): S[] {
-  return systems.filter((s) => !bundled.includes(`${sex}/${s}`) || `${sex}/${s}` in urls);
+  const key = (s: S) => `${sex}/${ageGroup}/${s}`;
+  return systems.filter((s) => !bundled.includes(key(s)) || key(s) in urls);
 }

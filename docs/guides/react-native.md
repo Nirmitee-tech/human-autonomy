@@ -180,7 +180,7 @@ import { useEffect, useState } from 'react';
 import { Asset } from 'expo-asset';
 import { HumanBody } from '@nirmitee/human-body';
 
-const SKELETON = require('@nirmitee/human-body/assets/male/skeleton.glb');
+const SKELETON = require('@nirmitee/human-body/assets/male/young/skeleton.glb');
 
 export function OfflineBody() {
   const [uri, setUri] = useState<string | null>(null);
@@ -188,12 +188,12 @@ export function OfflineBody() {
     Asset.fromModule(SKELETON).downloadAsync().then((asset) => setUri(asset.localUri));
   }, []);
   // Mount only after the local file exists, so the viewer never falls back to the CDN.
-  return uri ? <HumanBody sex="male" modelUrls={{ 'male/skeleton': uri }} /> : null;
+  return uri ? <HumanBody sex="male" modelUrls={{ 'male/young/skeleton': uri }} /> : null;
 }
 ```
 
-Do the same for each layer you show (`'male/muscles'`, `'male/organs'`, `'male/arteries'`, `'male/veins'`,
-`'male/nervous'`, `'male/lymphatic'`, `'male/skin'`). Each bundled layer adds its file size to the app: skeleton 1.6 MB, skin 0.5 MB, muscles 2.7 MB,
+Do the same for each layer you show (`'male/young/muscles'`, `'male/young/organs'`, `'male/young/arteries'`, `'male/young/veins'`,
+`'male/young/nervous'`, `'male/young/lymphatic'`, `'male/young/skin'`). Each bundled layer adds its file size to the app: skeleton 1.6 MB, skin 0.5 MB, muscles 2.7 MB,
 organs 2.5 MB, arteries 1.5 MB, veins 1.1 MB, nerves 0.8 MB and the lymphatic system 0.4 MB (the male models).
 
 ## 9. Bare React Native (without Expo)

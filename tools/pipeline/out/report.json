@@ -4697,43 +4697,43 @@
   "catalog": {
     "modules": {
       "arteries.ts": {
-        "bytes": 276606,
-        "gzipBytes": 23617
+        "bytes": 276626,
+        "gzipBytes": 23625
       },
       "index.ts": {
         "bytes": 497,
         "gzipBytes": 245
       },
       "lymphatic.ts": {
-        "bytes": 67035,
-        "gzipBytes": 4693
+        "bytes": 67055,
+        "gzipBytes": 4697
       },
       "muscles.ts": {
-        "bytes": 336923,
-        "gzipBytes": 30684
+        "bytes": 336943,
+        "gzipBytes": 30695
       },
       "nervous.ts": {
-        "bytes": 264868,
-        "gzipBytes": 17662
+        "bytes": 264888,
+        "gzipBytes": 17670
       },
       "organs.ts": {
-        "bytes": 174554,
-        "gzipBytes": 19742
+        "bytes": 174574,
+        "gzipBytes": 19746
       },
       "skeleton.ts": {
-        "bytes": 212635,
-        "gzipBytes": 15475
+        "bytes": 212655,
+        "gzipBytes": 15482
       },
       "skin.ts": {
-        "bytes": 12469,
-        "gzipBytes": 1640
+        "bytes": 12489,
+        "gzipBytes": 1645
       },
       "veins.ts": {
-        "bytes": 135210,
-        "gzipBytes": 12668
+        "bytes": 135230,
+        "gzipBytes": 12675
       }
     },
-    "totalGzipBytes": 126426,
+    "totalGzipBytes": 126480,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -4779,7 +4779,7 @@
   },
   "female": {
     "skeleton": {
-      "file": "female/skeleton.glb",
+      "file": "female/young/skeleton.glb",
       "source": {
         "id": "vhf-skeleton",
         "sha256": "8871af71d29b62ccd302947c9ba967692b9a759f3d41c8a3b2be77823cf3dbcf"
@@ -4901,7 +4901,7 @@
       }
     },
     "skin": {
-      "file": "female/skin.glb",
+      "file": "female/young/skin.glb",
       "source": {
         "id": "vhf-skin",
         "sha256": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491"
@@ -4924,7 +4924,7 @@
       }
     },
     "muscles": {
-      "file": "female/muscles.glb",
+      "file": "female/young/muscles.glb",
       "sources": {
         "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
         "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
@@ -4942,7 +4942,7 @@
       }
     },
     "organs": {
-      "file": "female/organs.glb",
+      "file": "female/young/organs.glb",
       "sources": {
         "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
         "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
@@ -4975,7 +4975,7 @@
       }
     },
     "arteries": {
-      "file": "female/arteries.glb",
+      "file": "female/young/arteries.glb",
       "sources": {
         "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
         "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
@@ -4998,7 +4998,7 @@
       }
     },
     "veins": {
-      "file": "female/veins.glb",
+      "file": "female/young/veins.glb",
       "sources": {
         "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
         "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
@@ -5023,7 +5023,7 @@
       }
     },
     "nervous": {
-      "file": "female/nervous.glb",
+      "file": "female/young/nervous.glb",
       "sources": {
         "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
         "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
@@ -5044,7 +5044,7 @@
       }
     },
     "lymphatic": {
-      "file": "female/lymphatic.glb",
+      "file": "female/young/lymphatic.glb",
       "sources": {
         "vhf-body-map": "66aa0ea192baffcf2e0b7ea9461030d95fa9d18fea4c2b895f5b6ee4126ed594",
         "vhf-skin": "34c04ba0ba9d46f573b7bb6ffb39cd050916c439c5ed0891b91dd47ac3d14491",
