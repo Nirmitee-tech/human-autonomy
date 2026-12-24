@@ -1,67 +1,71 @@
 // Taps and hover on a merged layer mesh (spec §9.7): the hit triangle's vertex part index names the part, and
-// the tap rule picks among every part along the ray. A bounding-volume tree (three-mesh-bvh) keeps this fast.
-import type { BufferGeometry, Intersection, Mesh, Raycaster } from 'three';
-import { MeshBVH } from 'three-mesh-bvh';
+// the tap rule picks among every part along the ray. The layer file already says where each part is (its box, in the
+// part table) and keeps each part's triangles together, so a ray tests only the triangles of the parts whose boxes it
+// crosses, nearest box first. Nothing is built ahead of the first tap, which on a phone would take seconds.
+import {
+  MathUtils,
+  Matrix3,
+  Matrix4,
+  Vector3,
+  type Box3,
+  type BufferAttribute,
+  type BufferGeometry,
+  type InterleavedBufferAttribute,
+  type Intersection,
+  type Mesh,
+  type Raycaster,
+  type TypedArray,
+} from 'three';
 import { baseIdOf, stateAt } from './layer-state';
 
 /** A layer mesh intersection, naming the part that was hit (for a neutral variant entry, its part). */
 export type LayerHit = Intersection & { partId: string };
 
-/**
- * The picking tree of a chunk's geometry, built on first use and cached on the geometry, which clones of a loaded
- * model share. Building it reorders the geometry's triangles in place (the same triangles, so the drawing is
- * unchanged).
- */
-function pickingTree(geometry: BufferGeometry) {
-  return (geometry.boundsTree ??= new MeshBVH(geometry));
+/** An unbroken run of one part's triangles in a chunk: index positions `start` to `end` (exclusive). */
+interface PartRun {
+  part: number;
+  start: number;
+  end: number;
+  /** The part's box in the mesh's own space. */
+  box: Box3;
 }
 
-type IdleGlobals = {
-  requestIdleCallback?: (callback: () => void) => unknown;
-  cancelIdleCallback?: (handle: unknown) => void;
-};
+/** By chunk geometry, which clones of a loaded model share. */
+const runsOf = new WeakMap<BufferGeometry, PartRun[]>();
 
-/** Without `requestIdleCallback`, steps are this far apart (ms): about a frame, leaving the thread time to draw. */
-const STEP_SPACING_MS = 16;
+/** An attribute's own array, for loops over every vertex or triangle: `getX` and the like are several times slower. */
+function rawOf(attribute: BufferAttribute | InterleavedBufferAttribute): { array: TypedArray; stride: number; offset: number } {
+  return 'data' in attribute
+    ? { array: attribute.data.array, stride: attribute.data.stride, offset: attribute.offset }
+    : { array: attribute.array, stride: attribute.itemSize, offset: 0 };
+}
+
+/** Whether `indexParts` has seen this geometry. */
+export const hasPartIndex = (geometry: BufferGeometry): boolean => runsOf.has(geometry);
 
 /**
- * `requestIdleCallback` where the runtime has it; else (Safari, React Native runtimes) `setTimeout(…, 16)`. With
- * `setTimeout(…, 0)` the steps would run back to back, keeping the thread busy until the last.
+ * Checks a chunk's `_part` values against its part table and notes where each part's triangles are, for
+ * `layerRaycast`. `boxes` holds the box of each part in the table, in the mesh's own space. One pass over the chunk.
  */
-function idleScheduler(): { request: (callback: () => void) => unknown; cancel: (handle: unknown) => void } {
-  const g = globalThis as IdleGlobals;
-  const { requestIdleCallback: request, cancelIdleCallback: cancel } = g;
-  if (typeof request === 'function' && typeof cancel === 'function') {
-    return { request: (callback) => request.call(g, callback), cancel: (handle) => cancel.call(g, handle) };
+export function indexParts(geometry: BufferGeometry, boxes: readonly Box3[]): void {
+  const attribute = geometry.getAttribute('_part');
+  if (!attribute) throw new Error('not a layer model: no _part vertex attribute');
+  const { array, stride, offset } = rawOf(attribute);
+  for (let i = 0, at = offset; i < attribute.count; i++, at += stride) {
+    if (array[at]! >= boxes.length) {
+      throw new Error(`not a layer model: a _part value ${array[at]} is outside the part table (${boxes.length} parts)`);
+    }
   }
-  return {
-    request: (callback) => setTimeout(callback, STEP_SPACING_MS),
-    cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-  };
-}
-
-/**
- * Builds the picking trees of a loaded layer's chunks ahead of the first tap: one chunk per idle callback, so no
- * frame waits long. Chunks whose tree exists already (another viewer, or a tap that came first and built it on the
- * spot) are skipped. Returns a function that cancels what is left.
- */
-export function prebuildPicking(meshes: Mesh[]): () => void {
-  const queue = [...new Set(meshes.map((m) => m.geometry))].filter((g) => !g.boundsTree);
-  const { request, cancel } = idleScheduler();
-  let handle: unknown = null;
-  const step = () => {
-    handle = null;
-    while (queue[0]?.boundsTree) queue.shift();
-    const geometry = queue.shift();
-    if (geometry) pickingTree(geometry);
-    if (queue.length > 0) handle = request(step);
-  };
-  if (queue.length > 0) handle = request(step);
-  return () => {
-    queue.length = 0; // a cancelled callback that runs anyway finds nothing to do
-    if (handle !== null) cancel(handle);
-    handle = null;
-  };
+  if (!geometry.index) throw new Error('not a layer model: a mesh without indices');
+  const index = geometry.index.array;
+  const runs: PartRun[] = [];
+  let run: PartRun | undefined;
+  for (let i = 0; i < index.length; i += 3) {
+    const part = array[offset + index[i]! * stride]!;
+    if (run?.part !== part) runs.push((run = { part, start: i, end: i, box: boxes[part]! }));
+    run.end = i + 3;
+  }
+  runsOf.set(geometry, runs);
 }
 
 /** The part index (into the layer's part table) of triangle `faceIndex`. */
@@ -70,13 +74,97 @@ export function partIndexOfFace(geometry: BufferGeometry, faceIndex: number): nu
   return geometry.getAttribute('_part').getX(vertex);
 }
 
+/** Where the ray enters the box, as a multiple of `d` from `o` (0 when it starts inside), or Infinity if it misses. */
+function entry({ min, max }: Box3, o: Vector3, d: Vector3): number {
+  let enter = 0;
+  let leave = Infinity;
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const a = (min[axis] - o[axis]) / d[axis];
+    const b = (max[axis] - o[axis]) / d[axis];
+    // Written so that NaN (the ray runs along a face of the box) limits nothing.
+    if (a < b) {
+      if (a > enter) enter = a;
+      if (b < leave) leave = b;
+    } else {
+      if (b > enter) enter = b;
+      if (a < leave) leave = a;
+    }
+  }
+  return enter <= leave ? enter : Infinity;
+}
+
+const inverse = new Matrix4();
+const linear = new Matrix3();
+const origin = new Vector3();
+const direction = new Vector3();
+
+type Candidate = { run: PartRun; enter: number };
+type Nearest = { part: number; face: number; distance: number };
+
+/**
+ * The nearest front face the ray hits among `candidates`, between `near` and `far`, or null. `origin` and `direction`
+ * are the ray in the mesh's space; positions are read as stored and scaled by `unit`.
+ */
+function nearestFace(geometry: BufferGeometry, candidates: Candidate[], near: number, far: number): Nearest | null {
+  candidates.sort((a, b) => a.enter - b.enter);
+  const position = geometry.getAttribute('position');
+  const { array, stride, offset } = rawOf(position);
+  const index = geometry.index!.array;
+  // The ray in the stored units (int16 for the shipped models), so that no vertex needs converting.
+  const unit = position.normalized ? MathUtils.denormalize(1, array as Int16Array) : 1;
+  const ox = origin.x / unit;
+  const oy = origin.y / unit;
+  const oz = origin.z / unit;
+  const dx = direction.x / unit;
+  const dy = direction.y / unit;
+  const dz = direction.z / unit;
+  let best: Nearest | null = null;
+  let limit = far;
+  for (const { run, enter } of candidates) {
+    if (enter > limit) break; // every box from here on starts behind the nearest hit
+    for (let i = run.start; i < run.end; i += 3) {
+      // Möller–Trumbore. `det` > 0 for a triangle facing the ray's origin; u, v and t are scaled by it.
+      const a = offset + index[i]! * stride;
+      const b = offset + index[i + 1]! * stride;
+      const c = offset + index[i + 2]! * stride;
+      const ax = array[a]!;
+      const ay = array[a + 1]!;
+      const az = array[a + 2]!;
+      const ex = array[b]! - ax;
+      const ey = array[b + 1]! - ay;
+      const ez = array[b + 2]! - az;
+      const fx = array[c]! - ax;
+      const fy = array[c + 1]! - ay;
+      const fz = array[c + 2]! - az;
+      const px = dy * fz - dz * fy;
+      const py = dz * fx - dx * fz;
+      const pz = dx * fy - dy * fx;
+      const det = ex * px + ey * py + ez * pz;
+      if (det <= 0) continue;
+      const tx = ox - ax;
+      const ty = oy - ay;
+      const tz = oz - az;
+      const u = tx * px + ty * py + tz * pz;
+      if (u < 0 || u > det) continue;
+      const qx = ty * ez - tz * ey;
+      const qy = tz * ex - tx * ez;
+      const qz = tx * ey - ty * ex;
+      const v = dx * qx + dy * qy + dz * qz;
+      if (v < 0 || u + v > det) continue;
+      const t = (fx * qx + fy * qy + fz * qz) / det;
+      if (t < near || t > limit) continue;
+      limit = t;
+      best = { part: run.part, face: i / 3, distance: t };
+    }
+  }
+  return best;
+}
+
 /**
  * The raycast of one of a layer's opaque chunk meshes. Among all its hits along the ray, hidden parts are skipped
  * and the nearest solid part wins, else the nearest see-through part (`state` is the layer's state texture data).
  * Pushes at most one intersection, carrying `partId`: R3F keeps only one intersection per object. The scene picks
  * among the chunks' hits by the same rule. A hit on a neutral variant entry (`X~neutral`) reports its part, `X`.
- *
- * The chunk's picking tree is built here if `prebuildPicking` has not reached it yet.
  */
 export function layerRaycast(
   mesh: Mesh,
@@ -85,22 +173,30 @@ export function layerRaycast(
   state: Uint8Array,
   partIds: readonly string[],
 ): void {
-  const geometry = mesh.geometry;
-  const tree = pickingTree(geometry);
-  const hits: Intersection[] = [];
-  tree.raycastObject3D(mesh, raycaster, hits);
-  let solid: { hit: Intersection; part: number } | null = null;
-  let seeThrough: { hit: Intersection; part: number } | null = null;
-  for (const hit of hits) {
-    if (hit.faceIndex == null) continue;
-    const part = partIndexOfFace(geometry, hit.faceIndex);
-    if (part >= partIds.length) continue; // not in the table: a malformed file
-    const { hidden, seeThrough: clear } = stateAt(state, part);
-    if (hidden) continue;
-    if (clear) {
-      if (!seeThrough || hit.distance < seeThrough.hit.distance) seeThrough = { hit, part };
-    } else if (!solid || hit.distance < solid.hit.distance) solid = { hit, part };
+  const runs = runsOf.get(mesh.geometry);
+  if (!runs) throw new Error('layerRaycast: the geometry has not been through readLayer');
+  const { ray, near, far } = raycaster;
+  inverse.copy(mesh.matrixWorld).invert();
+  origin.copy(ray.origin).applyMatrix4(inverse);
+  // Not normalised: a multiple of `direction` here is then the distance in the world.
+  direction.copy(ray.direction).applyMatrix3(linear.setFromMatrix4(inverse));
+
+  const solid: Candidate[] = [];
+  const seeThrough: Candidate[] = [];
+  for (const run of runs) {
+    const enter = entry(run.box, origin, direction);
+    if (enter > far) continue;
+    const look = stateAt(state, run.part);
+    if (!look.hidden) (look.seeThrough ? seeThrough : solid).push({ run, enter });
   }
-  const best = solid ?? seeThrough;
-  if (best) intersects.push(Object.assign(best.hit, { partId: baseIdOf(partIds[best.part]!) }) satisfies LayerHit);
+  const hit = nearestFace(mesh.geometry, solid, near, far) ?? nearestFace(mesh.geometry, seeThrough, near, far);
+  if (!hit) return;
+  const found: LayerHit = {
+    distance: hit.distance,
+    point: ray.at(hit.distance, new Vector3()),
+    object: mesh,
+    faceIndex: hit.face,
+    partId: baseIdOf(partIds[hit.part]!),
+  };
+  intersects.push(found);
 }

@@ -1,28 +1,40 @@
 {
   "name": "@nirmitee/human-body",
   "version": "0.2.0",
-  "description": "Interactive 3D human body and anatomy viewer for React and React Native (Expo). Tap bones, muscles, organs, blood vessels, nerves and lymph nodes. Built on three.js.",
+  "description": "3D human body and anatomy viewer for React, React Native and Expo. Interactive muscle map and body map: tap 2,100 bones, muscles, organs, vessels and nerves. Built on three.js.",
   "keywords": [
     "anatomy",
     "human-anatomy",
     "human-body",
     "3d-anatomy",
+    "3d-human-body",
+    "anatomy-viewer",
     "body-map",
     "muscle-map",
     "body-highlighter",
+    "body-parts",
+    "pain-map",
     "react",
     "react-native",
     "expo",
+    "three",
     "threejs",
     "react-three-fiber",
+    "webgl",
+    "3d",
+    "3d-model",
+    "glb",
+    "gltf",
     "muscles",
     "organs",
+    "skeleton",
     "nervous-system",
     "lymphatic-system",
-    "skeleton",
     "medical",
     "medical-education",
+    "healthcare",
     "fitness",
+    "workout",
     "physiotherapy",
     "bodyparts3d"
   ],
@@ -66,7 +78,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "bob build && node scripts/fully-specify-imports.mjs lib/module lib/typescript",
+    "build": "bob build && node scripts/fully-specify-imports.mjs lib/module lib/typescript && node scripts/drop-data-maps.mjs lib/module/data",
     "prepack": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -89,9 +101,6 @@
       ]
     ]
   },
-  "dependencies": {
-    "three-mesh-bvh": "~0.10.0"
-  },
   "devDependencies": {
     "@react-three/fiber": "~9.8.2",
     "@react-three/test-renderer": "9.1.1",
@@ -100,6 +109,7 @@
     "@types/react-dom": "~19.3.0",
     "@types/three": "~0.187.0",
     "es-module-lexer": "^2.3.2",
+    "meshoptimizer": "~1.3.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

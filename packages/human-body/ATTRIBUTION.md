@@ -57,8 +57,10 @@ BodyParts3D, changed as follows:
    they still meet edge to edge. Before that, each muscle mesh was welded: BodyParts3D gives a vertex one copy
    per normal along creases, and copies whose normals lie within 60° of each other were merged into one vertex
    with their mean normal, so the muscles are shaded smooth across gentle creases; sharper folds stay sharp.
-4. **Quantisation.** Positions are stored as 16-bit integers and normals as 8-bit integers
-   (`KHR_mesh_quantization`).
+4. **Quantisation and compression.** Positions are stored as 16-bit integers and normals as 8-bit integers
+   (`KHR_mesh_quantization`). The triangles and vertices of each part were then put in an order that compresses well, and
+   the files compressed without further loss (`EXT_meshopt_compression`). This holds for every model in the package,
+   whatever its source.
 5. **Merged meshes.** Where BodyParts3D has several meshes for one part, they were merged into one part. All the
    parts of a layer (the skeleton, the skin, the muscles, the organs, the arteries, the veins) were then merged into one mesh per layer, stored in
    chunks of at most 65,535 vertices, each vertex tagged with its part's index.
@@ -403,3 +405,23 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
   are this package's, for what the FMA has no concept for.
 - **Project:** Structural Informatics Group, University of Washington,
   http://sig.biostr.washington.edu/projects/fm/
+
+## Code: the model decoder
+
+The viewer unpacks the models with its own code (`src/scene/meshopt.ts`), written after the reference decoder of
+[meshoptimizer](https://github.com/zeux/meshoptimizer), by Jasper St. Pierre, which is under this licence:
+
+> MIT License. Copyright (c) 2016-2026 Arseny Kapoulkine
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+> rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+> persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+> Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+> WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

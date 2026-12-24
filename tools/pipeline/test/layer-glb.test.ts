@@ -1,11 +1,10 @@
-import { Accessor, NodeIO } from '@gltf-transform/core';
-import { KHRMeshQuantization } from '@gltf-transform/extensions';
+import { Accessor } from '@gltf-transform/core';
 import { expect, test } from 'vitest';
-import { buildLayerGlb, inspectLayerGlb, type LayerPart } from '../src/layer-glb.js';
+import { buildLayerGlb, inspectLayerGlb, layerIo, type LayerPart } from '../src/layer-glb.js';
 import type { ObjMesh } from '../src/obj.js';
 
 type Vec3 = [number, number, number];
-const io = () => new NodeIO().registerExtensions([KHRMeshQuantization]);
+const io = await layerIo();
 
 // Synthetic fixture: an axis-aligned cube (8 vertices, 12 triangles) of edge `size` at `at`, in glTF space.
 function cube(id: string, at: Vec3, size = 0.1): LayerPart {
@@ -71,7 +70,7 @@ const base = { layer: 'skeleton' as const, ratio: 1, error: 0, offset: [0, 0, 0]
 
 test('buildLayerGlb: one node and one primitive named after the layer, with _PART and the part table', async () => {
   const bytes = await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base);
-  const doc = await io().readBinary(bytes);
+  const doc = await io.readBinary(bytes);
   const nodes = doc.getRoot().listNodes();
   expect(nodes.map((n) => n.getName())).toEqual(['skeleton']);
   expect(nodes[0]!.getMesh()!.getName()).toBe('skeleton');
@@ -89,7 +88,7 @@ test('buildLayerGlb: one node and one primitive named after the layer, with _PAR
 
 test('buildLayerGlb: part boxes are world-space and include the offset', async () => {
   const bytes = await buildLayerGlb([cube('FMA1', [1, 0, 0])], { ...base, offset: [0, 0.5, 0] });
-  const extras = (await io().readBinary(bytes)).getRoot().listNodes()[0]!.getExtras() as {
+  const extras = (await io.readBinary(bytes)).getRoot().listNodes()[0]!.getExtras() as {
     humanBody: { boxes: number[][] };
   };
   const box = extras.humanBody.boxes[0]!;
@@ -100,7 +99,7 @@ test('buildLayerGlb: part boxes are world-space and include the offset', async (
 test('buildLayerGlb: no vertex is shared between parts (weld stays inside a part)', async () => {
   // Two cubes touching along a face: x in [0, 0.1] and [0.1, 0.2].
   const bytes = await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [0.1, 0, 0])], base);
-  const prim = (await io().readBinary(bytes)).getRoot().listMeshes()[0]!.listPrimitives()[0]!;
+  const prim = (await io.readBinary(bytes)).getRoot().listMeshes()[0]!.listPrimitives()[0]!;
   const idx = prim.getIndices()!.getArray()!;
   const part = prim.getAttribute('_PART')!.getArray()!;
   expect(idx.length / 3).toBe(24);
@@ -112,7 +111,7 @@ test('buildLayerGlb: no vertex is shared between parts (weld stays inside a part
 
 /** Every primitive (chunk) of a layer GLB, with its vertex count, index type and `_PART` per triangle corner. */
 async function chunksOf(bytes: Uint8Array) {
-  const prims = (await io().readBinary(bytes)).getRoot().listMeshes()[0]!.listPrimitives();
+  const prims = (await io.readBinary(bytes)).getRoot().listMeshes()[0]!.listPrimitives();
   return prims.map((prim) => {
     const index = prim.getIndices()!;
     const part = prim.getAttribute('_PART')!.getArray()!;
@@ -173,11 +172,11 @@ test('buildLayerGlb: a part over 65,535 vertices is split across chunks by trian
 }, 60_000);
 
 test('inspectLayerGlb: a _PART value outside the part table is a clear error', async () => {
-  const doc = await io().readBinary(await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base));
+  const doc = await io.readBinary(await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base));
   const node = doc.getRoot().listNodes()[0]!;
   const extras = node.getExtras() as { humanBody: { parts: string[]; boxes: number[][] } };
   node.setExtras({ humanBody: { ...extras.humanBody, parts: ['FMA1'], boxes: extras.humanBody.boxes.slice(0, 1) } });
-  await expect(inspectLayerGlb(await io().writeBinary(doc))).rejects.toThrow(/_PART value 1 is outside the part table \(1 part/);
+  await expect(inspectLayerGlb(await io.writeBinary(doc))).rejects.toThrow(/_PART value 1 is outside the part table \(1 part/);
 });
 
 test('buildLayerGlb: rejects duplicate ids, empty parts, lost triangles and > 65,535 parts', async () => {
@@ -222,13 +221,31 @@ test('buildLayerGlb: a part with several meshes becomes one part', async () => {
   expect(info.parts[0]!.box.max[2]).toBeCloseTo(0.6, 3);
 });
 
-test('buildLayerGlb: only KHR_mesh_quantization, and no materials, textures or images', async () => {
+test('buildLayerGlb: quantised and compressed, as the viewer can decode it, and no materials, textures or images', async () => {
   const json = readGlbJson(await buildLayerGlb([cube('FMA1', [0, 0, 0])], base));
-  expect(json.extensionsUsed).toEqual(['KHR_mesh_quantization']);
-  expect(json.extensionsRequired).toEqual(['KHR_mesh_quantization']);
+  for (const list of [json.extensionsUsed, json.extensionsRequired]) {
+    expect([...(list as string[])].sort()).toEqual(['EXT_meshopt_compression', 'KHR_mesh_quantization']);
+  }
+  // The viewer's decoder (packages/human-body/src/scene/meshopt.ts) reads these two modes and no filters.
+  const views = json.bufferViews as { extensions: { EXT_meshopt_compression: { mode: string; filter?: string } } }[];
+  expect(new Set(views.map((v) => v.extensions.EXT_meshopt_compression.mode))).toEqual(new Set(['ATTRIBUTES', 'TRIANGLES']));
+  expect(views.map((v) => v.extensions.EXT_meshopt_compression.filter).filter(Boolean)).toEqual([]);
   expect(json).not.toHaveProperty('materials');
   expect(json).not.toHaveProperty('textures');
   expect(json).not.toHaveProperty('images');
+});
+
+test("buildLayerGlb: each part's triangles are one unbroken run in its chunk, in table order", async () => {
+  const bytes = await buildLayerGlb([grid('FMA1', 30, 30), scatter('FMA2', 400), cube('FMA3', [1, 0, 0]), grid('FMA4', 9, 70)], base);
+  const [prim] = (await io.readBinary(bytes)).getRoot().listMeshes()[0]!.listPrimitives();
+  const part = prim!.getAttribute('_PART')!;
+  const index = prim!.getIndices()!.getArray()!;
+  const runs: number[] = [];
+  for (let t = 0; t < index.length; t += 3) {
+    const p = part.getScalar(index[t]!);
+    if (runs.at(-1) !== p) runs.push(p);
+  }
+  expect(runs).toEqual([0, 1, 2, 3]);
 });
 
 test('buildLayerGlb: simplifies each part towards the ratio within the error bound', async () => {
@@ -255,7 +272,7 @@ test('buildLayerGlb: a part with simplify: false keeps every triangle and vertex
 
 /** Dequantised world positions of every triangle corner per part index: `[x, y, z]` rounded to `digits` decimals. */
 async function trianglesByPart(bytes: Uint8Array, digits = 3): Promise<Map<number, string[]>> {
-  const node = (await io().readBinary(bytes)).getRoot().listNodes()[0]!;
+  const node = (await io.readBinary(bytes)).getRoot().listNodes()[0]!;
   const m = node.getWorldMatrix();
   const out = new Map<number, string[]>();
   const el = [0, 0, 0];
@@ -269,7 +286,8 @@ async function trianglesByPart(bytes: Uint8Array, digits = 3): Promise<Map<numbe
     };
     for (let t = 0; t < index.length; t += 3) {
       const p = part.getScalar(index[t]!);
-      out.set(p, [...(out.get(p) ?? []), triangleKey([corner(index[t]!), corner(index[t + 1]!), corner(index[t + 2]!)])]);
+      if (!out.has(p)) out.set(p, []);
+      out.get(p)!.push(triangleKey([corner(index[t]!), corner(index[t + 1]!), corner(index[t + 2]!)]));
     }
   }
   return out;
@@ -347,7 +365,7 @@ function surface(id: string, x0: number, n = 41): LayerPart {
 
 /** The positions of each part's vertices on the plane x = 0.1 (the shared border), as sorted strings. */
 async function borderVertices(bytes: Uint8Array): Promise<string[][]> {
-  const node = (await io().readBinary(bytes)).getRoot().listNodes()[0]!;
+  const node = (await io.readBinary(bytes)).getRoot().listNodes()[0]!;
   const m = node.getWorldMatrix();
   const sets = [new Set<string>(), new Set<string>()];
   const el = [0, 0, 0];
@@ -389,14 +407,14 @@ test('buildLayerGlb: variant entries (`<id>~neutral`) go after every real part i
 });
 
 test('inspectLayerGlb: a table box more than 1 mm from the geometry is an error', async () => {
-  const doc = await io().readBinary(await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base));
+  const doc = await io.readBinary(await buildLayerGlb([cube('FMA1', [0, 0, 0]), cube('FMA2', [1, 0, 0])], base));
   const node = doc.getRoot().listNodes()[0]!;
   const extras = node.getExtras() as { humanBody: { parts: string[]; boxes: number[][] } };
   const withBox = (i: number, delta: number) => {
     const boxes = extras.humanBody.boxes.map((b) => [...b]);
     boxes[1]![i]! += delta;
     node.setExtras({ humanBody: { ...extras.humanBody, boxes } });
-    return io().writeBinary(doc);
+    return io.writeBinary(doc);
   };
   await expect(inspectLayerGlb(await withBox(4, 0.0005))).resolves.toBeDefined();
   await expect(inspectLayerGlb(await withBox(4, 0.002))).rejects.toThrow(/^FMA2: table box differs from geometry by > 0\.001 m$/);

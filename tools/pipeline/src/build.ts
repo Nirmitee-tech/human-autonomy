@@ -39,16 +39,19 @@ export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 
 export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 /** Every built layer's box lies within the skin's box grown by this much (metres) on each side (spec §9.4). */
 export const BOUNDS_MARGIN_M = 0.01;
-/** The build fails when a layer's GLB is larger. */
+/**
+ * The build fails when a layer's GLB is larger. Compressed sizes, each a little above what its two bodies need (a third
+ * of the uncompressed sizes that LAYER_BUILD_SETTINGS was tuned to).
+ */
 export const GLB_BUDGET_BYTES: Record<LayerId, number> = {
-  skeleton: 5_000_000,
-  skin: 2_000_000,
-  muscles: 8_000_000,
-  organs: 8_000_000,
-  arteries: 5_000_000,
-  veins: 5_000_000,
-  nervous: 5_000_000,
-  lymphatic: 3_000_000,
+  skeleton: 1_900_000,
+  skin: 600_000,
+  muscles: 3_100_000,
+  organs: 3_000_000,
+  arteries: 1_800_000,
+  veins: 1_300_000,
+  nervous: 1_100_000,
+  lymphatic: 500_000,
 };
 /** All `src/data/*.ts` together, gzipped. The build fails above it: lazy descriptions would change the API. */
 export const CATALOG_GZIP_BUDGET_BYTES = 350_000;
@@ -79,7 +82,9 @@ export interface LayerBuildSettings {
 export const MUSCLE_SPECKS: SpeckSettings = { maxTriangles: 50, minGapM: 0.008 };
 
 /**
- * Simplification per layer (spec §9.6), tuned to the layer budgets. `--layer <id> --ratio … --error …` overrides
+ * Simplification per layer (spec §9.6), tuned to the layers' budgets before the models were
+ * compressed (5 MB for the skeleton, arteries and veins, 2 MB for the skin, 8 MB for the muscles and organs); every size
+ * below is an uncompressed one, about three times the file's. `--layer <id> --ratio … --error …` overrides
  * one layer's ratio and error for a run.
  */
 export const LAYER_BUILD_SETTINGS: Record<LayerId, LayerBuildSettings> = {

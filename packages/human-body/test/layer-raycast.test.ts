@@ -1,8 +1,8 @@
-import { Raycaster, Vector3, type Intersection, type Mesh } from 'three';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { Mesh, Raycaster, Vector3, type Intersection } from 'three';
+import { describe, expect, test } from 'vitest';
 import type { PartVisual } from '../src/core/visuals';
-import { layerRaycast, partIndexOfFace, prebuildPicking, type LayerHit } from '../src/scene/layer-raycast';
-import { stateTextureSize, writeLayerState } from '../src/scene/layer-state';
+import { layerRaycast, partIndexOfFace, type LayerHit } from '../src/scene/layer-raycast';
+import { baseIdOf, stateTextureSize, writeLayerState } from '../src/scene/layer-state';
 import { readLayer } from '../src/scene/LayerModel';
 import { fakeLayerSource } from './layer-fixture';
 
@@ -64,21 +64,85 @@ describe('layer raycast', () => {
     expect(partIndexOfFace(fresh, 0)).toBe(0);
     expect(partIndexOfFace(fresh, 24)).toBe(2);
     expect(partIndexOfFace(fresh, 35)).toBe(2);
-    // After the BVH has reordered the triangles, a hit's face still maps to its part.
     const [hit] = cast(mesh, partIds, { A: HIDDEN, B: HIDDEN });
     expect(hit!.partId).toBe('C');
     expect(partIndexOfFace(mesh.geometry, hit!.faceIndex!)).toBe(2);
   });
 
-  test('the BVH is built once and shared by clones of the source', () => {
+  test('a geometry that never went through readLayer is refused, not silently missed', () => {
     const { mesh: m, partIds: ids } = scene();
-    expect(m.geometry.boundsTree).toBeUndefined();
-    cast(m, ids);
-    const tree = m.geometry.boundsTree;
-    expect(tree).toBeDefined();
-    const clone = m.clone();
-    expect(cast(clone, ids).map((h) => h.partId)).toEqual(['A']);
-    expect(clone.geometry.boundsTree).toBe(tree);
+    expect(() => cast(new Mesh(m.geometry.clone()), ids)).toThrow(/readLayer/);
+  });
+
+  test('picking leaves the geometry as loaded: no tree on it, its triangles in file order', () => {
+    const { mesh: m, partIds: ids } = scene();
+    const before = [...m.geometry.index!.array];
+    expect(cast(m, ids).map((h) => h.partId)).toEqual(['A']);
+    expect([...m.geometry.index!.array]).toEqual(before);
+    expect(Object.keys(m.geometry)).not.toContain('boundsTree');
+  });
+
+  test('only hits between the raycaster\'s near and far count', () => {
+    const { mesh: m, partIds: ids } = scene();
+    const state = new Uint8Array(256 * 4).fill(255);
+    const within = (near: number, far: number) => {
+      const intersects: Intersection[] = [];
+      layerRaycast(m, new Raycaster(new Vector3(0.013, 1.021, 5), new Vector3(0, 0, -1), near, far), intersects, state, ids);
+      return (intersects as LayerHit[]).map((h) => h.partId);
+    };
+    expect(within(0, 4.4)).toEqual([]); // A's front face is 4.45 away
+    expect(within(0, 4.5)).toEqual(['A']);
+    expect(within(4.6, 10)).toEqual(['B']);
+  });
+
+  test('agrees with three\'s own raycast, triangle by triangle, over a crowd of overlapping parts in every state', () => {
+    let seed = 5;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const crowd = Array.from({ length: 60 }, (_, i) => ({
+      id: `P${i}`,
+      at: [rnd() - 0.5, 1 + rnd() - 0.5, rnd() - 0.5] as [number, number, number],
+      size: 0.05 + rnd() * 0.3,
+    }));
+    const source = fakeLayerSource(crowd, 'skeleton', 25); // three chunks
+    source.position.set(0.3, -0.2, 0.1); // a body moved and turned in its scene
+    source.rotation.set(0.2, 0.7, -0.1);
+    source.scale.setScalar(1.4);
+    // Read first, moved after: the part boxes must follow the mesh, not the world.
+    const placed = source.clone(true);
+    source.position.set(0, 0, 0);
+    source.rotation.set(0, 0, 0);
+    source.scale.setScalar(1);
+    readLayer(source);
+    placed.updateMatrixWorld(true);
+    const { meshes, partIds: ids } = readLayer(placed);
+    const { width, height } = stateTextureSize(ids.length);
+    const state = new Uint8Array(width * height * 4);
+    const look = new Map(ids.map((id, i) => [id, { ...none, ...(i % 3 === 0 ? HIDDEN : i % 3 === 1 ? SEE_THROUGH : {}) }]));
+    writeLayerState(state, ids, ids.map(() => 'bone'), look, { showGenitals: false });
+
+    let hits = 0;
+    for (let k = 0; k < 400; k++) {
+      const from = new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(4).add(new Vector3(0.3, 1.2, 0.1));
+      const to = new Vector3(0.3 + (rnd() - 0.5) * 1.4, 1.2 + (rnd() - 0.5) * 1.4, 0.1 + (rnd() - 0.5) * 1.4);
+      const raycaster = new Raycaster(from, to.sub(from).normalize());
+      for (const m of meshes) {
+        const every: Intersection[] = [];
+        Mesh.prototype.raycast.call(m, raycaster, every);
+        const seen = every
+          .map((h) => ({ distance: h.distance, id: baseIdOf(ids[partIndexOfFace(m.geometry, h.faceIndex!)]!) }))
+          .sort((a, b) => a.distance - b.distance)
+          .filter((h) => look.get(h.id)!.visible);
+        const expected = seen.find((h) => look.get(h.id)!.opacity === 1) ?? seen[0];
+        const got: Intersection[] = [];
+        layerRaycast(m, raycaster, got, state, ids);
+        expect(got.map((h) => (h as LayerHit).partId)).toEqual(expected ? [expected.id] : []);
+        if (!expected) continue;
+        hits++;
+        expect(got[0]!.distance).toBeCloseTo(expected.distance, 6);
+        expect(got[0]!.point.distanceTo(raycaster.ray.at(expected.distance, new Vector3()))).toBeLessThan(1e-6);
+      }
+    }
+    expect(hits).toBeGreaterThan(200);
   });
 
   test('a ray through a neutral variant entry reports its part (the base id); with showGenitals the variant is never hit', () => {
@@ -98,72 +162,5 @@ describe('layer raycast', () => {
     expect(cast(meshes[0]!, ids, {}, true).map((h) => [h.partId, Math.round(h.point.z * 100)])).toEqual([['A', 55]]);
     // The variant follows its part: hidden with it.
     expect(cast(meshes[0]!, ids, { B: HIDDEN }).map((h) => h.partId)).toEqual(['A']);
-  });
-});
-
-describe('prebuildPicking', () => {
-  // Without requestIdleCallback (React Native, Safari), each step is a setTimeout(…, 16): about one chunk a frame.
-  const withoutIdleCallback = () => {
-    vi.useFakeTimers();
-    vi.stubGlobal('requestIdleCallback', undefined);
-  };
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.useRealTimers();
-  });
-  /** The three chunk meshes of a fresh layer (one part each), with no picking tree yet. */
-  const chunks = () =>
-    readLayer(
-      fakeLayerSource(
-        [
-          { id: 'A', at: [0, 1, 0.5] },
-          { id: 'B', at: [0, 1, 0] },
-          { id: 'C', at: [0, 1, -0.5] },
-        ],
-        'skeleton',
-        1,
-      ),
-    );
-  const built = (meshes: Mesh[]) => meshes.map((m) => m.geometry.boundsTree !== undefined);
-
-  test('builds one chunk tree per callback, falling back to setTimeout(…, 16), so steps run 16 ms apart; cancelling stops the rest', () => {
-    withoutIdleCallback();
-    const { meshes } = chunks();
-    const cancel = prebuildPicking(meshes);
-    expect(built(meshes)).toEqual([false, false, false]);
-    vi.advanceTimersByTime(15);
-    expect(built(meshes)).toEqual([false, false, false]);
-    vi.advanceTimersByTime(1);
-    expect(built(meshes)).toEqual([true, false, false]);
-    vi.advanceTimersByTime(15); // not back to back: the next step waits its own 16 ms
-    expect(built(meshes)).toEqual([true, false, false]);
-    vi.advanceTimersByTime(1);
-    expect(built(meshes)).toEqual([true, true, false]);
-    cancel();
-    vi.runAllTimers();
-    expect(built(meshes)).toEqual([true, true, false]);
-  });
-
-  test('runs out when every chunk has its tree, and schedules nothing for trees already built', () => {
-    withoutIdleCallback();
-    const { meshes } = chunks();
-    prebuildPicking(meshes);
-    vi.runAllTimers();
-    expect(built(meshes)).toEqual([true, true, true]);
-    expect(vi.getTimerCount()).toBe(0);
-    prebuildPicking(meshes); // e.g. a second viewer of the same cached model
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  test('a tap before the prebuild reaches a chunk builds its tree at once; the prebuild keeps that tree', () => {
-    withoutIdleCallback();
-    const { meshes, partIds } = chunks();
-    prebuildPicking(meshes);
-    expect(cast(meshes[2]!, partIds).map((h) => h.partId)).toEqual(['C']);
-    const tree = meshes[2]!.geometry.boundsTree;
-    expect(built(meshes)).toEqual([false, false, true]);
-    vi.runAllTimers();
-    expect(built(meshes)).toEqual([true, true, true]);
-    expect(meshes[2]!.geometry.boundsTree).toBe(tree);
   });
 });

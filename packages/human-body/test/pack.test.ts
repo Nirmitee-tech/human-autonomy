@@ -1,5 +1,5 @@
 // What `npm pack` would publish (spec §7, §9.4): the web build, the TypeScript source Metro compiles, the
-// catalog, the model and the attribution; no tests or caches; under 72 MB unpacked. Builds first, so it checks the
+// catalog, the model and the attribution; no tests or caches; under 28 MB unpacked. Builds first, so it checks the
 // real build output.
 import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -26,8 +26,8 @@ beforeAll(async () => {
   await init;
 }, 120_000);
 
-/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 69,092,374 bytes with all eight layers of both bodies; about 3 MB of headroom. */
-const UNPACKED_LIMIT = 72 * 1000 * 1000;
+/** Unpacked size of the whole package (the per-file limit stays 20 MB). Measured 25.8 MB with all eight layers of both bodies; about 2 MB of headroom. */
+const UNPACKED_LIMIT = 28 * 1000 * 1000;
 
 describe('npm package', () => {
   test('ships the web build, the TypeScript source, the catalog, the model and the attribution', () => {
@@ -75,13 +75,21 @@ describe('npm package', () => {
     );
   });
 
-  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 72 MB unpacked', () => {
+  test('has no tests, caches, build leftovers or JSON catalog; no file over 20 MB and under 28 MB unpacked', () => {
     // The catalog is a module (src/data/skeleton.ts): Node cannot import JSON without an import attribute.
     const unwanted = /(^|\/)(test|__tests__|\.cache|\.vitest|node_modules|scripts)\/|\.test\.[cm]?[jt]sx?$|\.tmp$|\.tgz$|skeleton\.json$/;
     expect(files.filter((f) => unwanted.test(f))).toEqual([]);
     // jsDelivr serves files up to 20 MB. Check both the individual files and the entire package.
     expect(Object.entries(sizes).filter(([, size]) => size >= 20 * 1000 * 1000)).toEqual([]);
     expect(unpackedSize).toBeLessThan(UNPACKED_LIMIT);
+  });
+
+  test('installs nothing else, and ships no source maps for the generated catalog', () => {
+    expect(pkg.dependencies).toBeUndefined();
+    const data = files.filter((f) => f.startsWith('lib/module/data/'));
+    expect(data.filter((f) => f.endsWith('.map'))).toEqual([]);
+    for (const f of data) expect(readFileSync(join(root, f), 'utf8').slice(-200)).not.toContain('sourceMappingURL');
+    expect(files).toContain('lib/module/scene/LayerModel.js.map'); // the code keeps its own
   });
 
   test('React Native gets the TypeScript source, everything else the ESM build; the data API also 3D-free', () => {

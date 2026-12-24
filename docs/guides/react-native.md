@@ -193,8 +193,8 @@ export function OfflineBody() {
 ```
 
 Do the same for each layer you show (`'male/muscles'`, `'male/organs'`, `'male/arteries'`, `'male/veins'`,
-`'male/nervous'`, `'male/lymphatic'`, `'male/skin'`). Each bundled layer adds its file size to the app: skeleton 4.8 MB, skin 1.4 MB, muscles 7.6 MB,
-organs 7.3 MB, arteries 4.4 MB, veins 3.2 MB, nerves 2.5 MB and the lymphatic system 1.2 MB.
+`'male/nervous'`, `'male/lymphatic'`, `'male/skin'`). Each bundled layer adds its file size to the app: skeleton 1.6 MB, skin 0.5 MB, muscles 2.7 MB,
+organs 2.5 MB, arteries 1.5 MB, veins 1.1 MB, nerves 0.8 MB and the lymphatic system 0.4 MB (the male models).
 
 ## 9. Bare React Native (without Expo)
 

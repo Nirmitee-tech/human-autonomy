@@ -47,8 +47,8 @@ npm install @nirmitee/human-body three @react-three/fiber
 With pnpm: `pnpm add @nirmitee/human-body three @react-three/fiber`. With yarn:
 `yarn add @nirmitee/human-body three @react-three/fiber`.
 
-`three` and `@react-three/fiber` are peer dependencies, so your app installs them and keeps a single copy of each.
-`three-mesh-bvh`, which makes taps fast, comes with the package.
+`three` and `@react-three/fiber` are peer dependencies, so your app installs them and keeps a single copy of each. The
+package brings nothing else with it.
 
 ## 3. Show the body
 
@@ -185,7 +185,7 @@ functions and does not load React or three.js.
 
 ## 8. Where the 3D models load from
 
-Each layer's model is a separate `.glb` file (up to 7.8 MB, about 40% smaller gzipped). The models are not
+Each layer's model is a separate `.glb` file (0.2 to 2.7 MB, already compressed). The models are not
 part of your JavaScript bundle. You can serve them in one of three ways:
 
 - **Default: jsDelivr.** With no extra props, the viewer loads the models of the installed package version from

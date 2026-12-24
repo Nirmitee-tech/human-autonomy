@@ -378,27 +378,15 @@ describe('LayerModel', () => {
     await r.unmount();
   });
 
-  test('picking trees are built after mount, one chunk per idle callback; unmounting cancels the rest', async () => {
-    const queued: (() => void)[] = [];
-    const requestIdleCallback = vi.fn((callback: () => void) => queued.push(callback)); // handles 1, 2, …
-    const cancelIdleCallback = vi.fn();
+  test('a mounted layer leaves no picking work for later: nothing is scheduled, and the first tap still finds its part', async () => {
+    const requestIdleCallback = vi.fn();
     vi.stubGlobal('requestIdleCallback', requestIdleCallback);
-    vi.stubGlobal('cancelIdleCallback', cancelIdleCallback);
     try {
-      const { source, el } = setup(1); // three chunks
-      const geometries = readLayer(source).meshes.map((m) => m.geometry); // shared with the mount's copy
-      const built = () => geometries.map((g) => g.boundsTree !== undefined);
+      const { el } = setup(1);
       const r = await mount(el(visualsOf()));
-      expect(built()).toEqual([false, false, false]); // none while mounting
-      expect(requestIdleCallback).toHaveBeenCalledTimes(1);
-      queued[0]!();
-      expect(built()).toEqual([true, false, false]); // one chunk per callback
-      expect(requestIdleCallback).toHaveBeenCalledTimes(2);
+      expect(requestIdleCallback).not.toHaveBeenCalled();
+      expect(throughFemur(r).map((h) => h.partId)).toEqual(['FMA24474']);
       await r.unmount();
-      expect(cancelIdleCallback).toHaveBeenCalledWith(2);
-      queued[1]!(); // a cancelled callback that runs anyway does nothing
-      expect(built()).toEqual([true, false, false]);
-      expect(requestIdleCallback).toHaveBeenCalledTimes(2);
     } finally {
       vi.unstubAllGlobals();
     }

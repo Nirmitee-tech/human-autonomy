@@ -1,8 +1,6 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { NodeIO } from '@gltf-transform/core';
-import { KHRMeshQuantization } from '@gltf-transform/extensions';
 import { expect, test } from 'vitest';
 import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
 import {
@@ -32,7 +30,7 @@ import { bp3dObjDir, pinnedSha256, sourceAvailable, type Source } from '../src/f
 import { FEMALE_PROVENANCE, loadFemaleMeshRows } from '../src/female-source.js';
 import { formatLayerCsvs, writeLayerCsvs } from '../src/layer-curation.js';
 import { fakeRuleContext } from './fake-context.js';
-import { buildLayerGlb, inspectLayerGlb, type LayerId, type LayerPart } from '../src/layer-glb.js';
+import { buildLayerGlb, inspectLayerGlb, layerIo, type LayerId, type LayerPart } from '../src/layer-glb.js';
 import { readPartMeshes, splitLayerParts } from '../src/layer-input.js';
 import { ALL_LAYERS, compareIds, NEUTRAL_SUFFIX, type Exclusion, type LayerPartRow, type LayerRules, type SplitContext } from '../src/layer-rules.js';
 import type { ObjMesh } from '../src/obj.js';
@@ -175,7 +173,7 @@ test('committed report: counts and budgets', () => {
   expect(r.partsWithMaleModel).toBe(268);
   expect(r.heightM).toBeGreaterThan(1.5);
   expect(r.heightM).toBeLessThan(1.9);
-  expect(r.glbBytes).toBeLessThan(5_000_000);
+  expect(r.glbBytes).toBeLessThan(GLB_BUDGET_BYTES.skeleton);
   expect(r.missingMale.sort()).toEqual([
     'FMA20229', 'FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053',
     'variant:intervertebral-disk-of-sixth-lumbar-vertebra', 'variant:sixth-lumbar-vertebra',
@@ -227,7 +225,7 @@ test('committed skin: 23 parts, three of them sensitive; the GLB table is the ca
   const bytes = readFileSync(glbPath('', 'skin'));
   expect(bytes.byteLength).toBe(r.glbBytes);
   expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skin);
-  expect(r).toMatchObject({ parts: 23, groups: 7, partsWithMaleModel: 22, maleMeshes: 3, missingMale: ['FMA322796'], curationWarnings: 0, glbBudgetBytes: 2_000_000 });
+  expect(r).toMatchObject({ parts: 23, groups: 7, partsWithMaleModel: 22, maleMeshes: 3, missingMale: ['FMA322796'], curationWarnings: 0, glbBudgetBytes: GLB_BUDGET_BYTES.skin });
   expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skin);
   // Her genital skin's only text was that of skin of trunk, a broader region: dropped.
   expect(r.generation!.excluded).toEqual([]);
@@ -267,7 +265,7 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   const bytes = readFileSync(glbPath('', 'muscles'));
   expect(bytes.byteLength).toBe(r.glbBytes);
   expect(r.glbBytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.muscles);
-  expect(r).toMatchObject({ parts: 403, groups: 271, partsWithMaleModel: 403, maleMeshes: 425, missingMale: [], curationWarnings: 0, glbBudgetBytes: 8_000_000 });
+  expect(r).toMatchObject({ parts: 403, groups: 271, partsWithMaleModel: 403, maleMeshes: 425, missingMale: [], curationWarnings: 0, glbBudgetBytes: GLB_BUDGET_BYTES.muscles });
   expect(r.simplification).toMatchObject(LAYER_BUILD_SETTINGS.muscles);
   // The generated lists: six ligaments, six mirrored copies and two near-copies (exclude_mesh) excluded; every override row applied.
   expect(r.generation!.excluded).toHaveLength(14);
@@ -412,7 +410,7 @@ test('committed organs: 266 parts, 257 of them his, five of those HuBMAP lobes (
 });
 
 test('committed muscles: every triangle of a part lies within 1 cm of a piece of it with 20 triangles or more', async () => {
-  const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(readFileSync(glbPath('', 'muscles')));
+  const doc = await (await layerIo()).readBinary(readFileSync(glbPath('', 'muscles')));
   const node = doc.getRoot().listNodes()[0]!;
   const ids = (node.getExtras() as { humanBody: { parts: string[] } }).humanBody.parts;
   // Each part's triangles as position keys (the quantised integers) and its vertices in metres.
@@ -499,7 +497,7 @@ test('committed catalog, GLB and report agree', async () => {
 test('committed GLB: one skeleton layer node, modelled parts in curation order, placed on the skin floor', async () => {
   const r = readReport();
   const bytes = readFileSync(glbPath(''));
-  const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(bytes);
+  const doc = await (await layerIo()).readBinary(bytes);
   expect(doc.getRoot().listNodes().map((n) => n.getName())).toEqual(['skeleton']);
 
   const modelled = loadCuration(CURATION_DIR).parts.filter((p) => p.maleMeshIds.length > 0).map((p) => p.id);
@@ -536,12 +534,12 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
 
   const bytes = readFileSync(glbPath('', 'skeleton', 'female'));
   expect(bytes.byteLength).toBe(f.bytes);
-  expect(f.bytes).toBeLessThanOrEqual(5_000_000);
+  expect(f.bytes).toBeLessThanOrEqual(GLB_BUDGET_BYTES.skeleton);
   expect(f).toMatchObject({ file: 'female/skeleton.glb', parts: 270, meshes: 270, glbBudgetBytes: GLB_BUDGET_BYTES.skeleton });
   expect(f.source).toEqual({ id: 'vhf-skeleton', sha256: await pinnedSha256('vhf-skeleton') });
-  // The same settings as his, within his 5 MB budget.
+  // The same settings as his, within his budget.
   expect(f.simplification).toMatchObject(LAYER_BUILD_SETTINGS.skeleton);
-  expect(f.glbBudgetBytes).toBe(5_000_000);
+  expect(f.glbBudgetBytes).toBe(GLB_BUDGET_BYTES.skeleton);
   // She has no ear ossicles (too small for 1 mm CT, as in the male) and no xiphoid process; she has the coccyx he lacks.
   expect([...f.missing].sort()).toEqual(['FMA74048', 'FMA74049', 'FMA74050', 'FMA74051', 'FMA74052', 'FMA74053', 'FMA7488']);
 
@@ -755,7 +753,7 @@ test('her gluteal muscles overlap the same-side hip bone', async () => {
 // the same on hers, which leans: her sternum lies some 13 mm to the side of where her pubic bones meet.
 test('committed female muscles: the belly is closed in front as his is, its gap narrow and on her midline', async () => {
   const gaps = async (sex: 'male' | 'female') => {
-    const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(readFileSync(glbPath('', 'muscles', sex)));
+    const doc = await (await layerIo()).readBinary(readFileSync(glbPath('', 'muscles', sex)));
     const node = doc.getRoot().listNodes()[0]!;
     const ids = (node.getExtras() as { humanBody: { parts: string[] } }).humanBody.parts;
     const side = new Map([[ids.indexOf('FMA13336'), 'right'], [ids.indexOf('FMA13337'), 'left']]);
@@ -894,7 +892,7 @@ test('committed variant parts: the sixth lumbar vertebra and its disc, female on
 
 test('budgets: per-layer GLB limits and the catalog gzip limit', () => {
   expect(GLB_BUDGET_BYTES).toEqual({
-    skeleton: 5_000_000, skin: 2_000_000, muscles: 8_000_000, organs: 8_000_000, arteries: 5_000_000, veins: 5_000_000, nervous: 5_000_000, lymphatic: 3_000_000,
+    skeleton: 1_900_000, skin: 600_000, muscles: 3_100_000, organs: 3_000_000, arteries: 1_800_000, veins: 1_300_000, nervous: 1_100_000, lymphatic: 500_000,
   });
   expect(CATALOG_GZIP_BUDGET_BYTES).toBe(350_000);
   expect(BUILT_LAYERS).toEqual(['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']);
@@ -1180,7 +1178,7 @@ test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a v
   const skin = report.layers.skin!;
   expect(skin.generation).toEqual({ excluded: [{ meshId: 'FJ2813', reason: 'toy exclusion' }], overrides: [] });
   expect(report.layers.skeleton).not.toHaveProperty('generation');
-  expect(skin).toMatchObject({ parts: 2, groups: 1, partsWithMaleModel: 2, maleMeshes: 1, glbBudgetBytes: 2_000_000, missingMale: [] });
+  expect(skin).toMatchObject({ parts: 2, groups: 1, partsWithMaleModel: 2, maleMeshes: 1, glbBudgetBytes: GLB_BUDGET_BYTES.skin, missingMale: [] });
   expect(skin.simplification).toMatchObject({ ratio: LAYER_BUILD_SETTINGS.skin.ratio, error: LAYER_BUILD_SETTINGS.skin.error, lockBorder: true });
   expect(report.layers.skeleton!.simplification).toMatchObject({ ratio: 0.15, error: 0.002, lockBorder: false });
   expect(skin.simplification.largestParts.map((p) => p.name).sort()).toEqual(['Toy lower skin', 'Toy lower skin (neutral)', 'Toy upper skin']);
@@ -1275,7 +1273,7 @@ test.skipIf(!hasSources)('freshness: the committed src/data modules and report.j
 
 /** Edges of each part in a layer GLB, as pairs of quantised positions, with how many of the part's triangles use each. */
 async function glbPartEdges(bytes: Uint8Array) {
-  const node = (await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(bytes)).getRoot().listNodes()[0]!;
+  const node = (await (await layerIo()).readBinary(bytes)).getRoot().listNodes()[0]!;
   const ids = (node.getExtras() as { humanBody: { parts: string[] } }).humanBody.parts;
   const m = node.getWorldMatrix();
   const edges = new Map(ids.map((id) => [id, new Map<string, number>()]));

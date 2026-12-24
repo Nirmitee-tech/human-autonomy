@@ -1,4 +1,4 @@
-# Human Autonomy: interactive 3D human body for React and React Native
+# Interactive 3D Human Body and Anatomy Viewer for React and React Native
 
 [![npm version](https://img.shields.io/npm/v/@nirmitee/human-body.svg)](https://www.npmjs.com/package/@nirmitee/human-body)
 [![npm downloads](https://img.shields.io/npm/dm/@nirmitee/human-body.svg)](https://www.npmjs.com/package/@nirmitee/human-body)
@@ -7,12 +7,20 @@
 ![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)
 
 **Human Autonomy** ([`@nirmitee/human-body`](https://www.npmjs.com/package/@nirmitee/human-body) on npm) is an
-open-source **3D human anatomy viewer and body map component** for React, React Native and Expo, built on three.js
-and React Three Fiber. Switch eight layers on and off (skeleton, skin, muscles, organs, arteries, veins, nerves and
-lymphatic system) and tap any of about 2,100 bones, muscles, organs, blood vessels, nerves and lymph nodes: your app
+open-source **3D human anatomy viewer, muscle map and body map component** for React, React Native and Expo, built on
+three.js and React Three Fiber. Switch eight layers on and off (skeleton, skin, muscles, organs, arteries, veins, nerves
+and lymphatic system) and tap any of about 2,100 bones, muscles, organs, blood vessels, nerves and lymph nodes: your app
 receives the part's ID, name, side, body region and description.
 
-![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](docs/images/layers-lineup.png)
+```bash
+npm install @nirmitee/human-body three @react-three/fiber
+```
+
+**[React guide](docs/guides/react.md)** · **[React Native guide](docs/guides/react-native.md)** ·
+**[API reference](packages/human-body/README.md)** · **[Use cases](#use-cases-body-map-muscle-map-pain-location-picker)** ·
+**[Performance](#performance)**
+
+![3D human body in React, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](docs/images/layers-lineup.png)
 
 <p align="center"><sub>Skeleton · Muscles · Organs (inside see-through skin) · Arteries and veins · Skin · These layers together</sub></p>
 
@@ -53,14 +61,14 @@ ages currently display the adult model.
 
 | Layer | Male parts | Female parts | What it holds | Download (male, female) |
 |---|--:|--:|---|--:|
-| Skeleton | 268 | 270 | Bones, cartilages, intervertebral discs and teeth | 4.8 MB, 4.2 MB |
-| Skin | 22 | 20 | 19 body regions, his hair, and a neutral groin by default | 1.4 MB, 0.5 MB |
-| Muscles | 403 | 403 | Skeletal muscles, their heads and tendons | 7.6 MB, 7.7 MB |
-| Organs | 257 | 252 | Heart, brain, liver, gut, kidneys, eyes, glands, reproductive organs and airways, plus **real lung lobes from HuBMAP** | 7.3 MB, 7.8 MB |
-| Arteries | 424 | 422 | From the aorta to the hands, feet and brain, including the coronary arteries | 4.4 MB, 4.3 MB |
-| Veins | 217 | 213 | Systemic, pulmonary and portal veins | 3.2 MB, 3.2 MB |
-| Nerves | 405 | 404 | The spinal cord by segment, cranial and spinal nerves, the main nerves of the limbs and trunk, and the sympathetic trunks | 2.5 MB, 2.9 MB |
-| Lymphatic | 124 | 124 | The thoracic duct and lymph trunks, the vessels of the limbs, the main groups of lymph nodes, and the palatine tonsils | 1.2 MB, 1.2 MB |
+| Skeleton | 268 | 270 | Bones, cartilages, intervertebral discs and teeth | 1.6 MB, 1.4 MB |
+| Skin | 22 | 20 | 19 body regions, his hair, and a neutral groin by default | 0.5 MB, 0.2 MB |
+| Muscles | 403 | 403 | Skeletal muscles, their heads and tendons | 2.7 MB, 2.7 MB |
+| Organs | 257 | 252 | Heart, brain, liver, gut, kidneys, eyes, glands, reproductive organs and airways, plus **real lung lobes from HuBMAP** | 2.5 MB, 2.7 MB |
+| Arteries | 424 | 422 | From the aorta to the hands, feet and brain, including the coronary arteries | 1.5 MB, 1.5 MB |
+| Veins | 217 | 213 | Systemic, pulmonary and portal veins | 1.1 MB, 1.1 MB |
+| Nerves | 405 | 404 | The spinal cord by segment, cranial and spinal nerves, the main nerves of the limbs and trunk, and the sympathetic trunks | 0.8 MB, 0.9 MB |
+| Lymphatic | 124 | 124 | The thoracic duct and lymph trunks, the vessels of the limbs, the main groups of lymph nodes, and the palatine tonsils | 0.4 MB, 0.4 MB |
 
 **Most nerves and lymph vessels are drawn, not scanned.** We found no 3D source for them whose licence fits this
 package: free for commercial use, with credit and no share-alike terms. So 342 parts of the nervous layer and 122 of the
@@ -80,22 +88,35 @@ come from the CT. No open source has the rest of her muscles, organs and vessels
 are the male's, carried onto her body: they follow her bones, skin, muscle wall and CT organ outlines, but their fine
 detail is his.
 
-Each layer downloads only when it is switched on. All eight together cost about 22 draw calls per frame, and nothing is
-redrawn while the view is still, which saves phone battery.
+## Performance
+
+- **Small downloads.** Each layer downloads only when it is switched on, and its geometry is compressed (meshopt) to about
+  a third of its plain size. All eight male layers together are 11 MB on disk and about 9 MB from the CDN.
+- **Fast to appear.** In a test with a 20 Mbit/s connection and a processor slowed down four times (Chrome on an Apple M4
+  Pro), the skeleton was on screen in 1.3 seconds and all eight layers in 3.5 seconds.
+- **Ready to tap at once.** Nothing is indexed after loading: the model files already say where each part is.
+- **Few draw calls.** About 22 per frame for all eight layers, and nothing is redrawn while the view is still, which saves
+  phone battery.
+- **No WebAssembly.** The models are unpacked in plain JavaScript, on the web and on phones alike.
 
 ## Screenshots
 
 | Skeleton | Muscles | Organs |
 |:-:|:-:|:-:|
-| ![Skeleton](docs/images/skeleton.png) | ![Muscles](docs/images/muscles.png) | ![Organs with HuBMAP lungs](docs/images/organs-closeup.png) |
+| ![3D human skeleton model](docs/images/skeleton.png) | ![3D human muscle anatomy](docs/images/muscles.png) | ![3D human organs, with the lungs from HuBMAP](docs/images/organs-closeup.png) |
 | **Arteries and veins** | **Skin (neutral by default)** | **These layers together** |
-| ![Arteries and veins](docs/images/circulation.png) | ![Skin](docs/images/skin.png) | ![Skeleton, muscles, organs, arteries, veins and skin together](docs/images/all-layers.png) |
+| ![3D arteries and veins of the human body](docs/images/circulation.png) | ![3D male body with neutral skin](docs/images/skin.png) | ![Skeleton, muscles, organs, arteries, veins and skin together](docs/images/all-layers.png) |
 
 **Tap a part and get its data.** In the web demo below, six layers are on and the right pectoralis major has just
 been tapped. It is highlighted in the scene, and its record (ID, name, system, side, region, hierarchy and
 description) appears in the side panel.
 
 ![Web demo: six layers on, a tapped chest muscle highlighted, and its data in the side panel](docs/images/demo.png)
+
+**Colour a workout.** A muscle map in a few lines: `partColors` takes any part or group
+([the code](packages/human-body/README.md#3d-muscle-map-and-body-highlighter)).
+
+![3D muscle map in React: the chest, triceps and shoulder muscles coloured on the female body, front and back, and on the male body](docs/images/muscle-map.png)
 
 ## Features
 
@@ -192,7 +213,7 @@ the body in SVG. They are small and a good fit when a rough muscle map is enough
   data.
 - **One component for the web, iOS and Android.**
 
-The trade-off is size: most 3D layers are a 1.2 to 7.8 MB download, while an SVG body map is a few kilobytes.
+The trade-off is size: a 3D layer is a 0.2 to 2.7 MB download, while an SVG body map is a few kilobytes.
 
 ## Repository layout
 
@@ -218,7 +239,7 @@ docs/guides           step-by-step guides for React and React Native
 5. **Nerves and lymph vessels drawn in code.** Each course is written as places on the bones and vessels it runs beside,
    after *Gray's Anatomy* (1918, public domain), and drawn in each body on that body's own bones. Tests check that none
    runs through a bone or out of the skin.
-6. **Models made for phones.** Each layer is one merged, quantised mesh in a few chunks. A small lookup texture
+6. **Models made for phones.** Each layer is one merged, quantised and compressed mesh in a few chunks. A small lookup texture
    gives every part its colour and visibility, so changing a prop rewrites a few pixels instead of rebuilding
    materials.
 7. **Text that is sourced, never invented.** Names come from FMA. Descriptions and synonyms come from the NCI

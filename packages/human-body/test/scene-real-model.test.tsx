@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Box3, Raycaster, Vector2, Vector3, type Group, type Intersection, type Mesh } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { listParts } from '../src/core/catalog';
 import { layerRaycast, type LayerHit } from '../src/scene/layer-raycast';
 import { readLayer } from '../src/scene/LayerModel';
+import { loadLayerFile } from './real-models';
 import { Scene } from '../src/scene/Scene';
 import { stateOf } from './layer-fixture';
 import { eventTarget, meshes, mount, onScreen, three, until } from './r3f';
@@ -49,8 +49,8 @@ test('real model: all 268 parts load and frame; a tap through the right femur re
   // The part table, read from the same file by three's loader: the 268 modelled parts, in catalogue order. The layer
   // is in chunks: GLTFLoader gives a Group named after the layer, holding the table, with one Mesh per chunk, each
   // with its own `_part` attribute and uint16 indices.
-  const loaded = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
-  const node = loaded.scene.getObjectByName('skeleton') as Group;
+  const loaded = await loadLayerFile('male/skeleton.glb');
+  const node = loaded.getObjectByName('skeleton') as Group;
   expect(node.isGroup).toBe(true);
   expect(node.userData.humanBody).toBeDefined();
   expect(node.children.length).toBeGreaterThan(1);
@@ -59,7 +59,7 @@ test('real model: all 268 parts load and frame; a tap through the right femur re
     expect(chunk.geometry.getAttribute('_part')).toBeDefined();
     expect(chunk.geometry.index!.array).toBeInstanceOf(Uint16Array);
   }
-  const { partIds, boxes } = readLayer(loaded.scene);
+  const { partIds, boxes } = readLayer(loaded);
   const modelled = listParts({ system: 'skeleton' }).filter((p) => p.models.male).map((p) => p.id);
   expect(modelled).toHaveLength(268);
   expect(partIds).toEqual(modelled);

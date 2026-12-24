@@ -85,6 +85,8 @@ orbit and pinch). The demo shows frames per second, the worst frame time and the
 - **Frame time with all eight layers on** (the "All layers" button), at the default opacities, with the skin
   see-through beside the other layers.
 - **The first x-ray toggle.** It should not hitch, because the see-through shader programs are compiled at load.
+- **Loading and the first tap.** The models are unpacked in plain JavaScript on Hermes. Note how long the first layer and
+  all eight take to appear, and that the first tap after loading answers at once.
 - **Colours.** The sRGB state texture (the per-part colour lookup) must decode correctly: check on `expo-gl` that
   the layer colours, and a `partColors` colour such as the demo's red, match the web demo.
 - **iOS Safari.** The shaders use flat varyings, which can cost more on Apple's Metal-backed WebGL. Run the web
@@ -122,8 +124,8 @@ must be published to the public registry.
    ```
 
    Expect `lib/`, `src/`, `assets/` (sixteen `.glb` models: eight layers of each body), `README.md`,
-   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 41.9 MB packed and 69.1 MB unpacked (measured with
-   all eight layers of both bodies: 41,925,350 and 69,092,374 bytes).
+   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 18.1 MB packed and 25.8 MB unpacked (measured with
+   all eight layers of both bodies).
 
 5. **Publish:**
 

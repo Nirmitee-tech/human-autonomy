@@ -1,8 +1,8 @@
 import { Document, Logger, NodeIO } from '@gltf-transform/core';
 import type { Node } from '@gltf-transform/core';
-import { KHRMeshQuantization } from '@gltf-transform/extensions';
+import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { quantize, simplify, weld } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { mergeMeshes } from './glb.js';
 import type { GlbBounds, Vec3 } from './glb.js';
 import { NEUTRAL_SUFFIX } from './layer-rules.js';
@@ -63,7 +63,14 @@ const PART_ATTRIBUTE = '_PART';
 /** Largest allowed difference between a part's table box and its geometry's (quantisation and rounding stay far below). */
 const BOX_TOLERANCE_M = 0.001;
 
-const io = () => new NodeIO().registerExtensions([KHRMeshQuantization]);
+/** Reads and writes layer GLBs, whose geometry is compressed (EXT_meshopt_compression). */
+export async function layerIo(): Promise<NodeIO> {
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+  return new NodeIO()
+    .registerExtensions([KHRMeshQuantization, EXTMeshoptCompression])
+    .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+}
+
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /** One part's simplified geometry, or a piece of it, with indices local to its own arrays. */
@@ -72,6 +79,27 @@ interface Piece {
   positions: Float32Array;
   normals: Float32Array;
   indices: ArrayLike<number>;
+}
+
+/**
+ * The piece with its triangles, and then its vertices, in the order that compresses best, which is also a good one for
+ * the GPU's vertex cache. Same triangles, same winding; a vertex no triangle uses is dropped. Pieces are ordered one by
+ * one, so a part's triangles stay together in the file: the viewer's picking relies on it.
+ */
+function reorderPiece(p: Piece): Piece {
+  const indices = Uint32Array.from(p.indices);
+  const [remap, count] = MeshoptEncoder.reorderMesh(indices, true, true);
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  for (let v = 0; v < remap.length; v++) {
+    const to = remap[v]!;
+    if (to >= count) continue; // unused
+    for (let a = 0; a < 3; a++) {
+      positions[to * 3 + a] = p.positions[v * 3 + a]!;
+      normals[to * 3 + a] = p.normals[v * 3 + a]!;
+    }
+  }
+  return { part: p.part, positions, normals, indices };
 }
 
 /**
@@ -143,7 +171,9 @@ function packChunks(parts: Omit<Piece, 'part'>[]): Piece[][] {
  * table order, and only a part larger than a chunk is split. Each vertex carries `_PART` (UNSIGNED_SHORT, not
  * normalised): its part's index in the one part table (ids and world boxes) in `node.extras.humanBody`. Each
  * part is welded and simplified on its own (never across parts); POSITION and NORMAL are quantised (int16,
- * int8) only after merging, with one dequantisation transform on the node for all chunks.
+ * int8) only after merging, with one dequantisation transform on the node for all chunks. Each part's triangles are
+ * one unbroken run per chunk. The geometry is then compressed without loss (EXT_meshopt_compression, codec version 0
+ * and no filters: all the viewer's own decoder reads), to about a third of its size.
  *
  * The table keeps the order of `parts`, except that variant entries (`<partId>~neutral`) move after every real
  * part; each must be the variant of a real part in the table.
@@ -239,7 +269,9 @@ export async function packLayerGlb(simplified: SimplifiedPart[], layer: LayerId)
   const scene = doc.createScene();
   doc.getRoot().setDefaultScene(scene);
   const mesh = doc.createMesh(layer);
-  for (const pieces of packChunks(simplified)) {
+  await MeshoptEncoder.ready;
+  for (const chunk of packChunks(simplified)) {
+    const pieces = chunk.map(reorderPiece);
     const vertexCount = pieces.reduce((n, p) => n + p.positions.length / 3, 0);
     const indexCount = pieces.reduce((n, p) => n + p.indices.length, 0);
     if (vertexCount > MAX_CHUNK_VERTICES) throw new Error(`a chunk has ${vertexCount} vertices (max ${MAX_CHUNK_VERTICES})`);
@@ -270,7 +302,11 @@ export async function packLayerGlb(simplified: SimplifiedPart[], layer: LayerId)
   scene.addChild(doc.createNode(layer).setMesh(mesh).setExtras({ [LAYER_EXTRAS_KEY]: extras }));
   // One quantisation volume for the whole mesh: every chunk shares the node's dequantisation transform.
   await doc.transform(quantize({ pattern: /^(POSITION|NORMAL)$/, quantizePosition: 16, quantizeNormal: 8, quantizationVolume: 'mesh' }));
-  return io().writeBinary(doc);
+  doc
+    .createExtension(EXTMeshoptCompression)
+    .setRequired(true)
+    .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  return (await layerIo()).writeBinary(doc);
 }
 
 /**
@@ -279,7 +315,7 @@ export async function packLayerGlb(simplified: SimplifiedPart[], layer: LayerId)
  * whose box in the table differs from its geometry's by more than 1 mm (a cheap build gate: `focus` uses the table).
  */
 export async function inspectLayerGlb(bytes: Uint8Array): Promise<LayerGlbInfo> {
-  const root = (await io().readBinary(bytes)).getRoot();
+  const root = (await (await layerIo()).readBinary(bytes)).getRoot();
   const node = root.listNodes()[0];
   const prims = node?.getMesh()?.listPrimitives() ?? [];
   if (!node || prims.length === 0) throw new Error('layer GLB has no node with a mesh');

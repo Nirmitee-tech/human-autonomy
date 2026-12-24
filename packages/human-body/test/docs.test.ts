@@ -1,6 +1,6 @@
 // README and ATTRIBUTION stay in step with the code: every runtime export, prop and handle method is
 // documented, and ATTRIBUTION.md names every source and licence the exported `attribution` credits.
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import * as core from '../src/core/index';
 import * as api from '../src/index';
@@ -64,6 +64,30 @@ describe('README', () => {
     const stated = /catalog module is always included \(about [\d.]+ (?:KB|MB), about (\d+) KB gzipped\)/.exec(readme);
     expect(stated, 'README states the catalog size as "(about X, about N KB gzipped)"').not.toBeNull();
     expect(Number(stated![1])).toBe(Math.round(report.catalog.totalGzipBytes / 1000));
+  });
+  test('the model sizes it states, here and in the root README, are the files\'', () => {
+    const mb = (sex: string, system: string) => `${(statSync(new URL(`../assets/${sex}/${system}.glb`, import.meta.url)).size / 1e6).toFixed(1)} MB`;
+    const rows = { skeleton: 'Skeleton', skin: 'Skin', muscles: 'Muscles', organs: 'Organs', arteries: 'Arteries', veins: 'Veins', nervous: 'Nerves', lymphatic: 'Lymph' };
+    expect(Object.keys(rows).sort()).toEqual([...api.SYSTEM_IDS].sort());
+    for (const file of [readme, read('../../../README.md')]) {
+      for (const [system, name] of Object.entries(rows)) {
+        const parts = (sex: 'male' | 'female') => api.listParts({ system: system as api.SystemId, sex }).length;
+        const row = file.split('\n').find((line) => line.startsWith(`| ${name}`) && line.includes(' MB, '));
+        expect(row, `the ${system} row`).toBeDefined();
+        expect(row).toContain(`| ${parts('male')} | ${parts('female')} |`);
+        expect(row).toContain(`| ${mb('male', system)}, ${mb('female', system)} |`);
+      }
+    }
+    for (const [system, name] of Object.entries({ skeleton: 'skeleton', skin: 'skin', muscles: 'muscles', organs: 'organs', arteries: 'arteries', veins: 'veins', nervous: 'nerves', lymphatic: 'the lymphatic system' })) {
+      expect(read('../../../docs/guides/react-native.md').replace(/\s+/g, ' ')).toContain(`${name} ${mb('male', system)}`);
+    }
+  });
+  test('the muscle map example colours the groups its comments name, and every link inside it leads to a heading', () => {
+    const example = [...readme.matchAll(/^ {4}(FMA\d+): '#[0-9a-f]{6}', \/\/ ([a-z ]+)/gm)].map(([, id, name]) => [id, name!.trim()]);
+    expect(example).toHaveLength(3);
+    for (const [id, name] of example) expect(api.getPart(id!)?.name.toLowerCase()).toBe(name);
+    const anchors = new Set([...readme.matchAll(/^#+ (.+)$/gm)].map((m) => m[1]!.toLowerCase().replace(/[^\w\- ]/g, '').replaceAll(' ', '-')));
+    expect([...readme.matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]!).filter((a) => !anchors.has(a))).toEqual([]);
   });
   test('describes the organs\' defaultColor, the External ear\'s and the skin\'s missing ears', () => {
     expect(readme).toContain('- `defaultColor`');

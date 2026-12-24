@@ -3,13 +3,13 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   Box3,
   DataTexture,
+  Matrix4,
   Mesh,
   NearestFilter,
   RGBAFormat,
   SRGBColorSpace,
   UnsignedByteType,
   Vector3,
-  type BufferGeometry,
   type MeshStandardMaterial,
   type Object3D,
 } from 'three';
@@ -17,7 +17,7 @@ import type { Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 import { compileSeeThrough, createLayerMaterials, seeThroughRenderOrder } from './layer-material';
-import { layerRaycast, prebuildPicking } from './layer-raycast';
+import { hasPartIndex, indexParts, layerRaycast } from './layer-raycast';
 import { baseIdOf, LAYER_EXTRAS_KEY, passesOf, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
 import { useModelScene } from './useModelScene';
 
@@ -37,18 +37,28 @@ export interface LoadedLayer {
 const isBox = (b: unknown): b is LayerExtras['boxes'][number] =>
   Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number');
 
-/**
- * Chunk geometries whose `_part` values have been checked against their part table. The loader's geometries never
- * change and every copy of a loaded model shares them, so each is scanned once, not on every mount.
- */
-const scanned = new WeakSet<BufferGeometry>();
+/** Added to each side of a part's table box for picking: the pipeline lets table and geometry differ by up to 1 mm. */
+const BOX_SLACK_M = 0.002;
+
+/** The part boxes in `mesh`'s own space, where its vertices are, from the space of the loaded file (`source`). */
+function boxesIn(mesh: Mesh, source: Object3D, boxes: readonly Box3[]): Box3[] {
+  const toFile = new Matrix4();
+  for (let o: Object3D | null = mesh; o; o = o === source ? null : o.parent) {
+    o.updateMatrix();
+    toFile.premultiply(o.matrix);
+  }
+  const fromFile = toFile.invert();
+  return boxes.map((b) => b.clone().expandByScalar(BOX_SLACK_M).applyMatrix4(fromFile));
+}
 
 /**
  * The chunk meshes of a loaded layer GLB, with its one part table. The table is in the `userData` of the layer's
  * node: the Mesh itself for a one-chunk layer, else a Group with one child Mesh per chunk. Throws if `source` is not
  * a layer model, including when a vertex's `_part` value is outside the table, when a neutral variant entry
  * (`X~neutral`) is not of a part `X` in the table, or when it holds another layer than `layer` (a system id) when
- * that is given. The table is checked on every call; each geometry's `_part` values only the first time it is seen.
+ * that is given. The table is checked on every call. Each geometry is read (its `_part` values checked, and its parts'
+ * triangles noted for picking) only the first time it is seen: the loader's geometries never change, and every copy of
+ * a loaded model shares them.
  */
 export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; partIds: string[]; boxes: Box3[] } {
   const found: Object3D[] = [];
@@ -76,29 +86,15 @@ export function readLayer(source: Object3D, layer?: string): { meshes: Mesh[]; p
   const meshes: Mesh[] = [];
   node.traverse((o) => void ((o as Mesh).isMesh && meshes.push(o as Mesh)));
   if (meshes.length === 0) throw new Error('not a layer model: the part table has no mesh');
-  for (const { geometry } of meshes) {
-    if (scanned.has(geometry)) continue;
-    const part = geometry.getAttribute('_part');
-    if (!part) throw new Error('not a layer model: no _part vertex attribute');
-    for (let i = 0; i < part.count; i++) {
-      const index = part.getX(i);
-      if (index >= parts.length) {
-        throw new Error(`not a layer model: a _part value ${index} is outside the part table (${parts.length} parts)`);
-      }
-    }
-    scanned.add(geometry);
+  const partBoxes = boxes.map(([x0, y0, z0, x1, y1, z1]) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1)));
+  for (const mesh of meshes) {
+    if (!hasPartIndex(mesh.geometry)) indexParts(mesh.geometry, boxesIn(mesh, source, partBoxes));
   }
-  return {
-    meshes,
-    partIds: [...parts],
-    boxes: boxes.map(([x0, y0, z0, x1, y1, z1]) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1))),
-  };
+  return { meshes, partIds: [...parts], boxes: partBoxes };
 }
 
 interface LayerMount {
   layer: LoadedLayer;
-  /** The opaque chunk meshes: they pick for the layer. */
-  meshes: Mesh[];
   /** The see-through pass meshes, the pre-pass and colour pass of each chunk in turn. */
   seeThroughMeshes: Mesh[];
   kinds: BodyPart['kind'][];
@@ -112,7 +108,7 @@ interface LayerMount {
 
 function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Catalog): LayerMount {
   // A copy per mount: the loader caches `source`, and two viewers must not share parents, materials or
-  // state. Geometry (and the raycast tree cached on it) stays shared with the cache.
+  // state. Geometry (and what is noted about it for picking) stays shared with the cache.
   const root = source.clone(true);
   const { meshes, partIds, boxes } = readLayer(root, info.system); // a mis-keyed modelUrls entry fails here
 
@@ -175,7 +171,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
     if (part && 'kind' in part && part.defaultColor) defaultColors.set(baseIdOf(id), part.defaultColor);
   }
   const layer = { url, info, root, partIds, partBoxes, box };
-  return { layer, meshes, seeThroughMeshes, kinds, defaultColors, data, texture, materials };
+  return { layer, seeThroughMeshes, kinds, defaultColors, data, texture, materials };
 }
 
 /**
@@ -218,8 +214,6 @@ export function LayerModel(props: {
     const { scene, camera } = store.getState();
     compileSeeThrough(gl, scene, camera, built.seeThroughMeshes);
   }, [built, gl, store]);
-  // Picking trees, while idle after the layer is on screen (a tap before then builds its chunk's tree itself).
-  useEffect(() => prebuildPicking(built.meshes), [built]);
   useEffect(
     () => () => {
       built.texture.dispose();

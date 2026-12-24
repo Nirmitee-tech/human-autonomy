@@ -17,8 +17,8 @@
       "chunks": 3,
       "triangles": 290756,
       "vertices": 190910,
-      "glbBytes": 4816400,
-      "glbBudgetBytes": 5000000,
+      "glbBytes": 1645180,
+      "glbBudgetBytes": 1900000,
       "heightM": 1.7067,
       "bounds": {
         "min": [
@@ -140,8 +140,8 @@
       "chunks": 1,
       "triangles": 86913,
       "vertices": 54438,
-      "glbBytes": 1395008,
-      "glbBudgetBytes": 2000000,
+      "glbBytes": 474380,
+      "glbBudgetBytes": 600000,
       "heightM": 1.7295,
       "bounds": {
         "min": [
@@ -304,8 +304,8 @@
       "chunks": 5,
       "triangles": 449150,
       "vertices": 307419,
-      "glbBytes": 7639896,
-      "glbBudgetBytes": 8000000,
+      "glbBytes": 2704944,
+      "glbBudgetBytes": 3100000,
       "heightM": 1.6097,
       "bounds": {
         "min": [
@@ -1421,8 +1421,8 @@
       "chunks": 5,
       "triangles": 432170,
       "vertices": 293881,
-      "glbBytes": 7313036,
-      "glbBudgetBytes": 8000000,
+      "glbBytes": 2527024,
+      "glbBudgetBytes": 3000000,
       "heightM": 0.9407,
       "bounds": {
         "min": [
@@ -2186,8 +2186,8 @@
       "chunks": 3,
       "triangles": 263700,
       "vertices": 172245,
-      "glbBytes": 4364344,
-      "glbBudgetBytes": 5000000,
+      "glbBytes": 1505324,
+      "glbBudgetBytes": 1800000,
       "heightM": 1.7038,
       "bounds": {
         "min": [
@@ -2997,8 +2997,8 @@
       "chunks": 2,
       "triangles": 203202,
       "vertices": 120985,
-      "glbBytes": 3168944,
-      "glbBudgetBytes": 5000000,
+      "glbBytes": 1085340,
+      "glbBudgetBytes": 1300000,
       "heightM": 1.4589,
       "bounds": {
         "min": [
@@ -3485,8 +3485,8 @@
       "chunks": 2,
       "triangles": 169724,
       "vertices": 89138,
-      "glbBytes": 2469604,
-      "glbBudgetBytes": 5000000,
+      "glbBytes": 800560,
+      "glbBudgetBytes": 1100000,
       "heightM": 1.634,
       "bounds": {
         "min": [
@@ -4104,8 +4104,8 @@
       "chunks": 1,
       "triangles": 81454,
       "vertices": 41865,
-      "glbBytes": 1167216,
-      "glbBudgetBytes": 3000000,
+      "glbBytes": 376620,
+      "glbBudgetBytes": 500000,
       "heightM": 1.5719,
       "bounds": {
         "min": [
@@ -4805,8 +4805,8 @@
         "lowestPartId": "FMA32656",
         "soleM": 0.009621
       },
-      "bytes": 4164944,
-      "glbBudgetBytes": 5000000,
+      "bytes": 1415240,
+      "glbBudgetBytes": 1900000,
       "chunks": 3,
       "triangles": 277677,
       "vertices": 155084,
@@ -4908,7 +4908,7 @@
       },
       "parts": 20,
       "triangles": 35383,
-      "bytes": 534688,
+      "bytes": 183384,
       "heightM": 1.6617,
       "bounds": {
         "min": [
@@ -4935,7 +4935,7 @@
       "fitted": 397,
       "notHers": [],
       "triangles": 455688,
-      "bytes": 7718288,
+      "bytes": 2737036,
       "outsideSkin": {
         "mm": 12.6,
         "part": "Medial head of right gastrocnemius"
@@ -4968,7 +4968,7 @@
         "FMA52781"
       ],
       "triangles": 466369,
-      "bytes": 7756424,
+      "bytes": 2673340,
       "outsideSkin": {
         "mm": 5.5,
         "part": "Right major alar cartilage"
@@ -4991,7 +4991,7 @@
         "FMA20819"
       ],
       "triangles": 260698,
-      "bytes": 4316852,
+      "bytes": 1492832,
       "outsideSkin": {
         "mm": 0,
         "part": ""
@@ -5016,7 +5016,7 @@
         "FMA21386"
       ],
       "triangles": 202010,
-      "bytes": 3151000,
+      "bytes": 1083776,
       "outsideSkin": {
         "mm": 14.5,
         "part": "Right great saphenous vein"
@@ -5037,7 +5037,7 @@
         "FMA256633"
       ],
       "triangles": 201655,
-      "bytes": 2944652,
+      "bytes": 925128,
       "outsideSkin": {
         "mm": 0,
         "part": ""
@@ -5057,7 +5057,7 @@
       "fitted": 0,
       "notHers": [],
       "triangles": 84172,
-      "bytes": 1206116,
+      "bytes": 390004,
       "outsideSkin": {
         "mm": 0,
         "part": ""

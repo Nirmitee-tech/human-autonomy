@@ -1,22 +1,20 @@
-# @nirmitee/human-body
+# 3D Human Body and Anatomy Viewer for React and React Native
 
 [![npm version](https://img.shields.io/npm/v/@nirmitee/human-body.svg)](https://www.npmjs.com/package/@nirmitee/human-body)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Nirmitee-tech/human-autonomy/blob/main/LICENSE)
 ![Platforms: web, iOS, Android](https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android-informational)
+![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)
 
-**Interactive 3D human body and anatomy viewer for React and React Native (Expo).** Tap any of about 2,100 bones,
-muscles, organs, blood vessels, nerves and lymph nodes, and your app gets the part (ID, name, side, body region, description).
-Select, highlight, colour, hide or isolate parts and groups through props, and look parts up through a data API that
-needs no 3D at all. That API has its own entry,
-[`@nirmitee/human-body/core`](#3d-free-entry-nirmiteehuman-bodycore), for servers, scripts and tests.
+**`@nirmitee/human-body`** is an open-source, interactive **3D human anatomy component** for React, React Native and
+Expo, built on three.js. It shows a male or a female body in eight layers: skeleton, muscles, organs, arteries, veins,
+nerves, lymphatic system and skin. Tap any of about 2,100 parts, and your app gets its name, ID, side, body region and
+description.
 
-![The male body, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/layers-lineup.png)
+Use it as a 3D muscle map, as a body map for pain and symptoms, or as an anatomy explorer.
 
-One component, `<HumanBody>`, works on the web (React DOM) and on iOS and Android (React Native through
-Expo modules). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
+![3D human body in React, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/layers-lineup.png)
 
-**Step-by-step guides:** [React (web)](https://github.com/Nirmitee-tech/human-autonomy/blob/main/docs/guides/react.md) ·
-[React Native and Expo](https://github.com/Nirmitee-tech/human-autonomy/blob/main/docs/guides/react-native.md)
+## Quick start
 
 ```sh
 npm install @nirmitee/human-body three @react-three/fiber
@@ -24,7 +22,7 @@ npm install @nirmitee/human-body three @react-three/fiber
 
 ```tsx
 import { useState } from 'react';
-import { HumanBody, attribution, Groups } from '@nirmitee/human-body';
+import { HumanBody, attribution } from '@nirmitee/human-body';
 
 export function Viewer() {
   const [selected, setSelected] = useState<string[]>([]);
@@ -32,8 +30,8 @@ export function Viewer() {
     <div style={{ height: 600 }}>
       <HumanBody
         sex="male"
+        systems={['skeleton', 'muscles']}
         selectedIds={selected}
-        highlightedIds={[Groups.rightHand]}
         onPartPress={(part) => setSelected([part.id])}
       />
       <small>{attribution}</small>
@@ -42,174 +40,119 @@ export function Viewer() {
 }
 ```
 
+That is a body you can rotate, zoom and tap. The 3D models load from a CDN, so there is nothing else to set up.
+
+**Step-by-step guides:** [React (web)](https://github.com/Nirmitee-tech/human-autonomy/blob/main/docs/guides/react.md) ·
+[React Native and Expo](https://github.com/Nirmitee-tech/human-autonomy/blob/main/docs/guides/react-native.md)
+
 ## Contents
 
-- [What is in this version](#what-is-in-this-version)
-- [Illustrative, not diagnostic](#illustrative-not-diagnostic)
+- [Features](#features)
+- [What you can build](#what-you-can-build): [muscle map](#3d-muscle-map-and-body-highlighter),
+  [pain and symptom body map](#body-map-for-pain-and-symptoms), [anatomy explorer](#anatomy-explorer)
+- [Layers and download size](#layers-and-download-size)
+- [Performance](#performance)
 - [Install](#install): [web](#web-react), [Expo](#expo), [bare React Native](#bare-react-native),
   [Metro setup](#metro-setup-react-native), [Next.js](#nextjs)
-- [`<HumanBody>` props](#humanbody-props)
-- [Events](#events)
-- [Handle methods](#handle-methods)
+- [`<HumanBody>` props](#humanbody-props), [events](#events) and [handle methods](#handle-methods)
 - [Data API](#data-api), and its [3D-free entry](#3d-free-entry-nirmiteehuman-bodycore)
 - [Model files and hosting](#model-files-and-hosting)
-- [Attribution](#attribution)
-- [How the package resolves](#how-the-package-resolves)
-- [Contributing](#contributing)
-- [Licence](#licence)
+- [Anatomy coverage in detail](#anatomy-coverage-in-detail)
+- [Questions](#questions)
+- [Illustrative, not diagnostic](#illustrative-not-diagnostic)
+- [Attribution](#attribution) and [licence](#licence)
 
-## What is in this version
+## Features
 
-Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves and lymphatic system. Every part says how it was made, in `models.male.method` and `models.female.method`. Much of the female model is the male's anatomy fitted to her body (`'template-fit'`); `'registered-mesh'` and `'ct-segmentation'` mark what is her own. Most nerves and nearly all of the lymphatic system are `'drawn'` in both bodies: illustrative, and not from a scan.
+- **Male and female 3D anatomy**, eight layers each, that you can combine and make see-through.
+- **Every part is tappable**: 2,143 bones, muscles, organs, blood vessels, nerves and lymph nodes. Almost all have an
+  [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, so a tap can be stored and matched to other data.
+- **One component for the web, iOS and Android.** The same `<HumanBody>` runs in React DOM and in React Native.
+- **Controlled by props.** Select, highlight, colour, hide or isolate any part or group, turn on x-ray mode, and move the
+  camera to a part. It draws no buttons of its own, so your app keeps its own design.
+- **A data API without 3D.** Search the parts and walk the anatomy hierarchy on a server, in a script or in a test.
+- **Typed and light.** Written in TypeScript, with no dependencies of its own beyond the peers you install.
+- **Neutral by default.** Genital anatomy is drawn only when you ask for it with `showGenitals`.
 
-- **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups.
-  - **Male:** 268 parts have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
-    model.
-  - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
-    no female mesh. The female donor had a sixth lumbar vertebra, so the catalog holds two extra parts for it, the
-    sixth lumbar vertebra and its disc. Their IDs start with `variant:` and they have `variant: true`.
-  - **How the female skeleton is made.** Her own geometry is the spine, discs, sacrum, coccyx, sternum and
-    manubrium, and the leg bones (femurs, tibias, fibulas, patellas): HuBMAP meshes made from her data. Both hip bones come from her CT segmentation. Every other
-    bone is a BodyParts3D male bone warped onto her CT-segmented bones (skull and teeth, hyoid, ribs, costal
-    cartilages, clavicles, scapulae, humeri, forearms and hands, feet), so it has her size and shape and a smooth
-    surface. All of it is re-posed to the male standing pose, with her shoulders lowered to the male's. Each part's
-    `models.female` names where its geometry comes from: `'HuBMAP VH_F v1.10'` (method `'registered-mesh'`) for her
-    atlas meshes, `'VHF CT'` (method `'ct-segmentation'`) for the hip bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the fitted templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
-    lists them and their `sourceIds`.
-- **Skin** (`'skin'`): 23 parts in 7 groups.
-  - **Male:** 22 parts have a mesh. **No ears:** BodyParts3D's skin surface has no auricles, so his skin has none; the
-    ears ship as the organ External ear, in the organs layer.
-  - **Female:** 20 parts have a mesh: the 19 regions and Skin of female external genitalia. She has no hair: the
-    hair meshes are the male's. Her skin is HuBMAP's, made from her data, moved from the pose she was scanned in to
-    the standing pose of her skeleton. It has ears. Below the ankles it is the male's skin fitted to her foot bones, because
-    HuBMAP's has no separate toes: `models.female` of Skin of right foot and Skin of left foot says
-    `'BodyParts3D 4.0'` and `'template-fit'`, and of every other region `'HuBMAP VH_F v1.10'` and `'registered-mesh'`.
-  - 19 body regions, each an FMA "Skin of …" concept: head, neck, anterior chest, abdomen, back, pelvis and
-    buttock, and each side's arm, forearm, hand, thigh, leg and foot. Together they are one seamless surface.
-  - Skin of male external genitalia (his only), Skin of female external genitalia (hers only), and two kinds of hair
-    (his only): hair of head and pubic hair.
-  - The groups are `Groups.skin` (the skin of the trunk and of each limb under it) and `Groups.hair`.
-  - **Neutral by default.** The genital skin and pubic hair are marked `sensitive`, and are drawn only when
-    `showGenitals` is true. Otherwise the groin is drawn as a smooth, mannequin-like surface, which belongs to
-    Skin of pelvis: a tap on it reports that part.
-  - Shown with another layer, the skin is see-through (opacity 0.3) unless `systemOpacity` says otherwise.
-- **Muscles** (`'muscles'`): 403 parts in 271 groups, all with a mesh, under one root, `Groups.musculature`.
-  - The female layer has the same parts. Six are her own, the left and right gluteus maximus, medius and minimus,
-    segmented from the donor CT; the others are the male's, fitted to her body (`method: 'template-fit'`).
-  - The layer includes 398 muscles (kind `'muscle'`): whole muscles, and the heads and parts BodyParts3D models separately (such as
-    the long head of the biceps brachii or the clavicular part of the deltoid), each an FMA concept. Fourteen
-    are sets of small muscles shown as one part, such as the lumbricals of each hand.
-  - 5 tendons (kind `'tendon'`), such as the calcaneal tendons.
-  - The groups follow FMA's classes of muscles: the right rectus femoris, for example, sits in Rectus femoris,
-    under muscles of the anterior compartment of the thigh, of the thigh and of the lower limb.
-  - Some muscles of the chest wall and spine (the three intercostal muscles, the spinalis, the thoracic rotator,
-    the lumbar intertransversarii, and the interspinales and cervical intertransversarii sets) are one FMA concept
-    for both sides, so a tap on either side reports the same part.
-  - **Not in this model.** BodyParts3D has no mesh for some well-known muscles, so they are not in the catalog
-    either, and `searchParts` finds nothing for them: the jaw muscles (masseter, temporalis and the pterygoids),
-    the face muscles (occipitofrontalis, orbicularis oculi and oris, zygomaticus and buccinator), the latissimus
-    dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum and pyramidalis.
-- **Organs** (`'organs'`): 266 parts in 15 groups, 257 in the male body and 252 in the female, under one root, `Groups.organs`.
-  Only she has the uterus and its cervix, the ovaries, the uterine tubes, the vagina and the mammary glands. Every part has
-  kind `'organ'` and a default colour (`defaultColor`): by body system, with the lungs and the external ear
-  (a skin tone, `#e0b49a`) having their own.
-  - The groups are the body systems, each an FMA concept: `Groups.heart`, `Groups.brain`, `Groups.respiratorySystem`
-    (with `Groups.rightLung` and `Groups.leftLung`), `Groups.alimentarySystem` (with `Groups.liver`, the small
-    intestine and the large intestine), `Groups.urinarySystem`, `Groups.genitalSystem`, `Groups.visualSystem`,
-    `Groups.endocrineSystem` and the thymus. The spleen and the external ear are parts directly under the root.
-    Lymph vessels, lymph nodes and the palatine tonsils are in the lymphatic layer.
-  - The heart's parts (the atrial and ventricle walls, the valve leaflets and cusps, the papillary muscles) are all
-    side `'midline'`: "right ventricle" names a chamber, not a side of the body.
-  - **The lungs come from HuBMAP.** BodyParts3D models only the lungs' airways, so the lung surfaces are the Human
-    Reference Atlas's male lung (HuBMAP, CC BY 4.0), fitted into this body by the build: five lobes, the upper,
-    middle and lower lobes of the right lung (`Groups.rightLung`) and the upper and lower lobes of the left
-    (`Groups.leftLung`). Their `models.male` says so: `{ dataset: 'HuBMAP VH_M Lung v1.4', method:
-    'registered-mesh', licence: 'CC BY 4.0', sourceIds: [...] }`, the `sourceIds` being HuBMAP's node names. The
-    build checks that each lung holds its side's airways and does not press into the ribs, the heart wall or the
-    diaphragm; [`ATTRIBUTION.md`](./ATTRIBUTION.md) describes the fit.
-  - Each lung also holds its segmental bronchial trees, from BodyParts3D, inside its lobes. The main bronchi,
-    trachea, larynx cartilages and nasal cartilages are in the respiratory system.
-  - The brain is 89 parts: gyri, lobes, nuclei, tracts and the brain stem.
-  - **Sensitive parts.** Ten parts are marked `sensitive` and drawn only when `showGenitals` is true: the glans
-    penis, the corpus cavernosum and corpus spongiosum of the penis, both testes, both epididymides (they lie in the
-    scrotum with the testes), both deferent ducts (they descend into the scrotum, so they would otherwise hang
-    below the groin) and the urethra (its mesh runs through the prostate into the penis).
-  - **Left out.** Meshes that are anatomical spaces or cavities (such as the chambers of the heart and the
-    ventricles of the brain), ligaments, membranes and fasciae, and the eyebrow (facial hair:
-    the skin layer ships hair of head and pubic hair only) are not parts. Nerves and ganglia are in the nervous
-    layer. The external ear is shipped as an organ because the skin model has no ear.
-  - **Not in this model.** BodyParts3D has no mesh for some well-known organs, so they are not in the catalog and
-    `searchParts` finds nothing for them: the thyroid gland (only the thyroid cartilage), the parathyroid glands and
-    the pancreatic islets.
-- **Arteries** (`'arteries'`): 426 parts in 166 groups, 424 in the male body and 422 in the female, under one root, `Groups.arteries` (Arterial
-  tree organ). Every part has kind `'artery'`.
-  - Two subtrees: `Groups.systemicArterialTree` (the aorta and its branches, from the arch to the arteries of the
-    brain, the limbs and the gut) and `Groups.pulmonaryArterialTree` (the pulmonary trunk and the arteries of the
-    lung segments). Below them the groups follow FMA's classes of arteries: a branch of the abdominal aorta, the
-    arteries of a limb segment, the cerebral arteries and so on, at most four levels deep.
-  - Each part is one artery named as FMA names it (such as the arch of aorta, `FMA3768`), with the side its name
-    gives. **For vessels named after an organ's side** (the coronary, hepatic, portal and gastric vessels), `side`
-    follows the FMA name: it names the organ's side or chamber, not a side of the body, so the right coronary
-    artery's branches report `'right'` although they lie left of the midline. Filter by `region` or group instead
-    when you need where a vessel lies.
-  - **Sensitive parts.** The dorsal arteries of the penis and the testicular arteries (four parts) are marked
-    `sensitive` and drawn only when `showGenitals` is true.
-- **Veins** (`'veins'`): 219 parts in 77 groups, 217 in the male body and 213 in the female, under one root, `Groups.veins` (Venous tree organ).
-  Every part has kind `'vein'`.
-  - Three subtrees: `Groups.systemicVenousTree` (the venae cavae and their tributaries, the azygos system and the
-    veins of the limbs and head), `Groups.pulmonaryVenousTree` (the pulmonary veins and the veins of the lung
-    segments) and `Groups.portalVein` (the portal vein and its branches and tributaries).
-  - Sides follow the FMA name here too, including for the vessels named after an organ's side (hepatic, portal and
-    gastric veins, the cardiac veins).
-  - **Sensitive parts.** The deep and superficial dorsal veins of the penis and the testicular veins (six parts) are
-    marked `sensitive` and drawn only when `showGenitals` is true.
-  - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
-    stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
-- **Nervous system** (`'nervous'`): 405 parts in 13 groups, 405 in the male body and 404 in the female, under one root,
-  `Groups.nervousSystem`. Kinds are `'nerve'`, `'ganglion'` and `'spinal-cord'`.
-  - **Most of it is drawn, not scanned.** 342 parts in each body were drawn for this package: tubes and nodes laid along
-    that body's own bones and vessels, on the courses anatomy books describe. They show where a nerve usually runs, not
-    where it ran in one person. Each one says so: `{ dataset: 'Drawn for this package', method: 'drawn',
-    licence: 'CC BY 4.0', sourceIds: [...] }`.
-  - **What is from a model.** The spinal cord is HuBMAP's, one part per segment (`Groups.spinalCord`): 30 from its male
-    cord and 29 from its female one (hers has no S5 segment), each laid along the vertebral canal of the body it is in.
-    33 nerves and ganglia round the eyes are BodyParts3D's, fitted to the female body like her other template parts.
-  - The groups are `Groups.spinalCord`, `Groups.cranialNerves`, `Groups.spinalNerves` (cervical, thoracic, lumbar and
-    sacral), the nerves of the neck, upper limb, trunk and lower limb, and `Groups.autonomicNervousSystem` (the
-    sympathetic trunks, their neck ganglia, the splanchnic nerves and the celiac ganglion).
-  - The cord ends at the first lumbar vertebra, as it does in most adults, so a lumbar or sacral segment lies above the
-    bone it is named after. Its `region` is where it lies.
-  - The brain is in the organs layer, not here.
-  - **Not in this model.** Fine branches: the nerves inside the organs, the pelvic and other autonomic plexuses, and most
-    of the small branches to muscles and skin.
-- **Lymphatic system** (`'lymphatic'`): 124 parts in 14 groups, all of them in both bodies, under one root,
-  `Groups.lymphaticSystem`. Kinds are `'lymph-vessel'`, `'lymph-node'` and, for the tonsils, `'organ'`.
-  - **All but the two palatine tonsils are drawn**, as the nerves are, along each body's own veins, arteries and bones.
-    The tonsils are HuBMAP's, a male and a female pair, made smaller to fit these throats.
-  - `Groups.lymphaticVessels` holds the thoracic duct, the cisterna chyli, the right lymphatic duct, the trunks, and the
-    superficial and deep vessels of the limbs and trunk. `Groups.lymphNodes` holds the node groups by region.
-  - **A node part is a group of nodes** (such as the right popliteal lymph nodes), and the number drawn is not a count:
-    people differ. Do not use it to locate a node.
-  - The spleen and the thymus are also lymphatic organs. They are parts of the organs layer.
-- `sex="female"` supports the same eight layers. Most of her muscles, organs and vessels are the male's parts fitted to her
-  body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
-  model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
-  sex's model instead.
-- `age` is accepted (1–100) but the adult model renders for every age.
-- These eight are all the systems there are, exported as `SYSTEM_IDS`. `vascular` no longer exists: it is now
-  `arteries` plus `veins`, and asking for it reports `unknown-system`.
+## What you can build
 
-## Illustrative, not diagnostic
+### 3D muscle map and body highlighter
 
-The body is one generic adult reference model, built from public anatomy datasets, with short general
-definitions of each part. It is for education, navigation and illustration:
+For fitness and workout apps: colour the muscles an exercise trains, by part or by group, on a body the user can turn.
 
-- It is **not a diagnostic or medical device** and must not be used to diagnose, plan treatment or make any
-  clinical decision.
-- It is **not any particular person's body**. Do not present it as a patient's or user's own anatomy, even
-  when your app colours or highlights parts from their data (for example with `partColors`). Say in your UI
-  that the model is illustrative.
-- `age` and `sex` choose among the available reference models; they do not adapt the model to a person.
+```tsx
+<HumanBody
+  sex="female"
+  systems={['skeleton', 'muscles']}
+  partColors={{
+    [Groups.musculature]: '#cfc6bf', // every other muscle
+    FMA9627: '#e4572e', // pectoralis major
+    FMA37688: '#f3a712', // triceps brachii
+    FMA32521: '#f7d154', // deltoid
+  }}
+/>
+```
+
+![3D muscle map in React: the chest, triceps and shoulder muscles coloured on the female body, front and back, and on the male body](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/muscle-map.png)
+
+Find IDs with `searchParts('biceps brachii')`, and the group a part belongs to with `getAncestors(id)`.
+
+### Body map for pain and symptoms
+
+For physiotherapy, injury reports and patient intake: the user taps where it hurts, and you save the exact structure and
+side instead of free text.
+
+```tsx
+<HumanBody
+  sex="male"
+  systems={['skin', 'skeleton', 'muscles']}
+  selectedIds={painful}
+  onPartPress={({ id, name, side, region }) => save({ id, name, side, region })}
+/>
+```
+
+### Anatomy explorer
+
+For medical and anatomy education: layers, x-ray mode, search, descriptions, and a camera that flies to a part.
+
+```tsx
+<HumanBody ref={body} sex="male" systems={['organs', 'skeleton']} xray highlightedIds={[Groups.heart]} />
+<button onClick={() => body.current?.focus(Groups.heart)}>Show the heart</button>
+```
+
+![The nervous system and the lymphatic system in 3D, each in the male and the female body, inside see-through skin](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/nerves-lymph.png)
+
+## Layers and download size
+
+| Layer | `systems` name | Male parts | Female parts | Model file (male, female) |
+|---|---|--:|--:|--:|
+| Skeleton: bones, cartilages, discs, teeth | `'skeleton'` | 268 | 270 | 1.6 MB, 1.4 MB |
+| Skin: 19 body regions | `'skin'` | 22 | 20 | 0.5 MB, 0.2 MB |
+| Muscles and tendons | `'muscles'` | 403 | 403 | 2.7 MB, 2.7 MB |
+| Organs, with the brain, heart and lungs | `'organs'` | 257 | 252 | 2.5 MB, 2.7 MB |
+| Arteries | `'arteries'` | 424 | 422 | 1.5 MB, 1.5 MB |
+| Veins | `'veins'` | 217 | 213 | 1.1 MB, 1.1 MB |
+| Nerves and spinal cord | `'nervous'` | 405 | 404 | 0.8 MB, 0.9 MB |
+| Lymph vessels, lymph nodes, tonsils | `'lymphatic'` | 124 | 124 | 0.4 MB, 0.4 MB |
+
+A layer is downloaded only when `systems` asks for it. Much of the female body is the male's anatomy fitted to hers, and
+most nerves and lymph vessels are drawn, not scanned: every part says how it was made. See
+[Anatomy coverage in detail](#anatomy-coverage-in-detail).
+
+## Performance
+
+- **Small models.** The geometry is compressed (meshopt), about a third of its plain size. All eight male layers together
+  are 11 MB on disk and about 9 MB from the CDN.
+- **Fast to appear.** In a test with a 20 Mbit/s connection and a processor slowed down four times (Chrome on an Apple M4
+  Pro), the skeleton was on screen in 1.3 seconds and all eight layers in 3.5 seconds.
+- **Ready to tap at once.** The files already say where each part is, so nothing is indexed after loading.
+- **Few draw calls.** Each layer is one merged mesh in a few pieces: about 22 draw calls for all eight layers.
+- **Idle when still.** Frames are drawn only when something changes, which saves battery on phones.
+- **No WebAssembly.** The models are unpacked in plain JavaScript, so the viewer runs on Hermes and needs no WebAssembly
+  exception in your Content Security Policy.
+
+To keep a page light, start with the layers you need and add others when the user asks, and load the viewer itself with
+`React.lazy` or `next/dynamic` when it is not the first thing on the page.
 
 ## Install
 
@@ -410,7 +353,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `age-out-of-range` | `age` is not a number from 1 to 100. The adult model still renders. | `{ age }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex and system are valid but no model exists yet (any system but `skeleton`, `skin`, `muscles`, `organs`, `arteries` and `veins`). Nothing renders for that combination. | `{ sex, system }` |
+| `model-unavailable` | The sex and system are valid but no model exists for that combination (both bodies have all eight today). Nothing renders for it. | `{ sex, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, system, url }` |
 
@@ -525,11 +468,8 @@ from the main entry.
 
 ## Model files and hosting
 
-Each layer's 3D model is a separate file, so it does not bloat your JavaScript bundle:
-`assets/male/skeleton.glb` (4.8 MB, 2.78 MB gzipped), `assets/male/skin.glb` (1.4 MB, 0.85 MB gzipped) and
-`assets/male/muscles.glb` (7.6 MB, 4.4 MB gzipped), `assets/male/organs.glb` (7.3 MB, 4.2 MB gzipped), `assets/male/arteries.glb` (4.4 MB, 2.5 MB gzipped), `assets/male/veins.glb` (3.2 MB, 1.9 MB gzipped), `assets/male/nervous.glb` (2.5 MB, 1.4 MB gzipped) and `assets/male/lymphatic.glb` (1.2 MB, 0.66 MB gzipped).
-The female files are `assets/female/skeleton.glb` (4.2 MB, 2.5 MB gzipped), `assets/female/skin.glb` (0.53 MB, 0.34 MB gzipped), `assets/female/muscles.glb` (7.7 MB, 4.5 MB gzipped),
-`assets/female/organs.glb` (7.8 MB, 4.6 MB gzipped), `assets/female/arteries.glb` (4.3 MB, 2.5 MB gzipped), `assets/female/veins.glb` (3.2 MB, 1.9 MB gzipped), `assets/female/nervous.glb` (2.9 MB, 1.7 MB gzipped) and `assets/female/lymphatic.glb` (1.2 MB, 0.69 MB gzipped).
+Each layer's 3D model is a separate file, `assets/<sex>/<system>.glb` (for example `assets/male/skeleton.glb`), so it does
+not bloat your JavaScript bundle. The sizes are in [Layers and download size](#layers-and-download-size).
 `<HumanBody>` loads only the layers `systems` asks for, from one of three places.
 
 **Default: jsDelivr.** Without `assetBaseUrl` or `modelUrls`, the model loads from `DEFAULT_ASSET_BASE`,
@@ -587,10 +527,191 @@ export function OfflineBody() {
 }
 ```
 
-Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs, `'male/arteries'` for the arteries, `'male/veins'` for the veins, `'male/nervous'` for the nerves, `'male/lymphatic'` for the lymphatic system). This adds
-the 4.8 MB skeleton model to your app, 1.4 MB more for the skin, 7.6 MB more for the muscles and 7.3 MB more for the organs, 4.4 MB more for the arteries, 3.2 MB more for the veins, 2.5 MB more for the nerves and 1.2 MB more for the lymphatic system. In Expo Go
+Do the same for each layer you show (`'male/skin'` for the skin, `'male/muscles'` for the muscles, `'male/organs'` for the organs, `'male/arteries'` for the arteries, `'male/veins'` for the veins, `'male/nervous'` for the nerves, `'male/lymphatic'` for the lymphatic system). Each
+bundled layer adds its [file size](#layers-and-download-size) to your app: 1.6 MB for the male skeleton, 11 MB for all
+eight male layers. In Expo Go
 and development builds, `downloadAsync` fetches it from the dev server once; release builds take it from the
 app binary without a network request.
+
+## Anatomy coverage in detail
+
+Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves and lymphatic system. Every part says how it was made, in `models.male.method` and `models.female.method`. Much of the female model is the male's anatomy fitted to her body (`'template-fit'`); `'registered-mesh'` and `'ct-segmentation'` mark what is her own. Most nerves and nearly all of the lymphatic system are `'drawn'` in both bodies: illustrative, and not from a scan.
+
+- **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups.
+  - **Male:** 268 parts have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
+    model.
+  - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
+    no female mesh. The female donor had a sixth lumbar vertebra, so the catalog holds two extra parts for it, the
+    sixth lumbar vertebra and its disc. Their IDs start with `variant:` and they have `variant: true`.
+  - **How the female skeleton is made.** Her own geometry is the spine, discs, sacrum, coccyx, sternum and
+    manubrium, and the leg bones (femurs, tibias, fibulas, patellas): HuBMAP meshes made from her data. Both hip bones come from her CT segmentation. Every other
+    bone is a BodyParts3D male bone warped onto her CT-segmented bones (skull and teeth, hyoid, ribs, costal
+    cartilages, clavicles, scapulae, humeri, forearms and hands, feet), so it has her size and shape and a smooth
+    surface. All of it is re-posed to the male standing pose, with her shoulders lowered to the male's. Each part's
+    `models.female` names where its geometry comes from: `'HuBMAP VH_F v1.10'` (method `'registered-mesh'`) for her
+    atlas meshes, `'VHF CT'` (method `'ct-segmentation'`) for the hip bones, `'BodyParts3D 4.0'` (method `'template-fit'`) for the fitted templates; [`ATTRIBUTION.md`](./ATTRIBUTION.md)
+    lists them and their `sourceIds`.
+- **Skin** (`'skin'`): 23 parts in 7 groups.
+  - **Male:** 22 parts have a mesh. **No ears:** BodyParts3D's skin surface has no auricles, so his skin has none; the
+    ears ship as the organ External ear, in the organs layer.
+  - **Female:** 20 parts have a mesh: the 19 regions and Skin of female external genitalia. She has no hair: the
+    hair meshes are the male's. Her skin is HuBMAP's, made from her data, moved from the pose she was scanned in to
+    the standing pose of her skeleton. It has ears. Below the ankles it is the male's skin fitted to her foot bones, because
+    HuBMAP's has no separate toes: `models.female` of Skin of right foot and Skin of left foot says
+    `'BodyParts3D 4.0'` and `'template-fit'`, and of every other region `'HuBMAP VH_F v1.10'` and `'registered-mesh'`.
+  - 19 body regions, each an FMA "Skin of …" concept: head, neck, anterior chest, abdomen, back, pelvis and
+    buttock, and each side's arm, forearm, hand, thigh, leg and foot. Together they are one seamless surface.
+  - Skin of male external genitalia (his only), Skin of female external genitalia (hers only), and two kinds of hair
+    (his only): hair of head and pubic hair.
+  - The groups are `Groups.skin` (the skin of the trunk and of each limb under it) and `Groups.hair`.
+  - **Neutral by default.** The genital skin and pubic hair are marked `sensitive`, and are drawn only when
+    `showGenitals` is true. Otherwise the groin is drawn as a smooth, mannequin-like surface, which belongs to
+    Skin of pelvis: a tap on it reports that part.
+  - Shown with another layer, the skin is see-through (opacity 0.3) unless `systemOpacity` says otherwise.
+- **Muscles** (`'muscles'`): 403 parts in 271 groups, all with a mesh, under one root, `Groups.musculature`.
+  - The female layer has the same parts. Six are her own, the left and right gluteus maximus, medius and minimus,
+    segmented from the donor CT; the others are the male's, fitted to her body (`method: 'template-fit'`).
+  - The layer includes 398 muscles (kind `'muscle'`): whole muscles, and the heads and parts BodyParts3D models separately (such as
+    the long head of the biceps brachii or the clavicular part of the deltoid), each an FMA concept. Fourteen
+    are sets of small muscles shown as one part, such as the lumbricals of each hand.
+  - 5 tendons (kind `'tendon'`), such as the calcaneal tendons.
+  - The groups follow FMA's classes of muscles: the right rectus femoris, for example, sits in Rectus femoris,
+    under muscles of the anterior compartment of the thigh, of the thigh and of the lower limb.
+  - Some muscles of the chest wall and spine (the three intercostal muscles, the spinalis, the thoracic rotator,
+    the lumbar intertransversarii, and the interspinales and cervical intertransversarii sets) are one FMA concept
+    for both sides, so a tap on either side reports the same part.
+  - **Not in this model.** BodyParts3D has no mesh for some well-known muscles, so they are not in the catalog
+    either, and `searchParts` finds nothing for them: the jaw muscles (masseter, temporalis and the pterygoids),
+    the face muscles (occipitofrontalis, orbicularis oculi and oris, zygomaticus and buccinator), the latissimus
+    dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum and pyramidalis.
+- **Organs** (`'organs'`): 266 parts in 15 groups, 257 in the male body and 252 in the female, under one root, `Groups.organs`.
+  Only she has the uterus and its cervix, the ovaries, the uterine tubes, the vagina and the mammary glands. Every part has
+  kind `'organ'` and a default colour (`defaultColor`): by body system, with the lungs and the external ear
+  (a skin tone, `#e0b49a`) having their own.
+  - The groups are the body systems, each an FMA concept: `Groups.heart`, `Groups.brain`, `Groups.respiratorySystem`
+    (with `Groups.rightLung` and `Groups.leftLung`), `Groups.alimentarySystem` (with `Groups.liver`, the small
+    intestine and the large intestine), `Groups.urinarySystem`, `Groups.genitalSystem`, `Groups.visualSystem`,
+    `Groups.endocrineSystem` and the thymus. The spleen and the external ear are parts directly under the root.
+    Lymph vessels, lymph nodes and the palatine tonsils are in the lymphatic layer.
+  - The heart's parts (the atrial and ventricle walls, the valve leaflets and cusps, the papillary muscles) are all
+    side `'midline'`: "right ventricle" names a chamber, not a side of the body.
+  - **The lungs come from HuBMAP.** BodyParts3D models only the lungs' airways, so the lung surfaces are the Human
+    Reference Atlas's male lung (HuBMAP, CC BY 4.0), fitted into this body by the build: five lobes, the upper,
+    middle and lower lobes of the right lung (`Groups.rightLung`) and the upper and lower lobes of the left
+    (`Groups.leftLung`). Their `models.male` says so: `{ dataset: 'HuBMAP VH_M Lung v1.4', method:
+    'registered-mesh', licence: 'CC BY 4.0', sourceIds: [...] }`, the `sourceIds` being HuBMAP's node names. The
+    build checks that each lung holds its side's airways and does not press into the ribs, the heart wall or the
+    diaphragm; [`ATTRIBUTION.md`](./ATTRIBUTION.md) describes the fit.
+  - Each lung also holds its segmental bronchial trees, from BodyParts3D, inside its lobes. The main bronchi,
+    trachea, larynx cartilages and nasal cartilages are in the respiratory system.
+  - The brain is 89 parts: gyri, lobes, nuclei, tracts and the brain stem.
+  - **Sensitive parts.** Ten parts are marked `sensitive` and drawn only when `showGenitals` is true: the glans
+    penis, the corpus cavernosum and corpus spongiosum of the penis, both testes, both epididymides (they lie in the
+    scrotum with the testes), both deferent ducts (they descend into the scrotum, so they would otherwise hang
+    below the groin) and the urethra (its mesh runs through the prostate into the penis).
+  - **Left out.** Meshes that are anatomical spaces or cavities (such as the chambers of the heart and the
+    ventricles of the brain), ligaments, membranes and fasciae, and the eyebrow (facial hair:
+    the skin layer ships hair of head and pubic hair only) are not parts. Nerves and ganglia are in the nervous
+    layer. The external ear is shipped as an organ because the skin model has no ear.
+  - **Not in this model.** BodyParts3D has no mesh for some well-known organs, so they are not in the catalog and
+    `searchParts` finds nothing for them: the thyroid gland (only the thyroid cartilage), the parathyroid glands and
+    the pancreatic islets.
+- **Arteries** (`'arteries'`): 426 parts in 166 groups, 424 in the male body and 422 in the female, under one root, `Groups.arteries` (Arterial
+  tree organ). Every part has kind `'artery'`.
+  - Two subtrees: `Groups.systemicArterialTree` (the aorta and its branches, from the arch to the arteries of the
+    brain, the limbs and the gut) and `Groups.pulmonaryArterialTree` (the pulmonary trunk and the arteries of the
+    lung segments). Below them the groups follow FMA's classes of arteries: a branch of the abdominal aorta, the
+    arteries of a limb segment, the cerebral arteries and so on, at most four levels deep.
+  - Each part is one artery named as FMA names it (such as the arch of aorta, `FMA3768`), with the side its name
+    gives. **For vessels named after an organ's side** (the coronary, hepatic, portal and gastric vessels), `side`
+    follows the FMA name: it names the organ's side or chamber, not a side of the body, so the right coronary
+    artery's branches report `'right'` although they lie left of the midline. Filter by `region` or group instead
+    when you need where a vessel lies.
+  - **Sensitive parts.** The dorsal arteries of the penis and the testicular arteries (four parts) are marked
+    `sensitive` and drawn only when `showGenitals` is true.
+- **Veins** (`'veins'`): 219 parts in 77 groups, 217 in the male body and 213 in the female, under one root, `Groups.veins` (Venous tree organ).
+  Every part has kind `'vein'`.
+  - Three subtrees: `Groups.systemicVenousTree` (the venae cavae and their tributaries, the azygos system and the
+    veins of the limbs and head), `Groups.pulmonaryVenousTree` (the pulmonary veins and the veins of the lung
+    segments) and `Groups.portalVein` (the portal vein and its branches and tributaries).
+  - Sides follow the FMA name here too, including for the vessels named after an organ's side (hepatic, portal and
+    gastric veins, the cardiac veins).
+  - **Sensitive parts.** The deep and superficial dorsal veins of the penis and the testicular veins (six parts) are
+    marked `sensitive` and drawn only when `showGenitals` is true.
+  - **How the vessels were drawn.** The vessel meshes are simplified to a budget like every layer, and thin branches
+    stay tubes; a branch with no description of its own (most small branches have none) simply has no `description`.
+- **Nervous system** (`'nervous'`): 405 parts in 13 groups, 405 in the male body and 404 in the female, under one root,
+  `Groups.nervousSystem`. Kinds are `'nerve'`, `'ganglion'` and `'spinal-cord'`.
+  - **Most of it is drawn, not scanned.** 342 parts in each body were drawn for this package: tubes and nodes laid along
+    that body's own bones and vessels, on the courses anatomy books describe. They show where a nerve usually runs, not
+    where it ran in one person. Each one says so: `{ dataset: 'Drawn for this package', method: 'drawn',
+    licence: 'CC BY 4.0', sourceIds: [...] }`.
+  - **What is from a model.** The spinal cord is HuBMAP's, one part per segment (`Groups.spinalCord`): 30 from its male
+    cord and 29 from its female one (hers has no S5 segment), each laid along the vertebral canal of the body it is in.
+    33 nerves and ganglia round the eyes are BodyParts3D's, fitted to the female body like her other template parts.
+  - The groups are `Groups.spinalCord`, `Groups.cranialNerves`, `Groups.spinalNerves` (cervical, thoracic, lumbar and
+    sacral), the nerves of the neck, upper limb, trunk and lower limb, and `Groups.autonomicNervousSystem` (the
+    sympathetic trunks, their neck ganglia, the splanchnic nerves and the celiac ganglion).
+  - The cord ends at the first lumbar vertebra, as it does in most adults, so a lumbar or sacral segment lies above the
+    bone it is named after. Its `region` is where it lies.
+  - The brain is in the organs layer, not here.
+  - **Not in this model.** Fine branches: the nerves inside the organs, the pelvic and other autonomic plexuses, and most
+    of the small branches to muscles and skin.
+- **Lymphatic system** (`'lymphatic'`): 124 parts in 14 groups, all of them in both bodies, under one root,
+  `Groups.lymphaticSystem`. Kinds are `'lymph-vessel'`, `'lymph-node'` and, for the tonsils, `'organ'`.
+  - **All but the two palatine tonsils are drawn**, as the nerves are, along each body's own veins, arteries and bones.
+    The tonsils are HuBMAP's, a male and a female pair, made smaller to fit these throats.
+  - `Groups.lymphaticVessels` holds the thoracic duct, the cisterna chyli, the right lymphatic duct, the trunks, and the
+    superficial and deep vessels of the limbs and trunk. `Groups.lymphNodes` holds the node groups by region.
+  - **A node part is a group of nodes** (such as the right popliteal lymph nodes), and the number drawn is not a count:
+    people differ. Do not use it to locate a node.
+  - The spleen and the thymus are also lymphatic organs. They are parts of the organs layer.
+- `sex="female"` supports the same eight layers. Most of her muscles, organs and vessels are the male's parts fitted to her
+  body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
+  model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
+  sex's model instead.
+- `age` is accepted (1–100) but the adult model renders for every age.
+- These eight are all the systems there are, exported as `SYSTEM_IDS`. `vascular` no longer exists: it is now
+  `arteries` plus `veins`, and asking for it reports `unknown-system`.
+
+## Questions
+
+**How do I show a 3D human body in React?** Install the package, give `<HumanBody sex="male" />` a parent with a height,
+and it renders a body you can rotate, zoom and tap. See [Quick start](#quick-start).
+
+**Does it work with React Native and Expo?** Yes, on iOS and Android, through `expo-gl`. It needs React Native 0.79 or
+later (Expo SDK 53 or later) and two lines of [Metro setup](#metro-setup-react-native).
+
+**Is it free for commercial use?** Yes. The code is MIT, and the anatomy data allows commercial use if you credit it: show
+the exported `attribution` string in your app. See [Attribution](#attribution).
+
+**How is it different from an SVG body highlighter?** Packages such as `react-native-body-highlighter` and
+`react-body-highlighter` draw a flat outline, front and back, with the main muscle groups. They are much smaller, and
+enough for a simple muscle map. This package is real 3D: the user can turn the body and look through its layers, and every
+bone, muscle, organ, vessel and nerve is a part of its own.
+
+**Can I use the 3D models without React?** Yes. They are glTF files (`.glb`) in the package's `assets` folder, compressed
+with the standard `EXT_meshopt_compression` extension: in plain three.js, pass a meshopt decoder to `GLTFLoader` with
+`setMeshoptDecoder`. Each layer is one mesh. Its `_PART` vertex attribute is an index into the list of part IDs, which is
+in the node's extras (`humanBody.parts`).
+
+**Can I use the anatomy data on a server?** Yes: import from `@nirmitee/human-body/core`, which loads no React and no
+three.js.
+
+**Does it work offline?** Yes. Serve the models from your own site, or bundle them in your app. See
+[Model files and hosting](#model-files-and-hosting).
+
+## Illustrative, not diagnostic
+
+The body is one generic adult reference model, built from public anatomy datasets, with short general
+definitions of each part. It is for education, navigation and illustration:
+
+- It is **not a diagnostic or medical device** and must not be used to diagnose, plan treatment or make any
+  clinical decision.
+- It is **not any particular person's body**. Do not present it as a patient's or user's own anatomy, even
+  when your app colours or highlights parts from their data (for example with `partColors`). Say in your UI
+  that the model is illustrative.
+- `age` and `sex` choose among the available reference models; they do not adapt the model to a person.
 
 ## Attribution
 
