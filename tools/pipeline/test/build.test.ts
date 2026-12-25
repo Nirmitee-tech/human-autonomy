@@ -65,7 +65,7 @@ const text = (id: string) =>
 test('assembleCatalog builds paths, child lists and models', () => {
   const data = assembleCatalog(curation, text);
   expect(data.version).toBe(1);
-  expect(data.models).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 }]);
+  expect(data.models.filter((m) => m.ageGroup === 'young')).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 }]);
   expect(data.parts.map((p) => [p.id, p.path])).toEqual([
     ['FMA52749', ['FMA23881', 'FMA71221']],
     ['FMA52734', ['FMA23881', 'FMA71221', 'FMA46565']],
@@ -240,7 +240,7 @@ test('committed skin: 23 parts, three of them sensitive; the GLB table is the ca
   expect(data.parts.filter((p) => p.sensitive).map((p) => p.id)).toEqual(['FMA54319', 'FMA322796', 'FMA322817']);
   expect(data.parts.filter((p) => p.kind === 'hair').map((p) => p.id)).toEqual(['FMA54241', 'FMA54319']);
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA7163', 'FMA53667']);
-  expect(data.models).toEqual([
+  expect(data.models.filter((m) => m.ageGroup === 'young')).toEqual([
     { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 },
     { sex: 'female', ageGroup: 'young', system: 'skin', file: 'female/young/skin.glb', representsAge: 59 },
   ]);
@@ -294,7 +294,7 @@ test('committed muscles: 403 parts under Musculature; the GLB table is the catal
   expect(data.parts.filter((p) => p.kind !== 'tendon').every((p) => p.kind === 'muscle')).toBe(true);
   expect(data.parts.filter((p) => p.sensitive)).toEqual([]);
   expect(data.groups.filter((g) => g.path.length === 0).map((g) => g.id)).toEqual(['FMA32558']);
-  expect(data.models).toEqual([
+  expect(data.models.filter((m) => m.ageGroup === 'young')).toEqual([
     { sex: 'male', ageGroup: 'young', system: 'muscles', file: 'male/young/muscles.glb', representsAge: 30 },
     { sex: 'female', ageGroup: 'young', system: 'muscles', file: 'female/young/muscles.glb', representsAge: 59 },
   ]);
@@ -551,7 +551,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   for (const c of info.chunks) expect(c.vertices).toBeLessThanOrEqual(65_535);
 
   // The catalog: the male and female model files, and each of her parts' model from the manifest.
-  expect(data.models).toEqual([
+  expect(data.models.filter((m) => m.ageGroup === 'young')).toEqual([
     { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
     { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
   ]);
@@ -1146,12 +1146,17 @@ test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a v
   const file = (path: string) => files.find((f) => f.path === path)?.data;
   expect(files.map((f) => f.path)).toEqual([
     glbPath('', 'skeleton'), glbPath('', 'skin'), glbPath('', 'skeleton', 'female'),
+    glbPath('', 'skeleton', 'male', 'kid'), glbPath('', 'skeleton', 'female', 'kid'),
     join(dataDir, 'skeleton.ts'), join(dataDir, 'skin.ts'), join(dataDir, 'index.ts'), REPORT_PATH,
   ]);
   // prepareBuild writes nothing, and the skeleton, his and hers, comes out exactly as committed.
   expect(sameOutputs(before, outputs())).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glbs.skeleton!)).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton', 'female')) as Uint8Array).equals(readFileSync(glbPath('', 'skeleton', 'female')))).toBe(true);
+  for (const sex of ['male', 'female'] as const) {
+    const kid = glbPath('', 'skeleton', sex, 'kid');
+    expect(Buffer.from(file(kid) as Uint8Array).equals(readFileSync(kid)), kid).toBe(true);
+  }
   expect(report.female).toEqual({ skeleton: readFullReport().female!.skeleton });
   expect(file(join(dataDir, 'skeleton.ts'))).toBe(before.data['skeleton.ts']!.toString('utf8'));
   expect(file(join(dataDir, 'index.ts'))).toBe(formatDataIndex(['skeleton', 'skin']));
@@ -1171,7 +1176,7 @@ test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a v
     ['FMA12166', 'skin', undefined, ['FJ2810']],
     ['FMA22984', 'skin', true, ['FJ2810']],
   ]);
-  expect(catalog.models).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }]);
+  expect(catalog.models.filter((m) => m.ageGroup === 'young')).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }]);
   expect(JSON.stringify(catalog)).not.toContain('~neutral');
 
   // The report: a generation section for the ruled layer only; the shared mesh counted once.
@@ -1265,6 +1270,10 @@ test.skipIf(!hasSources)('freshness: the committed src/data modules and report.j
     const hers = files.find((f) => f.path === glbPath('', layer, 'female'))!;
     expect(Buffer.from(hers.data as Uint8Array).equals(readFileSync(hers.path)), hers.path).toBe(true);
   }
+  // And the other age groups' bodies, which no other build test looks at: every file of theirs.
+  const reshaped = files.filter((f) => /\/assets\/(fe)?male\/kid\//.test(f.path.replaceAll('\\', '/')));
+  expect(reshaped).toHaveLength(16);
+  for (const f of reshaped) expect(Buffer.from(f.data as Uint8Array).equals(readFileSync(f.path)), `${f.path} is stale`).toBe(true);
   // No committed module is left over that the build no longer writes.
   expect(readdirSync(dataDir).filter((n) => n.endsWith('.ts')).sort()).toEqual(checked.filter((f) => f.path.startsWith(dataDir)).map((f) => f.path.slice(dataDir.length + 1)).sort());
 }, 600_000);

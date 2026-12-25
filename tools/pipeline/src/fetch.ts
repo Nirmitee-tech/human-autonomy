@@ -10,14 +10,15 @@ export type SourceId =
   | 'bp3d-isa-obj' | 'fma-owl' | 'uberon-basic' | 'ncit-obo'
   | 'hubmap-lung-male' | 'hubmap-cord-male' | 'hubmap-cord-female'
   | 'hubmap-tonsil-male-right' | 'hubmap-tonsil-male-left' | 'hubmap-tonsil-female-right' | 'hubmap-tonsil-female-left'
-  | 'vhf-skeleton' | 'vhf-gluteals' | 'vhf-skin' | 'vhf-body-map' | 'vhf-parts';
+  | 'vhf-skeleton' | 'vhf-gluteals' | 'vhf-skin' | 'vhf-body-map' | 'vhf-parts'
+  | 'kid-male-map' | 'kid-female-map';
 
 /** A source in sources.json: exactly one of `url` and `localPath`, pinned by sha256 either way. */
 export interface Source {
   /** Downloaded into `.cache/<id>/`. */
   url?: string;
   /**
-   * Read in place: a source archive built with tools/female, relative to tools/pipeline. It is checked like a download but never deleted or changed.
+   * Read in place: a source archive built with tools/female or tools/ages, relative to tools/pipeline. It is checked like a download but never deleted or changed.
    */
   localPath?: string;
   sha256: string;

@@ -9,9 +9,9 @@ import { loadLayerFile } from './real-models';
 const LAYERS = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 const RAYS = 10;
 
-describe.each(['male', 'female'])('%s', (sex) => {
+describe.each(['male/young', 'female/young', 'male/kid', 'female/kid'])('%s', (body) => {
   test.each(LAYERS)('%s: the same part, at the same place, as testing every triangle', async (layer) => {
-    const scene = await loadLayerFile(`${sex}/young/${layer}.glb`);
+    const scene = await loadLayerFile(`${body}/${layer}.glb`);
     scene.updateMatrixWorld(true);
     const { meshes, partIds } = readLayer(scene, layer);
     const { width, height } = stateTextureSize(partIds.length);

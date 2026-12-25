@@ -148,7 +148,9 @@ const data: CatalogData = {
   ],
   "models": [
     {"sex":"male","ageGroup":"young","system":"lymphatic","file":"male/young/lymphatic.glb","representsAge":30},
-    {"sex":"female","ageGroup":"young","system":"lymphatic","file":"female/young/lymphatic.glb","representsAge":59}
+    {"sex":"female","ageGroup":"young","system":"lymphatic","file":"female/young/lymphatic.glb","representsAge":59},
+    {"sex":"male","ageGroup":"kid","system":"lymphatic","file":"male/kid/lymphatic.glb","representsAge":8,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"kid","system":"lymphatic","file":"female/kid/lymphatic.glb","representsAge":8,"reshapedFrom":"young"}
   ]
 };
 

@@ -25,9 +25,9 @@ const data: CatalogData = {
     {"id":"FMA38297","name":"Skin of left hand","system":"skin","kind":"skin","side":"left","region":"Upper limb","path":["FMA7163","FMA23104"],"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2810"]},"female":{"dataset":"HuBMAP VH_F v1.10","method":"registered-mesh","licence":"CC BY 4.0","sourceIds":["VH_F_skin"]}},"description":"The skin covering the distal portion of the upper extremity.","synonyms":["hand skin","manus skin","skin of hand","skin of manus"]},
     {"id":"FMA45285","name":"Skin of buttock","system":"skin","kind":"skin","side":"midline","region":"Pelvis","path":["FMA7163","FMA12167"],"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2810"]},"female":{"dataset":"HuBMAP VH_F v1.10","method":"registered-mesh","licence":"CC BY 4.0","sourceIds":["VH_F_skin"]}}},
     {"id":"FMA54241","name":"Hair of head","system":"skin","kind":"hair","side":"midline","region":"Head","path":["FMA53667"],"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2813"]}},"description":"The filamentous outgrowth of the epidermis.","synonyms":["head hair"]},
-    {"id":"FMA54319","name":"Pubic hair","system":"skin","kind":"hair","side":"midline","region":"Pelvis","path":["FMA53667"],"sensitive":true,"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2815"]}},"description":"Hair growing in the pubic area.","synonyms":["strand of pubic hair"]},
-    {"id":"FMA322796","name":"Skin of female external genitalia","system":"skin","kind":"skin","side":"midline","region":"Pelvis","path":["FMA7163"],"sensitive":true,"models":{"female":{"dataset":"HuBMAP VH_F v1.10","method":"registered-mesh","licence":"CC BY 4.0","sourceIds":["VH_F_skin"]}}},
-    {"id":"FMA322817","name":"Skin of male external genitalia","system":"skin","kind":"skin","side":"midline","region":"Pelvis","path":["FMA7163"],"sensitive":true,"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2810"]}}}
+    {"id":"FMA54319","name":"Pubic hair","system":"skin","kind":"hair","side":"midline","region":"Pelvis","path":["FMA53667"],"sensitive":true,"adultOnly":true,"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2815"]}},"description":"Hair growing in the pubic area.","synonyms":["strand of pubic hair"]},
+    {"id":"FMA322796","name":"Skin of female external genitalia","system":"skin","kind":"skin","side":"midline","region":"Pelvis","path":["FMA7163"],"sensitive":true,"adultOnly":true,"models":{"female":{"dataset":"HuBMAP VH_F v1.10","method":"registered-mesh","licence":"CC BY 4.0","sourceIds":["VH_F_skin"]}}},
+    {"id":"FMA322817","name":"Skin of male external genitalia","system":"skin","kind":"skin","side":"midline","region":"Pelvis","path":["FMA7163"],"sensitive":true,"adultOnly":true,"models":{"male":{"dataset":"BodyParts3D 4.0","method":"source-mesh","licence":"CC BY 4.0","sourceIds":["FJ2810"]}}}
   ],
   "groups": [
     {"id":"FMA7163","name":"Skin","system":"skin","path":[],"childIds":["FMA12167","FMA23103","FMA23104","FMA23105","FMA23106","FMA12166","FMA23021","FMA322796","FMA322817"]},
@@ -40,7 +40,9 @@ const data: CatalogData = {
   ],
   "models": [
     {"sex":"male","ageGroup":"young","system":"skin","file":"male/young/skin.glb","representsAge":30},
-    {"sex":"female","ageGroup":"young","system":"skin","file":"female/young/skin.glb","representsAge":59}
+    {"sex":"female","ageGroup":"young","system":"skin","file":"female/young/skin.glb","representsAge":59},
+    {"sex":"male","ageGroup":"kid","system":"skin","file":"male/kid/skin.glb","representsAge":8,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"kid","system":"skin","file":"female/kid/skin.glb","representsAge":8,"reshapedFrom":"young"}
   ]
 };
 

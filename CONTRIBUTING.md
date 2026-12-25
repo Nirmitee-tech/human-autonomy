@@ -19,6 +19,8 @@ pnpm install
 ```
 packages/human-body   the library: <HumanBody>, the data API, the 3D models (assets/) and part catalogs
 tools/pipeline        builds the models and catalogs from the source anatomy data
+tools/female          makes the female body's sources (Python)
+tools/ages            makes the maps that reshape the adults into the other age groups (Python)
 apps/web-demo         React web demo (Vite), with Playwright end-to-end tests
 apps/native-demo      Expo demo for iOS and Android, with an on-screen frame-time readout
 docs/guides           step-by-step guides for React and React Native
@@ -76,6 +78,10 @@ a new skeleton export, run `python -m female muscles` again and pin both zips. H
 `python -m female skin` writes `tools/female/sources/vhf-skin-v1.zip` (2.5 MB, committed). So do her other layers:
 after the skin, `python -m female body` writes `out/vhf-body-map-v1.zip` (the map that carries his parts onto her, 2.4 MB)
 and `out/vhf-parts-v1.zip` (the parts only she has, 1.3 MB); copy both to `tools/female/sources/` (committed) and pin them.
+
+The kid's body is the adult one reshaped: the build reads the packaged adult models and
+`tools/ages/sources/kid-<sex>-map-v1.zip` (committed, pinned in `sources.json`). After a change to an adult model, make the
+maps again, as `tools/ages/README.md` describes, and pin them.
 
 ## Phone check
 

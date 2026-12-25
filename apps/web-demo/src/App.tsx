@@ -40,7 +40,9 @@ export function App() {
   const [query, setQuery] = useState('');
   const [groupToHide, setGroupToHide] = useState('');
 
-  const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
+  // A child's body has no sexual or reproductive parts: nothing to switch on, and nothing of it to find.
+  const child = ageGroup === 'baby' || ageGroup === 'kid';
+  const results = useMemo(() => (query.trim() ? searchParts(query, 40).filter((p) => !(child && p.adultOnly)).slice(0, 8) : []), [query, child]);
 
   // Layers with geometry for this body; onReady fires once per distinct set of loaded models.
   const available = useMemo(
@@ -165,9 +167,11 @@ export function App() {
               )}
             </div>
           ))}
-          <label>
-            <input type="checkbox" checked={showGenitals} onChange={(e) => setShowGenitals(e.target.checked)} /> Show genitals
-          </label>
+          {!child && (
+            <label>
+              <input type="checkbox" checked={showGenitals} onChange={(e) => setShowGenitals(e.target.checked)} /> Show genitals
+            </label>
+          )}
         </fieldset>
         <label>
           <input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> X-ray

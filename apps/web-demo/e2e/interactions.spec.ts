@@ -55,13 +55,43 @@ test('the age control offers the four groups; those without a model are marked a
   const groups = page.getByRole('group', { name: 'Age group' });
   await expect(groups.getByRole('radio')).toHaveCount(4);
   await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
-  for (const name of ['Baby (0–2)', 'Kid (3–12)', 'Old (60+)']) await expect(groups.getByRole('radio', { name })).toBeDisabled();
-  await expect(groups.getByText('not built yet')).toHaveCount(3);
+  for (const name of ['Baby (0–2)', 'Old (60+)']) await expect(groups.getByRole('radio', { name })).toBeDisabled();
+  await expect(groups.getByText('not built yet')).toHaveCount(2);
   await page.getByRole('radio', { name: 'Female' }).check();
   await waitReady(page);
   await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
   expect(requests).toEqual(['/assets/male/young/skeleton.glb', '/assets/female/young/skeleton.glb']);
   await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+test('the kid loads for both sexes with every layer, smaller than the adult, and a tap reports a part', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => void (r.url().endsWith('.glb') && requests.push(new URL(r.url()).pathname)));
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await page.getByRole('radio', { name: 'Kid (3–12)' }).check();
+  await waitReady(page);
+  await tapUntil(page, '"id": "FMA24474"');
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('checkbox', { name: 'All layers' }).check();
+  await waitReady(page);
+  for (const system of ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']) expect(requests).toContain(`/assets/female/kid/${system}.glb`);
+  expect(requests.filter((r) => r.includes('/kid/'))).toHaveLength(9);
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+test('the kid has no sexual anatomy to show: no switch for it, and none of it in the models', async ({ page }) => {
+  await page.goto('/');
+  await waitReady(page);
+  await expect(page.getByRole('checkbox', { name: 'Show genitals' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Kid (3–12)' }).check();
+  await waitReady(page);
+  await expect(page.getByRole('checkbox', { name: 'Show genitals' })).toHaveCount(0);
+  // Searching offers only parts this body has.
+  await page.getByLabel('Search parts').fill('prostate');
+  await expect(page.locator('.results li')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Young (13–59)' }).check();
+  await expect(page.locator('.results li').first()).toBeVisible();
 });
 
 // ---------------------------------------------------------------- the female skeleton

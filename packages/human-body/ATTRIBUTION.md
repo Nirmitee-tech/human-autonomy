@@ -374,6 +374,20 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 - **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/.
   Credit: "Nirmitee".
 
+## The kid's body: MakeHuman's shapes and published sizes
+
+- **What:** the models in `assets/male/kid/` and `assets/female/kid/`. They are this package's own adult models (all the
+  sources above, under the same licences), reshaped to an 8-year-old's size and proportions. No child was scanned.
+- **Changes:** every part is moved by one smooth map, the hands and forearms by a second one; the chest and the front of
+  the hips are laid flat and plain; the hidden inner sheet of the male skin is dropped below the neck; the sexual and
+  reproductive parts and their vessels are left out.
+- **Shapes:** the map follows the body shapes of [MakeHuman](http://www.makehumancommunity.org) (CC0), as packaged in
+  [Anny](https://github.com/naver/anny) (`src/anny/data/mpfb2`, CC0). None of their meshes ship in this package.
+- **Height:** WHO growth reference for school-aged children, median at 8 years: de Onis M. et al., *Bulletin of the World
+  Health Organization* 85 (2007), 660–667.
+- **Sizes:** Snyder R.G. et al., *Anthropometry of Infants, Children, and Youths to Age 18 for Product Safety Design*,
+  Highway Safety Research Institute, University of Michigan, UM-HSRI-77-17 (1977).
+
 ## Uberon: mapping, synonyms and fallback definitions
 
 - **What:** the mapping from FMA IDs to anatomy terms, the part synonyms in the catalog, and part descriptions

@@ -684,7 +684,9 @@ const data: CatalogData = {
   ],
   "models": [
     {"sex":"male","ageGroup":"young","system":"muscles","file":"male/young/muscles.glb","representsAge":30},
-    {"sex":"female","ageGroup":"young","system":"muscles","file":"female/young/muscles.glb","representsAge":59}
+    {"sex":"female","ageGroup":"young","system":"muscles","file":"female/young/muscles.glb","representsAge":59},
+    {"sex":"male","ageGroup":"kid","system":"muscles","file":"male/kid/muscles.glb","representsAge":8,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"kid","system":"muscles","file":"female/kid/muscles.glb","representsAge":8,"reshapedFrom":"young"}
   ]
 };
 

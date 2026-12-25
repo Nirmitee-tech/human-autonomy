@@ -48,14 +48,17 @@ test('assembleLayerCatalog: parts with system, kind, side, region, path, sensiti
   expect(data.parts[4]).not.toHaveProperty('synonyms');
 });
 
-test('assembleLayerCatalog: groups, the one model entry, and a module round trip', () => {
+test('assembleLayerCatalog: groups, the model entries of his body and of the kid made from it, and a module round trip', () => {
   const data = assembleLayerCatalog('skin', proposal, text);
   expect(data.groups).toEqual([
     { id: 'FMA7163', name: 'Skin', system: 'skin', path: [], childIds: ['FMA12167', 'FMA12166', 'FMA322817'] },
     { id: 'FMA12167', name: 'Skin of trunk', system: 'skin', path: ['FMA7163'], childIds: ['FMA22984', 'FMA37791'] },
     { id: 'FMA53667', name: 'Hair', system: 'skin', path: [], childIds: ['FMA54319'] },
   ]);
-  expect(data.models).toEqual([{ sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 }]);
+  expect(data.models).toEqual([
+    { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 },
+    { sex: 'male', ageGroup: 'kid', system: 'skin', file: 'male/kid/skin.glb', representsAge: 8, reshapedFrom: 'young' },
+  ]);
   expect(assembleLayerCatalog('muscles', proposal, text).models[0]).toMatchObject({ system: 'muscles', file: 'male/young/muscles.glb' });
   expect(parseCatalogModule(formatCatalog(data))).toEqual(data);
 });
@@ -127,6 +130,8 @@ test('assembleSystemCatalog: female models per part, the female model entry, and
   expect(data.models).toEqual([
     { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
     { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
+    { sex: 'male', ageGroup: 'kid', system: 'skeleton', file: 'male/kid/skeleton.glb', representsAge: 8, reshapedFrom: 'young' },
+    { sex: 'female', ageGroup: 'kid', system: 'skeleton', file: 'female/kid/skeleton.glb', representsAge: 8, reshapedFrom: 'young' },
   ]);
   expect(data.parts.map((p) => [p.id, Object.keys(p.models), p.variant])).toEqual([
     ['FMA13076', ['male', 'female'], undefined],
@@ -140,7 +145,7 @@ test('assembleSystemCatalog: female models per part, the female model entry, and
   expect(Object.keys(data.parts[2]!)).toEqual(['id', 'name', 'system', 'kind', 'side', 'region', 'path', 'models', 'variant']);
   expect(parseCatalogModule(formatCatalog(data))).toEqual(data);
   // Without female models the catalog is the male one; a female model for a part not in the rows is an error.
-  expect(assembleSystemCatalog('skeleton', rows, groups, text).models).toEqual([data.models[0]]);
+  expect(assembleSystemCatalog('skeleton', rows, groups, text).models).toEqual(data.models.filter((m) => m.sex === 'male'));
   expect(() => assembleSystemCatalog('skeleton', rows, groups, text, undefined, undefined, new Map([['FMA1', { ...ct, sourceIds: ['VF0001'] }]]))).toThrow(
     'female model for FMA1, which is not a part of the skeleton',
   );

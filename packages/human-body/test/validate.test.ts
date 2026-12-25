@@ -32,17 +32,16 @@ describe('validateProps', () => {
     expect(r.toLoad.map((m) => m.file)).toEqual(['male/young/skeleton.glb']);
   });
   test('an age group without a model loads nothing: never the adult in its place', () => {
-    const r = validateProps({ sex: 'female', ageGroup: 'kid', systems: ['skeleton', 'skin'] }, catalog);
+    const r = validateProps({ sex: 'female', ageGroup: 'old', systems: ['skeleton', 'skin'] }, catalog);
     expect(r.issues.map((i) => i.code)).toEqual(['model-unavailable', 'model-unavailable']);
     expect(r.issues.map((i) => i.details)).toEqual([
-      { sex: 'female', ageGroup: 'kid', system: 'skeleton' },
-      { sex: 'female', ageGroup: 'kid', system: 'skin' },
+      { sex: 'female', ageGroup: 'old', system: 'skeleton' },
+      { sex: 'female', ageGroup: 'old', system: 'skin' },
     ]);
     expect(r.toLoad).toEqual([]);
   });
   test('an age group with a model loads that one', () => {
-    const kid = { ...data.models[0]!, ageGroup: 'kid' as const, file: 'male/kid/skeleton.glb' };
-    const r = validateProps({ sex: 'male', ageGroup: 'kid' }, createCatalog({ ...data, models: [...data.models, kid] }));
+    const r = validateProps({ sex: 'male', ageGroup: 'kid' }, catalog);
     expect(r.issues).toEqual([]);
     expect(r.toLoad.map((m) => m.file)).toEqual(['male/kid/skeleton.glb']);
   });

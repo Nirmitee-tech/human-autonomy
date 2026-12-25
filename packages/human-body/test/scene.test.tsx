@@ -328,13 +328,13 @@ describe('Scene state', () => {
     await settle(MALE);
     expect(meshes(r)).toHaveLength(3);
     expect(onReady).toHaveBeenCalledTimes(1);
-    await r.update(<Scene sex="male" ageGroup="kid" onError={onError} onReady={onReady} />);
-    expect(meshes(r)).toHaveLength(0); // never the adult in the kid's place
+    await r.update(<Scene sex="male" ageGroup="old" onError={onError} onReady={onReady} />);
+    expect(meshes(r)).toHaveLength(0); // never the adult in the old body's place
     expect(loader.requests).toEqual([MALE]);
     expect(onReady).toHaveBeenCalledTimes(2);
     await r.update(<Scene sex="male" ageGroup="baby" onError={onError} onReady={onReady} />);
     expect(onError.mock.calls.map(([e]) => [e.code, e.details])).toEqual([
-      ['model-unavailable', { sex: 'male', ageGroup: 'kid', system: 'skeleton' }],
+      ['model-unavailable', { sex: 'male', ageGroup: 'old', system: 'skeleton' }],
       ['model-unavailable', { sex: 'male', ageGroup: 'baby', system: 'skeleton' }],
     ]);
     await r.update(<Scene sex="male" onError={onError} onReady={onReady} />);

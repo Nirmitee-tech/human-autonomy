@@ -3,6 +3,8 @@
 // hand-curated CSVs (build.ts assembleCatalog), a generated layer's from its proposal; both go through
 // assembleSystemCatalog.
 import type { BodyGroup, BodyPart, CatalogData, ModelInfo, PartModel } from '../../../packages/human-body/src/core/types.js';
+import { AGED } from './ages/build.js';
+import { isAdultOnly } from './ages/parts.js';
 import type { GroupRow } from './curation.js';
 import type { LayerId } from './layer-glb.js';
 import { isRegisteredMesh, NEUTRAL_SUFFIX, type GeneratedLayerId, type Proposal } from './layer-rules.js';
@@ -91,6 +93,7 @@ export function assembleSystemCatalog(
       path,
       ...(defaultColor !== undefined ? { defaultColor } : {}),
       ...(p.sensitive ? { sensitive: true as const } : {}),
+      ...(isAdultOnly(p.id) ? { adultOnly: true as const } : {}),
       models: {
         ...(p.maleMeshIds.length > 0 ? { male: maleModel(p, registered) } : {}),
         ...(female?.has(p.id) ? { female: female.get(p.id)! } : {}),
@@ -113,6 +116,11 @@ export function assembleSystemCatalog(
 
   const models: ModelInfo[] = [{ sex: 'male', ageGroup: 'young', system, file: `male/young/${system}.glb`, representsAge: MALE_REPRESENTS_AGE }];
   if (female) models.push({ sex: 'female', ageGroup: 'young', system, file: `female/young/${system}.glb`, representsAge: FEMALE_REPRESENTS_AGE });
+  for (const { group, age } of AGED) {
+    for (const { sex } of [...models].filter((m) => m.ageGroup === 'young')) {
+      models.push({ sex, ageGroup: group, system, file: `${sex}/${group}/${system}.glb`, representsAge: age, reshapedFrom: 'young' });
+    }
+  }
   return { version: 1, parts, groups, models };
 }
 

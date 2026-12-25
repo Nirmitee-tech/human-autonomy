@@ -82,6 +82,16 @@ describe('README', () => {
       expect(read('../../../docs/guides/react-native.md').replace(/\s+/g, ' ')).toContain(`${name} ${mb('male', system)}`);
     }
   });
+  test('says which age groups have models, how many parts a child\'s body leaves out, and that it is not from a scan', () => {
+    const left = (sex: 'male' | 'female') => api.listParts({ sex }).length - api.listParts({ sex, ageGroup: 'kid' }).length;
+    expect(readme).toContain(`${left('male')} of the male's parts and ${left('female')} of the\n  female's (\`adultOnly\`)`);
+    for (const { id } of api.AGE_GROUPS) {
+      const built = api.getAvailableModels().filter((m) => m.ageGroup === id).length;
+      expect(built, id).toBe(new RegExp(`\\| \`'${id}'\`[^|]*\\|[^|]*\\| all eight layers, both sexes`).test(readme) ? 16 : 0);
+    }
+    for (const text of [readme, read('../../../README.md')]) expect(text.replace(/\s+/g, ' ')).toContain('not a scan of a child');
+    expect(attributionFile).toContain('No child was scanned');
+  });
   test('the muscle map example colours the groups its comments name, and every link inside it leads to a heading', () => {
     const example = [...readme.matchAll(/^ {4}(FMA\d+): '#[0-9a-f]{6}', \/\/ ([a-z ]+)/gm)].map(([, id, name]) => [id, name!.trim()]);
     expect(example).toHaveLength(3);

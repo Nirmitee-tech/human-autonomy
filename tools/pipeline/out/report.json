@@ -4697,43 +4697,43 @@
   "catalog": {
     "modules": {
       "arteries.ts": {
-        "bytes": 276626,
-        "gzipBytes": 23625
+        "bytes": 276990,
+        "gzipBytes": 23679
       },
       "index.ts": {
         "bytes": 497,
         "gzipBytes": 245
       },
       "lymphatic.ts": {
-        "bytes": 67055,
-        "gzipBytes": 4697
+        "bytes": 67321,
+        "gzipBytes": 4734
       },
       "muscles.ts": {
-        "bytes": 336943,
-        "gzipBytes": 30695
+        "bytes": 337201,
+        "gzipBytes": 30734
       },
       "nervous.ts": {
-        "bytes": 264888,
-        "gzipBytes": 17670
+        "bytes": 265146,
+        "gzipBytes": 17706
       },
       "organs.ts": {
-        "bytes": 174574,
-        "gzipBytes": 19746
+        "bytes": 175202,
+        "gzipBytes": 19809
       },
       "skeleton.ts": {
-        "bytes": 212655,
-        "gzipBytes": 15482
+        "bytes": 212917,
+        "gzipBytes": 15519
       },
       "skin.ts": {
-        "bytes": 12489,
-        "gzipBytes": 1645
+        "bytes": 12786,
+        "gzipBytes": 1691
       },
       "veins.ts": {
-        "bytes": 135230,
-        "gzipBytes": 12675
+        "bytes": 135616,
+        "gzipBytes": 12725
       }
     },
-    "totalGzipBytes": 126480,
+    "totalGzipBytes": 126842,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -5061,6 +5061,281 @@
       "outsideSkin": {
         "mm": 0,
         "part": ""
+      }
+    }
+  },
+  "aged": {
+    "kid": {
+      "male": {
+        "skeleton": {
+          "file": "male/kid/skeleton.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 268,
+          "leftOut": [],
+          "triangles": 290756,
+          "bytes": 1649468,
+          "heightM": 1.2638
+        },
+        "skin": {
+          "file": "male/kid/skin.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 20,
+          "leftOut": [
+            "FMA54319",
+            "FMA322817"
+          ],
+          "triangles": 47656,
+          "bytes": 259948,
+          "heightM": 1.2727
+        },
+        "muscles": {
+          "file": "male/kid/muscles.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 403,
+          "leftOut": [],
+          "triangles": 449150,
+          "bytes": 2710088,
+          "heightM": 1.1809
+        },
+        "organs": {
+          "file": "male/kid/organs.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 244,
+          "leftOut": [
+            "FMA7211",
+            "FMA7212",
+            "FMA9600",
+            "FMA18247",
+            "FMA18256",
+            "FMA18257",
+            "FMA19235",
+            "FMA19236",
+            "FMA19387",
+            "FMA19388",
+            "FMA19617",
+            "FMA19618",
+            "FMA19667"
+          ],
+          "triangles": 425484,
+          "bytes": 2503400,
+          "heightM": 0.6754
+        },
+        "arteries": {
+          "file": "male/kid/arteries.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 420,
+          "leftOut": [
+            "FMA14759",
+            "FMA14760",
+            "FMA20818",
+            "FMA20819"
+          ],
+          "triangles": 257924,
+          "bytes": 1477596,
+          "heightM": 1.2616
+        },
+        "veins": {
+          "file": "male/kid/veins.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 211,
+          "leftOut": [
+            "FMA14341",
+            "FMA14345",
+            "FMA21354",
+            "FMA21384",
+            "FMA21385",
+            "FMA21386"
+          ],
+          "triangles": 197204,
+          "bytes": 1057652,
+          "heightM": 1.0587
+        },
+        "nervous": {
+          "file": "male/kid/nervous.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 405,
+          "leftOut": [],
+          "triangles": 169724,
+          "bytes": 804088,
+          "heightM": 1.2048
+        },
+        "lymphatic": {
+          "file": "male/kid/lymphatic.glb",
+          "map": {
+            "id": "kid-male-map",
+            "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
+          },
+          "parts": 124,
+          "leftOut": [],
+          "triangles": 81454,
+          "bytes": 379280,
+          "heightM": 1.1444
+        }
+      },
+      "female": {
+        "skeleton": {
+          "file": "female/kid/skeleton.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 270,
+          "leftOut": [],
+          "triangles": 277677,
+          "bytes": 1417100,
+          "heightM": 1.2558,
+          "outsideSkin": {
+            "mm": 0,
+            "part": ""
+          }
+        },
+        "skin": {
+          "file": "female/kid/skin.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 19,
+          "leftOut": [
+            "FMA322796"
+          ],
+          "triangles": 34994,
+          "bytes": 181412,
+          "heightM": 1.2656
+        },
+        "muscles": {
+          "file": "female/kid/muscles.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 403,
+          "leftOut": [],
+          "triangles": 455688,
+          "bytes": 2734596,
+          "heightM": 1.1645,
+          "outsideSkin": {
+            "mm": 0,
+            "part": ""
+          }
+        },
+        "organs": {
+          "file": "female/kid/organs.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 243,
+          "leftOut": [
+            "FMA7213",
+            "FMA7214",
+            "FMA17558",
+            "FMA17740",
+            "FMA18483",
+            "FMA18484",
+            "FMA19949",
+            "FMA286454",
+            "FMA286456"
+          ],
+          "triangles": 430538,
+          "bytes": 2522492,
+          "heightM": 0.65,
+          "outsideSkin": {
+            "mm": 0,
+            "part": ""
+          }
+        },
+        "arteries": {
+          "file": "female/kid/arteries.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 420,
+          "leftOut": [
+            "FMA18830",
+            "FMA18831"
+          ],
+          "triangles": 257924,
+          "bytes": 1481420,
+          "heightM": 1.2511,
+          "outsideSkin": {
+            "mm": 0,
+            "part": ""
+          }
+        },
+        "veins": {
+          "file": "female/kid/veins.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 211,
+          "leftOut": [
+            "FMA18897",
+            "FMA18898"
+          ],
+          "triangles": 197204,
+          "bytes": 1060752,
+          "heightM": 1.0372,
+          "outsideSkin": {
+            "mm": 0.8,
+            "part": "FMA22909"
+          }
+        },
+        "nervous": {
+          "file": "female/kid/nervous.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 404,
+          "leftOut": [],
+          "triangles": 201655,
+          "bytes": 927456,
+          "heightM": 1.2034,
+          "outsideSkin": {
+            "mm": 5.2,
+            "part": "FMA6736"
+          }
+        },
+        "lymphatic": {
+          "file": "female/kid/lymphatic.glb",
+          "map": {
+            "id": "kid-female-map",
+            "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
+          },
+          "parts": 124,
+          "leftOut": [],
+          "triangles": 84172,
+          "bytes": 390292,
+          "heightM": 1.1338,
+          "outsideSkin": {
+            "mm": 9.1,
+            "part": "own:superficial-lymphatic-vessels-of-right-side-of-trunk"
+          }
+        }
       }
     }
   }

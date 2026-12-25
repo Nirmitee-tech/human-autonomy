@@ -25,9 +25,21 @@ export interface BodyMap {
   shift: Vec3;
 }
 
+/** A map in `map.json`; its numbers follow in `centres.f32` and `weights.f64`, in the order the maps are listed. */
+export interface RadialHead {
+  centres: number;
+  centre: Vec3;
+  size: number;
+}
+
 /** Reads the unzipped map source. */
 export async function readBodyMap(dir: string): Promise<BodyMap> {
-  const head = JSON.parse(await readFile(join(dir, 'map.json'), 'utf8')) as { maps: { centres: number; centre: Vec3; size: number }[]; shift: Vec3 };
+  const head = JSON.parse(await readFile(join(dir, 'map.json'), 'utf8')) as { maps: RadialHead[]; shift: Vec3 };
+  return { maps: await readRadialMaps(dir, head.maps), shift: head.shift };
+}
+
+/** The numbers of the maps `heads` lists, which must be all the unzipped source holds. */
+export async function readRadialMaps(dir: string, heads: readonly RadialHead[]): Promise<RadialMap[]> {
   const values = async (file: string, bytes: 4 | 8): Promise<Float64Array> => {
     const data = await readFile(join(dir, file));
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -36,18 +48,18 @@ export async function readBodyMap(dir: string): Promise<BodyMap> {
   const [centres, weights] = await Promise.all([values('centres.f32', 4), values('weights.f64', 8)]);
   let c = 0;
   let w = 0;
-  const maps = head.maps.map((m): RadialMap => ({
+  const maps = heads.map((m): RadialMap => ({
     centre: m.centre,
     size: m.size,
     centres: centres.subarray(c, (c += m.centres * 3)),
     weights: weights.subarray(w, (w += (m.centres + 4) * 3)),
   }));
   if (c !== centres.length || w !== weights.length || maps.length === 0) throw new Error('the body map\'s files do not match its map.json');
-  return { maps, shift: head.shift };
+  return maps;
 }
 
 /** Moves `p` (x, y, z triples) by one map, and turns the normals `n` with it (by the cofactors of its gradient), in place. */
-function applyMap(map: RadialMap, p: Float64Array, n: Float64Array): void {
+export function applyMap(map: RadialMap, p: Float64Array, n: Float64Array): void {
   const count = map.centres.length / 3;
   const { size, weights } = map;
   const [ox, oy, oz] = map.centre;
@@ -145,11 +157,16 @@ const CACHE_DIR = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), '
  * sha256), this file, the offsets and his geometry. A missing or other entry is carried again and replaced.
  */
 export async function carryAll(name: string, map: BodyMap, mapSha: string, his: readonly Placed[], from: Vec3, to: Vec3, cacheDir = CACHE_DIR): Promise<Placed[]> {
-  const hash = createHash('sha256').update(mapSha).update(await readFile(fileURLToPath(import.meta.url))).update(JSON.stringify([from, to]));
+  return keptCarry(join(cacheDir, `${name}.bin`), [mapSha, await readFile(fileURLToPath(import.meta.url)), JSON.stringify([from, to])], his, (p) => carry(map, p, from, to));
+}
+
+/** `move` for each part, kept in `file` under a hash of the parts and of `on`: all else that the result depends on. */
+export async function keptCarry(file: string, on: readonly (string | Uint8Array)[], his: readonly Placed[], move: (part: Placed) => Placed): Promise<Placed[]> {
+  const hash = createHash('sha256');
+  for (const x of on) hash.update(x);
   const bytes = (a: Float32Array) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
   for (const p of his) hash.update(`${p.positions.length},`).update(bytes(p.positions)).update(bytes(p.normals));
   const key = hash.digest();
-  const file = join(cacheDir, `${name}.bin`);
   const floats = his.reduce((n, p) => n + p.positions.length * 2, 0);
   const held = await readFile(file).catch(() => undefined);
   let all: Float32Array;
@@ -159,12 +176,12 @@ export async function carryAll(name: string, map: BodyMap, mapSha: string, his: 
     all = new Float32Array(floats);
     let k = 0;
     for (const p of his) {
-      const c = carry(map, p, from, to);
+      const c = move(p);
       all.set(c.positions, k);
       all.set(c.normals, k + c.positions.length);
       k += c.positions.length * 2;
     }
-    await mkdir(cacheDir, { recursive: true });
+    await mkdir(dirname(file), { recursive: true });
     await writeFile(`${file}.tmp`, Buffer.concat([key, bytes(all)]));
     await rename(`${file}.tmp`, file);
   }
@@ -180,11 +197,11 @@ export async function carryAll(name: string, map: BodyMap, mapSha: string, his: 
 export const TUCK_FROM_M = 0.008;
 export const TUCK_TO_M = 0.0012;
 
-/** The depth something at depth `d` (negative outside) goes to: smooth, in the same order, and unchanged from TUCK_FROM_M on. */
-export function tuckedDepth(d: number): number {
-  if (d >= TUCK_FROM_M) return d;
-  const span = TUCK_FROM_M - TUCK_TO_M;
-  return TUCK_TO_M + span * Math.exp((d - TUCK_FROM_M) / span);
+/** The depth something at depth `d` (negative outside) goes to: smooth, in the same order, and unchanged from `from` on. */
+export function tuckedDepth(d: number, from = TUCK_FROM_M, to = TUCK_TO_M): number {
+  if (d >= from) return d;
+  const span = from - to;
+  return to + span * Math.exp((d - from) / span);
 }
 
 /** Her skin, for `tuck`: whether a point is inside it, and the nearest point of it when that is within TUCK_FROM_M. */
@@ -241,8 +258,11 @@ const cellOf = (x: number): number => Math.floor(x / TUCK_FROM_M);
 /** One number for a cell within 4 m of the origin. */
 const cellKey = (x: number, y: number, z: number): number => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
 
-/** Moves `positions` (placed at `offset`) under `skin` (before any offset), in place; returns the most any was outside it (m). */
-export function tuck(positions: Float32Array, skin: SkinBand, offset: Vec3): number {
+/**
+ * Moves `positions` (placed at `offset`) under `skin` (before any offset), in place; returns the most any was outside it (m).
+ * `from` (at most TUCK_FROM_M) and `to` as for `tuckedDepth`.
+ */
+export function tuck(positions: Float32Array, skin: SkinBand, offset: Vec3, from = TUCK_FROM_M, to = TUCK_TO_M): number {
   let worst = 0;
   for (let v = 0; v < positions.length; v += 3) {
     const p: Vec3 = [positions[v]! - offset[0], positions[v + 1]! - offset[1], positions[v + 2]! - offset[2]];
@@ -254,7 +274,7 @@ export function tuck(positions: Float32Array, skin: SkinBand, offset: Vec3): num
     if (distance < 1e-7) continue; // on the skin: no way in to go by
     // The way in, and how far: along the line to the nearest point of the skin.
     const s = inside ? 1 : -1;
-    const move = tuckedDepth(s * distance) - s * distance;
+    const move = tuckedDepth(s * distance, from, to) - s * distance;
     for (let a = 0; a < 3; a++) positions[v + a]! += ((s * (p[a]! - point[a]!)) / distance) * move;
   }
   return worst;

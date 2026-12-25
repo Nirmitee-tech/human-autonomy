@@ -287,7 +287,7 @@ render does not reset anything.
 | Prop | Type | Default | What it does |
 |---|---|---|---|
 | `sex` | `'male' \| 'female'` | (required) | Which body. Both have the same eight layers. |
-| `ageGroup` | `AgeGroup` | `'young'` | Which age's body: `'baby'` (0–2), `'kid'` (3–12), `'young'` (13–59) or `'old'` (60 and over). Only `'young'` has models today; the others report `model-unavailable` and draw nothing. For a person's age, use `ageGroupOf`. |
+| `ageGroup` | `AgeGroup` | `'young'` | Which age's body: `'baby'` (0–2), `'kid'` (3–12), `'young'` (13–59) or `'old'` (60 and over). `'young'` and `'kid'` have models today; `'baby'` and `'old'` report `model-unavailable` and draw nothing. See [Age groups](#age-groups). For a person's age, use `ageGroupOf`. |
 | `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
 | `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
 | `highlightedIds` | `string[]` | none | Softer emphasis than selection (amber tint). Selection wins where both apply. |
@@ -296,7 +296,7 @@ render does not reset anything.
 | `isolateIds` | `string[]` | none | Show only these parts or groups (and their children). `hiddenIds` still applies inside them. An empty array, or one holding only unknown IDs, isolates nothing. |
 | `xray` | `boolean` | `false` | Everything not selected or highlighted becomes translucent. Translucent parts can still be tapped, but an opaque part behind them wins. |
 | `systemOpacity` | `Partial<Record<SystemId, number>>` | none | Opacity per layer, 0-1. Values outside it are clamped, and non-numbers and unknown keys ignored, each with a development warning; `undefined` means the default. Default 1, except skin is 0.3 when shown with another system. Selected and highlighted parts stay at 1; `xray` caps the rest at 0.15. Parts below 0.5 are see-through for taps: a solid part behind them wins. At 0 (after clamping) a layer's parts are neither drawn nor tappable, except its selected and highlighted parts. |
-| `showGenitals` | `boolean` | `false` | Show parts marked sensitive. While false they are neither drawn nor tappable, whatever the other props say, and the skin's groin is drawn as a smooth neutral surface (taps on it report Skin of pelvis). |
+| `showGenitals` | `boolean` | `false` | Show parts marked sensitive. While false they are neither drawn nor tappable, whatever the other props say, and the skin's groin is drawn as a smooth neutral surface (taps on it report Skin of pelvis). It does nothing in the kid's body, which has no such parts. |
 | `initialView` | `View` | `'front'` | `'front' \| 'back' \| 'left' \| 'right' \| 'top'`: where the camera frames the body from on load and on `resetCamera()`. Any other value means `'front'` (with a console warning in development builds). |
 | `assetBaseUrl` | `string` | `DEFAULT_ASSET_BASE` | Base URL of the model files; the viewer loads `<assetBaseUrl>/<sex>/<ageGroup>/<system>.glb` (for example `male/young/skeleton.glb`). See [hosting](#model-files-and-hosting). |
 | `modelUrls` | `ModelUrls` | none | Exact URL per model, keyed `'male/young/skeleton'` etc. (for example a bundled local file); beats `assetBaseUrl`. |
@@ -353,7 +353,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `unknown-age-group` | `ageGroup` is not one of the four groups. The `'young'` body renders. | `{ ageGroup }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex, age group and system are valid but no model exists for that combination (today only `'young'` has models, all eight for both sexes). Nothing renders for it: no other age or sex takes its place. | `{ sex, ageGroup, system }` |
+| `model-unavailable` | The sex, age group and system are valid but no model exists for that combination (today `'young'` and `'kid'` have models, all eight for both sexes). Nothing renders for it: no other age or sex takes its place. | `{ sex, ageGroup, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, ageGroup, system, url }` |
 
@@ -381,11 +381,11 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | Export | What it does |
 |---|---|
 | `getPart(id)` | The `BodyPart` or `BodyGroup` with this ID, or `undefined`. |
-| `listParts(filter?)` | Parts matching a `PartFilter`: `{ sex?, system?, kind?, region?, side? }`. `sex` keeps parts that have a mesh for that sex. |
+| `listParts(filter?)` | Parts matching a `PartFilter`: `{ sex?, ageGroup?, system?, kind?, region?, side? }`. `sex` keeps parts that have a mesh for that sex; `ageGroup` keeps the parts that age's body has (none for a group without models). |
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, ageGroup, system, file, representsAge }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb`, `nervous.glb` and `lymphatic.glb`, each under `male/young/` and `female/young/`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, ageGroup, system, file, representsAge, reshapedFrom? }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb`, `nervous.glb` and `lymphatic.glb`, each under `male/young/`, `female/young/`, `male/kid/` and `female/kid/`. |
 | `AGE_GROUPS` | The age groups, youngest first: `{ id, ages }[]`, with each group's first and last age in whole years (`old` ends at `Infinity`). |
 | `ageGroupOf(age)` | The `AgeGroup` for an age in years (12.5 counts as 12), or `undefined` when it is not a number from 0 up. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
@@ -403,7 +403,8 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 
 `getPart` and `searchParts` are not filtered by sex: they also find parts with no mesh in the body you show (the
 xiphoid process while the female body is shown; her sixth lumbar vertebra while the male is), and `focus` on such a
-part does nothing. Check `part.models[sex]`, or use `listParts({ sex })`.
+part does nothing. Check `part.models[sex]`, or use `listParts({ sex })`. They are not filtered by age either: for the kid,
+leave out the parts marked `adultOnly`, or use `listParts({ sex, ageGroup: 'kid' })`.
 
 A part looks like this:
 
@@ -430,6 +431,8 @@ getPart('FMA24474');
   `side`: `'left' | 'right' | 'midline'`.
 - `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
   every other part.
+- `adultOnly`: `true` on the parts a child's body leaves out: every sexual or reproductive part and its vessels.
+  Absent on every other part.
 - `region`: for the skeleton, `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`,
   `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the other layers, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
   `'Lower limb'`. A muscle's region follows FMA's classes: the trapezius, deltoid and pectoralis major are
@@ -467,6 +470,34 @@ It exports `getPart`, `listParts`, `searchParts`, `getChildren`, `getAncestors`,
 are the same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
 `HumanBodyHandle`, `PartPressInfo`), `VERSION`, `DEFAULT_ASSET_BASE`, `modelUrl` and `ModelUrls` come only
 from the main entry.
+
+## Age groups
+
+```tsx
+<HumanBody sex="female" ageGroup="kid" />
+```
+
+| `ageGroup` | Ages | Models | Shown at |
+|---|---|---|---|
+| `'baby'` | 0–2 | not yet | |
+| `'kid'` | 3–12 | all eight layers, both sexes | 8 years |
+| `'young'` (default) | 13–59 | all eight layers, both sexes | 30 (male), 59 (female) |
+| `'old'` | 60 and over | not yet | |
+
+`ageGroupOf(age)` gives the group for an age in years. Each group is one body: it does not change with the age inside its range.
+
+**The kid is the adult, reshaped** (`reshapedFrom: 'young'`), not a scan of a child. Every part keeps its ID, so your
+selections, colours and lists work on both.
+
+- **What is a child's:** height (WHO growth reference, median at 8 years), and the size of the head, trunk, arms, hands,
+  legs and feet, each within 4% of the averages Snyder et al. measured in 1977. Everything inside is carried along.
+- **What is still an adult's:** the teeth (a full adult set, no milk teeth), the bones (no growth plates), and organs in an
+  adult's proportions to the body around them. Do not use it to teach growth or child development.
+- **What is left out:** a child's body has no sexual or reproductive anatomy at all: 25 of the male's parts and 14 of the
+  female's (`adultOnly`). The chest and groin are plain, for both sexes alike, and `showGenitals` does nothing.
+
+The kid's files are as large as the adult's (11 MB for all eight layers of either sex), and only the body you show is
+downloaded.
 
 ## Model files and hosting
 
@@ -672,8 +703,9 @@ Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves
   body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
   model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
   sex's model instead.
-- `ageGroup` has models for `'young'` only, the adults: his body is modelled on age 30, hers on a donor of 59 (`representsAge`).
-  `'baby'`, `'kid'` and `'old'` render nothing and report `model-unavailable`.
+- `ageGroup` has models for `'young'`, the adults (his body is modelled on age 30, hers on a donor of 59), and for `'kid'`
+  (8 years): see `representsAge` and [Age groups](#age-groups). `'baby'` and `'old'` render nothing and report
+  `model-unavailable`.
 - These eight are all the systems there are, exported as `SYSTEM_IDS`. `vascular` no longer exists: it is now
   `arteries` plus `veins`, and asking for it reports `unknown-system`.
 
@@ -749,7 +781,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.48 MB, about 126 KB gzipped).
+catalog module is always included (about 1.48 MB, about 127 KB gzipped).
 
 ## Contributing
 

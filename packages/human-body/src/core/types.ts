@@ -30,6 +30,8 @@ export interface BodyPart {
   defaultColor?: string;
   /** Hidden unless `showGenitals` is set, and never tappable while hidden. */
   sensitive?: true;
+  /** Not in the baby and kid bodies, which have no sexual or reproductive anatomy. */
+  adultOnly?: true;
   side: 'left' | 'right' | 'midline';
   /** e.g. 'Lower limb'. */
   region: string;
@@ -73,6 +75,11 @@ export type ModelInfo = {
   file: string;
   /** The age in years the body is modelled on. */
   representsAge: number;
+  /**
+   * The age group whose body this one was reshaped from, to the proportions of children of `representsAge`; a missing key
+   * means it was made from its own sources. What size and proportion do not show is still that body's: its teeth, for one.
+   */
+  reshapedFrom?: AgeGroup;
 };
 
 export type CatalogData = {

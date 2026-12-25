@@ -54,6 +54,22 @@ const BUNDLED_MODELS = {
   'female/young/veins': require('@nirmitee/human-body/assets/female/young/veins.glb'),
   'female/young/nervous': require('@nirmitee/human-body/assets/female/young/nervous.glb'),
   'female/young/lymphatic': require('@nirmitee/human-body/assets/female/young/lymphatic.glb'),
+  'male/kid/skeleton': require('@nirmitee/human-body/assets/male/kid/skeleton.glb'),
+  'male/kid/skin': require('@nirmitee/human-body/assets/male/kid/skin.glb'),
+  'male/kid/muscles': require('@nirmitee/human-body/assets/male/kid/muscles.glb'),
+  'male/kid/organs': require('@nirmitee/human-body/assets/male/kid/organs.glb'),
+  'male/kid/arteries': require('@nirmitee/human-body/assets/male/kid/arteries.glb'),
+  'male/kid/veins': require('@nirmitee/human-body/assets/male/kid/veins.glb'),
+  'male/kid/nervous': require('@nirmitee/human-body/assets/male/kid/nervous.glb'),
+  'male/kid/lymphatic': require('@nirmitee/human-body/assets/male/kid/lymphatic.glb'),
+  'female/kid/skeleton': require('@nirmitee/human-body/assets/female/kid/skeleton.glb'),
+  'female/kid/skin': require('@nirmitee/human-body/assets/female/kid/skin.glb'),
+  'female/kid/muscles': require('@nirmitee/human-body/assets/female/kid/muscles.glb'),
+  'female/kid/organs': require('@nirmitee/human-body/assets/female/kid/organs.glb'),
+  'female/kid/arteries': require('@nirmitee/human-body/assets/female/kid/arteries.glb'),
+  'female/kid/veins': require('@nirmitee/human-body/assets/female/kid/veins.glb'),
+  'female/kid/nervous': require('@nirmitee/human-body/assets/female/kid/nervous.glb'),
+  'female/kid/lymphatic': require('@nirmitee/human-body/assets/female/kid/lymphatic.glb'),
 } satisfies Partial<Record<keyof ModelUrls, number>>;
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;
@@ -61,28 +77,32 @@ const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) 
 const SLOW_FRAME_MS = 33.3; // slower than 30 fps
 
 /**
- * The bundled GLBs as local file URIs (Expo Go downloads them from the dev server first). Each layer is ready on its
- * own: one failed download leaves the others mounted and shows an error for that layer only.
+ * The bundled GLBs of the body shown, and of those shown before, as local file URIs (Expo Go downloads them from the dev
+ * server first). Each layer is ready on its own: one failed download leaves the others mounted and shows an error for that
+ * layer only; coming back to its body tries it again.
  */
-function useBundledModels(): LayerModels {
+function useBundledModels(sex: Sex, ageGroup: AgeGroup): LayerModels {
   const [state, setState] = useState<LayerModels>({ urls: {}, errors: {} });
+  const ready = useRef(state.urls);
+  ready.current = state.urls;
   useEffect(() => {
     let cancelled = false;
+    setState((prev) => ({ urls: prev.urls, errors: {} }));
     void loadLayerModels(
-      Object.keys(BUNDLED_MODELS),
+      Object.keys(BUNDLED_MODELS).filter((k) => k.startsWith(`${sex}/${ageGroup}/`) && !(k in ready.current)),
       async (key) => {
         const asset = await Asset.fromModule(BUNDLED_MODELS[key as keyof typeof BUNDLED_MODELS]).downloadAsync();
         if (!asset.localUri) throw new Error(`${key}: asset has no localUri`);
         return asset.localUri;
       },
       (models) => {
-        if (!cancelled) setState(models);
+        if (!cancelled) setState((prev) => ({ urls: { ...prev.urls, ...models.urls }, errors: models.errors }));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sex, ageGroup]);
   return state;
 }
 
@@ -157,9 +177,9 @@ const Row = ({ children }: { children: ReactNode }) => <View style={styles.row}>
 
 export default function App() {
   const ref = useRef<HumanBodyHandle>(null);
-  const model = useBundledModels();
   const [sex, setSex] = useState<Sex>('male');
   const [ageGroup, setAgeGroup] = useState<AgeGroup>('young');
+  const model = useBundledModels(sex, ageGroup);
   const [systems, setSystems] = useState<SystemId[]>(['skeleton']);
   const [xray, setXray] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -173,9 +193,11 @@ export default function App() {
   const [systemOpacity, setSystemOpacity] = useState<Partial<Record<SystemId, number>>>({});
   const [showGenitals, setShowGenitals] = useState(false);
 
-  const results = useMemo(() => (query.trim() ? searchParts(query, 8) : []), [query]);
+  // A child's body has no sexual or reproductive parts: nothing to switch on, and nothing of it to find.
+  const child = ageGroup === 'baby' || ageGroup === 'kid';
+  const results = useMemo(() => (query.trim() ? searchParts(query, 40).filter((p) => !(child && p.adultOnly)).slice(0, 8) : []), [query, child]);
   const modelUrls = model.urls; // a new object only when a layer becomes ready (the viewer compares its content)
-  const loading = Object.keys(BUNDLED_MODELS).filter((k) => !(k in model.urls) && !(k in model.errors));
+  const loading = Object.keys(BUNDLED_MODELS).filter((k) => k.startsWith(`${sex}/${ageGroup}/`) && !(k in model.urls) && !(k in model.errors));
   const failed = Object.entries(model.errors);
   // A bundled layer still downloading or failed is held back (it would load from the CDN); a layer the demo does not
   // bundle (none now) would go to the viewer.
@@ -305,10 +327,12 @@ export default function App() {
             </View>
           ))}
         </Section>
-        <View style={[styles.section, styles.switchRow]}>
-          <Text style={styles.sectionTitle}>Show genitals</Text>
-          <Switch value={showGenitals} onValueChange={setShowGenitals} />
-        </View>
+        {!child && (
+          <View style={[styles.section, styles.switchRow]}>
+            <Text style={styles.sectionTitle}>Show genitals</Text>
+            <Switch value={showGenitals} onValueChange={setShowGenitals} />
+          </View>
+        )}
         <View style={[styles.section, styles.switchRow]}>
           <Text style={styles.sectionTitle}>X-ray</Text>
           <Switch value={xray} onValueChange={setXray} />

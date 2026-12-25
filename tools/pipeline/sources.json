@@ -78,5 +78,15 @@
     "localPath": "../female/sources/vhf-parts-v1.zip",
     "sha256": "2b6665fef2df1d46646779a38c3556433436a7fd6f952d9395c52bd0b9682e41",
     "unzip": true
+  },
+  "kid-male-map": {
+    "localPath": "../ages/sources/kid-male-map-v1.zip",
+    "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4",
+    "unzip": true
+  },
+  "kid-female-map": {
+    "localPath": "../ages/sources/kid-female-map-v1.zip",
+    "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138",
+    "unzip": true
   }
 }

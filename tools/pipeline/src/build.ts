@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { AgeGroup, CatalogData, PartModel, Sex } from '../../../packages/human-body/src/core/types.js';
+import { AGED, buildAgedLayer, type AgedLayerReport } from './ages/build.js';
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { drawnLayers, isDrawnLayer } from './drawn/prepare.js';
@@ -33,9 +34,8 @@ const PACKAGE_DIR = resolve(ROOT, '..', '..', 'packages', 'human-body');
 const DATA_DIR = join(PACKAGE_DIR, 'src', 'data');
 export const catalogPath = (layer: LayerId) => join(DATA_DIR, `${layer}.ts`);
 export const REPORT_PATH = join(ROOT, 'out', 'report.json');
-/** The age group the bodies built here belong to: the adults. */
-const AGE_GROUP: AgeGroup = 'young';
-export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 'male') => join(PACKAGE_DIR, 'assets', sex, AGE_GROUP, `${layer}${suffix}.glb`);
+/** The bodies built here from their sources are the adults, `young`; the other age groups' are reshaped from them (ages/). */
+export const glbPath = (suffix: string, layer: LayerId = 'skeleton', sex: Sex = 'male', group: AgeGroup = 'young') => join(PACKAGE_DIR, 'assets', sex, group, `${layer}${suffix}.glb`);
 
 /** The layers the pipeline builds; later plans append to it. */
 export const BUILT_LAYERS: LayerId[] = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
@@ -374,6 +374,8 @@ export interface BuildReport {
     skeleton: FemaleSkeletonReport;
     skin?: Awaited<ReturnType<typeof buildFemaleSkin>>['report'];
   } & Partial<Record<FemaleLayerId, FemaleLayerReport>>;
+  /** The other age groups' bodies, reshaped from the adults: by group, sex and layer. */
+  aged?: Partial<Record<AgeGroup, Partial<Record<Sex, Partial<Record<LayerId, AgedLayerReport>>>>>>;
 }
 
 const round = (v: number, digits = 4) => Number(v.toFixed(digits));
@@ -900,6 +902,7 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
   if (femaleBuilt) files.push({ path: glbPath('', 'skeleton', 'female'), data: femaleBuilt.glb });
   for (const [layer, b] of hers) files.push({ path: glbPath('', layer, 'female'), data: b.glb });
   if (femaleSkin) files.push({ path: glbPath('', 'skin', 'female'), data: femaleSkin.glb });
+  const aged = variant ? previous?.aged : await agedFiles(files, layers, args, rules, previous?.aged);
   for (const [name, text] of pending) files.push({ path: join(DATA_DIR, name), data: text });
   // Her section is this build's when it built her, else (a variant, or another single layer) the last report's.
   const previousFemale = variant || args.layer ? previous?.female : undefined;
@@ -922,9 +925,34 @@ export async function prepareBuild(args: BuildArgs): Promise<PreparedBuild> {
     catalog: catalogReport,
     assignment,
     ...(femaleReport ? { female: femaleReport } : {}),
+    ...(aged ? { aged } : {}),
   };
   files.push({ path: REPORT_PATH, data: `${JSON.stringify(report, null, 2)}\n` });
   return { report, files };
+}
+
+/**
+ * Adds to `files` the other age groups' models of the layers built, reshaped from the adults' models there (or, for a body
+ * whose skin alone was rebuilt, from the ones on disk: what lies under the skin follows it). Returns their reports, on top
+ * of `previous`'s. A test's stand-in rules build the adults alone.
+ */
+async function agedFiles(files: PreparedBuild['files'], layers: readonly LayerId[], args: BuildArgs, rules: typeof LAYER_RULES, previous: BuildReport['aged']): Promise<BuildReport['aged']> {
+  const real = (l: LayerId) => l === 'skeleton' || rules[l] === LAYER_RULES[l];
+  const reports: NonNullable<BuildReport['aged']> = args.layer ? structuredClone(previous ?? {}) : {};
+  const made = new Map(files.map((f) => [f.path, f.data]));
+  const adult = async (sex: Sex, layer: LayerId) => (made.get(glbPath('', layer, sex)) as Uint8Array | undefined) ?? readFile(glbPath('', layer, sex));
+  for (const aged of AGED) {
+    for (const sex of ['male', 'female'] as const) {
+      const from = layers.filter((l) => real(l) && made.has(glbPath('', l, sex)));
+      for (const layer of args.layer === 'skin' && from.length > 0 ? BUILT_LAYERS : from) {
+        const { glb, report } = await buildAgedLayer(aged, sex, layer, await adult(sex, layer), await adult(sex, 'skin'), GLB_BUDGET_BYTES[layer]);
+        files.push({ path: glbPath('', layer, sex, aged.group), data: glb });
+        ((reports[aged.group] ??= {})[sex] ??= {})[layer] = report;
+        console.log(`${sex} ${aged.group} ${layer}: ${report.parts} parts (${report.leftOut.length} left out), ${report.triangles} triangles, ${report.bytes} bytes`);
+      }
+    }
+  }
+  return Object.keys(reports).length > 0 ? reports : undefined;
 }
 
 export async function build(args: BuildArgs): Promise<BuildReport> {
