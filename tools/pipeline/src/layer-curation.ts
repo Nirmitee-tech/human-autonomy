@@ -32,7 +32,7 @@ const FIELDS: readonly Override['field'][] = [
 ];
 /** Every BodyPart kind (a Record, so the compiler flags a kind added to the package type and missing here). */
 const KINDS: Record<BodyPart['kind'], true> = {
-  bone: true, cartilage: true, disc: true, tooth: true, skin: true, hair: true, muscle: true, tendon: true, organ: true,
+  bone: true, cartilage: true, membrane: true, disc: true, tooth: true, skin: true, hair: true, muscle: true, tendon: true, organ: true,
   artery: true, vein: true, nerve: true, ganglion: true, 'spinal-cord': true, 'lymph-vessel': true, 'lymph-node': true,
 };
 const SIDES: readonly LayerPartRow['side'][] = ['left', 'right', 'midline'];

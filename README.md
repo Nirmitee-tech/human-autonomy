@@ -10,14 +10,15 @@
 open-source **3D human anatomy viewer, muscle map and body map component** for React, React Native and Expo, built on
 three.js and React Three Fiber. Switch eight layers on and off (skeleton, skin, muscles, organs, arteries, veins, nerves
 and lymphatic system) and tap any of about 2,100 bones, muscles, organs, blood vessels, nerves and lymph nodes: your app
-receives the part's ID, name, side, body region and description.
+receives the part's ID, name, side, body region and description. Show a man or a woman, a boy or a girl: **as a baby, a kid,
+a young adult or an old person**.
 
 ```bash
 npm install @nirmitee/human-body three @react-three/fiber
 ```
 
 **[React guide](docs/guides/react.md)** · **[React Native guide](docs/guides/react-native.md)** ·
-**[API reference](packages/human-body/README.md)** · **[Use cases](#use-cases-body-map-muscle-map-pain-location-picker)** ·
+**[API reference](packages/human-body/README.md)** · **[Ages](#ages-baby-kid-young-and-old)** · **[Use cases](#use-cases-body-map-muscle-map-pain-location-picker)** ·
 **[Performance](#performance)**
 
 ![3D human body in React, layer by layer: skeleton, muscles, organs, arteries and veins, skin, and these layers together](docs/images/layers-lineup.png)
@@ -27,6 +28,10 @@ npm install @nirmitee/human-body three @react-three/fiber
 ![The nerves and the lymphatic system, each in the male and the female body, inside see-through skin](docs/images/nerves-lymph.png)
 
 <p align="center"><sub>Nerves (male, female) · Lymphatic system (male, female)</sub></p>
+
+![3D skeletons of a baby, a kid, a young adult and an old person, male and female, drawn to the same scale](docs/images/ages.png)
+
+<p align="center"><sub>The four age groups, male and female, to the same scale: <code>ageGroup="baby"</code>, <code>"kid"</code>, <code>"young"</code> and <code>"old"</code></sub></p>
 
 The goal is a complete, explorable human body: **male and female, as a baby, a kid, a young adult and an old person**. It is built only
 from open anatomical data whose licences allow commercial use, and from nerves and lymph vessels drawn for it where we
@@ -56,12 +61,41 @@ medical-education apps, or as a pain or injury location picker.
 
 Set `sex="female"` to show the female body. Its bones, skin, lungs, reproductive organs, mammary glands, uterine vessels
 and gluteal muscles come from female data. Its other muscles, organs and vessels are the male's, fitted to her skeleton,
-skin and CT organs (`method: 'template-fit'`). She has no urethra, ovarian vessels or thyroid gland yet. The
-`ageGroup` prop picks the body's age: `'baby'` (0–2, shown at 1), `'kid'` (3–12, shown at 8), `'young'` (13–59, the default)
-or `'old'` (60 and over, shown at 75). The baby and the kid are our adult reshaped to published sizes for their age, not a
-scan of a child, and have no sexual or reproductive anatomy. The baby has no teeth. The old body is our adult with a rounder back, less height and thinner limbs, by published amounts.
+skin and CT organs (`method: 'template-fit'`). She has no urethra, ovarian vessels or thyroid gland yet. For
+the other ages, see [Ages](#ages-baby-kid-young-and-old).
+
+### Ages: baby, kid, young and old
+
+The `ageGroup` prop picks the body's age. Every age has both sexes and all eight layers.
+
+```tsx
+<HumanBody sex="female" ageGroup="baby" systems={['skeleton']} />
+```
+
+| `ageGroup` | Ages | Shown at | Bones, male | Bones, female |
+|---|---|---|--:|--:|
+| `'baby'` | 0–2 | 1 year | 266 (23 still cartilage) | 269 (22 still cartilage) |
+| `'kid'` | 3–12 | 8 years | 211 (2 still cartilage) | 212 (2 still cartilage) |
+| `'young'` (default) | 13–59 | 30 (male), 59 (female) | 203 | 204 |
+| `'old'` | 60 and over | 75 years | 203 | 204 |
+
+- **A child has more bones than an adult**, because many have not joined yet. In the baby, the hip bones, the spine, the
+  breastbone and the back of the skull are in pieces with cartilage between, the soft spot of the skull is open, and the kneecaps
+  are still cartilage. In the kid, the hip bones and the sacrum are in pieces. Each piece can be tapped and has its own name, and
+  the whole bone's ID works on all its pieces.
+- **The baby and the kid are our adults reshaped** to published sizes for their age, not a scan of a child. The lines between the
+  pieces are drawn from anatomy references, not from a scan. The ends of the long bones, the hands and the feet are not in pieces, the kid has
+  an adult's teeth, and the baby has none.
+- **A child's body has no sexual or reproductive anatomy**, whatever the props say.
+- **The old body is our adult** with a rounder back, less height and thinner limbs, by published amounts.
+
+![A baby's skeleton in 3D, with its bones in pieces and the cartilage in blue, the soft spot of the skull from above, and the hips and sacrum up close](docs/images/baby-bones.png)
+
+[Age groups in the API reference](packages/human-body/README.md#age-groups) says what is and is not a child's, in detail.
 
 ### What ships today
+
+The adult bodies:
 
 | Layer | Male parts | Female parts | What it holds | Download (male, female) |
 |---|--:|--:|---|--:|
@@ -126,6 +160,7 @@ description) appears in the side panel.
 
 - **One component, web and mobile.** `<HumanBody>` runs in React DOM and in React Native (iOS and Android, through
   `expo-gl`). It is built on [React Three Fiber](https://r3f.docs.pmnd.rs/) and three.js.
+- **Four ages, both sexes.** A baby, a kid, a young adult and an old person, with one prop: `ageGroup`.
 - **Every part is tappable.** A tap returns the full part record: ID, name, kind, side, region, group path and
   description.
 - **Driven by props.** Select, highlight, colour, hide or isolate any part or group. Set each layer's opacity, turn
@@ -224,6 +259,7 @@ The trade-off is size: a 3D layer is a 0.2 to 2.7 MB download, while an SVG body
 ```
 packages/human-body   the library: <HumanBody>, the data API, the 3D models (assets/) and part catalogs
 tools/pipeline        builds the models and catalogs from the source anatomy data (rules, checks, simplification)
+tools/ages            makes the maps that reshape the adults into the other age groups
 apps/web-demo         React web demo (Vite) with a control for every option, plus Playwright end-to-end tests
 apps/native-demo      Expo demo for iOS and Android, with an on-screen frame-time readout
 docs/guides           step-by-step guides for React and React Native
@@ -246,15 +282,17 @@ docs/guides           step-by-step guides for React and React Native
 6. **Models made for phones.** Each layer is one merged, quantised and compressed mesh in a few chunks. A small lookup texture
    gives every part its colour and visibility, so changing a prop rewrites a few pixels instead of rebuilding
    materials.
-7. **Text that is sourced, never invented.** Names come from FMA. Descriptions and synonyms come from the NCI
+7. **Other ages made from the adults.** One smooth map per age carries every part to the sizes published for it. Before that, the
+   bones a child has in pieces are cut from the whole ones. Tests check that the pieces of a bone add up to it.
+8. **Text that is sourced, never invented.** Names come from FMA. Descriptions and synonyms come from the NCI
    Thesaurus and Uberon.
 
 ## Roadmap
 
 - **Female body.** All eight layers are available. Next: her own urethra, ovarian vessels and thyroid gland, and her own
   muscles and vessels in place of fitted ones as open sources appear.
-- **Ages.** All four age groups are available. Next: what is still an adult's in the baby and the kid, such as their fused bones
-  and the kid's teeth, as open sources appear.
+- **Ages.** All four age groups are available, with a child's bones in pieces. Next: what is still an adult's in the baby and
+  the kid, such as the ends of the long bones and the kid's teeth, as open sources appear.
 - **Nerves and lymph vessels.** Finer branches, and scanned models in place of drawn ones as open sources appear.
 - **Missing muscles.** BodyParts3D has no models for some muscles (face and jaw, latissimus dorsi, rectus
   abdominis, the deep abdominal wall). Filling them needs a second open source.

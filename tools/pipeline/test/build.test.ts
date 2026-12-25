@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFile
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
-import type { CatalogData } from '../../../packages/human-body/src/core/types.js';
+import type { BodyPart, CatalogData } from '../../../packages/human-body/src/core/types.js';
 import {
   assembleCatalog,
   BUILT_LAYERS,
@@ -63,6 +63,9 @@ const curation: Curation = {
 const text = (id: string) =>
   id === 'FMA52749' ? { description: 'A U-shaped bone.', synonyms: ['os hyoideum'] } : { synonyms: [] };
 
+/** Whether the adult's body has the part: all but the pieces a child's bones are in. */
+const isAdults = (p: BodyPart) => p.ageGroups?.includes('young') ?? true;
+
 test('assembleCatalog builds paths, child lists and models', () => {
   const data = assembleCatalog(curation, text);
   expect(data.version).toBe(1);
@@ -70,12 +73,13 @@ test('assembleCatalog builds paths, child lists and models', () => {
   expect(data.parts.map((p) => [p.id, p.path])).toEqual([
     ['FMA52749', ['FMA23881', 'FMA71221']],
     ['FMA52734', ['FMA23881', 'FMA71221', 'FMA46565']],
+    ['FMA75439', ['FMA23881', 'FMA71221', 'FMA46565']], // the baby's soft spot, after the frontal bone
     ['FMA20229', ['FMA23881', 'FMA71221', 'FMA13478']],
   ]);
   expect(data.groups.map((g) => [g.id, g.path, g.childIds])).toEqual([
     ['FMA23881', [], ['FMA71221']],
     ['FMA71221', ['FMA23881'], ['FMA46565', 'FMA13478', 'FMA52749']],
-    ['FMA46565', ['FMA23881', 'FMA71221'], ['FMA52734']],
+    ['FMA46565', ['FMA23881', 'FMA71221'], ['FMA52734', 'FMA75439']],
     ['FMA13478', ['FMA23881', 'FMA71221'], ['FMA20229']],
   ]);
   expect(parseCatalogModule(formatCatalog(data))).toEqual(data);
@@ -97,7 +101,7 @@ test('formatCatalog writes a typed module with one part or group per line', () =
 });
 
 test('assembleCatalog sets male models only for parts with meshes and omits empty text', () => {
-  const [hyoid, occipital, coccyx] = assembleCatalog(curation, text).parts;
+  const [hyoid, occipital, , coccyx] = assembleCatalog(curation, text).parts;
   expect(hyoid).toEqual({
     id: 'FMA52749', name: 'Hyoid bone', system: 'skeleton', kind: 'bone', side: 'midline', region: 'Skull',
     path: ['FMA23881', 'FMA71221'],
@@ -169,8 +173,8 @@ test('committed report: counts and budgets', () => {
   expect(full.catalog.modules['skeleton.ts']!.gzipBytes).toBeGreaterThan(0);
   const r = readReport();
   expect(r.glbBudgetBytes).toBe(GLB_BUDGET_BYTES.skeleton);
-  // The male curation's 275 parts and the female's two variants (plan Task 7).
-  expect(r.parts).toBe(277);
+  // The male curation's 275 parts, the female's two variants (plan Task 7) and a child's 126: pieces of bone and the soft spot.
+  expect(r.parts).toBe(277 + 126);
   expect(r.partsWithMaleModel).toBe(268);
   expect(r.heightM).toBeGreaterThan(1.5);
   expect(r.heightM).toBeLessThan(1.9);
@@ -473,10 +477,10 @@ test('committed catalog, GLB and report agree', async () => {
   expect(readFullReport().placement).toEqual({ offset: expect.any(Array), floorMeshId: 'FJ2810' });
   expect(data.parts).toHaveLength(r.parts);
 
-  const withModel = data.parts.filter((p) => p.models.male).map((p) => p.id);
+  const withModel = data.parts.filter((p) => p.models.male && isAdults(p));
   expect(withModel).toHaveLength(r.partsWithMaleModel);
   const glb = await inspectLayerGlb(bytes);
-  expect(glb.parts.map((p) => p.id)).toEqual(withModel);
+  expect(glb.parts.map((p) => p.id)).toEqual(withModel.map((p) => p.id));
   expect(glb.triangles).toBe(r.triangles);
   expect(glb.vertices).toBe(r.vertices);
   expect(glb.chunks).toHaveLength(r.chunks);
@@ -556,7 +560,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
     { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
     { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
   ]);
-  const hers = data.parts.filter((p) => p.models.female);
+  const hers = data.parts.filter((p) => p.models.female && isAdults(p));
   expect(hers.map((p) => p.id)).toEqual(modelled);
   // Ruling R43: each model names the dataset its geometry comes from, with that dataset's licence: the male templates
   // fitted to her CT are BodyParts3D's; the complete hip bones are direct CT surfaces.
@@ -605,7 +609,7 @@ test('committed female skeleton: the GLB table is the female modelled rows, with
   expect(model('FMA23130')).toEqual({ dataset: 'BodyParts3D 4.0', method: 'template-fit', licence: 'CC BY 4.0', sourceIds: ['FJ3368'] });
   expect(Object.keys(data.parts.find((p) => p.id === 'FMA20229')!.models)).toEqual(['female']);
   // His parts and models are unchanged by hers: every male model is still BodyParts3D's.
-  expect(data.parts.filter((p) => p.models.male).length).toBe(268);
+  expect(data.parts.filter((p) => p.models.male && isAdults(p)).length).toBe(268);
 }, 60_000);
 
 // Her muscles, organs, arteries and veins as committed: her own parts first, his carried onto her for the rest (never
@@ -878,12 +882,15 @@ test('committed female skeleton: each sided bone lies on its own side of her mid
 // `variant:` IDs and `variant: true`, as bone and disc of the lumbar vertebral column (review focus 2).
 test('committed variant parts: the sixth lumbar vertebra and its disc, female only, in the lumbar vertebral column', () => {
   const data = readCatalog();
-  const variants = data.parts.filter((p) => p.variant);
+  const pieces = data.parts.filter((p) => p.variant && p.partOf);
+  expect(new Set(pieces.map((p) => p.partOf))).toEqual(new Set(['variant:sixth-lumbar-vertebra'])); // in the baby
+  for (const p of pieces) expect(Object.keys(p.models)).toEqual(['female']);
+  const variants = data.parts.filter((p) => p.variant && !p.partOf);
   expect(variants.map((p) => [p.id, p.name, p.kind, p.side, p.region, p.path, Object.keys(p.models), p.variant])).toEqual([
     ['variant:intervertebral-disk-of-sixth-lumbar-vertebra', 'Intervertebral disk of sixth lumbar vertebra', 'disc', 'midline', 'Vertebral column', ['FMA23881', 'FMA71221', 'FMA13478', 'FMA16203'], ['female'], true],
     ['variant:sixth-lumbar-vertebra', 'Sixth lumbar vertebra', 'bone', 'midline', 'Vertebral column', ['FMA23881', 'FMA71221', 'FMA13478', 'FMA16203'], ['female'], true],
   ]);
-  expect(data.parts.filter((p) => p.id.startsWith('variant:'))).toEqual(variants);
+  expect(data.parts.filter((p) => p.id.startsWith('variant:') && !p.partOf)).toEqual(variants);
   expect(data.groups.find((g) => g.id === 'FMA16203')!.childIds).toEqual(expect.arrayContaining(variants.map((p) => p.id)));
   for (const p of variants) {
     expect(p).not.toHaveProperty('description');

@@ -30,6 +30,22 @@ It uses `tools/female`'s Python environment. `python -m ages` prints the body's 
 The baby takes the same steps as the kid. It changes far more, so its maps are looser (`slack`), or creases would fold over
 themselves, and its lips are drawn in, as an adult's are too wide for its face (`lips`, `give`).
 
+## A child's bones in pieces (`tools/pipeline/src/ages/growing.ts`)
+
+The pipeline cuts the bones that have not joined yet out of the adult's whole ones, before it carries them through the maps, and
+puts cartilage in the gaps. `GROWING` lists each bone, its pieces and the ages that have it so; `CARTILAGE_IN` lists the bones that
+are still cartilage. `divide.ts` does the cutting. The lines are drawn from anatomy references, not from a scan: through the socket of
+the hip, through the nerve openings of the sacrum, and beside and behind the canal of a vertebra. Not made: the ends of the long
+bones, the hands and the feet, and the skull's smaller soft spots. His fifth sacral piece carries the coccyx, which his model
+never had apart.
+
+| Ages at which they join | From |
+|---|---|
+| Sacrum: starts at about 6 years, complete at about 13 to 14 | https://pubmed.ncbi.nlm.nih.gov/29178931/ |
+| Occipital bone: 1 to 7 years | https://pubmed.ncbi.nlm.nih.gov/23306521/ |
+| Xiphoid process: not yet seen in 67% of children up to 10 | https://pubmed.ncbi.nlm.nih.gov/24310283/ |
+| Anterior fontanelle: closes at a median of 13.8 months | https://www.aafp.org/pubs/afp/issues/2003/0615/p2547.html |
+
 ## How an old body is made (`ages/older.py`)
 
 Not from the free old shape: its limb bones are up to a tenth shorter than the young one's, and it hardly stoops. Our own

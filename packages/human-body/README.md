@@ -6,7 +6,7 @@
 ![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)
 
 **`@nirmitee/human-body`** is an open-source, interactive **3D human anatomy component** for React, React Native and
-Expo, built on three.js. It shows a male or a female body in eight layers: skeleton, muscles, organs, arteries, veins,
+Expo, built on three.js. It shows a male or a female body, as a baby, a kid, a young adult or an old person, in eight layers: skeleton, muscles, organs, arteries, veins,
 nerves, lymphatic system and skin. Tap any of about 2,100 parts, and your app gets its name, ID, side, body region and
 description.
 
@@ -55,6 +55,7 @@ That is a body you can rotate, zoom and tap. The 3D models load from a CDN, so t
 - [Install](#install): [web](#web-react), [Expo](#expo), [bare React Native](#bare-react-native),
   [Metro setup](#metro-setup-react-native), [Next.js](#nextjs)
 - [`<HumanBody>` props](#humanbody-props), [events](#events) and [handle methods](#handle-methods)
+- [Age groups](#age-groups): baby, kid, young and old
 - [Data API](#data-api), and its [3D-free entry](#3d-free-entry-nirmiteehuman-bodycore)
 - [Model files and hosting](#model-files-and-hosting)
 - [Anatomy coverage in detail](#anatomy-coverage-in-detail)
@@ -65,7 +66,9 @@ That is a body you can rotate, zoom and tap. The 3D models load from a CDN, so t
 ## Features
 
 - **Male and female 3D anatomy**, eight layers each, that you can combine and make see-through.
-- **Every part is tappable**: 2,143 bones, muscles, organs, blood vessels, nerves and lymph nodes. Almost all have an
+- **Four ages**: a baby, a kid, a young adult and an old person, with the `ageGroup` prop. The baby and the kid have the bones
+  that have not joined yet in pieces.
+- **Every part is tappable**: in the adults, 2,143 bones, muscles, organs, blood vessels, nerves and lymph nodes. Almost all have an
   [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID, so a tap can be stored and matched to other data.
 - **One component for the web, iOS and Android.** The same `<HumanBody>` runs in React DOM and in React Native.
 - **Controlled by props.** Select, highlight, colour, hide or isolate any part or group, turn on x-ray mode, and move the
@@ -388,8 +391,9 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, ageGroup, system, file, representsAge, reshapedFrom? }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb`, `nervous.glb` and `lymphatic.glb`, each under `male/` and `female/`, in `baby/`, `kid/`, `young/` and `old/`. |
 | `AGE_GROUPS` | The age groups, youngest first: `{ id, ages }[]`, with each group's first and last age in whole years (`old` ends at `Infinity`). |
 | `ageGroupOf(age)` | The `AgeGroup` for an age in years (12.5 counts as 12), or `undefined` when it is not a number from 0 up. |
-| `partInAgeGroup(part, ageGroup)` | Whether that age's body has the part: the baby and the kid have no `adultOnly` part, and the baby no teeth. Use it to filter `searchParts` for the body you show. |
-| `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
+| `partInAgeGroup(part, ageGroup)` | Whether that age's body has the part: the baby and the kid have no `adultOnly` part, the baby no teeth, and both have some bones in pieces instead of whole (`ageGroups`). Use it to filter `searchParts` for the body you show. |
+| `kindInAgeGroup(part, ageGroup)` | The part's `kind` in that age's body: `'cartilage'` for a bone that has not turned to bone yet (`cartilageIn`), such as the baby's kneecaps, and `part.kind` otherwise. `listParts({ ageGroup, kind })` goes by it. |
+| `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, and a bone that a child has in pieces to itself and its pieces; duplicates removed. |
 | `Groups` | IDs of common groups: `skeleton`, `axialSkeleton`, `appendicularSkeleton`, `skull`, `vertebralColumn`, `ribCage`, `sternum`, `teeth`, `rightUpperLimb`, `leftUpperLimb`, `rightLowerLimb`, `leftLowerLimb`, `rightHand`, `leftHand`, `rightFoot`, `leftFoot`; the skin layer's roots, `skin` and `hair`; the muscles layer's root, `musculature`; the organs layer's root and groups, `organs`, `heart`, `brain`, `respiratorySystem`, `rightLung`, `leftLung`, `alimentarySystem`, `liver`, `urinarySystem`, `genitalSystem`, `visualSystem` and `endocrineSystem`; the arteries layer's root and trees, `arteries`, `systemicArterialTree` and `pulmonaryArterialTree`; the veins layer's root and trees, `veins`, `systemicVenousTree`, `pulmonaryVenousTree` and `portalVein`; the nervous layer's root and groups, `nervousSystem`, `spinalCord`, `cranialNerves`, `spinalNerves` and `autonomicNervousSystem`; and the lymphatic layer's root and groups, `lymphaticSystem`, `lymphaticVessels` and `lymphNodes`. |
 | `attribution` | The credit line you must show; see [Attribution](#attribution). |
 | `VERSION` | This package's version, e.g. `'0.2.0'`. |
@@ -405,7 +409,8 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 `getPart` and `searchParts` are not filtered by sex: they also find parts with no mesh in the body you show (the
 xiphoid process while the female body is shown; her sixth lumbar vertebra while the male is), and `focus` on such a
 part does nothing. Check `part.models[sex]`, or use `listParts({ sex })`. They are not filtered by age either: for the kid,
-leave out the parts marked `adultOnly`, or use `listParts({ sex, ageGroup: 'kid' })`.
+filter with `partInAgeGroup(part, 'kid')`, or use `listParts({ sex, ageGroup: 'kid' })`. `listParts()` without an `ageGroup`
+gives the parts of every age, a child's pieces of bone among them.
 
 A part looks like this:
 
@@ -425,15 +430,19 @@ getPart('FMA24474');
 
 - `id`: an [FMA](https://bioportal.bioontology.org/ontologies/FMA) ID (`FMA24474`) for almost every part and group. Where
   the FMA has no concept, the ID is this package's own: `variant:` for the female donor's sixth lumbar vertebra and its
-  disc, and `own:` in the nervous and lymphatic layers (such as `own:right-brachial-plexus`). Those IDs mean nothing
-  outside this package.
-- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein' | 'nerve' | 'ganglion' | 'spinal-cord' | 'lymph-vessel' | 'lymph-node'`
-  (the skeleton uses the first four, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`, the arteries `'artery'`, the veins `'vein'`, the nervous system `'nerve'`, `'ganglion'` and `'spinal-cord'`, the lymphatic system `'lymph-vessel'`, `'lymph-node'` and, for the tonsils, `'organ'`).
+  disc, and `own:` in the nervous and lymphatic layers (such as `own:right-brachial-plexus`) and for some of a child's
+  pieces of bone (such as `own:left-half-of-arch-of-axis`). Those IDs mean nothing outside this package.
+- `kind`: `'bone' | 'cartilage' | 'disc' | 'tooth' | 'membrane' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein' | 'nerve' | 'ganglion' | 'spinal-cord' | 'lymph-vessel' | 'lymph-node'`
+  (the skeleton uses the first five, `'membrane'` for the baby's soft spot only, the skin `'skin'` and `'hair'`, the muscles `'muscle'` and `'tendon'`, the organs `'organ'`, the arteries `'artery'`, the veins `'vein'`, the nervous system `'nerve'`, `'ganglion'` and `'spinal-cord'`, the lymphatic system `'lymph-vessel'`, `'lymph-node'` and, for the tonsils, `'organ'`).
   `side`: `'left' | 'right' | 'midline'`.
 - `sensitive`: `true` on parts that `<HumanBody>` neither draws nor taps unless `showGenitals` is set; absent on
   every other part.
 - `adultOnly`: `true` on the parts a child's body leaves out: every sexual or reproductive part and its vessels.
   Absent on every other part.
+- `ageGroups`: the age groups whose bodies have the part, on a bone that a child has in pieces and on those pieces. Absent on
+  every other part.
+- `partOf`: on a piece, the ID of the whole bone it grows into. An ID prop that holds the whole bone's ID works on its pieces too.
+- `cartilageIn`: the age groups in which this bone is still cartilage. Absent on every other part.
 - `region`: for the skeleton, `'Skull'`, `'Ear'`, `'Neck'`, `'Vertebral column'`, `'Thoracic cage'`,
   `'Pectoral girdle'`, `'Upper limb'`, `'Pelvic girdle'`, `'Lower limb'` or `'Teeth'`; for the other layers, a body region: `'Head'`, `'Neck'`, `'Thorax'`, `'Abdomen'`, `'Pelvis'`, `'Back'`, `'Upper limb'` or
   `'Lower limb'`. A muscle's region follows FMA's classes: the trapezius, deltoid and pectoralis major are
@@ -443,8 +452,8 @@ getPart('FMA24474');
 - `path`: group IDs from the system root down to the part's own group.
 - `models`: one entry per sex that has a mesh for the part, with its source dataset, its licence and how it was made
   (`method`): `'source-mesh'` (the dataset's own mesh), `'registered-mesh'` (a dataset's mesh moved into this body),
-  `'ct-segmentation'` (outlined in a CT scan), `'template-fit'` (the male's part fitted to the female body) or `'drawn'`
-  (drawn for this package, not from a scan). To tell your users which parts are illustrative routes, check for `'drawn'`.
+  `'ct-segmentation'` (outlined in a CT scan), `'template-fit'` (the male's part fitted to the female body), `'divided'`
+  (a piece of a child's bone, cut from the whole one along lines drawn from anatomy references) or `'drawn'` (drawn for this package, not from a scan). To tell your users which parts are illustrative routes, check for `'drawn'`.
 
 Exported types: `BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`, `CatalogData`, `Sex`, `SystemId`, `View`,
 `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`, `HumanBodyProps`, `HumanBodyHandle`,
@@ -465,7 +474,7 @@ import { getPart, searchParts, Groups, attribution, type BodyPart } from '@nirmi
 ```
 
 It exports `getPart`, `listParts`, `searchParts`, `getChildren`, `getAncestors`, `getAvailableModels`,
-`AGE_GROUPS`, `ageGroupOf`, `partInAgeGroup`, `expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS`,
+`AGE_GROUPS`, `ageGroupOf`, `partInAgeGroup`, `kindInAgeGroup`, `expandIds`, `createCatalog`, `Groups`, `attribution`, `validateProps`, `HumanBodyError`, `SYSTEM_IDS`,
 `resolveVisuals` and `layerOpacities`, plus the data types (`BodyPart`, `BodyGroup`, `PartModel`, `ModelInfo`,
 `CatalogData`, `Sex`, `SystemId`, `View`, `Catalog`, `PartFilter`, `IssueCode`, `ViewInputs`, `PartVisual`). These
 are the same functions as the main entry's, over the same catalog. The viewer (`HumanBody`, `HumanBodyProps`,
@@ -473,6 +482,8 @@ are the same functions as the main entry's, over the same catalog. The viewer (`
 from the main entry.
 
 ## Age groups
+
+![3D skeletons of a baby, a kid, a young adult and an old person, male and female, drawn to the same scale](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/ages.png)
 
 ```tsx
 <HumanBody sex="female" ageGroup="kid" />
@@ -487,14 +498,28 @@ from the main entry.
 
 `ageGroupOf(age)` gives the group for an age in years. Each group is one body: it does not change with the age inside its range.
 
-**The baby and the kid are the adult, reshaped** (`reshapedFrom: 'young'`), not a scan of a child. Every part keeps its ID, so
-your selections, colours and lists work on all of them.
+**The baby and the kid are the adult, reshaped** (`reshapedFrom: 'young'`), not a scan of a child. Every part keeps its ID, and
+the ID of a bone that a child has in pieces works on its pieces, so your selections, colours and lists work on all of them.
 
 - **What is a child's:** height (WHO median at 1 and at 8 years), and the size of the head, trunk, arms, hands, legs and feet,
   each within 4% of the averages Snyder et al. measured in 1977. For the baby, some of these are worked out from fewer
   measures. Everything inside is carried along.
-- **What is still an adult's:** the bones (no growth plates, and in the baby no soft spots in the skull and no separate bones
-  that fuse later), the kid's teeth (a full adult set, no milk teeth), and organs in an adult's proportions to the body around
+- **The bones that have not joined yet are in pieces**, each one tappable, with its own name and cartilage between:
+
+  | Body | Male skeleton parts | Male bones | Female skeleton parts | Female bones |
+  |---|--:|--:|--:|--:|
+  | Baby | 333 | 243 and 23 still cartilage | 338 | 247 and 22 still cartilage |
+  | Kid | 279 | 209 and 2 still cartilage | 281 | 210 and 2 still cartilage |
+  | Young and old | 268 | 203 | 270 | 204 |
+
+  In the baby these are the hip bones, the sacrum, every other vertebra, the body of the sternum and the occipital bone. The soft
+  spot at the top of the skull (the anterior fontanelle) is open, and the kneecaps, most wrist bones and some foot bones are
+  still cartilage. In the kid they are the hip bones and the sacrum, and the pisiforms are still cartilage. The lines are drawn
+  from anatomy references, not from a scan, and bones join at different ages in different children.
+  ![A baby's skeleton in 3D, with its bones in pieces and the cartilage in blue, the soft spot of the skull from above, and the hips and sacrum up close](https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/main/docs/images/baby-bones.png)
+
+- **What is still an adult's:** the ends of the long bones, the hands and the feet (no growth plates and no separate bone ends),
+  the skull's other soft spots and its seams, the shapes of the pieces themselves, the kid's teeth (a full adult set, no milk teeth), and organs in an adult's proportions to the body around
   them. A baby's liver and head hair, for example, differ from these. The baby stands as the adult does. Do not use them to
   teach growth or child development.
 - **What is left out:** a child's body has no sexual or reproductive anatomy at all: 25 of the male's parts and 14 of the
@@ -585,7 +610,8 @@ app binary without a network request.
 
 Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves and lymphatic system. Every part says how it was made, in `models.male.method` and `models.female.method`. Much of the female model is the male's anatomy fitted to her body (`'template-fit'`); `'registered-mesh'` and `'ct-segmentation'` mark what is her own. Most nerves and nearly all of the lymphatic system are `'drawn'` in both bodies: illustrative, and not from a scan.
 
-- **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups.
+- **Skeleton** (`'skeleton'`): 277 parts (bones, cartilages, intervertebral discs and teeth) in 52 groups. The baby and the kid
+  have some of the bones in pieces, 126 more parts in the catalog (see [Age groups](#age-groups)).
   - **Male:** 268 parts have a mesh. The coccyx and the six ear ossicles are in the catalog but have no mesh in this
     model.
   - **Female:** 270 parts have a mesh (the coccyx has only this one). The xiphoid process and the six ear ossicles have
@@ -795,7 +821,7 @@ You do not need this to use the package; it helps when something resolves unexpe
 
 The package is marked `"sideEffects": false`, so a bundle that imports only the data API (`getPart`,
 `searchParts`, ...) can leave out the 3D code; importing from `@nirmitee/human-body/core` guarantees it. The
-catalog module is always included (about 1.48 MB, about 127 KB gzipped).
+catalog module is always included (about 1.58 MB, about 131 KB gzipped).
 
 ## Contributing
 

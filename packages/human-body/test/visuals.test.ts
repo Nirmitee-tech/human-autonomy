@@ -50,6 +50,14 @@ describe('resolveVisuals', () => {
     const m = vis({ partColors: { [path[0]]: '#111', [path[path.length - 1]!]: '#222' } });
     expect(m.get('FMA7487')!.color).toBe('#222');
   });
+  test('an id prop with a whole bone\'s id is for the pieces a child has it in too; a piece\'s own colour wins', () => {
+    const [hip, ilium, pubis] = ['FMA16586', 'FMA16590', 'FMA16596'];
+    expect(vis({ selectedIds: [hip] }).get(ilium)!.emphasis).toBe('selected');
+    expect(vis({ hiddenIds: [hip] }).get(ilium)!.visible).toBe(false);
+    expect(vis({ isolateIds: [hip] }).get(pubis)!.visible).toBe(true);
+    const m = vis({ partColors: { [hip]: '#00f', [pubis]: '#f00', FMA24169: '#0f0' } });
+    expect([ilium, pubis, 'FMA24474'].map((id) => m.get(id)!.color)).toEqual(['#00f', '#f00', '#0f0']);
+  });
   test('xray draws only un-emphasised parts at the x-ray opacity', () => {
     const m = vis({ xray: true, selectedIds: ['FMA24474'], highlightedIds: ['FMA7486'] });
     expect(XRAY_OPACITY).toBe(0.15);

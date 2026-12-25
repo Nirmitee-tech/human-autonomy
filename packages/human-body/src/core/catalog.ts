@@ -1,5 +1,5 @@
 import { layers } from '../data/index';
-import { partInAgeGroup } from './age-groups';
+import { kindInAgeGroup, partInAgeGroup } from './age-groups';
 import { createSearchIndex } from './search';
 import type { AgeGroup, BodyGroup, BodyPart, CatalogData, ModelInfo, Sex, SystemId } from './types';
 
@@ -8,6 +8,7 @@ export interface PartFilter {
   /** The parts in this group's body (or bodies): none for a group, sex and system with no model. */
   ageGroup?: AgeGroup;
   system?: SystemId;
+  /** With `ageGroup`, what the part is at that age: a baby's kneecap is cartilage. */
   kind?: BodyPart['kind'];
   region?: string;
   side?: BodyPart['side'];
@@ -66,6 +67,9 @@ export function createCatalog(data: CatalogData | readonly CatalogData[]): Catal
   });
   for (const p of catalogData.parts) parts.set(p.id, p);
   for (const g of catalogData.groups) groups.set(g.id, g);
+  /** Whole bone → the pieces a child has it in. */
+  const pieces = new Map<string, string[]>();
+  for (const p of catalogData.parts) if (p.partOf !== undefined) pieces.set(p.partOf, [...(pieces.get(p.partOf) ?? []), p.id]);
   const index = createSearchIndex(catalogData.parts);
 
   const getPart = (id: string) => parts.get(id) ?? groups.get(id);
@@ -111,7 +115,7 @@ export function createCatalog(data: CatalogData | readonly CatalogData[]): Catal
           (ageGroup === undefined ||
             (partInAgeGroup(p, ageGroup) && (built.get(p.system) ?? []).some((s) => (sex === undefined || s === sex) && p.models[s] !== undefined))) &&
           (system === undefined || p.system === system) &&
-          (kind === undefined || p.kind === kind) &&
+          (kind === undefined || (ageGroup === undefined ? p.kind : kindInAgeGroup(p, ageGroup)) === kind) &&
           (region === undefined || p.region === region) &&
           (side === undefined || p.side === side),
       );
@@ -125,9 +129,11 @@ export function createCatalog(data: CatalogData | readonly CatalogData[]): Catal
       const seenUnknown = new Set<string>();
       for (const id of ids) {
         if (parts.has(id)) {
-          if (!seen.has(id)) {
-            seen.add(id);
-            partIds.push(id);
+          for (const p of [id, ...(pieces.get(id) ?? [])]) {
+            if (!seen.has(p)) {
+              seen.add(p);
+              partIds.push(p);
+            }
           }
         } else if (groups.has(id)) {
           // dedupe parts across groups: collect into temp then merge

@@ -38,6 +38,7 @@ export const STATE_COLUMNS = 256;
 export const BASE_COLORS: Record<BodyPart['kind'], string> = {
   bone: '#e8dcc4',
   cartilage: '#b9d3e6',
+  membrane: '#dcaaa0',
   disc: '#9fc5e8',
   tooth: '#f5f1e6',
   skin: '#e0b49a',

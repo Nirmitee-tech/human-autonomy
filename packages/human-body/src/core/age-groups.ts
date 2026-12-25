@@ -17,8 +17,17 @@ export function ageGroupOf(age: number): AgeGroup | undefined {
   return AGE_GROUPS.find(({ ages: [from, to] }) => years >= from && years <= to)?.id;
 }
 
-/** Whether an age group's body has a part: the baby and the kid have no `adultOnly` part, and the baby no teeth. */
+/**
+ * Whether an age group's body has a part: the baby and the kid have no `adultOnly` part, the baby has no teeth, and a bone
+ * still in pieces at an age is there as its pieces (`ageGroups`).
+ */
 export function partInAgeGroup(part: BodyPart, ageGroup: AgeGroup): boolean {
+  if (part.ageGroups && !part.ageGroups.includes(ageGroup)) return false;
   if (ageGroup !== 'baby' && ageGroup !== 'kid') return true;
   return !part.adultOnly && !(ageGroup === 'baby' && part.kind === 'tooth');
+}
+
+/** What a part is at an age: its `kind`, but cartilage for a bone that has not turned to bone yet. */
+export function kindInAgeGroup(part: BodyPart, ageGroup: AgeGroup): BodyPart['kind'] {
+  return part.cartilageIn?.includes(ageGroup) ? 'cartilage' : part.kind;
 }

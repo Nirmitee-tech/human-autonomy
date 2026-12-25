@@ -70,7 +70,7 @@ interface Constraint {
 }
 
 /** Cholesky solve of symmetric positive definite `a` (n×n, row-major) for the 3 right-hand sides `b` (n×3). */
-function solveSpd(a: Float64Array, b: Float64Array, n: number): Float64Array {
+export function solveSpd(a: Float64Array, b: Float64Array, n: number): Float64Array {
   const l = new Float64Array(n * n);
   for (let i = 0; i < n; i++) {
     for (let j = 0; j <= i; j++) {

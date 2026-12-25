@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import type { AgeGroup } from '../../../packages/human-body/src/core/types.js';
 import { AGED, buildAgedLayer } from '../src/ages/build.js';
+import { beyond, inset, piece, plane, volume } from '../src/ages/divide.js';
+import { CARTILAGE_IN, FONTANELLE, GROWING, inPieces } from '../src/ages/growing.js';
 import { armShare, readAgeMap, reshape, type AgeMap } from '../src/ages/map.js';
 import { adultOnlyIds, isAdultOnly, isLeftOut } from '../src/ages/parts.js';
 import { smoothNormals } from '../src/ages/shading.js';
@@ -104,6 +106,97 @@ const part = (id: string, ...meshes: { positions: number[]; indices: number[] }[
   return { id, positions: new Float32Array(positions), normals: new Float32Array(positions.length), indices: new Uint32Array(indices) };
 };
 
+describe('cutting a bone', () => {
+  const whole = part('whole', cube(0.01)); // 8 cm³
+  const cm3 = (p: SimplifiedPart) => volume(p) * 1e6;
+  /** Every edge between two places is walked once each way: nothing open, nothing facing the wrong way. */
+  const closed = (p: SimplifiedPart) => {
+    const place = (v: number) => [0, 1, 2].map((a) => Math.round(p.positions[v * 3 + a]! * 1e6)).join();
+    const edges = new Map<string, number>();
+    for (let i = 0; i < p.indices.length; i++) {
+      const [a, b] = [place(p.indices[i]!), place(p.indices[i % 3 === 2 ? i - 2 : i + 1]!)];
+      if (a !== b) edges.set(a < b ? `${a} ${b}` : `${b} ${a}`, (edges.get(a < b ? `${a} ${b}` : `${b} ${a}`) ?? 0) + (a < b ? 1 : -1));
+    }
+    return [...edges.values()].every((n) => n === 0);
+  };
+  test('a cut is closed with a flat cap facing out, and the two sides and what lies between make the whole', () => {
+    const cut = plane([0.002, 0, 0], [1, 0.3, 0.1]);
+    const sides = [[inset(cut, 0.001)], [beyond(cut, 0.001)], [inset(cut, -0.001), beyond(cut, -0.001)]].map((caps, i) => piece(`${i}`, whole, [{ caps }]));
+    expect(sides.map(closed)).toEqual([true, true, true]);
+    expect(sides.reduce((sum, p) => sum + cm3(p), 0)).toBeCloseTo(8, 4);
+    const last = sides[0]!.normals.slice(-3);
+    expect([0, 1, 2].map((a) => last[a]! + cut.normal[a]!)).toEqual([0, 0, 0].map((v) => expect.closeTo(v, 6)));
+  });
+  test('a hollow is left hollow', () => {
+    const shell = part('shell', cube(0.01), cube(0.005, false)); // 8 − 1 cm³
+    const half = piece('half', shell, [{ caps: [plane([0, 0, 0], [0, 1, 0])] }]);
+    expect(cm3(half)).toBeCloseTo(3.5, 4);
+    // The cap may pass over points in line on its border, so its edges need not pair up; a surface with no opening still faces nowhere.
+    const facing = [0, 0, 0];
+    for (let t = 0; t < half.indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((r) => half.positions[half.indices[t + k]! * 3 + r]!)) as [number[], number[], number[]];
+      for (let r = 0; r < 3; r++) facing[r]! += (b[(r + 1) % 3]! - a[(r + 1) % 3]!) * (c[(r + 2) % 3]! - a[(r + 2) % 3]!) - (b[(r + 2) % 3]! - a[(r + 2) % 3]!) * (c[(r + 1) % 3]! - a[(r + 1) % 3]!);
+    }
+    for (const x of facing) expect(x * 1e6).toBeCloseTo(0, 3);
+  });
+  test('two cells of one piece meet along their seam, with nothing between', () => {
+    // All but a quarter: beside it, and behind it, parted along the diagonal.
+    const [x, y] = [plane([0, 0, 0], [1, 0, 0]), plane([0, 0, 0], [0, 1, 0])];
+    const diagonal = plane([0, 0, 0], [1, -1, 0]);
+    const rest = piece('rest', whole, [{ caps: [beyond(x)], seams: [beyond(diagonal)] }, { caps: [beyond(y)], seams: [diagonal] }]);
+    expect(closed(rest)).toBe(true);
+    expect(cm3(rest)).toBeCloseTo(6, 4);
+  });
+  test('a plane that misses the bone leaves all of it, or nothing', () => {
+    const past = plane([0.02, 0, 0], [1, 0, 0]);
+    expect(piece('none', whole, [{ caps: [past] }]).indices).toHaveLength(0);
+    expect(piece('all', whole, [{ caps: [beyond(past)] }]).indices).toHaveLength(36);
+  });
+});
+
+describe('the bones a child has in pieces', () => {
+  const skeleton = parseCatalogModule(readFileSync(catalogPath('skeleton'), 'utf8')).parts;
+  const partOf = new Map(skeleton.map((p) => [p.id, p]));
+  test.each([['male', 'baby'], ['male', 'kid'], ['female', 'baby'], ['female', 'kid']] as const)('%s %s: each bone\'s pieces make the whole, and none is a sliver', async (sex, group) => {
+    const adult = await unpackParts(asset(`${sex}/young/skeleton.glb`));
+    const child = new Map(inPieces(adult, sex, group).map((p) => [p.id, p]));
+    for (const { whole, groups, pieces } of GROWING) {
+      const bone = adult.find((p) => p.id === whole);
+      if (!bone || !groups.includes(group)) continue;
+      expect(child.has(whole), whole).toBe(false);
+      const shares = pieces.map((p) => volume(child.get(p.id)!) / volume(bone));
+      expect(shares.reduce((a, b) => a + b, 0), whole).toBeCloseTo(1, 1.5);
+      expect(Math.min(...shares), whole).toBeGreaterThan(0.01);
+    }
+  });
+  test('the older bodies\' bones are whole', async () => {
+    const adult = await unpackParts(asset('male/young/skeleton.glb'));
+    expect(inPieces(adult, 'male', 'old')).toEqual(adult);
+  });
+  test('a skeleton without a bone that must be cut is refused', async () => {
+    const adult = await unpackParts(asset('male/young/skeleton.glb'));
+    expect(() => inPieces(adult.filter((p) => p.id !== 'FMA16587'), 'male', 'kid')).toThrow(/male skeleton has no FMA16587/);
+  });
+  test('the catalog has every piece beside its bone, says which bodies have which, and that they were cut', () => {
+    for (const { whole, groups, pieces } of GROWING) {
+      const bone = partOf.get(whole)!;
+      expect(bone.ageGroups, bone.name).toEqual((['baby', 'kid', 'young', 'old'] as const).filter((g) => !groups.includes(g)));
+      for (const { id, name, kind } of pieces) {
+        const p = partOf.get(id)!;
+        expect(p, id).toMatchObject({ name, kind, partOf: whole, ageGroups: [...groups], path: bone.path, region: bone.region });
+        expect(Object.entries(p.models).map(([sex, m]) => [sex, m!.method, m!.dataset])).toEqual(Object.entries(bone.models).map(([sex, m]) => [sex, 'divided', m!.dataset]));
+      }
+    }
+    expect(partOf.get(FONTANELLE.id)).toMatchObject({ kind: 'membrane', ageGroups: ['baby'], models: { male: { method: 'drawn' }, female: { method: 'drawn' } } });
+  });
+  test('the bones still cartilage are bones that exist, and the catalog marks exactly those', () => {
+    const marked = skeleton.filter((p) => p.cartilageIn);
+    expect(marked.map((p) => [p.id, p.cartilageIn]).sort()).toEqual([...CARTILAGE_IN].map(([id, groups]) => [id, [...groups]]).sort());
+    expect(marked.every((p) => p.kind === 'bone')).toBe(true);
+    expect(marked.map((p) => p.name).filter((n) => !/patella|scaphoid|lunate|triquetral|pisiform|trapezi|trapezoid|navicular|cuneiform|sesamoid|xiphoid/i.test(n))).toEqual([]);
+  });
+});
+
 describe('the skin', () => {
   test('outerSheet: drops a second sheet facing inwards, with its points, and leaves the head\'s', () => {
     const [body, head] = outerSheet([part('body', cube(0.3), cube(0.29, false)), part('head', cube(0.31, false))], 'head');
@@ -131,9 +224,11 @@ describe('the skin', () => {
 });
 
 describe.each(AGED.flatMap((aged) => (['male', 'female'] as const).map((sex) => ({ aged, sex, name: `${sex} ${aged.group}` }))))('the committed $name', ({ aged, sex }) => {
-  test.each(LAYERS)('%s: the adult\'s parts, less those this age leaves out, in the same order', async (layer) => {
+  test.each(LAYERS)('%s: the adult\'s parts, less those this age leaves out, in the same order, with the bones still in pieces as those', async (layer) => {
     const [adult, mine] = await Promise.all([unpackParts(asset(`${sex}/young/${layer}.glb`)), unpackParts(asset(`${sex}/${aged.group}/${layer}.glb`))]);
-    expect(mine.map((p) => p.id)).toEqual(adult.map((p) => p.id).filter((id) => !(isLeftOut(id, aged.group) || (aged.child && id.endsWith('~neutral')))));
+    const cut = new Map(layer === 'skeleton' ? GROWING.filter((g) => g.groups.includes(aged.group)).map((g) => [g.whole, g.pieces.map((p) => p.id)]) : []);
+    const kept = adult.map((p) => p.id).filter((id) => !(isLeftOut(id, aged.group) || (aged.child && id.endsWith('~neutral'))));
+    expect(mine.map((p) => p.id)).toEqual([...kept.flatMap((id) => cut.get(id) ?? [id]), ...(layer === 'skeleton' && aged.group === 'baby' ? [FONTANELLE.id] : [])]);
     expect(mine.every((p) => p.indices.length > 0 && p.positions.every(Number.isFinite))).toBe(true);
   });
   // The rest of the freshness check is build.test.ts's, which needs every source; these need only the maps.

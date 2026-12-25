@@ -116,6 +116,22 @@ test('the old body loads for both sexes with every layer, and keeps what every a
   await expect(page.getByTestId('errors')).toHaveText('');
 });
 
+test('a bone that has not joined yet is in pieces in the baby and whole in the adult, and its ID finds it in both', async ({ page }) => {
+  await page.goto('/?focus=FMA16586'); // the right hip bone
+  await waitReady(page);
+  await tapUntil(page, '"id": "FMA16586"');
+  await page.getByRole('radio', { name: 'Baby (0–2)' }).check();
+  await waitReady(page);
+  await tapUntil(page, '"partOf": "FMA16586"');
+  await expect(page.getByTestId('last-press')).toContainText('"method": "divided"');
+  // Searching offers this body's pieces, not the whole bone; in the adult it is the other way round.
+  await page.getByLabel('Search parts').fill('right ilium');
+  await expect(page.getByRole('button', { name: 'Right ilium', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Young (13–59)' }).check();
+  await expect(page.getByRole('button', { name: 'Right ilium', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
 test('the kid has no sexual anatomy to show: no switch for it, and none of it in the models', async ({ page }) => {
   await page.goto('/');
   await waitReady(page);

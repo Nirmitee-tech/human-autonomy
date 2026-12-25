@@ -212,7 +212,10 @@ says how it was made. These are the only pairs:
 | `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'template-fit'` | 1,508 (207 of the skeleton, 2 of the skin, 397 muscles, 238 organs, 420 arteries, 211 veins and 33 nerves and ganglia) |
 | `'HuBMAP VH_F Spinal Cord v1.1'` | `'CC BY 4.0'` | `'registered-mesh'` | 29 spinal cord segments |
 | `'HuBMAP VH_F Palatine Tonsil v1.2'` | `'CC BY 4.0'` | `'registered-mesh'` | 2 tonsils |
-| `'Drawn for this package'` | `'CC BY 4.0'` | `'drawn'` | 464 (342 nerves and ganglia, 122 lymph vessels and groups of lymph nodes) |
+| `'Drawn for this package'` | `'CC BY 4.0'` | `'drawn'` | 465 (342 nerves and ganglia, 122 lymph vessels and groups of lymph nodes, and the baby's anterior fontanelle) |
+| `'HuBMAP VH_F v1.10'` | `'CC BY 4.0'` | `'divided'` | 112 pieces of the baby's and the kid's vertebrae, sacrum and sternum |
+| `'VHF CT'` | `'NLM Terms and Conditions'` | `'divided'` | 8 pieces of the baby's and the kid's hip bones |
+| `'BodyParts3D 4.0'` | `'CC BY 4.0'` | `'divided'` | 5 pieces of the baby's occipital bone |
 
 `sourceIds` are the part's IDs in that dataset's own terms:
 
@@ -382,6 +385,10 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 - **Changes:** every part is moved by one smooth map, the hands and forearms by a second one; the chest and the front of
   the hips are laid flat and plain; the hidden inner sheet of the male skin is dropped below the neck; the sexual and
   reproductive parts and their vessels are left out, and the baby's teeth.
+- **Bones in pieces:** the bones that have not joined yet at that age were cut from the whole ones (`method: 'divided'`), with
+  cartilage in the gaps: in both, the hip bones and the sacrum; in the baby also the other vertebrae, the body of the sternum and
+  the occipital bone. The baby's frontal and parietal bones were cut back round the anterior fontanelle, whose membrane was drawn for this
+  package. The lines were drawn from anatomy references, not from a scan. The ends of the bones are not separated.
 - **Shapes:** the map follows the body shapes of [MakeHuman](http://www.makehumancommunity.org) (CC0), as packaged in
   [Anny](https://github.com/naver/anny) (`src/anny/data/mpfb2`, CC0). None of their meshes ship in this package.
 - **Height:** the kid's, WHO growth reference for school-aged children, median at 8 years: de Onis M. et al., *Bulletin of the

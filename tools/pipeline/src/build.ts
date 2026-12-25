@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { AgeGroup, CatalogData, PartModel, Sex } from '../../../packages/human-body/src/core/types.js';
 import { AGED, buildAgedLayer, type AgedLayerReport } from './ages/build.js';
+import { markGrowing, modelsWithPieces, pieceText, withPieces } from './ages/growing-catalog.js';
 import { placement, SKIN_MESH_ID, type Box3 } from './coords.js';
 import { CURATION_DIR, loadCuration, validateCuration, type Curation } from './curation.js';
 import { drawnLayers, isDrawnLayer } from './drawn/prepare.js';
@@ -189,10 +190,12 @@ function checkBuiltLayer(layer: string, built: LayerId[]): void {
 
 /**
  * Builds the skeleton's catalog from its curation; `textOf` supplies descriptions and synonyms per part. `female`, her
- * model per part (plan Task 7), adds those and her model file.
+ * model per part (plan Task 7), adds those and her model file. The pieces a child's bones are still in are parts too.
  */
 export function assembleCatalog(c: Curation, textOf: (id: string) => PartText, female?: ReadonlyMap<string, PartModel>): CatalogData {
-  return assembleSystemCatalog('skeleton', c.parts, c.groups, textOf, undefined, undefined, female);
+  const text = (id: string) => pieceText(id) ?? textOf(id);
+  const data = assembleSystemCatalog('skeleton', withPieces(c.parts), c.groups, text, undefined, undefined, female && modelsWithPieces(female));
+  return { ...data, parts: data.parts.map(markGrowing) };
 }
 
 const CATALOG_HEADER = [

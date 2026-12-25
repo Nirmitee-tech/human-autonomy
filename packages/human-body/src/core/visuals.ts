@@ -92,9 +92,10 @@ export function resolveVisuals(
   const visuals = new Map<string, PartVisual>();
   for (const id of partIds) {
     const emphasis = selected.has(id) ? 'selected' : highlighted.has(id) ? 'highlighted' : 'none';
-    let color: string | null = colors[id] ?? null;
+    const known = catalog.getPart(id) as { path?: string[]; partOf?: string } | undefined;
+    let color: string | null = colors[id] ?? (known?.partOf !== undefined ? colors[known.partOf] : undefined) ?? null;
     if (color === null) {
-      const path = (catalog.getPart(id) as { path?: string[] } | undefined)?.path ?? [];
+      const path = known?.path ?? [];
       for (let i = path.length - 1; i >= 0; i--) {
         const g = path[i];
         if (g !== undefined && colors[g] !== undefined) {

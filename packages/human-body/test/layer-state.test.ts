@@ -53,6 +53,7 @@ describe('layer state texture', () => {
     expect(BASE_COLORS).toEqual({
       bone: '#e8dcc4',
       cartilage: '#b9d3e6',
+      membrane: '#dcaaa0',
       disc: '#9fc5e8',
       tooth: '#f5f1e6',
       skin: '#e0b49a',

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { AGE_GROUPS, ageGroupOf } from '../src/core';
+import { AGE_GROUPS, ageGroupOf, getPart, kindInAgeGroup, partInAgeGroup, type BodyPart } from '../src/core';
 
 test('AGE_GROUPS lists the four groups, youngest first, with their ages in whole years', () => {
   expect(AGE_GROUPS).toEqual([
@@ -19,4 +19,23 @@ describe('ageGroupOf', () => {
   ])('%s is %s', (age, group) => expect(ageGroupOf(age)).toBe(group));
   // As a prop, undefined is the default group: a bad age shows the adult.
   test.each([NaN, Infinity, -1, -0.5, '30', null, undefined])('%s has no group', (age) => expect(ageGroupOf(age as number)).toBeUndefined());
+});
+
+describe('what each age has', () => {
+  const part = (id: string) => getPart(id) as BodyPart;
+  const has = (id: string) => AGE_GROUPS.map((g) => g.id).filter((g) => partInAgeGroup(part(id), g));
+  test('a bone still in pieces is there as its pieces, and whole in the older bodies', () => {
+    expect(has('FMA16586')).toEqual(['young', 'old']); // right hip bone
+    for (const id of ['FMA16590', 'FMA16593', 'FMA16596', 'own:growth-cartilage-of-right-hip-bone']) expect(has(id), id).toEqual(['baby', 'kid']);
+    expect(has('FMA9922')).toEqual(['kid', 'young', 'old']); // fifth thoracic vertebra
+    expect(has('own:left-half-of-arch-of-fifth-thoracic-vertebra')).toEqual(['baby']);
+    expect(has('FMA75439')).toEqual(['baby']); // anterior fontanelle
+    expect(has('FMA24474')).toEqual(['baby', 'kid', 'young', 'old']); // right femur
+  });
+  test('a bone that has not turned to bone yet is cartilage at that age', () => {
+    const kinds = (id: string) => AGE_GROUPS.map((g) => kindInAgeGroup(part(id), g.id));
+    expect(kinds('FMA24486')).toEqual(['cartilage', 'bone', 'bone', 'bone']); // right patella
+    expect(kinds('FMA24441')).toEqual(['cartilage', 'cartilage', 'bone', 'bone']); // right pisiform
+    expect(kinds('FMA24446')).toEqual(['bone', 'bone', 'bone', 'bone']); // right capitate
+  });
 });

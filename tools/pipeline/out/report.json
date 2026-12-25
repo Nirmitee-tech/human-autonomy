@@ -10,7 +10,7 @@
   },
   "layers": {
     "skeleton": {
-      "parts": 277,
+      "parts": 403,
       "groups": 52,
       "partsWithMaleModel": 268,
       "maleMeshes": 270,
@@ -4721,8 +4721,8 @@
         "gzipBytes": 19856
       },
       "skeleton.ts": {
-        "bytes": 213447,
-        "gzipBytes": 15566
+        "bytes": 301045,
+        "gzipBytes": 19815
       },
       "skin.ts": {
         "bytes": 13284,
@@ -4733,7 +4733,7 @@
         "gzipBytes": 12770
       }
     },
-    "totalGzipBytes": 127202,
+    "totalGzipBytes": 131451,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -5073,7 +5073,7 @@
             "id": "baby-male-map",
             "sha256": "6873da296a72e5f2c2404e432000ef58d881d33ca14bea81fc361913fc863858"
           },
-          "parts": 240,
+          "parts": 333,
           "leftOut": [
             "FMA55682",
             "FMA55699",
@@ -5104,8 +5104,39 @@
             "FMA55695",
             "FMA55686"
           ],
-          "triangles": 261192,
-          "bytes": 1525596,
+          "inPieces": [
+            "FMA16586",
+            "FMA16587",
+            "FMA16202",
+            "FMA7487",
+            "FMA52735",
+            "FMA12519",
+            "FMA12520",
+            "FMA12521",
+            "FMA12522",
+            "FMA12523",
+            "FMA12524",
+            "FMA12525",
+            "FMA9165",
+            "FMA9187",
+            "FMA9209",
+            "FMA9248",
+            "FMA9922",
+            "FMA9945",
+            "FMA9968",
+            "FMA9991",
+            "FMA10014",
+            "FMA10037",
+            "FMA10059",
+            "FMA10081",
+            "FMA13072",
+            "FMA13073",
+            "FMA13074",
+            "FMA13075",
+            "FMA13076"
+          ],
+          "triangles": 303514,
+          "bytes": 1848324,
           "heightM": 0.7508
         },
         "skin": {
@@ -5229,7 +5260,7 @@
             "id": "baby-female-map",
             "sha256": "5f57dd2bc1b016f2461be98c2a577d279461cae84bbc120c8b4eadb58fca87ae"
           },
-          "parts": 242,
+          "parts": 338,
           "leftOut": [
             "FMA55682",
             "FMA55699",
@@ -5260,8 +5291,40 @@
             "FMA55695",
             "FMA55686"
           ],
-          "triangles": 249337,
-          "bytes": 1293820,
+          "inPieces": [
+            "FMA16586",
+            "FMA16587",
+            "FMA16202",
+            "FMA7487",
+            "FMA52735",
+            "FMA12519",
+            "FMA12520",
+            "FMA12521",
+            "FMA12522",
+            "FMA12523",
+            "FMA12524",
+            "FMA12525",
+            "FMA9165",
+            "FMA9187",
+            "FMA9209",
+            "FMA9248",
+            "FMA9922",
+            "FMA9945",
+            "FMA9968",
+            "FMA9991",
+            "FMA10014",
+            "FMA10037",
+            "FMA10059",
+            "FMA10081",
+            "FMA13072",
+            "FMA13073",
+            "FMA13074",
+            "FMA13075",
+            "FMA13076",
+            "variant:sixth-lumbar-vertebra"
+          ],
+          "triangles": 301619,
+          "bytes": 1672456,
           "heightM": 0.7326,
           "outsideSkin": {
             "mm": 0,
@@ -5404,10 +5467,15 @@
             "id": "kid-male-map",
             "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4"
           },
-          "parts": 268,
+          "parts": 279,
           "leftOut": [],
-          "triangles": 290756,
-          "bytes": 1649468,
+          "inPieces": [
+            "FMA16586",
+            "FMA16587",
+            "FMA16202"
+          ],
+          "triangles": 297950,
+          "bytes": 1702488,
           "heightM": 1.2638
         },
         "skin": {
@@ -5531,10 +5599,15 @@
             "id": "kid-female-map",
             "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138"
           },
-          "parts": 270,
+          "parts": 281,
           "leftOut": [],
-          "triangles": 277677,
-          "bytes": 1417100,
+          "inPieces": [
+            "FMA16586",
+            "FMA16587",
+            "FMA16202"
+          ],
+          "triangles": 286990,
+          "bytes": 1483104,
           "heightM": 1.2558,
           "outsideSkin": {
             "mm": 0,

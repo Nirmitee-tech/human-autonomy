@@ -9,6 +9,7 @@ import { fetchSource, pinnedSha256, type SourceId } from '../fetch.js';
 import { inspectLayerGlb, packLayerGlb, type LayerId, type SimplifiedPart } from '../layer-glb.js';
 import { NEUTRAL_SUFFIX } from '../layer-rules.js';
 import { unpackParts } from '../unpack.js';
+import { GROWING, inPieces } from './growing.js';
 import { readAgeMap, reshapeAll, type AgeMap } from './map.js';
 import { isLeftOut } from './parts.js';
 import { smoothNormals } from './shading.js';
@@ -46,6 +47,8 @@ export interface AgedLayerReport {
   parts: number;
   /** The adult's parts this body leaves out. */
   leftOut: string[];
+  /** The bones it has in pieces, by the whole bone's id. */
+  inPieces?: string[];
   triangles: number;
   bytes: number;
   heightM: number;
@@ -88,7 +91,8 @@ function laidAnew(after: Float32Array, before: Float32Array): Float32Array {
 async function reshaped({ group, child, maps }: (typeof AGED)[number], sex: Sex, layer: LayerId, adult: Uint8Array): Promise<{ parts: SimplifiedPart[]; leftOut: string[] }> {
   const map = await kept(maps[sex], async (): Promise<AgeMap> => readAgeMap(await fetchSource(maps[sex]), group, sex));
   const all = await unpackParts(adult);
-  const has = child ? joinNeutral(all.filter((p) => !isLeftOut(p.id, group))) : all;
+  const own = child ? joinNeutral(all.filter((p) => !isLeftOut(p.id, group))) : all;
+  const has = child && layer === 'skeleton' ? inPieces(own, sex, group) : own;
   // His hair is a surface of its own, on the head's.
   const hair = has.filter((p) => p.id === HEAD_HAIR);
   const bare = layer === 'skin' ? new Map(outerSheet(has.filter((p) => !hair.includes(p)), HEAD_SKIN).map((p) => [p.id, p])) : undefined;
@@ -100,8 +104,7 @@ async function reshaped({ group, child, maps }: (typeof AGED)[number], sex: Sex,
   const parts = from.map((p, i): SimplifiedPart => ({ id: p.id, indices: p.indices, ...plain[i]! }));
   // Where the plain skin was laid anew, the adult's shading would still show the adult's shape.
   if (plain !== moved) smoothNormals(parts, parts.map((p, i) => laidAnew(p.positions, moved[i]!.positions)));
-  const ids = new Set(parts.map((p) => p.id));
-  return { parts, leftOut: all.map((p) => p.id).filter((id) => !ids.has(id) && !id.endsWith(NEUTRAL_SUFFIX)) };
+  return { parts, leftOut: child ? all.map((p) => p.id).filter((id) => isLeftOut(id, group)) : [] };
 }
 
 /**
@@ -133,9 +136,10 @@ export async function buildAgedLayer(aged: (typeof AGED)[number], sex: Sex, laye
     if (Math.abs(info.bounds.min[1]) > FLOOR_TOLERANCE_M) throw new Error(`${name}: the soles are ${(info.bounds.min[1] * 1000).toFixed(1)} mm from the floor`);
     if (Math.abs(heightM - aged.heightM[sex]) > HEIGHT_TOLERANCE_M) throw new Error(`${name} is ${heightM} m tall, not ${aged.heightM[sex]} m`);
   }
+  const cut = layer === 'skeleton' ? GROWING.filter((g) => g.groups.includes(group) && parts.some((p) => p.id === g.pieces[0]!.id)).map((g) => g.whole) : [];
   const map = { id: aged.maps[sex], sha256: await pinnedSha256(aged.maps[sex]) };
   return {
     glb,
-    report: { file: `${sex}/${group}/${layer}.glb`, map, parts: parts.length, leftOut, triangles: info.triangles, bytes: glb.byteLength, heightM, ...(outsideSkin ? { outsideSkin } : {}) },
+    report: { file: `${sex}/${group}/${layer}.glb`, map, parts: parts.length, leftOut, ...(cut.length > 0 ? { inPieces: cut } : {}), triangles: info.triangles, bytes: glb.byteLength, heightM, ...(outsideSkin ? { outsideSkin } : {}) },
   };
 }

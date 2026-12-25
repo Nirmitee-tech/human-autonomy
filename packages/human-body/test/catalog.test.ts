@@ -36,20 +36,29 @@ describe('catalog', () => {
   });
   test('expandIds turns a group into its parts and reports unknown ids', () => {
     const r = expandIds(['FMA7485', 'nope']);
-    expect(r.partIds.sort()).toEqual(['FMA7486', 'FMA7487', 'FMA7488']);
+    // The body of the sternum is in four segments, with cartilage between, in the baby.
+    expect(r.partIds.filter((id) => !id.startsWith('own:')).sort()).toEqual(['FMA7486', 'FMA7487', 'FMA7488']);
+    expect(r.partIds.filter((id) => id.startsWith('own:'))).toHaveLength(5);
     expect(r.unknownIds).toEqual(['nope']);
   });
   test('expandIds de-duplicates in first-occurrence order', () => {
     expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds[0]).toBe('FMA7487');
-    expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds).toHaveLength(3);
+    expect(expandIds(['FMA7487', 'FMA7485', 'FMA7487']).partIds).toHaveLength(3 + 5);
+  });
+  test('expandIds takes a bone with the pieces a child has it in, but a piece alone', () => {
+    const hip = ['FMA16586', 'FMA16590', 'FMA16593', 'FMA16596', 'own:growth-cartilage-of-right-hip-bone'];
+    expect(expandIds(['FMA16586']).partIds).toEqual(hip);
+    expect(expandIds(['FMA16593', 'FMA16586']).partIds).toEqual(['FMA16593', ...hip.filter((id) => id !== 'FMA16593')]);
+    expect(expandIds(['FMA16593']).partIds).toEqual(['FMA16593']);
   });
   test('listParts filters by sex model', () => {
-    // Male and female meshes of each layer's parts: the skeleton's 277 (268, 270), the skin's 23 (22, 20), the muscles'
+    // Male and female meshes of each layer's parts: the skeleton's 403 (390, 396: in the adult
+    // 268 and 270 of 277, and what a child has in pieces), the skin's 23 (22, 20), the muscles'
     // 403 (all, all), the organs' 266 (257: 252 from BodyParts3D and HuBMAP's five lung lobes; 252), the arteries' 426
     // (424, 422), the veins' 219 (217, 213), the nervous layer's 405 (all, 404) and the lymphatic layer's 124 (all, all).
-    expect(listParts({ sex: 'male' })).toHaveLength(268 + 22 + 403 + 257 + 424 + 217 + 405 + 124);
-    expect(listParts({ sex: 'female' })).toHaveLength(270 + 20 + 403 + 252 + 422 + 213 + 404 + 124);
-    expect(listParts()).toHaveLength(277 + 23 + 403 + 266 + 426 + 219 + 405 + 124);
+    expect(listParts({ sex: 'male' })).toHaveLength(390 + 22 + 403 + 257 + 424 + 217 + 405 + 124);
+    expect(listParts({ sex: 'female' })).toHaveLength(396 + 20 + 403 + 252 + 422 + 213 + 404 + 124);
+    expect(listParts()).toHaveLength(403 + 23 + 403 + 266 + 426 + 219 + 405 + 124);
     expect(listParts({ system: 'skin' })).toHaveLength(23);
     expect(listParts({ system: 'muscles' })).toHaveLength(403);
     expect(listParts({ system: 'organs' })).toHaveLength(266);
@@ -102,10 +111,11 @@ describe('catalog', () => {
     expect(ulnar).toMatchObject({ name: 'Right ulnar nerve', system: 'nervous', kind: 'nerve', side: 'right', region: 'Upper limb' });
     expect(ulnar!.models).toEqual({ male: drawn('drawn:right-ulnar-nerve'), female: drawn('drawn:right-ulnar-nerve') });
     expect(searchParts('thoracic duct')[0]!.models).toEqual({ male: drawn('drawn:thoracic-duct'), female: drawn('drawn:thoracic-duct') });
-    // Only these two layers have drawn parts, and most of theirs are.
+    // Only these two layers, and the baby's soft spot, are drawn.
     const isDrawn = (p: BodyPart) => p.models.male?.method === 'drawn' || p.models.female?.method === 'drawn';
-    expect(listParts().filter(isDrawn)).toHaveLength(342 + 122);
-    expect(new Set(listParts().filter(isDrawn).map((p) => p.system))).toEqual(new Set(['nervous', 'lymphatic']));
+    expect(listParts().filter(isDrawn)).toHaveLength(342 + 122 + 1);
+    expect(listParts({ system: 'skeleton' }).filter(isDrawn).map((p) => p.name)).toEqual(['Anterior fontanelle']);
+    expect(new Set(listParts().filter(isDrawn).map((p) => p.system))).toEqual(new Set(['skeleton', 'nervous', 'lymphatic']));
     expect(searchParts('right optic nerve')[0]!.models).toMatchObject({ male: { dataset: 'BodyParts3D 4.0', method: 'source-mesh' }, female: { dataset: 'BodyParts3D 4.0', method: 'template-fit' } });
     expect(searchParts('T8 segment of spinal cord')[0]!.models).toMatchObject({ male: { dataset: 'HuBMAP VH_M Spinal Cord v1.1' }, female: { dataset: 'HuBMAP VH_F Spinal Cord v1.1' } });
     expect(searchParts('right palatine tonsil')[0]!.models).toMatchObject({ male: { dataset: 'HuBMAP VH_M Palatine Tonsil v1.2' }, female: { dataset: 'HuBMAP VH_F Palatine Tonsil v1.2' } });
@@ -125,15 +135,23 @@ describe('catalog', () => {
       ]),
     );
   });
-  test('listParts by age group: an old body has all an adult has, a child no sexual or reproductive parts, a baby no teeth either; a group with no model has no parts', () => {
+  test('listParts by age group: an old body has all an adult has, a child no sexual or reproductive parts, a baby no teeth either, both some bones in pieces; a group with no model has no parts', () => {
     const names = (f: Parameters<typeof listParts>[0]) => listParts(f).map((p) => p.name);
     for (const sex of ['male', 'female'] as const) {
-      expect(names({ sex, ageGroup: 'young' })).toEqual(names({ sex }));
+      const grown = listParts({ sex, ageGroup: 'young' });
+      expect(grown).toEqual(listParts({ sex }).filter((p) => !p.partOf && p.name !== 'Anterior fontanelle'));
       const kid = listParts({ sex, ageGroup: 'kid' });
-      expect(kid).toEqual(listParts({ sex }).filter((p) => !p.adultOnly));
+      const baby = listParts({ sex, ageGroup: 'baby' });
+      for (const [child, noTeeth] of [[kid, false], [baby, true]] as const) {
+        // What has no pieces is the adult's; what has is there as its pieces, never as both.
+        const cut = new Set(child.flatMap((p) => p.partOf ?? []));
+        expect(child.filter((p) => !p.partOf && p.kind !== 'membrane')).toEqual(grown.filter((p) => !p.adultOnly && !cut.has(p.id) && !(noTeeth && p.kind === 'tooth')));
+      }
+      const bones = (ageGroup: 'baby' | 'kid' | 'young') => listParts({ sex, ageGroup, kind: 'bone' }).length;
+      expect([bones('baby'), bones('kid'), bones('young')]).toEqual(sex === 'male' ? [243, 209, 203] : [247, 210, 204]);
+      expect(listParts({ sex, ageGroup: 'baby', kind: 'cartilage' })).toHaveLength(66);
       expect(kid.some((p) => p.sensitive)).toBe(false);
-      expect(names({ sex, ageGroup: 'old' })).toEqual(names({ sex }));
-      expect(listParts({ sex, ageGroup: 'baby' })).toEqual(kid.filter((p) => p.kind !== 'tooth'));
+      expect(listParts({ sex, ageGroup: 'old' })).toEqual(grown);
       expect(kid.filter((p) => p.kind === 'tooth')).toHaveLength(28);
       for (const { id } of AGE_GROUPS) expect(listParts({ sex, ageGroup: id })).toEqual(listParts({ sex }).filter((p) => partInAgeGroup(p, id)));
     }
@@ -148,10 +166,10 @@ describe('catalog', () => {
     expect(listParts({ ageGroup: 'kid', sex: 'female' }).map((p) => p.id)).toContain('FMA20229');
   });
 
-  test('expandIds on the root skeleton group yields all 277 parts', () => {
+  test('expandIds on the root skeleton group yields all 403 parts: 277 of the adult, and a child\'s pieces', () => {
     const r = expandIds([Groups.skeleton]);
-    expect(r.partIds).toHaveLength(277);
-    expect(new Set(r.partIds).size).toBe(277);
+    expect(r.partIds).toHaveLength(403);
+    expect(new Set(r.partIds).size).toBe(403);
     expect(r.unknownIds).toEqual([]);
   });
   test('expandIds on a nested group (right hand) yields 8 + 5 + 14 = 27 parts', () => {

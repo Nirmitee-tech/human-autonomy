@@ -71,7 +71,7 @@ describe('README', () => {
     expect(Object.keys(rows).sort()).toEqual([...api.SYSTEM_IDS].sort());
     for (const file of [readme, read('../../../README.md')]) {
       for (const [system, name] of Object.entries(rows)) {
-        const parts = (sex: 'male' | 'female') => api.listParts({ system: system as api.SystemId, sex }).length;
+        const parts = (sex: 'male' | 'female') => api.listParts({ system: system as api.SystemId, sex, ageGroup: 'young' }).length;
         const row = file.split('\n').find((line) => line.startsWith(`| ${name}`) && line.includes(' MB, '));
         expect(row, `the ${system} row`).toBeDefined();
         expect(row).toContain(`| ${parts('male')} | ${parts('female')} |`);
@@ -82,8 +82,29 @@ describe('README', () => {
       expect(read('../../../docs/guides/react-native.md').replace(/\s+/g, ' ')).toContain(`${name} ${mb('male', system)}`);
     }
   });
+  test('says how many bones and pieces each age has, and that the lines between them are not from a scan', () => {
+    const skeleton = (ageGroup: api.AgeGroup, sex: 'male' | 'female') => api.listParts({ system: 'skeleton', ageGroup, sex });
+    for (const [group, name] of [['baby', 'Baby'], ['kid', 'Kid'], ['young', 'Young and old']] as const) {
+      const cells = (['male', 'female'] as const).map((sex) => {
+        const parts = skeleton(group, sex);
+        const cartilage = parts.filter((p) => p.cartilageIn?.includes(group)).length;
+        return `${parts.length} | ${parts.filter((p) => api.kindInAgeGroup(p, group) === 'bone').length}${cartilage ? ` and ${cartilage} still cartilage` : ''}`;
+      });
+      expect(readme).toContain(`| ${name} | ${cells.join(' | ')} |`);
+    }
+    const root = read('../../../README.md');
+    for (const { id } of api.AGE_GROUPS) {
+      const bones = (['male', 'female'] as const).map((sex) => {
+        const all = skeleton(id, sex).filter((p) => p.kind === 'bone');
+        const cartilage = all.filter((p) => api.kindInAgeGroup(p, id) === 'cartilage').length;
+        return `${all.length}${cartilage ? ` (${cartilage} still cartilage)` : ''}`;
+      });
+      expect(root.split('\n').find((line) => line.startsWith(`| \`'${id}'\``)), id).toContain(`| ${bones.join(' | ')} |`);
+    }
+    for (const text of [readme, attributionFile, root]) expect(text.replace(/\s+/g, ' ')).toContain('drawn from anatomy references, not from a scan');
+  });
   test('says which age groups have models, how many parts a child\'s body leaves out, and that it is not from a scan', () => {
-    const left = (sex: 'male' | 'female') => api.listParts({ sex }).length - api.listParts({ sex, ageGroup: 'kid' }).length;
+    const left = (sex: 'male' | 'female') => api.listParts({ sex }).filter((p) => p.adultOnly).length;
     expect(readme).toContain(`${left('male')} of the male's parts and ${left('female')} of the\n  female's (\`adultOnly\`)`);
     for (const { id } of api.AGE_GROUPS) {
       const built = api.getAvailableModels().filter((m) => m.ageGroup === id).length;

@@ -13,6 +13,7 @@ import {
   type MeshStandardMaterial,
   type Object3D,
 } from 'three';
+import { kindInAgeGroup } from '../core/age-groups';
 import type { Catalog } from '../core/catalog';
 import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
@@ -163,7 +164,7 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   // Table entries the catalog does not know (the neutral variants, all of skin) take the skin colour.
   const kinds = partIds.map((id) => {
     const part = catalog.getPart(id);
-    return part && 'kind' in part ? part.kind : 'skin';
+    return part && 'kind' in part ? kindInAgeGroup(part, info.ageGroup) : 'skin';
   });
   const defaultColors = new Map<string, string>();
   for (const id of partIds) {

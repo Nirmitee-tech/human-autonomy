@@ -24,7 +24,7 @@ export interface BodyPart {
   name: string;
   system: SystemId;
   kind:
-    | 'bone' | 'cartilage' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'
+    | 'bone' | 'cartilage' | 'membrane' | 'disc' | 'tooth' | 'skin' | 'hair' | 'muscle' | 'tendon' | 'organ' | 'artery' | 'vein'
     | 'nerve' | 'ganglion' | 'spinal-cord' | 'lymph-vessel' | 'lymph-node';
   /** The part's own default colour, when it differs from its kind's (organs). */
   defaultColor?: string;
@@ -32,6 +32,15 @@ export interface BodyPart {
   sensitive?: true;
   /** Not in the baby and kid bodies, which have no sexual or reproductive anatomy. */
   adultOnly?: true;
+  /**
+   * The only bodies that have it; a missing key means all of them, but for `adultOnly` parts and the baby's teeth. A child's
+   * bones that are still in pieces have them as parts of their own, and the whole bone is in the older bodies alone.
+   */
+  ageGroups?: AgeGroup[];
+  /** For a piece of a bone still growing: the whole bone it becomes a part of. An id prop with that bone's id is for its pieces too. */
+  partOf?: string;
+  /** The bodies in which this bone is still cartilage (see `kindInAgeGroup`). */
+  cartilageIn?: AgeGroup[];
   side: 'left' | 'right' | 'midline';
   /** e.g. 'Lower limb'. */
   region: string;
@@ -48,8 +57,12 @@ export interface BodyPart {
 export interface PartModel {
   /** Where the geometry comes from, e.g. 'BodyParts3D 4.0', 'HuBMAP VH_F v1.10', 'VHF CT', 'Drawn for this package'. */
   dataset: string;
-  /** `'drawn'`: drawn for this package along the body's own bones and vessels, to show the usual course; not from a scan. */
-  method: 'source-mesh' | 'ct-segmentation' | 'template-fit' | 'registered-mesh' | 'drawn';
+  /**
+   * `'drawn'`: drawn for this package along the body's own bones and vessels, to show the usual course; not from a scan.
+   * `'divided'`: a piece of a child's bone, cut for this package from the adult's whole one (whose dataset and sources these
+   * are) along the lines anatomy references give; not from a scan of a child.
+   */
+  method: 'source-mesh' | 'ct-segmentation' | 'template-fit' | 'registered-mesh' | 'drawn' | 'divided';
   licence: string;
   /** Original mesh/node IDs in the source dataset. */
   sourceIds: string[];
