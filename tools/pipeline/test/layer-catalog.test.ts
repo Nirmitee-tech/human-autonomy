@@ -48,7 +48,7 @@ test('assembleLayerCatalog: parts with system, kind, side, region, path, sensiti
   expect(data.parts[4]).not.toHaveProperty('synonyms');
 });
 
-test('assembleLayerCatalog: groups, the model entries of his body and of the kid and old man made from it, and a module round trip', () => {
+test('assembleLayerCatalog: groups, the model entries of his body and of the baby, kid and old man made from it, and a module round trip', () => {
   const data = assembleLayerCatalog('skin', proposal, text);
   expect(data.groups).toEqual([
     { id: 'FMA7163', name: 'Skin', system: 'skin', path: [], childIds: ['FMA12167', 'FMA12166', 'FMA322817'] },
@@ -57,6 +57,7 @@ test('assembleLayerCatalog: groups, the model entries of his body and of the kid
   ]);
   expect(data.models).toEqual([
     { sex: 'male', ageGroup: 'young', system: 'skin', file: 'male/young/skin.glb', representsAge: 30 },
+    { sex: 'male', ageGroup: 'baby', system: 'skin', file: 'male/baby/skin.glb', representsAge: 1, reshapedFrom: 'young' },
     { sex: 'male', ageGroup: 'kid', system: 'skin', file: 'male/kid/skin.glb', representsAge: 8, reshapedFrom: 'young' },
     { sex: 'male', ageGroup: 'old', system: 'skin', file: 'male/old/skin.glb', representsAge: 75, reshapedFrom: 'young' },
   ]);
@@ -131,6 +132,8 @@ test('assembleSystemCatalog: female models per part, the female model entry, and
   expect(data.models).toEqual([
     { sex: 'male', ageGroup: 'young', system: 'skeleton', file: 'male/young/skeleton.glb', representsAge: 30 },
     { sex: 'female', ageGroup: 'young', system: 'skeleton', file: 'female/young/skeleton.glb', representsAge: 59 },
+    { sex: 'male', ageGroup: 'baby', system: 'skeleton', file: 'male/baby/skeleton.glb', representsAge: 1, reshapedFrom: 'young' },
+    { sex: 'female', ageGroup: 'baby', system: 'skeleton', file: 'female/baby/skeleton.glb', representsAge: 1, reshapedFrom: 'young' },
     { sex: 'male', ageGroup: 'kid', system: 'skeleton', file: 'male/kid/skeleton.glb', representsAge: 8, reshapedFrom: 'young' },
     { sex: 'female', ageGroup: 'kid', system: 'skeleton', file: 'female/kid/skeleton.glb', representsAge: 8, reshapedFrom: 'young' },
     { sex: 'male', ageGroup: 'old', system: 'skeleton', file: 'male/old/skeleton.glb', representsAge: 75, reshapedFrom: 'young' },

@@ -10,12 +10,13 @@ import { inspectLayerGlb, packLayerGlb, type LayerId, type SimplifiedPart } from
 import { NEUTRAL_SUFFIX } from '../layer-rules.js';
 import { unpackParts } from '../unpack.js';
 import { readAgeMap, reshapeAll, type AgeMap } from './map.js';
-import { isAdultOnly } from './parts.js';
+import { isLeftOut } from './parts.js';
 import { smoothNormals } from './shading.js';
 import { outerSheet } from './sheet.js';
 
 /** The groups built from the adults: the age each is modelled on, its maps, and its height: a child's published one (WHO, median), an old body's our adult's less the published loss. */
 export const AGED: readonly { group: AgeGroup; age: number; child: boolean; maps: Record<Sex, SourceId>; heightM: Record<Sex, number> }[] = [
+  { group: 'baby', age: 1, child: true, maps: { male: 'baby-male-map', female: 'baby-female-map' }, heightM: { male: 0.757, female: 0.74 } },
   { group: 'kid', age: 8, child: true, maps: { male: 'kid-male-map', female: 'kid-female-map' }, heightM: { male: 1.2727, female: 1.2656 } },
   { group: 'old', age: 75, child: false, maps: { male: 'old-male-map', female: 'old-female-map' }, heightM: { male: 1.679, female: 1.622 } },
 ];
@@ -87,7 +88,7 @@ function laidAnew(after: Float32Array, before: Float32Array): Float32Array {
 async function reshaped({ group, child, maps }: (typeof AGED)[number], sex: Sex, layer: LayerId, adult: Uint8Array): Promise<{ parts: SimplifiedPart[]; leftOut: string[] }> {
   const map = await kept(maps[sex], async (): Promise<AgeMap> => readAgeMap(await fetchSource(maps[sex]), group, sex));
   const all = await unpackParts(adult);
-  const has = child ? joinNeutral(all.filter((p) => !isAdultOnly(p.id))) : all;
+  const has = child ? joinNeutral(all.filter((p) => !isLeftOut(p.id, group))) : all;
   // His hair is a surface of its own, on the head's.
   const hair = has.filter((p) => p.id === HEAD_HAIR);
   const bare = layer === 'skin' ? new Map(outerSheet(has.filter((p) => !hair.includes(p)), HEAD_SKIN).map((p) => [p.id, p])) : undefined;

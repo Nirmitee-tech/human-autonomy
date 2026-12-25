@@ -1,4 +1,5 @@
 // What the baby and kid bodies leave out.
+import type { AgeGroup } from '../../../../packages/human-body/src/core/types.js';
 
 /**
  * The parts only the adult bodies have: a child's body here has no sexual or reproductive anatomy at all, whatever
@@ -18,5 +19,14 @@ const ADULT_ONLY: ReadonlySet<string> = new Set([
   'FMA14341', 'FMA14345', 'FMA18897', 'FMA18898', 'FMA21354', 'FMA21384', 'FMA21385', 'FMA21386',
 ]);
 
+/** The teeth (a test holds the list to the catalog's): all ours are an adult's, and a baby of one has a few milk teeth at most. */
+const TEETH: ReadonlySet<string> = new Set([
+  'FMA55682', 'FMA55699', 'FMA55690', 'FMA55683', 'FMA55700', 'FMA55691', 'FMA55799', 'FMA55681', 'FMA55698', 'FMA55689',
+  'FMA55680', 'FMA55697', 'FMA55688', 'FMA55798', 'FMA57143', 'FMA55704', 'FMA55693', 'FMA57141', 'FMA55703', 'FMA55692',
+  'FMA55687', 'FMA57142', 'FMA55705', 'FMA55694', 'FMA57140', 'FMA55706', 'FMA55695', 'FMA55686',
+]);
+
 export const isAdultOnly = (id: string): boolean => ADULT_ONLY.has(id);
+/** Whether an age group's body is without a part our adults have; the package's `partInAgeGroup` says the same of its catalog. */
+export const isLeftOut = (id: string, group: AgeGroup): boolean => ((group === 'baby' || group === 'kid') && isAdultOnly(id)) || (group === 'baby' && TEETH.has(id));
 export const adultOnlyIds = (): string[] => [...ADULT_ONLY];

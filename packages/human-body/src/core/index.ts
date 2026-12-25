@@ -15,7 +15,7 @@ export {
 } from './catalog';
 export { Groups } from './groups';
 export { attribution } from './attribution';
-export { AGE_GROUPS, ageGroupOf } from './age-groups';
+export { AGE_GROUPS, ageGroupOf, partInAgeGroup } from './age-groups';
 export { validateProps, HumanBodyError, SYSTEM_IDS } from './validate';
 export type { IssueCode } from './validate';
 export { layerOpacities, resolveVisuals } from './visuals';

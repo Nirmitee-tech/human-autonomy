@@ -47,7 +47,7 @@ test('tapping the focused femur reports it', async ({ page }) => {
 
 // ---------------------------------------------------------------- age groups
 
-test('the age control offers the four groups; those without a model are marked and cannot be picked', async ({ page }) => {
+test('the age control offers the four groups, all with models', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (r) => void (r.url().endsWith('.glb') && requests.push(new URL(r.url()).pathname)));
   await page.goto('/');
@@ -55,12 +55,32 @@ test('the age control offers the four groups; those without a model are marked a
   const groups = page.getByRole('group', { name: 'Age group' });
   await expect(groups.getByRole('radio')).toHaveCount(4);
   await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
-  await expect(groups.getByRole('radio', { name: 'Baby (0–2)' })).toBeDisabled();
-  await expect(groups.getByText('not built yet')).toHaveCount(1);
+  for (const name of ['Baby (0–2)', 'Kid (3–12)', 'Old (60+)']) await expect(groups.getByRole('radio', { name })).toBeEnabled();
+  await expect(groups.getByText('not built yet')).toHaveCount(0);
   await page.getByRole('radio', { name: 'Female' }).check();
   await waitReady(page);
   await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
   expect(requests).toEqual(['/assets/male/young/skeleton.glb', '/assets/female/young/skeleton.glb']);
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+test('the baby loads for both sexes with every layer, a tap reports a part, and it has neither teeth nor sexual anatomy', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => void (r.url().endsWith('.glb') && requests.push(new URL(r.url()).pathname)));
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await page.getByLabel('Search parts').fill('upper canine');
+  await expect(page.locator('.results li').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Baby (0–2)' }).check();
+  await waitReady(page);
+  await expect(page.locator('.results li')).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Show genitals' })).toHaveCount(0);
+  await tapUntil(page, '"id": "FMA24474"');
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('checkbox', { name: 'All layers' }).check();
+  await waitReady(page);
+  for (const system of ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']) expect(requests).toContain(`/assets/female/baby/${system}.glb`);
+  expect(requests.filter((r) => r.includes('/baby/'))).toHaveLength(9);
   await expect(page.getByTestId('errors')).toHaveText('');
 });
 

@@ -41,6 +41,8 @@ const data: CatalogData = {
   "models": [
     {"sex":"male","ageGroup":"young","system":"skin","file":"male/young/skin.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"skin","file":"female/young/skin.glb","representsAge":59},
+    {"sex":"male","ageGroup":"baby","system":"skin","file":"male/baby/skin.glb","representsAge":1,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"baby","system":"skin","file":"female/baby/skin.glb","representsAge":1,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"kid","system":"skin","file":"male/kid/skin.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"female","ageGroup":"kid","system":"skin","file":"female/kid/skin.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"old","system":"skin","file":"male/old/skin.glb","representsAge":75,"reshapedFrom":"young"},

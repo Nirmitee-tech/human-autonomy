@@ -51,8 +51,18 @@ class Target:
     face: float = 0.3
     #: A child's: a flat chest, a plain front of the hips, and one trunk and limbs for both sexes.
     plain: bool = False
+    #: Size beside the kid's, for the lengths that suit the kid: the plain skin's, and the breastbone's cover.
+    size: float = 1.0
+    #: The maps' slack: the more a body changes, the more it takes to keep creases from folding.
+    slack: float = radial.SLACK
+    #: The plain skin's own.
+    plain_slack: float = 1e-5
     #: Size of the eyes beside the adult's.
     eyes: float = 0.93
+    #: Size of the lips beside what the skin round them gives: the smaller the child, the smaller its mouth in its face.
+    lips: float = 1.0
+    #: The skin round the lips, eyes and ears that takes up the difference (metres on our adult).
+    give: float = 0.007
     lengthen: dict[str, float] = field(default_factory=dict)
 
 
@@ -268,7 +278,7 @@ def fit_adult(body: Body, sex: str) -> Fitted:
 OVER_BREASTBONE = 0.007
 
 
-def _rib_cage(adult: Fitted, warp, goal: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _rib_cage(adult: Fitted, warp, goal: np.ndarray, size: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
     """Points of the rib cage and where they go, so that the breastbone lies as near the skin as a child's: an adult's padding
     over it does not come along. The cage deepens evenly from its back, which stays."""
     bones = layer(adult.sex, "skeleton")
@@ -282,7 +292,7 @@ def _rib_cage(adult: Fitted, warp, goal: np.ndarray) -> tuple[np.ndarray, np.nda
     def foremost(points: np.ndarray) -> np.ndarray:
         return np.array([points[np.argsort(np.abs(points[:, 1] - y))[:12], 2].max() for y in levels])
 
-    short = np.maximum(foremost(goal[middle & (goal[:, 2] > front[:, 2].min())]) - OVER_BREASTBONE - foremost(front), 0)
+    short = np.maximum(foremost(goal[middle & (goal[:, 2] > front[:, 2].min())]) - OVER_BREASTBONE * size - foremost(front), 0)
     back = at[:, 2].min()
     out = np.interp(at[:, 1], levels, short) * np.clip((at[:, 2] - back) / (foremost(front).mean() - back), 0, 1)
     return cage, at + np.c_[np.zeros((len(at), 2)), out]
@@ -395,7 +405,7 @@ def reshape(adult: Fitted, want: Target) -> Reshaped:
     lips, ring = lips_and_ring(adult, close & (head > 0.5))
     inside += list(lips)
     inside_of += [None] * len(lips)
-    inside_goal += list(as_one(lips, x[ring], goal[ring]))
+    inside_goal += list(as_one(lips, x[ring], goal[ring], want.lips))
     bones = layer(adult.sex, "skeleton")
     for side, s in SIDES:  # long bones stay straight: each goes with its own two joints, not with the flesh round it
         for a, c, name in LONG_BONES:
@@ -410,12 +420,12 @@ def reshape(adult: Fitted, want: Target) -> Reshaped:
             inside += list(bone[some])
             inside_of += [a] * len(some)
             inside_goal += list(pk + along[some, None] * (qk - pk) + thick[:, None] * (across @ between(q - p, qk - pk).T))
-    split, goal, scale = through(adult, inside, inside_goal, inside_of, chosen, goal, lips, want.height, (lambda warp: _rib_cage(adult, warp, goal)) if want.plain else None)
-    plain = plain_skin(adult.sex, split, sample(goal, body.faces, 1_000_000)[:2]) if want.plain else None
+    split, goal, scale = through(adult, inside, inside_goal, inside_of, chosen, goal, lips, want.height, (lambda warp: _rib_cage(adult, warp, goal, want.size)) if want.plain else None, want.slack, want.give)
+    plain = plain_skin(adult.sex, split, sample(goal, body.faces, 1_000_000)[:2], want.size, want.plain_slack) if want.plain else None
     return Reshaped(split, plain, x, goal, float(np.median(ratio)), factor)
 
 
-def through(adult: Fitted, inside: list, inside_goal: list, inside_of: list, chosen: np.ndarray, goal: np.ndarray, lips: np.ndarray, height: float, cage=None) -> tuple[radial.Split, np.ndarray, float]:
+def through(adult: Fitted, inside: list, inside_goal: list, inside_of: list, chosen: np.ndarray, goal: np.ndarray, lips: np.ndarray, height: float, cage=None, slack: float = radial.SLACK, give: float = 0.007) -> tuple[radial.Split, np.ndarray, float]:
     """Step 4: the maps through the `chosen` skin points and those inside (each with the rig's joint it goes by, if any), scaled
     to `height` and stood on the ground; the goal there; and the scale. `cage`: more control points, from the first map."""
     body, surface, x = adult.body, adult.surface, adult.on_skin
@@ -423,7 +433,7 @@ def through(adult: Fitted, inside: list, inside_goal: list, inside_of: list, cho
     hands = body.share([b for b in body.order if b.startswith(("wrist", "metacarpal", "finger"))]) > 0.5
     clear = np.ones(len(chosen), bool)
     for piece in (*adult.ear.values(), *adult.lids.values(), lips):
-        clear &= cKDTree(piece).query(x[chosen])[0] > 0.007
+        clear &= cKDTree(piece).query(x[chosen])[0] > give
     # Where two parts all but touch, one leads: the arm over the chest.
     is_arm = body.share([b for b in body.order if b.startswith("upperarm")]) > 0.5
     is_trunk = ~is_arm & (trunk > 0.5)
@@ -439,12 +449,12 @@ def through(adult: Fitted, inside: list, inside_goal: list, inside_of: list, cho
     of_arm[len(inside):], of_hand[len(inside):] = arm[chosen], hands[chosen]
     of_arm[:len(inside)] = [n is not None and n.startswith(("upperarm", "lowerarm", "wrist", "finger")) for n in inside_of]
     of_hand[:len(inside)] = [n is not None and n.startswith(("wrist", "finger")) for n in inside_of]
-    arms = radial.fit(*_apart(source[of_arm], target[of_arm]))
+    arms = radial.fit(*_apart(source[of_arm], target[of_arm]), slack)
     source, target = source[~of_hand], target[~of_hand]
-    trunk_map = radial.fit(*_apart(source, target))
+    trunk_map = radial.fit(*_apart(source, target), slack)
     if cage:
         more, to = cage(trunk_map)
-        trunk_map = radial.fit(*_apart(np.vstack([source, more]), np.vstack([target, to])))
+        trunk_map = radial.fit(*_apart(np.vstack([source, more]), np.vstack([target, to])), slack)
     skin = layer(adult.sex, "skin")
     limb = np.array([_limb(names_of().get(i, i)) for i in skin.ids])[skin.part]
     reach = []
@@ -460,11 +470,12 @@ def through(adult: Fitted, inside: list, inside_goal: list, inside_of: list, cho
     return split, goal, scale
 
 
-def as_one(piece: np.ndarray, source: np.ndarray, target: np.ndarray) -> np.ndarray:
-    """`piece` moved, turned and sized as a whole, as `source` round it goes to `target`."""
+def as_one(piece: np.ndarray, source: np.ndarray, target: np.ndarray, size: float = 1.0) -> np.ndarray:
+    """`piece` moved, turned and sized as a whole, as `source` round it goes to `target`; and then `size` times as large, about its middle."""
     a, b = source.mean(0), target.mean(0)
     turn, bigger = best_turn(source, target, about=None), np.sqrt(((target - b) ** 2).sum() / ((source - a) ** 2).sum())
-    return (piece - a) @ turn.T * bigger + b
+    out = (piece - a) @ turn.T * bigger + b
+    return out if size == 1 else out.mean(0) + size * (out - out.mean(0))
 
 
 def lips_and_ring(adult: Fitted, among: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

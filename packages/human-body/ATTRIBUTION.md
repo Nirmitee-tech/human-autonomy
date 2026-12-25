@@ -374,19 +374,23 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 - **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/.
   Credit: "Nirmitee".
 
-## The kid's body: MakeHuman's shapes and published sizes
+## The baby's and the kid's bodies: MakeHuman's shapes and published sizes
 
-- **What:** the models in `assets/male/kid/` and `assets/female/kid/`. They are this package's own adult models (all the
-  sources above, under the same licences), reshaped to an 8-year-old's size and proportions. No child was scanned.
+- **What:** the models in `baby/` and `kid/` under `assets/male/` and `assets/female/`. They are this package's own adult
+  models (all the sources above, under the same licences), reshaped to the size and proportions of a child of one and of
+  eight. No child was scanned.
 - **Changes:** every part is moved by one smooth map, the hands and forearms by a second one; the chest and the front of
   the hips are laid flat and plain; the hidden inner sheet of the male skin is dropped below the neck; the sexual and
-  reproductive parts and their vessels are left out.
+  reproductive parts and their vessels are left out, and the baby's teeth.
 - **Shapes:** the map follows the body shapes of [MakeHuman](http://www.makehumancommunity.org) (CC0), as packaged in
   [Anny](https://github.com/naver/anny) (`src/anny/data/mpfb2`, CC0). None of their meshes ship in this package.
-- **Height:** WHO growth reference for school-aged children, median at 8 years: de Onis M. et al., *Bulletin of the World
-  Health Organization* 85 (2007), 660–667.
+- **Height:** the kid's, WHO growth reference for school-aged children, median at 8 years: de Onis M. et al., *Bulletin of the
+  World Health Organization* 85 (2007), 660–667. The baby's, and its head circumference: WHO Child Growth Standards (2006,
+  2007), median at 12 months.
 - **Sizes:** Snyder R.G. et al., *Anthropometry of Infants, Children, and Youths to Age 18 for Product Safety Design*,
-  Highway Safety Research Institute, University of Michigan, UM-HSRI-77-17 (1977).
+  Highway Safety Research Institute, University of Michigan, UM-HSRI-77-17 (1977). The baby's are the mean of its infants of
+  9 to 11 and of 12 to 15 months. It gives them fewer measures, so the lengths of the upper arm, forearm and shin and the
+  heights of the hips and breastbone are worked out from its infants' and its children's of 2 to 3½.
 
 ## The old body: published changes with age
 

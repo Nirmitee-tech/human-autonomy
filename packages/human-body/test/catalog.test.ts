@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { layers } from '../src/data/index';
 import data from '../src/data/skeleton';
 import {
+  AGE_GROUPS,
   Groups,
   createCatalog,
   expandIds,
@@ -9,6 +11,7 @@ import {
   getChildren,
   getPart,
   listParts,
+  partInAgeGroup,
   searchParts,
   type BodyPart,
   type ModelInfo,
@@ -113,6 +116,8 @@ describe('catalog', () => {
       systems.flatMap((system) => [
         { sex: 'male', ageGroup: 'young', system, file: `male/young/${system}.glb`, representsAge: 30 },
         { sex: 'female', ageGroup: 'young', system, file: `female/young/${system}.glb`, representsAge: 59 },
+        { sex: 'male', ageGroup: 'baby', system, file: `male/baby/${system}.glb`, representsAge: 1, reshapedFrom: 'young' },
+        { sex: 'female', ageGroup: 'baby', system, file: `female/baby/${system}.glb`, representsAge: 1, reshapedFrom: 'young' },
         { sex: 'male', ageGroup: 'kid', system, file: `male/kid/${system}.glb`, representsAge: 8, reshapedFrom: 'young' },
         { sex: 'female', ageGroup: 'kid', system, file: `female/kid/${system}.glb`, representsAge: 8, reshapedFrom: 'young' },
         { sex: 'male', ageGroup: 'old', system, file: `male/old/${system}.glb`, representsAge: 75, reshapedFrom: 'young' },
@@ -120,7 +125,7 @@ describe('catalog', () => {
       ]),
     );
   });
-  test('listParts by age group: an old body has all an adult has, a child no sexual or reproductive parts; a group with no model has no parts', () => {
+  test('listParts by age group: an old body has all an adult has, a child no sexual or reproductive parts, a baby no teeth either; a group with no model has no parts', () => {
     const names = (f: Parameters<typeof listParts>[0]) => listParts(f).map((p) => p.name);
     for (const sex of ['male', 'female'] as const) {
       expect(names({ sex, ageGroup: 'young' })).toEqual(names({ sex }));
@@ -128,10 +133,16 @@ describe('catalog', () => {
       expect(kid).toEqual(listParts({ sex }).filter((p) => !p.adultOnly));
       expect(kid.some((p) => p.sensitive)).toBe(false);
       expect(names({ sex, ageGroup: 'old' })).toEqual(names({ sex }));
-      expect(names({ sex, ageGroup: 'baby' })).toEqual([]);
+      expect(listParts({ sex, ageGroup: 'baby' })).toEqual(kid.filter((p) => p.kind !== 'tooth'));
+      expect(kid.filter((p) => p.kind === 'tooth')).toHaveLength(28);
+      for (const { id } of AGE_GROUPS) expect(listParts({ sex, ageGroup: id })).toEqual(listParts({ sex }).filter((p) => partInAgeGroup(p, id)));
     }
-    expect(names({ ageGroup: 'kid', system: 'organs' })).toContain('Stomach');
-    expect(names({ ageGroup: 'kid' }).filter((n) => /testi[cs]|penis|prostate|ovary|uterus|vagina|mammary|genitalia/i.test(n))).toEqual([]);
+    for (const ageGroup of ['baby', 'kid'] as const) {
+      expect(names({ ageGroup, system: 'organs' })).toContain('Stomach');
+      expect(names({ ageGroup }).filter((n) => /testi[cs]|penis|prostate|ovary|uterus|vagina|mammary|genitalia/i.test(n))).toEqual([]);
+    }
+    const adults = createCatalog(layers.map((l) => ({ ...l, models: l.models.filter((m) => m.ageGroup === 'young') })));
+    expect(adults.listParts({ sex: 'male', ageGroup: 'baby' })).toEqual([]);
     // What only one sex has is still only that sex's: the coccyx is hers.
     expect(names({ ageGroup: 'kid', sex: 'male' })).not.toContain('Coccyx');
     expect(listParts({ ageGroup: 'kid', sex: 'female' }).map((p) => p.id)).toContain('FMA20229');
@@ -175,7 +186,7 @@ describe('catalog', () => {
     expect(() => void (model!.file = 'x')).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(8 * 2 * 3) /* layers, sexes, ages */;
+    expect(getAvailableModels()).toHaveLength(8 * 2 * 4) /* layers, sexes, ages */;
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

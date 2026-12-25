@@ -1,4 +1,5 @@
 import { layers } from '../data/index';
+import { partInAgeGroup } from './age-groups';
 import { createSearchIndex } from './search';
 import type { AgeGroup, BodyGroup, BodyPart, CatalogData, ModelInfo, Sex, SystemId } from './types';
 
@@ -104,12 +105,11 @@ export function createCatalog(data: CatalogData | readonly CatalogData[]): Catal
       // With an age group: the sexes that have a model of it, per system.
       const built = new Map<SystemId, Sex[]>();
       if (ageGroup !== undefined) for (const m of catalogData.models) if (m.ageGroup === ageGroup) built.set(m.system, [...(built.get(m.system) ?? []), m.sex]);
-      const child = ageGroup === 'baby' || ageGroup === 'kid';
       return catalogData.parts.filter(
         (p) =>
           (sex === undefined || p.models[sex] !== undefined) &&
           (ageGroup === undefined ||
-            (!(child && p.adultOnly) && (built.get(p.system) ?? []).some((s) => (sex === undefined || s === sex) && p.models[s] !== undefined))) &&
+            (partInAgeGroup(p, ageGroup) && (built.get(p.system) ?? []).some((s) => (sex === undefined || s === sex) && p.models[s] !== undefined))) &&
           (system === undefined || p.system === system) &&
           (kind === undefined || p.kind === kind) &&
           (region === undefined || p.region === region) &&

@@ -1,13 +1,14 @@
 # tools/ages: the adults at other ages
 
 Makes the maps that reshape our two adult bodies into the other age groups. The TypeScript pipeline (`tools/pipeline`,
-`src/ages`) then carries every part of the packaged adult models through them. Today: the kid (3–12, shown at 8) and the old
-body (60 and over, shown at 75).
+`src/ages`) then carries every part of the packaged adult models through them. They are the baby (0–2, shown at 1), the
+kid (3–12, shown at 8) and the old body (60 and over, shown at 75).
 
 ```sh
 pnpm pipeline:unpack                                   # from the root: the packaged adult models, as plain arrays, in .cache
 cd tools/ages
 ../female/.venv/bin/python -m ages kid                 # both sexes, about 10 seconds; add male or female for one
+../female/.venv/bin/python -m ages baby
 ../female/.venv/bin/python -m ages old
 ../female/.venv/bin/python -m pytest tests
 ```
@@ -26,6 +27,9 @@ It uses `tools/female`'s Python environment. `python -m ages` prints the body's 
    hands can slide past the thighs (`radial.py`).
 5. For a child, a last map for the skin alone lays the chest and the front of the hips plain (`plain.py`).
 
+The baby takes the same steps as the kid. It changes far more, so its maps are looser (`slack`), or creases would fold over
+themselves, and its lips are drawn in, as an adult's are too wide for its face (`lips`, `give`).
+
 ## How an old body is made (`ages/older.py`)
 
 Not from the free old shape: its limb bones are up to a tenth shorter than the young one's, and it hardly stoops. Our own
@@ -43,16 +47,17 @@ adult is changed instead, by the amounts in `groups.py`:
 - The height within 2 mm. For a child, every size within 4% of the published one; for an old body, the head, hands, feet and
   limb bones within 1.5% of our adult's, and the back rounded as asked, within 4 degrees.
 - No layer folded over itself, and no torn skin.
-- For a child: a flat chest (at most 20 mm of skin over the ribs and muscles) and hips within 2 mm of the free child's plain
+- For a child: a flat chest (at most 20 mm of skin over the ribs and muscles in the kid, 12 mm in the baby) and hips within 2 mm of the free child's plain
   surface. The baby and kid bodies carry **no sexual or reproductive anatomy**: the pipeline leaves those parts out
-  (`tools/pipeline/src/ages/parts.ts`), and its tests fail if one comes back.
+  (`tools/pipeline/src/ages/parts.ts`), and its tests fail if one comes back. The baby's teeth are left out there too.
 
 ## Sources
 
 | What | From | Licence |
 |---|---|---|
 | Body shapes by age | MakeHuman, as packaged in Anny (`src/anny/data/mpfb2`, pinned commit and checksums in `shapes.json`) | CC0 |
-| A child's height | WHO growth reference 2007, median | figures only |
+| The kid's height | WHO growth reference 2007, median at 8 years | figures only |
+| The baby's height and head | WHO Child Growth Standards 2006 and 2007, median at 12 months | figures only |
 | A child's head, trunk and limbs | Snyder et al. (1977), UM-HSRI-77-17 | figures only |
 | Height lost with age | Sorkin et al. (1999), Baltimore Longitudinal Study | figures only |
 | Limb and waist girths by age | McDowell et al. (2008), US survey 2003–2006 | figures only |

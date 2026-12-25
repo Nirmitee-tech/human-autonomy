@@ -37,8 +37,8 @@ medical-education apps, or as a pain or injury location picker.
 
 > **Status:** the adult male and female bodies are complete, each with eight layers and about 2,100 tappable parts. Much
 > of the female body is the male's anatomy fitted to hers, and most nerves and lymph vessels are drawn, not scanned:
-> every part says how it was made (`models.male.method`, `models.female.method`). The kid and old bodies are the adults
-> reshaped to the size and proportions of their age. The baby is planned. See [Status](#status) and [Roadmap](#roadmap).
+> every part says how it was made (`models.male.method`, `models.female.method`). The baby, kid and old bodies are the
+> adults reshaped to the size and proportions of their age. See [Status](#status) and [Roadmap](#roadmap).
 
 ---
 
@@ -48,18 +48,18 @@ medical-education apps, or as a pain or injury location picker.
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **Male, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Female, adult** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Baby, boy and girl** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Kid, boy and girl** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Old, man and woman** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Baby** | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
 
-✅ available · 📋 planned
+✅ available
 
 Set `sex="female"` to show the female body. Its bones, skin, lungs, reproductive organs, mammary glands, uterine vessels
 and gluteal muscles come from female data. Its other muscles, organs and vessels are the male's, fitted to her skeleton,
 skin and CT organs (`method: 'template-fit'`). She has no urethra, ovarian vessels or thyroid gland yet. The
-`ageGroup` prop picks the body's age: `'kid'` (3–12, shown at 8), `'young'` (13–59, the default) or `'old'` (60 and over,
-shown at 75). The kid is our adult reshaped to published sizes of 8-year-olds, not a scan of a child, and has no sexual or
-reproductive anatomy. The old body is our adult with a rounder back, less height and thinner limbs, by published amounts.
+`ageGroup` prop picks the body's age: `'baby'` (0–2, shown at 1), `'kid'` (3–12, shown at 8), `'young'` (13–59, the default)
+or `'old'` (60 and over, shown at 75). The baby and the kid are our adult reshaped to published sizes for their age, not a
+scan of a child, and have no sexual or reproductive anatomy. The baby has no teeth. The old body is our adult with a rounder back, less height and thinner limbs, by published amounts.
 
 ### What ships today
 
@@ -253,7 +253,8 @@ docs/guides           step-by-step guides for React and React Native
 
 - **Female body.** All eight layers are available. Next: her own urethra, ovarian vessels and thyroid gland, and her own
   muscles and vessels in place of fitted ones as open sources appear.
-- **Ages.** The kid and the old body are available. Next: `baby` (0–2).
+- **Ages.** All four age groups are available. Next: what is still an adult's in the baby and the kid, such as their fused bones
+  and the kid's teeth, as open sources appear.
 - **Nerves and lymph vessels.** Finer branches, and scanned models in place of drawn ones as open sources appear.
 - **Missing muscles.** BodyParts3D has no models for some muscles (face and jaw, latissimus dorsi, rectus
   abdominis, the deep abdominal wall). Filling them needs a second open source.

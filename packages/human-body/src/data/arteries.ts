@@ -603,6 +603,8 @@ const data: CatalogData = {
   "models": [
     {"sex":"male","ageGroup":"young","system":"arteries","file":"male/young/arteries.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"arteries","file":"female/young/arteries.glb","representsAge":59},
+    {"sex":"male","ageGroup":"baby","system":"arteries","file":"male/baby/arteries.glb","representsAge":1,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"baby","system":"arteries","file":"female/baby/arteries.glb","representsAge":1,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"kid","system":"arteries","file":"male/kid/arteries.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"female","ageGroup":"kid","system":"arteries","file":"female/kid/arteries.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"old","system":"arteries","file":"male/old/arteries.glb","representsAge":75,"reshapedFrom":"young"},

@@ -7,6 +7,7 @@ import {
   attribution,
   getAvailableModels,
   layerOpacities,
+  partInAgeGroup,
   searchParts,
   type AgeGroup,
   type BodyPart,
@@ -54,6 +55,22 @@ const BUNDLED_MODELS = {
   'female/young/veins': require('@nirmitee/human-body/assets/female/young/veins.glb'),
   'female/young/nervous': require('@nirmitee/human-body/assets/female/young/nervous.glb'),
   'female/young/lymphatic': require('@nirmitee/human-body/assets/female/young/lymphatic.glb'),
+  'male/baby/skeleton': require('@nirmitee/human-body/assets/male/baby/skeleton.glb'),
+  'male/baby/skin': require('@nirmitee/human-body/assets/male/baby/skin.glb'),
+  'male/baby/muscles': require('@nirmitee/human-body/assets/male/baby/muscles.glb'),
+  'male/baby/organs': require('@nirmitee/human-body/assets/male/baby/organs.glb'),
+  'male/baby/arteries': require('@nirmitee/human-body/assets/male/baby/arteries.glb'),
+  'male/baby/veins': require('@nirmitee/human-body/assets/male/baby/veins.glb'),
+  'male/baby/nervous': require('@nirmitee/human-body/assets/male/baby/nervous.glb'),
+  'male/baby/lymphatic': require('@nirmitee/human-body/assets/male/baby/lymphatic.glb'),
+  'female/baby/skeleton': require('@nirmitee/human-body/assets/female/baby/skeleton.glb'),
+  'female/baby/skin': require('@nirmitee/human-body/assets/female/baby/skin.glb'),
+  'female/baby/muscles': require('@nirmitee/human-body/assets/female/baby/muscles.glb'),
+  'female/baby/organs': require('@nirmitee/human-body/assets/female/baby/organs.glb'),
+  'female/baby/arteries': require('@nirmitee/human-body/assets/female/baby/arteries.glb'),
+  'female/baby/veins': require('@nirmitee/human-body/assets/female/baby/veins.glb'),
+  'female/baby/nervous': require('@nirmitee/human-body/assets/female/baby/nervous.glb'),
+  'female/baby/lymphatic': require('@nirmitee/human-body/assets/female/baby/lymphatic.glb'),
   'male/kid/skeleton': require('@nirmitee/human-body/assets/male/kid/skeleton.glb'),
   'male/kid/skin': require('@nirmitee/human-body/assets/male/kid/skin.glb'),
   'male/kid/muscles': require('@nirmitee/human-body/assets/male/kid/muscles.glb'),
@@ -209,9 +226,9 @@ export default function App() {
   const [systemOpacity, setSystemOpacity] = useState<Partial<Record<SystemId, number>>>({});
   const [showGenitals, setShowGenitals] = useState(false);
 
-  // A child's body has no sexual or reproductive parts: nothing to switch on, and nothing of it to find.
+  // A child's body has no sexual or reproductive parts: nothing to switch on. Searching finds only what this body has.
   const child = ageGroup === 'baby' || ageGroup === 'kid';
-  const results = useMemo(() => (query.trim() ? searchParts(query, 40).filter((p) => !(child && p.adultOnly)).slice(0, 8) : []), [query, child]);
+  const results = useMemo(() => (query.trim() ? searchParts(query, 40).filter((p) => partInAgeGroup(p, ageGroup)).slice(0, 8) : []), [query, ageGroup]);
   const modelUrls = model.urls; // a new object only when a layer becomes ready (the viewer compares its content)
   const loading = Object.keys(BUNDLED_MODELS).filter((k) => k.startsWith(`${sex}/${ageGroup}/`) && !(k in model.urls) && !(k in model.errors));
   const failed = Object.entries(model.errors);

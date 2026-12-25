@@ -28,7 +28,14 @@ HEAD, NEUTRAL = "FMA12166", "FMA22984~neutral"
 SHEET = 0.01
 
 
-def plain_skin(sex: str, warp, free_child: tuple[np.ndarray, np.ndarray]) -> radial.Radial:
+def plain_skin(sex: str, warp, free_child: tuple[np.ndarray, np.ndarray], size: float = 1.0, slack: float = 1e-5) -> radial.Radial:
+    """`_plain_skin`, whose lengths suit the kid, for a body `size` times the kid's."""
+    if size == 1:
+        return _plain_skin(sex, warp, free_child, slack)
+    return _plain_skin(sex, lambda p: warp(p) / size, (free_child[0] / size, free_child[1]), slack).sized(size)
+
+
+def _plain_skin(sex: str, warp, free_child: tuple[np.ndarray, np.ndarray], slack: float) -> radial.Radial:
     """The map, for skin already reshaped by `warp`, that lays the plain patches. `free_child`: points densely over the free
     child's surface, standing as this body does, and its normal at each."""
     skin = layer(sex, "skin")
@@ -99,7 +106,7 @@ def plain_skin(sex: str, warp, free_child: tuple[np.ndarray, np.ndarray]) -> rad
     source, target = np.vstack([at[free], at[held], far]), np.vstack([x[free], at[held], far])
     pairs = cKDTree(source).query_pairs(0.0006, output_type="ndarray")
     keep = np.setdiff1d(np.arange(len(source)), pairs.max(1) if len(pairs) else [])
-    return radial.fit(source[keep], target[keep], 1e-5)
+    return radial.fit(source[keep], target[keep], slack)
 
 
 def _normals(points: np.ndarray, faces: np.ndarray) -> np.ndarray:

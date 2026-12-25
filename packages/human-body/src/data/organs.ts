@@ -292,6 +292,8 @@ const data: CatalogData = {
   "models": [
     {"sex":"male","ageGroup":"young","system":"organs","file":"male/young/organs.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"organs","file":"female/young/organs.glb","representsAge":59},
+    {"sex":"male","ageGroup":"baby","system":"organs","file":"male/baby/organs.glb","representsAge":1,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"baby","system":"organs","file":"female/baby/organs.glb","representsAge":1,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"kid","system":"organs","file":"male/kid/organs.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"female","ageGroup":"kid","system":"organs","file":"female/kid/organs.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"old","system":"organs","file":"male/old/organs.glb","representsAge":75,"reshapedFrom":"young"},

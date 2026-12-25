@@ -67,10 +67,10 @@ def check(group: str, sex: str, want: Target | Older, made: Reshaped) -> list[st
     if turned > 0.002 or stretched > 12:
         wrong.append("the skin is torn")
     if want.plain:
-        body = Front(sex, made)
+        body = Front(sex, lambda p: made(p) / want.size)
         skin = layer(sex, "skin")
-        deep = body.depth(made.on_the_skin(skin.points[np.unique(skin.without(HAIR | GENITAL))]))
+        deep = body.depth(made.on_the_skin(skin.points[np.unique(skin.without(HAIR | GENITAL))]) / want.size) * want.size
         print(f"  chest skin over ribs and muscles: at most {deep * 1000:.0f} mm")
-        if deep > MOST:
+        if deep > MOST * want.size:
             wrong.append(f"the chest stands {deep * 1000:.0f} mm over the ribs and muscles: a child's is flat")
     return wrong

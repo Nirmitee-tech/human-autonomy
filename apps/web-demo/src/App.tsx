@@ -6,6 +6,7 @@ import {
   attribution,
   getAvailableModels,
   layerOpacities,
+  partInAgeGroup,
   searchParts,
   type AgeGroup,
   type BodyPart,
@@ -40,9 +41,9 @@ export function App() {
   const [query, setQuery] = useState('');
   const [groupToHide, setGroupToHide] = useState('');
 
-  // A child's body has no sexual or reproductive parts: nothing to switch on, and nothing of it to find.
+  // A child's body has no sexual or reproductive parts: nothing to switch on. Searching finds only what this body has.
   const child = ageGroup === 'baby' || ageGroup === 'kid';
-  const results = useMemo(() => (query.trim() ? searchParts(query, 40).filter((p) => !(child && p.adultOnly)).slice(0, 8) : []), [query, child]);
+  const results = useMemo(() => (query.trim() ? searchParts(query, 40).filter((p) => partInAgeGroup(p, ageGroup)).slice(0, 8) : []), [query, ageGroup]);
 
   // Layers with geometry for this body; onReady fires once per distinct set of loaded models.
   const available = useMemo(

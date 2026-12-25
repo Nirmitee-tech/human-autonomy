@@ -9,7 +9,7 @@ import { loadLayerFile } from './real-models';
 const LAYERS = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'];
 const RAYS = 10;
 
-describe.each(['male/young', 'female/young', 'male/kid', 'female/kid', 'male/old', 'female/old'])('%s', (body) => {
+describe.each(['male/young', 'female/young', 'male/baby', 'female/baby', 'male/kid', 'female/kid', 'male/old', 'female/old'])('%s', (body) => {
   test.each(LAYERS)('%s: the same part, at the same place, as testing every triangle', async (layer) => {
     const scene = await loadLayerFile(`${body}/${layer}.glb`);
     scene.updateMatrixWorld(true);

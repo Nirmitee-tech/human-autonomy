@@ -42,7 +42,7 @@ describe('validateProps', () => {
     expect(r.toLoad).toEqual([]);
   });
   test('an age group with a model loads that one', () => {
-    for (const ageGroup of ['kid', 'old']) {
+    for (const ageGroup of ['baby', 'kid', 'old']) {
       const r = validateProps({ sex: 'male', ageGroup }, catalog);
       expect(r.issues).toEqual([]);
       expect(r.toLoad.map((m) => m.file)).toEqual([`male/${ageGroup}/skeleton.glb`]);

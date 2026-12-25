@@ -79,6 +79,16 @@
     "sha256": "2b6665fef2df1d46646779a38c3556433436a7fd6f952d9395c52bd0b9682e41",
     "unzip": true
   },
+  "baby-male-map": {
+    "localPath": "../ages/sources/baby-male-map-v1.zip",
+    "sha256": "6873da296a72e5f2c2404e432000ef58d881d33ca14bea81fc361913fc863858",
+    "unzip": true
+  },
+  "baby-female-map": {
+    "localPath": "../ages/sources/baby-female-map-v1.zip",
+    "sha256": "5f57dd2bc1b016f2461be98c2a577d279461cae84bbc120c8b4eadb58fca87ae",
+    "unzip": true
+  },
   "kid-male-map": {
     "localPath": "../ages/sources/kid-male-map-v1.zip",
     "sha256": "2c99cf98433f09770c6c59af76ea03bea26fdfe2eabd87d74a58e38c7d497be4",

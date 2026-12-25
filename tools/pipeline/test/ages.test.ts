@@ -3,9 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import type { AgeGroup } from '../../../packages/human-body/src/core/types.js';
 import { AGED, buildAgedLayer } from '../src/ages/build.js';
 import { armShare, readAgeMap, reshape, type AgeMap } from '../src/ages/map.js';
-import { adultOnlyIds, isAdultOnly } from '../src/ages/parts.js';
+import { adultOnlyIds, isAdultOnly, isLeftOut } from '../src/ages/parts.js';
 import { smoothNormals } from '../src/ages/shading.js';
 import { outerSheet } from '../src/ages/sheet.js';
 import { catalogPath, parseCatalogModule } from '../src/build.js';
@@ -36,6 +37,12 @@ describe('what a child\'s body leaves out', () => {
   });
   test('only parts that exist, and the catalog marks exactly those', () => {
     expect(parts.filter((p) => p.adultOnly).map((p) => p.id).sort()).toEqual(adultOnlyIds().sort());
+  });
+  test('at each age, by the catalog\'s marks, as the package\'s partInAgeGroup has it: the baby is without teeth as well', () => {
+    const out = (group: AgeGroup) => parts.filter((p) => isLeftOut(p.id, group));
+    expect(out('baby')).toEqual(parts.filter((p) => p.adultOnly || p.kind === 'tooth'));
+    expect(out('kid')).toEqual(parts.filter((p) => p.adultOnly));
+    expect([...out('young'), ...out('old')]).toEqual([]);
   });
 });
 
@@ -124,9 +131,9 @@ describe('the skin', () => {
 });
 
 describe.each(AGED.flatMap((aged) => (['male', 'female'] as const).map((sex) => ({ aged, sex, name: `${sex} ${aged.group}` }))))('the committed $name', ({ aged, sex }) => {
-  test.each(LAYERS)('%s: the adult\'s parts, less those only adults have, in the same order', async (layer) => {
+  test.each(LAYERS)('%s: the adult\'s parts, less those this age leaves out, in the same order', async (layer) => {
     const [adult, mine] = await Promise.all([unpackParts(asset(`${sex}/young/${layer}.glb`)), unpackParts(asset(`${sex}/${aged.group}/${layer}.glb`))]);
-    expect(mine.map((p) => p.id)).toEqual(adult.map((p) => p.id).filter((id) => !(aged.child && (isAdultOnly(id) || id.endsWith('~neutral')))));
+    expect(mine.map((p) => p.id)).toEqual(adult.map((p) => p.id).filter((id) => !(isLeftOut(id, aged.group) || (aged.child && id.endsWith('~neutral')))));
     expect(mine.every((p) => p.indices.length > 0 && p.positions.every(Number.isFinite))).toBe(true);
   });
   // The rest of the freshness check is build.test.ts's, which needs every source; these need only the maps.

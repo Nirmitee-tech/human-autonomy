@@ -37,12 +37,20 @@ class Radial:
         w[n + 1 :] += (scale - 1) * self.size * np.eye(3)
         return Radial(self.centre, self.size, self.centres, w)
 
+    def sized(self, k: float) -> Radial:
+        """The same map for a body `k` times the size: p → k · map(p / k)."""
+        return Radial(self.centre * k, self.size * k, self.centres, self.weights * k)
+
     @property
     def _square(self) -> np.ndarray:
         return (self.centres**2).sum(1)[None]
 
 
-def fit(source: np.ndarray, target: np.ndarray, slack: float = 0.002) -> Radial:
+#: How far a map may miss its points to stay smooth, in general.
+SLACK = 0.002
+
+
+def fit(source: np.ndarray, target: np.ndarray, slack: float = SLACK) -> Radial:
     """The smooth map taking each source point to its target, within a little `slack`."""
     centre, size = source.mean(0), float(np.ptp(source, axis=0).max() / 2)
     c = ((source - centre) / size).astype(np.float32).astype(float)

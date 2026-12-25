@@ -429,6 +429,8 @@ const data: CatalogData = {
   "models": [
     {"sex":"male","ageGroup":"young","system":"nervous","file":"male/young/nervous.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"nervous","file":"female/young/nervous.glb","representsAge":59},
+    {"sex":"male","ageGroup":"baby","system":"nervous","file":"male/baby/nervous.glb","representsAge":1,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"baby","system":"nervous","file":"female/baby/nervous.glb","representsAge":1,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"kid","system":"nervous","file":"male/kid/nervous.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"female","ageGroup":"kid","system":"nervous","file":"female/kid/nervous.glb","representsAge":8,"reshapedFrom":"young"},
     {"sex":"male","ageGroup":"old","system":"nervous","file":"male/old/nervous.glb","representsAge":75,"reshapedFrom":"young"},

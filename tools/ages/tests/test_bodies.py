@@ -2,8 +2,9 @@
 import numpy as np
 import pytest
 
-from ages import check, plain
+from ages import check, plain, radial
 from ages.groups import GROUPS, SIZES
+from ages.reshape import as_one
 from ages.shapes import mix
 
 
@@ -38,6 +39,21 @@ def test_every_child_is_made_plain_and_has_published_sizes_to_meet():
         assert set(both) == {"male", "female"}
         for want in both.values():
             assert want.plain == (want.age < 13) == bool(SIZES.get(group))
+
+
+def test_the_plain_skin_of_a_smaller_body_is_the_same_skin_smaller():
+    source = np.random.default_rng(0).random((30, 3))
+    made = radial.fit(source, source + 0.05 * np.sin(9 * source))
+    p = np.random.default_rng(1).random((50, 3))
+    assert np.allclose(made.sized(0.6)(p * 0.6), made(p) * 0.6)
+
+
+def test_as_one_keeps_a_piece_s_middle_whatever_its_size():
+    around = np.random.default_rng(0).random((20, 3))
+    piece = around[:6] * 0.2 + 0.4
+    whole, small = (as_one(piece, around, around * 0.5 + 1, k) for k in (1.0, 0.7))
+    assert np.allclose(whole, piece * 0.5 + 1)
+    assert np.allclose(small.mean(0), whole.mean(0)) and np.allclose(np.ptp(small, axis=0), 0.7 * np.ptp(whole, axis=0))
 
 
 @pytest.mark.parametrize(
