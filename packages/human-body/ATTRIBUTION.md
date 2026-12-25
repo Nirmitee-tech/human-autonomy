@@ -388,6 +388,24 @@ HuBMAP and the HRA's creators do not endorse this package or any use of it.
 - **Sizes:** Snyder R.G. et al., *Anthropometry of Infants, Children, and Youths to Age 18 for Product Safety Design*,
   Highway Safety Research Institute, University of Michigan, UM-HSRI-77-17 (1977).
 
+## The old body: published changes with age
+
+- **What:** the models in `assets/male/old/` and `assets/female/old/`. They are this package's own adult models (all the
+  sources above, under the same licences), changed to what is typical at 75. No older person was scanned.
+- **Changes:** every part is moved by one smooth map, the hands and forearms by a second one. The upper back is rounded, by 15
+  degrees for him and 22 for her, whose adult back is flatter than most; the spine is shortened; the limbs are made thinner
+  and his waist wider; the face changes as MakeHuman's (CC0, as above) does between the two ages; the ears are lengthened.
+  The hidden inner sheet of the male skin is dropped below the neck. The figures below are the only thing taken from their
+  sources.
+- **Height:** 4 cm less, read from Sorkin J.D. et al., "Longitudinal change in height of men and women", *American Journal of
+  Epidemiology* 150 (1999), 969–977.
+- **Limbs and waist:** the mean at 70 to 79 beside the mean at the adult's age, from McDowell M.A. et al., *Anthropometric
+  Reference Data for Children and Adults: United States, 2003–2006*, National Health Statistics Reports 10 (2008). It has
+  no forearm: ours takes half the upper arm's change.
+- **Back:** that it rounds with age, and a woman's faster, is from Fon G.T. et al., "Thoracic kyphosis: range in normal
+  subjects", *American Journal of Roentgenology* 134 (1980), 979–983. By how much is our choice.
+- **Ears:** 0.22 mm a year, from Heathcote J.A., "Why do old men have big ears?", *BMJ* 311 (1995), 1668.
+
 ## Uberon: mapping, synonyms and fallback definitions
 
 - **What:** the mapping from FMA IDs to anatomy terms, the part synonyms in the catalog, and part descriptions

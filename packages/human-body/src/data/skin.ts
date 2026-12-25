@@ -42,7 +42,9 @@ const data: CatalogData = {
     {"sex":"male","ageGroup":"young","system":"skin","file":"male/young/skin.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"skin","file":"female/young/skin.glb","representsAge":59},
     {"sex":"male","ageGroup":"kid","system":"skin","file":"male/kid/skin.glb","representsAge":8,"reshapedFrom":"young"},
-    {"sex":"female","ageGroup":"kid","system":"skin","file":"female/kid/skin.glb","representsAge":8,"reshapedFrom":"young"}
+    {"sex":"female","ageGroup":"kid","system":"skin","file":"female/kid/skin.glb","representsAge":8,"reshapedFrom":"young"},
+    {"sex":"male","ageGroup":"old","system":"skin","file":"male/old/skin.glb","representsAge":75,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"old","system":"skin","file":"female/old/skin.glb","representsAge":75,"reshapedFrom":"young"}
   ]
 };
 

@@ -308,7 +308,9 @@ const data: CatalogData = {
     {"sex":"male","ageGroup":"young","system":"veins","file":"male/young/veins.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"veins","file":"female/young/veins.glb","representsAge":59},
     {"sex":"male","ageGroup":"kid","system":"veins","file":"male/kid/veins.glb","representsAge":8,"reshapedFrom":"young"},
-    {"sex":"female","ageGroup":"kid","system":"veins","file":"female/kid/veins.glb","representsAge":8,"reshapedFrom":"young"}
+    {"sex":"female","ageGroup":"kid","system":"veins","file":"female/kid/veins.glb","representsAge":8,"reshapedFrom":"young"},
+    {"sex":"male","ageGroup":"old","system":"veins","file":"male/old/veins.glb","representsAge":75,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"old","system":"veins","file":"female/old/veins.glb","representsAge":75,"reshapedFrom":"young"}
   ]
 };
 

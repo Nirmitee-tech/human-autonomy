@@ -107,7 +107,7 @@ describe('catalog', () => {
     expect(searchParts('T8 segment of spinal cord')[0]!.models).toMatchObject({ male: { dataset: 'HuBMAP VH_M Spinal Cord v1.1' }, female: { dataset: 'HuBMAP VH_F Spinal Cord v1.1' } });
     expect(searchParts('right palatine tonsil')[0]!.models).toMatchObject({ male: { dataset: 'HuBMAP VH_M Palatine Tonsil v1.2' }, female: { dataset: 'HuBMAP VH_F Palatine Tonsil v1.2' } });
   });
-  test('getAvailableModels lists the eight layers of both bodies, as adults and as children', () => {
+  test('getAvailableModels lists the eight layers of both bodies, at each age', () => {
     const systems = ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic'] as const;
     expect(getAvailableModels()).toEqual(
       systems.flatMap((system) => [
@@ -115,17 +115,20 @@ describe('catalog', () => {
         { sex: 'female', ageGroup: 'young', system, file: `female/young/${system}.glb`, representsAge: 59 },
         { sex: 'male', ageGroup: 'kid', system, file: `male/kid/${system}.glb`, representsAge: 8, reshapedFrom: 'young' },
         { sex: 'female', ageGroup: 'kid', system, file: `female/kid/${system}.glb`, representsAge: 8, reshapedFrom: 'young' },
+        { sex: 'male', ageGroup: 'old', system, file: `male/old/${system}.glb`, representsAge: 75, reshapedFrom: 'young' },
+        { sex: 'female', ageGroup: 'old', system, file: `female/old/${system}.glb`, representsAge: 75, reshapedFrom: 'young' },
       ]),
     );
   });
-  test('listParts by age group: a child has no sexual or reproductive parts; a group with no model has no parts', () => {
+  test('listParts by age group: an old body has all an adult has, a child no sexual or reproductive parts; a group with no model has no parts', () => {
     const names = (f: Parameters<typeof listParts>[0]) => listParts(f).map((p) => p.name);
     for (const sex of ['male', 'female'] as const) {
       expect(names({ sex, ageGroup: 'young' })).toEqual(names({ sex }));
       const kid = listParts({ sex, ageGroup: 'kid' });
       expect(kid).toEqual(listParts({ sex }).filter((p) => !p.adultOnly));
       expect(kid.some((p) => p.sensitive)).toBe(false);
-      expect(names({ sex, ageGroup: 'old' })).toEqual([]);
+      expect(names({ sex, ageGroup: 'old' })).toEqual(names({ sex }));
+      expect(names({ sex, ageGroup: 'baby' })).toEqual([]);
     }
     expect(names({ ageGroup: 'kid', system: 'organs' })).toContain('Stomach');
     expect(names({ ageGroup: 'kid' }).filter((n) => /testi[cs]|penis|prostate|ovary|uterus|vagina|mammary|genitalia/i.test(n))).toEqual([]);
@@ -172,7 +175,7 @@ describe('catalog', () => {
     expect(() => void (model!.file = 'x')).toThrow(TypeError);
     expect(() => void (model!.file = 'x.glb')).toThrow(TypeError);
     expect(() => void (getAvailableModels().length = 0)).not.toThrow(); // a fresh array per call
-    expect(getAvailableModels()).toHaveLength(32);
+    expect(getAvailableModels()).toHaveLength(8 * 2 * 3) /* layers, sexes, ages */;
     expect(getPart('FMA24474')).toEqual(before);
     expect(searchParts('right femur')[0]).toEqual(before);
     expect(listParts().find((p) => p.id === 'FMA24474')).toEqual(before);

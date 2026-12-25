@@ -287,7 +287,7 @@ render does not reset anything.
 | Prop | Type | Default | What it does |
 |---|---|---|---|
 | `sex` | `'male' \| 'female'` | (required) | Which body. Both have the same eight layers. |
-| `ageGroup` | `AgeGroup` | `'young'` | Which age's body: `'baby'` (0–2), `'kid'` (3–12), `'young'` (13–59) or `'old'` (60 and over). `'young'` and `'kid'` have models today; `'baby'` and `'old'` report `model-unavailable` and draw nothing. See [Age groups](#age-groups). For a person's age, use `ageGroupOf`. |
+| `ageGroup` | `AgeGroup` | `'young'` | Which age's body: `'baby'` (0–2), `'kid'` (3–12), `'young'` (13–59) or `'old'` (60 and over). All but `'baby'` have models today; `'baby'` reports `model-unavailable` and draws nothing. See [Age groups](#age-groups). For a person's age, use `ageGroupOf`. |
 | `systems` | `SystemId[]` | `['skeleton']` | Body systems to show. Unknown names report `unknown-system`; known ones without a model report `model-unavailable`. |
 | `selectedIds` | `string[]` | none | Controlled selection: part or group IDs (a group selects all its parts). Selected parts get a blue tint. |
 | `highlightedIds` | `string[]` | none | Softer emphasis than selection (amber tint). Selection wins where both apply. |
@@ -353,7 +353,7 @@ reported once, until it goes away and comes back.
 | `unknown-sex` | `sex` is not `'male'` or `'female'`. | `{ sex }` |
 | `unknown-age-group` | `ageGroup` is not one of the four groups. The `'young'` body renders. | `{ ageGroup }` |
 | `unknown-system` | A `systems` entry is not a known system, or `systems` is not an array (then `['skeleton']` is used). | `{ system }` or `{ systems }` |
-| `model-unavailable` | The sex, age group and system are valid but no model exists for that combination (today `'young'` and `'kid'` have models, all eight for both sexes). Nothing renders for it: no other age or sex takes its place. | `{ sex, ageGroup, system }` |
+| `model-unavailable` | The sex, age group and system are valid but no model exists for that combination (today every group but `'baby'` has models, all eight for both sexes). Nothing renders for it: no other age or sex takes its place. | `{ sex, ageGroup, system }` |
 | `unknown-id` | An ID in a prop, or passed to `focus`, is not a part or group. | `{ id }` |
 | `model-load-failed` | A model file could not be downloaded or parsed, or holds another layer than the one asked for (e.g. a `modelUrls` entry under the wrong key). Asking for the model again (after it was no longer requested) retries. | `{ sex, ageGroup, system, url }` |
 
@@ -385,7 +385,7 @@ caller cannot change what another sees: copy one (`{ ...part }`) before changing
 | `searchParts(query, limit = 20)` | Parts whose name or synonyms match `query`: case- and accent-insensitive, every word as a prefix. Exact name first, then name prefix, then name words, then synonyms; shorter names first within each. |
 | `getChildren(id)` | A group's children: child groups first, then parts. `[]` for a part or unknown ID. |
 | `getAncestors(id)` | The groups above a part or group, from its layer's root (such as `Groups.skeleton` or `Groups.musculature`) down. |
-| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, ageGroup, system, file, representsAge, reshapedFrom? }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb`, `nervous.glb` and `lymphatic.glb`, each under `male/young/`, `female/young/`, `male/kid/` and `female/kid/`. |
+| `getAvailableModels()` | The models that exist: `ModelInfo[]` (`{ sex, ageGroup, system, file, representsAge, reshapedFrom? }`). In this version `skeleton.glb`, `skin.glb`, `muscles.glb`, `organs.glb`, `arteries.glb`, `veins.glb`, `nervous.glb` and `lymphatic.glb`, each under `male/` and `female/`, in `young/`, `kid/` and `old/`. |
 | `AGE_GROUPS` | The age groups, youngest first: `{ id, ages }[]`, with each group's first and last age in whole years (`old` ends at `Infinity`). |
 | `ageGroupOf(age)` | The `AgeGroup` for an age in years (12.5 counts as 12), or `undefined` when it is not a number from 0 up. |
 | `expandIds(ids)` | `{ partIds, unknownIds }`: groups expanded to their parts, duplicates removed. |
@@ -482,7 +482,7 @@ from the main entry.
 | `'baby'` | 0–2 | not yet | |
 | `'kid'` | 3–12 | all eight layers, both sexes | 8 years |
 | `'young'` (default) | 13–59 | all eight layers, both sexes | 30 (male), 59 (female) |
-| `'old'` | 60 and over | not yet | |
+| `'old'` | 60 and over | all eight layers, both sexes | 75 years |
 
 `ageGroupOf(age)` gives the group for an age in years. Each group is one body: it does not change with the age inside its range.
 
@@ -496,7 +496,17 @@ selections, colours and lists work on both.
 - **What is left out:** a child's body has no sexual or reproductive anatomy at all: 25 of the male's parts and 14 of the
   female's (`adultOnly`). The chest and groin are plain, for both sexes alike, and `showGenitals` does nothing.
 
-The kid's files are as large as the adult's (11 MB for all eight layers of either sex), and only the body you show is
+**The old body is the adult, aged** (`reshapedFrom: 'young'`), not a scan of an older person. It has every part the adult has,
+with the same IDs, and `showGenitals` works as it does there.
+
+- **What has changed:** the upper back is rounder and the body 4 cm shorter, all of it in the spine. The thighs, calves and
+  arms are thinner, by the difference between the age groups in US survey data. His waist is wider, his ears are longer, his
+  hair is grey, and the face sags a little.
+- **What has not:** the bones keep their length and thickness, so there is no bone loss or worn joints. The organs, vessels and
+  nerves are the adult's, moved with the body. The skin has no wrinkles. Do not use it to teach how the body ages.
+- **How far the back rounds is our choice**, within what studies report. It varies much between people.
+
+Each age's files are as large as the adult's (11 MB for all eight layers of either sex), and only the body you show is
 downloaded.
 
 ## Model files and hosting
@@ -703,8 +713,8 @@ Both models include the skeleton, skin, muscles, organs, arteries, veins, nerves
   body, each marked `method: 'template-fit'`. She has no urethra, ovarian vessels or thyroid gland yet. A layer without a
   model for the chosen sex renders nothing and reports `model-unavailable` through `onError`; it never shows the other
   sex's model instead.
-- `ageGroup` has models for `'young'`, the adults (his body is modelled on age 30, hers on a donor of 59), and for `'kid'`
-  (8 years): see `representsAge` and [Age groups](#age-groups). `'baby'` and `'old'` render nothing and report
+- `ageGroup` has models for `'young'`, the adults (his body is modelled on age 30, hers on a donor of 59), `'kid'` (8 years)
+  and `'old'` (75): see `representsAge` and [Age groups](#age-groups). `'baby'` renders nothing and reports
   `model-unavailable`.
 - These eight are all the systems there are, exported as `SYSTEM_IDS`. `vascular` no longer exists: it is now
   `arteries` plus `veins`, and asking for it reports `unknown-system`.

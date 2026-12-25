@@ -25,6 +25,7 @@ import {
   type BuildReport,
   type LayerReport,
 } from '../src/build.js';
+import { AGED } from '../src/ages/build.js';
 import { CURATION_DIR, loadCuration, type Curation } from '../src/curation.js';
 import { bp3dObjDir, pinnedSha256, sourceAvailable, type Source } from '../src/fetch.js';
 import { FEMALE_PROVENANCE, loadFemaleMeshRows } from '../src/female-source.js';
@@ -1146,16 +1147,18 @@ test.skipIf(!hasSources)('a generated layer builds end to end: split pieces, a v
   const file = (path: string) => files.find((f) => f.path === path)?.data;
   expect(files.map((f) => f.path)).toEqual([
     glbPath('', 'skeleton'), glbPath('', 'skin'), glbPath('', 'skeleton', 'female'),
-    glbPath('', 'skeleton', 'male', 'kid'), glbPath('', 'skeleton', 'female', 'kid'),
+    ...AGED.flatMap(({ group }) => (['male', 'female'] as const).map((sex) => glbPath('', 'skeleton', sex, group))),
     join(dataDir, 'skeleton.ts'), join(dataDir, 'skin.ts'), join(dataDir, 'index.ts'), REPORT_PATH,
   ]);
   // prepareBuild writes nothing, and the skeleton, his and hers, comes out exactly as committed.
   expect(sameOutputs(before, outputs())).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton')) as Uint8Array).equals(before.glbs.skeleton!)).toBe(true);
   expect(Buffer.from(file(glbPath('', 'skeleton', 'female')) as Uint8Array).equals(readFileSync(glbPath('', 'skeleton', 'female')))).toBe(true);
-  for (const sex of ['male', 'female'] as const) {
-    const kid = glbPath('', 'skeleton', sex, 'kid');
-    expect(Buffer.from(file(kid) as Uint8Array).equals(readFileSync(kid)), kid).toBe(true);
+  for (const { group } of AGED) {
+    for (const sex of ['male', 'female'] as const) {
+      const path = glbPath('', 'skeleton', sex, group);
+      expect(Buffer.from(file(path) as Uint8Array).equals(readFileSync(path)), path).toBe(true);
+    }
   }
   expect(report.female).toEqual({ skeleton: readFullReport().female!.skeleton });
   expect(file(join(dataDir, 'skeleton.ts'))).toBe(before.data['skeleton.ts']!.toString('utf8'));
@@ -1271,8 +1274,8 @@ test.skipIf(!hasSources)('freshness: the committed src/data modules and report.j
     expect(Buffer.from(hers.data as Uint8Array).equals(readFileSync(hers.path)), hers.path).toBe(true);
   }
   // And the other age groups' bodies, which no other build test looks at: every file of theirs.
-  const reshaped = files.filter((f) => /\/assets\/(fe)?male\/kid\//.test(f.path.replaceAll('\\', '/')));
-  expect(reshaped).toHaveLength(16);
+  const reshaped = files.filter((f) => f.path.endsWith('.glb') && !f.path.replaceAll('\\', '/').includes('/young/'));
+  expect(reshaped).toHaveLength(16 * AGED.length);
   for (const f of reshaped) expect(Buffer.from(f.data as Uint8Array).equals(readFileSync(f.path)), `${f.path} is stale`).toBe(true);
   // No committed module is left over that the build no longer writes.
   expect(readdirSync(dataDir).filter((n) => n.endsWith('.ts')).sort()).toEqual(checked.filter((f) => f.path.startsWith(dataDir)).map((f) => f.path.slice(dataDir.length + 1)).sort());

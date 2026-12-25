@@ -88,5 +88,15 @@
     "localPath": "../ages/sources/kid-female-map-v1.zip",
     "sha256": "2fbe21be7778c3e6bbde96e83504909a39dc43395a57ccf0fea52326be58a138",
     "unzip": true
+  },
+  "old-male-map": {
+    "localPath": "../ages/sources/old-male-map-v1.zip",
+    "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0",
+    "unzip": true
+  },
+  "old-female-map": {
+    "localPath": "../ages/sources/old-female-map-v1.zip",
+    "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83",
+    "unzip": true
   }
 }

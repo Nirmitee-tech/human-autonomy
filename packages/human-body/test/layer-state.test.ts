@@ -13,6 +13,8 @@ import {
   stateTextureSize,
   texelOf,
   writeLayerState,
+  GREY_HAIR,
+  ownColorOf,
 } from '../src/scene/layer-state';
 
 const none: PartVisual = { visible: true, emphasis: 'none', color: null, opacity: 1 };
@@ -206,6 +208,16 @@ describe('per-part default colours', () => {
 
   test('a neutral variant entry uses its part default colour', () => {
     expect(texel(run(new Map()), 2)).toEqual(texel(run(new Map()), 0));
+  });
+});
+
+describe('ownColorOf', () => {
+  test('hair is grey in the old body alone; a part\'s own colour wins; other kinds keep theirs', () => {
+    expect(ownColorOf({ kind: 'hair' }, 'old')).toBe(GREY_HAIR);
+    for (const age of ['baby', 'kid', 'young'] as const) expect(ownColorOf({ kind: 'hair' }, age)).toBeUndefined();
+    expect(ownColorOf({ kind: 'hair', defaultColor: '#123456' }, 'old')).toBe('#123456');
+    expect(ownColorOf({ kind: 'skin' }, 'old')).toBeUndefined();
+    expect(ownColorOf({ kind: 'organ', defaultColor: '#7a2e22' }, 'young')).toBe('#7a2e22');
   });
 });
 

@@ -76,8 +76,8 @@ export type ModelInfo = {
   /** The age in years the body is modelled on. */
   representsAge: number;
   /**
-   * The age group whose body this one was reshaped from, to the proportions of children of `representsAge`; a missing key
-   * means it was made from its own sources. What size and proportion do not show is still that body's: its teeth, for one.
+   * The age group whose body this one was reshaped from, to the size and proportions of people of `representsAge`; a
+   * missing key means it was made from its own sources. What these do not show is still that body's: its teeth, for one.
    */
   reshapedFrom?: AgeGroup;
 };

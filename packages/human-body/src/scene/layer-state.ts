@@ -1,7 +1,7 @@
 // The per-part look of a merged layer mesh, as one 8-bit RGBA texel per part, sRGB colour and linear alpha
 // (spec §9.7). The layer materials read it in the shader; changing a prop rewrites texels, not materials.
 import { Color, SRGBColorSpace } from 'three';
-import type { BodyPart } from '../core/types';
+import type { AgeGroup, BodyPart } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 
 /**
@@ -53,6 +53,14 @@ export const BASE_COLORS: Record<BodyPart['kind'], string> = {
   'lymph-vessel': '#6fae6b',
   'lymph-node': '#4b8f55',
 };
+/** An old body's hair. */
+export const GREY_HAIR = '#b9b4ab';
+
+/** The colour a part is drawn in by default where that is not its kind's. */
+export function ownColorOf(part: Pick<BodyPart, 'kind' | 'defaultColor'>, ageGroup: AgeGroup): string | undefined {
+  return part.defaultColor ?? (part.kind === 'hair' && ageGroup === 'old' ? GREY_HAIR : undefined);
+}
+
 export const SELECTED_TINT = '#3b82f6';
 export const HIGHLIGHT_TINT = '#f59e0b';
 const TINT_AMOUNT = 0.5;

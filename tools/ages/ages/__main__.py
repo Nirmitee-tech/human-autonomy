@@ -8,6 +8,7 @@ from pathlib import Path
 from . import radial, shapes
 from .check import check
 from .groups import GROUPS
+from .older import Older, grow_old
 from .reshape import fit_adult, reshape
 
 SOURCES = Path(__file__).resolve().parents[1] / "sources"
@@ -17,7 +18,7 @@ def main(group: str, *sexes: str) -> int:
     body, bad = shapes.load(), 0
     for sex in sexes or ("male", "female"):
         want = GROUPS[group][sex]
-        made = reshape(fit_adult(body, sex), want)
+        made = (grow_old if isinstance(want, Older) else reshape)(fit_adult(body, sex), want)
         wrong = check(group, sex, want, made)
         for w in wrong:
             print(f"  WRONG: {w}")

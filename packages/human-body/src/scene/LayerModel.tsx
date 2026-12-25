@@ -18,7 +18,7 @@ import type { BodyPart, ModelInfo } from '../core/types';
 import type { PartVisual } from '../core/visuals';
 import { compileSeeThrough, createLayerMaterials, seeThroughRenderOrder } from './layer-material';
 import { hasPartIndex, indexParts, layerRaycast } from './layer-raycast';
-import { baseIdOf, LAYER_EXTRAS_KEY, passesOf, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
+import { baseIdOf, LAYER_EXTRAS_KEY, ownColorOf, passesOf, stateTextureSize, writeLayerState, type LayerExtras } from './layer-state';
 import { useModelScene } from './useModelScene';
 
 /** A loaded layer as placed in this scene: its own copy of the nodes, state texture and materials. */
@@ -98,7 +98,7 @@ interface LayerMount {
   /** The see-through pass meshes, the pre-pass and colour pass of each chunk in turn. */
   seeThroughMeshes: Mesh[];
   kinds: BodyPart['kind'][];
-  /** Part id → its own default colour, for the parts that have one. */
+  /** Part id → its own default colour, for the parts that have one (see `ownColorOf`). */
   defaultColors: Map<string, string>;
   /** The state texture's bytes (see layer-state.ts). */
   data: Uint8Array;
@@ -168,7 +168,8 @@ function buildLayer(source: Object3D, info: ModelInfo, url: string, catalog: Cat
   const defaultColors = new Map<string, string>();
   for (const id of partIds) {
     const part = catalog.getPart(baseIdOf(id));
-    if (part && 'kind' in part && part.defaultColor) defaultColors.set(baseIdOf(id), part.defaultColor);
+    const own = part && 'kind' in part ? ownColorOf(part, info.ageGroup) : undefined;
+    if (own) defaultColors.set(baseIdOf(id), own);
   }
   const layer = { url, info, root, partIds, partBoxes, box };
   return { layer, seeThroughMeshes, kinds, defaultColors, data, texture, materials };

@@ -341,7 +341,9 @@ const data: CatalogData = {
     {"sex":"male","ageGroup":"young","system":"skeleton","file":"male/young/skeleton.glb","representsAge":30},
     {"sex":"female","ageGroup":"young","system":"skeleton","file":"female/young/skeleton.glb","representsAge":59},
     {"sex":"male","ageGroup":"kid","system":"skeleton","file":"male/kid/skeleton.glb","representsAge":8,"reshapedFrom":"young"},
-    {"sex":"female","ageGroup":"kid","system":"skeleton","file":"female/kid/skeleton.glb","representsAge":8,"reshapedFrom":"young"}
+    {"sex":"female","ageGroup":"kid","system":"skeleton","file":"female/kid/skeleton.glb","representsAge":8,"reshapedFrom":"young"},
+    {"sex":"male","ageGroup":"old","system":"skeleton","file":"male/old/skeleton.glb","representsAge":75,"reshapedFrom":"young"},
+    {"sex":"female","ageGroup":"old","system":"skeleton","file":"female/old/skeleton.glb","representsAge":75,"reshapedFrom":"young"}
   ]
 };
 

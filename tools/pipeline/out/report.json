@@ -4697,43 +4697,43 @@
   "catalog": {
     "modules": {
       "arteries.ts": {
-        "bytes": 276990,
-        "gzipBytes": 23679
+        "bytes": 277254,
+        "gzipBytes": 23701
       },
       "index.ts": {
         "bytes": 497,
         "gzipBytes": 245
       },
       "lymphatic.ts": {
-        "bytes": 67321,
-        "gzipBytes": 4734
+        "bytes": 67589,
+        "gzipBytes": 4755
       },
       "muscles.ts": {
-        "bytes": 337201,
-        "gzipBytes": 30734
+        "bytes": 337461,
+        "gzipBytes": 30755
       },
       "nervous.ts": {
-        "bytes": 265146,
-        "gzipBytes": 17706
+        "bytes": 265406,
+        "gzipBytes": 17728
       },
       "organs.ts": {
-        "bytes": 175202,
-        "gzipBytes": 19809
+        "bytes": 175458,
+        "gzipBytes": 19831
       },
       "skeleton.ts": {
-        "bytes": 212917,
-        "gzipBytes": 15519
+        "bytes": 213181,
+        "gzipBytes": 15542
       },
       "skin.ts": {
-        "bytes": 12786,
-        "gzipBytes": 1691
+        "bytes": 13034,
+        "gzipBytes": 1713
       },
       "veins.ts": {
-        "bytes": 135616,
-        "gzipBytes": 12725
+        "bytes": 135868,
+        "gzipBytes": 12746
       }
     },
-    "totalGzipBytes": 126842,
+    "totalGzipBytes": 127016,
     "budgetGzipBytes": 350000
   },
   "assignment": {
@@ -5335,6 +5335,204 @@
             "mm": 9.1,
             "part": "own:superficial-lymphatic-vessels-of-right-side-of-trunk"
           }
+        }
+      }
+    },
+    "old": {
+      "male": {
+        "skeleton": {
+          "file": "male/old/skeleton.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 268,
+          "leftOut": [],
+          "triangles": 290756,
+          "bytes": 1646536,
+          "heightM": 1.6668
+        },
+        "skin": {
+          "file": "male/old/skin.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 23,
+          "leftOut": [],
+          "triangles": 54107,
+          "bytes": 310824,
+          "heightM": 1.6794
+        },
+        "muscles": {
+          "file": "male/old/muscles.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 403,
+          "leftOut": [],
+          "triangles": 449150,
+          "bytes": 2709500,
+          "heightM": 1.5661
+        },
+        "organs": {
+          "file": "male/old/organs.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 257,
+          "leftOut": [],
+          "triangles": 432170,
+          "bytes": 2536748,
+          "heightM": 0.9018
+        },
+        "arteries": {
+          "file": "male/old/arteries.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 424,
+          "leftOut": [],
+          "triangles": 263700,
+          "bytes": 1505412,
+          "heightM": 1.6639
+        },
+        "veins": {
+          "file": "male/old/veins.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 217,
+          "leftOut": [],
+          "triangles": 203202,
+          "bytes": 1085844,
+          "heightM": 1.4133
+        },
+        "nervous": {
+          "file": "male/old/nervous.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 405,
+          "leftOut": [],
+          "triangles": 169724,
+          "bytes": 801040,
+          "heightM": 1.5982
+        },
+        "lymphatic": {
+          "file": "male/old/lymphatic.glb",
+          "map": {
+            "id": "old-male-map",
+            "sha256": "7b709c266251046a1cb084e0f3a325156b49006a1e46eddefdaac26282984da0"
+          },
+          "parts": 124,
+          "leftOut": [],
+          "triangles": 81454,
+          "bytes": 377172,
+          "heightM": 1.5316
+        }
+      },
+      "female": {
+        "skeleton": {
+          "file": "female/old/skeleton.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 270,
+          "leftOut": [],
+          "triangles": 277677,
+          "bytes": 1416228,
+          "heightM": 1.6077
+        },
+        "skin": {
+          "file": "female/old/skin.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 21,
+          "leftOut": [],
+          "triangles": 35383,
+          "bytes": 183616,
+          "heightM": 1.6217
+        },
+        "muscles": {
+          "file": "female/old/muscles.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 403,
+          "leftOut": [],
+          "triangles": 455688,
+          "bytes": 2741496,
+          "heightM": 1.5058
+        },
+        "organs": {
+          "file": "female/old/organs.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 252,
+          "leftOut": [],
+          "triangles": 466369,
+          "bytes": 2680328,
+          "heightM": 0.8706
+        },
+        "arteries": {
+          "file": "female/old/arteries.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 422,
+          "leftOut": [],
+          "triangles": 260698,
+          "bytes": 1494480,
+          "heightM": 1.6018
+        },
+        "veins": {
+          "file": "female/old/veins.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 213,
+          "leftOut": [],
+          "triangles": 202010,
+          "bytes": 1084100,
+          "heightM": 1.3552
+        },
+        "nervous": {
+          "file": "female/old/nervous.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 404,
+          "leftOut": [],
+          "triangles": 201655,
+          "bytes": 926748,
+          "heightM": 1.5498
+        },
+        "lymphatic": {
+          "file": "female/old/lymphatic.glb",
+          "map": {
+            "id": "old-female-map",
+            "sha256": "af7c85fe1c7fc71039f457e22d40524ef0351cc7bf670f4a5175afd43a4cba83"
+          },
+          "parts": 124,
+          "leftOut": [],
+          "triangles": 84172,
+          "bytes": 391232,
+          "heightM": 1.48
         }
       }
     }

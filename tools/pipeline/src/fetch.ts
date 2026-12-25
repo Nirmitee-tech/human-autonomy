@@ -11,7 +11,7 @@ export type SourceId =
   | 'hubmap-lung-male' | 'hubmap-cord-male' | 'hubmap-cord-female'
   | 'hubmap-tonsil-male-right' | 'hubmap-tonsil-male-left' | 'hubmap-tonsil-female-right' | 'hubmap-tonsil-female-left'
   | 'vhf-skeleton' | 'vhf-gluteals' | 'vhf-skin' | 'vhf-body-map' | 'vhf-parts'
-  | 'kid-male-map' | 'kid-female-map';
+  | 'kid-male-map' | 'kid-female-map' | 'old-male-map' | 'old-female-map';
 
 /** A source in sources.json: exactly one of `url` and `localPath`, pinned by sha256 either way. */
 export interface Source {

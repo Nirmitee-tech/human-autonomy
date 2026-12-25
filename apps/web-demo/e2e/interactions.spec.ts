@@ -55,8 +55,8 @@ test('the age control offers the four groups; those without a model are marked a
   const groups = page.getByRole('group', { name: 'Age group' });
   await expect(groups.getByRole('radio')).toHaveCount(4);
   await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
-  for (const name of ['Baby (0–2)', 'Old (60+)']) await expect(groups.getByRole('radio', { name })).toBeDisabled();
-  await expect(groups.getByText('not built yet')).toHaveCount(2);
+  await expect(groups.getByRole('radio', { name: 'Baby (0–2)' })).toBeDisabled();
+  await expect(groups.getByText('not built yet')).toHaveCount(1);
   await page.getByRole('radio', { name: 'Female' }).check();
   await waitReady(page);
   await expect(groups.getByRole('radio', { name: 'Young (13–59)' })).toBeChecked();
@@ -77,6 +77,22 @@ test('the kid loads for both sexes with every layer, smaller than the adult, and
   await waitReady(page);
   for (const system of ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']) expect(requests).toContain(`/assets/female/kid/${system}.glb`);
   expect(requests.filter((r) => r.includes('/kid/'))).toHaveLength(9);
+  await expect(page.getByTestId('errors')).toHaveText('');
+});
+
+test('the old body loads for both sexes with every layer, and keeps what every adult has', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => void (r.url().endsWith('.glb') && requests.push(new URL(r.url()).pathname)));
+  await page.goto('/?focus=FMA24474');
+  await waitReady(page);
+  await page.getByRole('radio', { name: 'Old (60+)' }).check();
+  await waitReady(page);
+  await tapUntil(page, '"id": "FMA24474"');
+  await expect(page.getByRole('checkbox', { name: 'Show genitals' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('checkbox', { name: 'All layers' }).check();
+  await waitReady(page);
+  for (const system of ['skeleton', 'skin', 'muscles', 'organs', 'arteries', 'veins', 'nervous', 'lymphatic']) expect(requests).toContain(`/assets/female/old/${system}.glb`);
   await expect(page.getByTestId('errors')).toHaveText('');
 });
 

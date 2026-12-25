@@ -14,9 +14,10 @@ import { isAdultOnly } from './parts.js';
 import { smoothNormals } from './shading.js';
 import { outerSheet } from './sheet.js';
 
-/** The groups built from the adults: the age each is modelled on, its maps, and its published height (WHO, median). */
+/** The groups built from the adults: the age each is modelled on, its maps, and its height: a child's published one (WHO, median), an old body's our adult's less the published loss. */
 export const AGED: readonly { group: AgeGroup; age: number; child: boolean; maps: Record<Sex, SourceId>; heightM: Record<Sex, number> }[] = [
   { group: 'kid', age: 8, child: true, maps: { male: 'kid-male-map', female: 'kid-female-map' }, heightM: { male: 1.2727, female: 1.2656 } },
+  { group: 'old', age: 75, child: false, maps: { male: 'old-male-map', female: 'old-female-map' }, heightM: { male: 1.679, female: 1.622 } },
 ];
 
 /**

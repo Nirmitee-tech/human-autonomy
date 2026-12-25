@@ -324,20 +324,21 @@ describe('Scene state', () => {
   test('Scene: an age group without a model takes the body off the screen, and each missing one is reported', async () => {
     const onError = vi.fn();
     const onReady = vi.fn();
-    const r = await mount(<Scene sex="male" onError={onError} onReady={onReady} />);
+    const catalog = createCatalog({ ...data, models: data.models.filter((m) => m.ageGroup === 'young') });
+    const r = await mount(<Scene catalog={catalog} sex="male" onError={onError} onReady={onReady} />);
     await settle(MALE);
     expect(meshes(r)).toHaveLength(3);
     expect(onReady).toHaveBeenCalledTimes(1);
-    await r.update(<Scene sex="male" ageGroup="old" onError={onError} onReady={onReady} />);
+    await r.update(<Scene catalog={catalog} sex="male" ageGroup="old" onError={onError} onReady={onReady} />);
     expect(meshes(r)).toHaveLength(0); // never the adult in the old body's place
     expect(loader.requests).toEqual([MALE]);
     expect(onReady).toHaveBeenCalledTimes(2);
-    await r.update(<Scene sex="male" ageGroup="baby" onError={onError} onReady={onReady} />);
+    await r.update(<Scene catalog={catalog} sex="male" ageGroup="baby" onError={onError} onReady={onReady} />);
     expect(onError.mock.calls.map(([e]) => [e.code, e.details])).toEqual([
       ['model-unavailable', { sex: 'male', ageGroup: 'old', system: 'skeleton' }],
       ['model-unavailable', { sex: 'male', ageGroup: 'baby', system: 'skeleton' }],
     ]);
-    await r.update(<Scene sex="male" onError={onError} onReady={onReady} />);
+    await r.update(<Scene catalog={catalog} sex="male" onError={onError} onReady={onReady} />);
     expect(meshes(r)).toHaveLength(3);
     expect(onError).toHaveBeenCalledTimes(2);
   });

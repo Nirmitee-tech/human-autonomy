@@ -5,8 +5,9 @@ import numpy as np
 
 from . import radial
 from .bodies import GENITAL, HAIR, layer
-from .groups import SIZES, WITHIN
+from .groups import KEPT, KEPT_WITHIN, SIZES, WITHIN
 from .measure import sizes
+from .older import Older, curve
 from .plain import MOST, Front
 from .reshape import Reshaped, Target
 
@@ -39,18 +40,25 @@ def skin_faces(sex: str, made: Reshaped) -> tuple[float, float]:
     return float((np.einsum("ij,ij->i", normal(before), normal(after)) < 0).mean()), float((edge(after) / np.maximum(edge(before), 0.001)).max())
 
 
-def check(group: str, sex: str, want: Target, made: Reshaped) -> list[str]:
+def check(group: str, sex: str, want: Target | Older, made: Reshaped) -> list[str]:
     """Prints the measures; returns what is wrong."""
     wrong = []
     adult, now = sizes(sex), sizes(sex, made)
     print(f"{sex} {group} (cm): ours at {want.age}, published, our adult")
     for k, v in now.items():
-        ref = SIZES[group].get(k)
+        ref = SIZES.get(group, {}).get(k)
         print(f"  {k:24s}{v:7.1f}  {ref or '':>6}  {adult[k]:7.1f}")
         if ref and abs(v / ref - 1) > WITHIN:
             wrong.append(f"{k} is {v} cm, not near {ref}")
-    if abs(now["stature"] / 100 - want.height) > 0.002:
+    height = adult["stature"] / 100 - want.loss if isinstance(want, Older) else want.height
+    if abs(now["stature"] / 100 - height) > 0.002:
         wrong.append(f"stature is {now['stature']} cm")
+    if isinstance(want, Older):
+        wrong += [f"{k} is {now[k]} cm, but our adult's {adult[k]} stays" for k in KEPT if abs(now[k] / adult[k] - 1) > KEPT_WITHIN]
+        before, after = curve(sex), curve(sex, made)
+        print(f"  the upper back turns {before:.0f} degrees in our adult, {after:.0f} now")
+        if abs(after - before - want.round) > 4:
+            wrong.append(f"the upper back rounds by {after - before:.0f} degrees, not {want.round:.0f}")
     folded = folds(sex, made)
     print("  folded points: " + ", ".join(f"{k} {v:.2%}" for k, v in folded.items()))
     wrong += [f"{k} folds at {v:.2%} of its points" for k, v in folded.items() if v > 0.001]

@@ -387,21 +387,15 @@ def reshape(adult: Fitted, want: Target) -> Reshaped:
     for side, ear in adult.ear.items():  # each ear moves as one piece with the side of the head round it, or it would crumple
         far = cKDTree(ear).query(x)[0]
         ring = np.flatnonzero((far > 0.008) & (far < 0.03) & close & ~adult.ears & (head > 0.5))
-        turn, bigger = best_turn(x[ring], goal[ring], about=None), np.sqrt(((goal[ring] - goal[ring].mean(0)) ** 2).sum() / ((x[ring] - x[ring].mean(0)) ** 2).sum())
         some = ear[spread(ear, 60)]
         inside += list(some)
         inside_of += [None] * len(some)
-        inside_goal += list((some - x[ring].mean(0)) @ turn.T * bigger + goal[ring].mean(0))
+        inside_goal += list(as_one(some, x[ring], goal[ring]))
     # The lips move as one piece too, with the skin round them.
-    ours, middle = layer(adult.sex, "skin").of("Skin of head"), x[adult.marks["mouth"]]
-    away = np.linalg.norm((x - middle) / LIPS, axis=1)
-    ring = np.flatnonzero((away > 1.1) & (away < 1.8) & close & (head > 0.5))
-    lips = ours[np.linalg.norm((ours - middle) / LIPS, axis=1) < 1]
-    lips = lips[spread(lips, 120)]
-    turn, bigger = best_turn(x[ring], goal[ring], about=None), np.sqrt(((goal[ring] - goal[ring].mean(0)) ** 2).sum() / ((x[ring] - x[ring].mean(0)) ** 2).sum())
+    lips, ring = lips_and_ring(adult, close & (head > 0.5))
     inside += list(lips)
     inside_of += [None] * len(lips)
-    inside_goal += list((lips - x[ring].mean(0)) @ turn.T * bigger + goal[ring].mean(0))
+    inside_goal += list(as_one(lips, x[ring], goal[ring]))
     bones = layer(adult.sex, "skeleton")
     for side, s in SIDES:  # long bones stay straight: each goes with its own two joints, not with the flesh round it
         for a, c, name in LONG_BONES:
@@ -416,6 +410,17 @@ def reshape(adult: Fitted, want: Target) -> Reshaped:
             inside += list(bone[some])
             inside_of += [a] * len(some)
             inside_goal += list(pk + along[some, None] * (qk - pk) + thick[:, None] * (across @ between(q - p, qk - pk).T))
+    split, goal, scale = through(adult, inside, inside_goal, inside_of, chosen, goal, lips, want.height, (lambda warp: _rib_cage(adult, warp, goal)) if want.plain else None)
+    plain = plain_skin(adult.sex, split, sample(goal, body.faces, 1_000_000)[:2]) if want.plain else None
+    return Reshaped(split, plain, x, goal, float(np.median(ratio)), factor)
+
+
+def through(adult: Fitted, inside: list, inside_goal: list, inside_of: list, chosen: np.ndarray, goal: np.ndarray, lips: np.ndarray, height: float, cage=None) -> tuple[radial.Split, np.ndarray, float]:
+    """Step 4: the maps through the `chosen` skin points and those inside (each with the rig's joint it goes by, if any), scaled
+    to `height` and stood on the ground; the goal there; and the scale. `cage`: more control points, from the first map."""
+    body, surface, x = adult.body, adult.surface, adult.on_skin
+    trunk = np.clip(surface.smooth(body.share([b for b in body.order if b.startswith(("root", "spine", "pelvis", "breast", "clavicle", "shoulder"))]), 25), 0, 1)
+    hands = body.share([b for b in body.order if b.startswith(("wrist", "metacarpal", "finger"))]) > 0.5
     clear = np.ones(len(chosen), bool)
     for piece in (*adult.ear.values(), *adult.lids.values(), lips):
         clear &= cKDTree(piece).query(x[chosen])[0] > 0.007
@@ -437,9 +442,9 @@ def reshape(adult: Fitted, want: Target) -> Reshaped:
     arms = radial.fit(*_apart(source[of_arm], target[of_arm]))
     source, target = source[~of_hand], target[~of_hand]
     trunk_map = radial.fit(*_apart(source, target))
-    if want.plain:
-        cage, to = _rib_cage(adult, trunk_map, goal)
-        trunk_map = radial.fit(*_apart(np.vstack([source, cage]), np.vstack([target, to])))
+    if cage:
+        more, to = cage(trunk_map)
+        trunk_map = radial.fit(*_apart(np.vstack([source, more]), np.vstack([target, to])))
     skin = layer(adult.sex, "skin")
     limb = np.array([_limb(names_of().get(i, i)) for i in skin.ids])[skin.part]
     reach = []
@@ -449,11 +454,25 @@ def reshape(adult: Fitted, want: Target) -> Reshaped:
     split = radial.Split(trunk_map, arms, reach)
     # On the ground, at the height asked for.
     tall = split(skin.points[np.unique(skin.without(HAIR | GENITAL))])[:, 1]
-    scale = want.height / np.ptp(tall)
+    scale = height / np.ptp(tall)
     down = np.array([0, -scale * tall.min(), 0])
     split, goal = radial.scaled(split, scale, down), goal * scale + down
-    plain = plain_skin(adult.sex, split, sample(goal, body.faces, 1_000_000)[:2]) if want.plain else None
-    return Reshaped(split, plain, x, goal, float(np.median(ratio)), factor)
+    return split, goal, scale
+
+
+def as_one(piece: np.ndarray, source: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """`piece` moved, turned and sized as a whole, as `source` round it goes to `target`."""
+    a, b = source.mean(0), target.mean(0)
+    turn, bigger = best_turn(source, target, about=None), np.sqrt(((target - b) ** 2).sum() / ((source - a) ** 2).sum())
+    return (piece - a) @ turn.T * bigger + b
+
+
+def lips_and_ring(adult: Fitted, among: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Points of our lips, and which of the free points `among` those given lie round them."""
+    ours, middle = layer(adult.sex, "skin").of("Skin of head"), adult.on_skin[adult.marks["mouth"]]
+    away = np.linalg.norm((adult.on_skin - middle) / LIPS, axis=1)
+    lips = ours[np.linalg.norm((ours - middle) / LIPS, axis=1) < 1]
+    return lips[spread(lips, 120)], np.flatnonzero((away > 1.1) & (away < 1.8) & among)
 
 
 def _child(adult: Fitted, age: float) -> np.ndarray:

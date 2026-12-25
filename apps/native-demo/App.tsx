@@ -70,6 +70,22 @@ const BUNDLED_MODELS = {
   'female/kid/veins': require('@nirmitee/human-body/assets/female/kid/veins.glb'),
   'female/kid/nervous': require('@nirmitee/human-body/assets/female/kid/nervous.glb'),
   'female/kid/lymphatic': require('@nirmitee/human-body/assets/female/kid/lymphatic.glb'),
+  'male/old/skeleton': require('@nirmitee/human-body/assets/male/old/skeleton.glb'),
+  'male/old/skin': require('@nirmitee/human-body/assets/male/old/skin.glb'),
+  'male/old/muscles': require('@nirmitee/human-body/assets/male/old/muscles.glb'),
+  'male/old/organs': require('@nirmitee/human-body/assets/male/old/organs.glb'),
+  'male/old/arteries': require('@nirmitee/human-body/assets/male/old/arteries.glb'),
+  'male/old/veins': require('@nirmitee/human-body/assets/male/old/veins.glb'),
+  'male/old/nervous': require('@nirmitee/human-body/assets/male/old/nervous.glb'),
+  'male/old/lymphatic': require('@nirmitee/human-body/assets/male/old/lymphatic.glb'),
+  'female/old/skeleton': require('@nirmitee/human-body/assets/female/old/skeleton.glb'),
+  'female/old/skin': require('@nirmitee/human-body/assets/female/old/skin.glb'),
+  'female/old/muscles': require('@nirmitee/human-body/assets/female/old/muscles.glb'),
+  'female/old/organs': require('@nirmitee/human-body/assets/female/old/organs.glb'),
+  'female/old/arteries': require('@nirmitee/human-body/assets/female/old/arteries.glb'),
+  'female/old/veins': require('@nirmitee/human-body/assets/female/old/veins.glb'),
+  'female/old/nervous': require('@nirmitee/human-body/assets/female/old/nervous.glb'),
+  'female/old/lymphatic': require('@nirmitee/human-body/assets/female/old/lymphatic.glb'),
 } satisfies Partial<Record<keyof ModelUrls, number>>;
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right', 'top'];
 const SYSTEMS: readonly SystemId[] = SYSTEM_IDS;

@@ -79,8 +79,8 @@ a new skeleton export, run `python -m female muscles` again and pin both zips. H
 after the skin, `python -m female body` writes `out/vhf-body-map-v1.zip` (the map that carries his parts onto her, 2.4 MB)
 and `out/vhf-parts-v1.zip` (the parts only she has, 1.3 MB); copy both to `tools/female/sources/` (committed) and pin them.
 
-The kid's body is the adult one reshaped: the build reads the packaged adult models and
-`tools/ages/sources/kid-<sex>-map-v1.zip` (committed, pinned in `sources.json`). After a change to an adult model, make the
+The kid and old bodies are the adult ones reshaped: the build reads the packaged adult models and
+`tools/ages/sources/<group>-<sex>-map-v1.zip` (committed, pinned in `sources.json`). After a change to an adult model, make the
 maps again, as `tools/ages/README.md` describes, and pin them.
 
 ## Phone check

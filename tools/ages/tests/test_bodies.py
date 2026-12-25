@@ -34,10 +34,10 @@ def test_mix_goes_from_shape_to_shape_with_age():
 
 
 def test_every_child_is_made_plain_and_has_published_sizes_to_meet():
-    for group in GROUPS:
-        assert set(GROUPS[group]) == {"male", "female"} and SIZES[group]
-        for want in GROUPS[group].values():
-            assert want.plain == (want.age < 13)
+    for group, both in GROUPS.items():
+        assert set(both) == {"male", "female"}
+        for want in both.values():
+            assert want.plain == (want.age < 13) == bool(SIZES.get(group))
 
 
 @pytest.mark.parametrize(
