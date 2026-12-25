@@ -128,9 +128,9 @@ must be published to the public registry.
    npm pack --dry-run
    ```
 
-   Expect `lib/`, `src/`, `assets/` (sixteen `.glb` models: eight layers of each body), `README.md`,
-   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 18.1 MB packed and 25.8 MB unpacked (measured with
-   all eight layers of both bodies).
+   Expect `lib/`, `src/`, `assets/` (64 `.glb` models: eight layers of each sex at each of the four ages), `README.md`,
+   `ATTRIBUTION.md`, `LICENSE` and `package.json`: about 72 MB packed and 92 MB unpacked. A test keeps it under 97 MB
+   unpacked. An app downloads only the models it shows.
 
 5. **Publish:**
 
